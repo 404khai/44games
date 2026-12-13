@@ -380,7 +380,6 @@ export class RidingGame {
     const active = this.mounted ? this.position : this.foot;
     const oldX = active.x, oldZ = active.z;
     const radius = this.mounted ? 0.9 : 0.3;
-    // Axis-separated collision permits sliding around trunks instead of sticky full stops.
     const moved=moveAtSpeed(oldX,oldZ,this.yaw,this.speed,target,this.mounted?5:12,dt,radius,this.world.colliders??[],
       (x,z)=>terrainGrade(x,z,this.world.heightAt)<=(this.mounted?MAX_RIDE_GRADE:1));
     active.x=moved.x;active.z=moved.z;
