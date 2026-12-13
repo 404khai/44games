@@ -44,7 +44,32 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
   let disposed = false;
   const ownGeometry = <T extends THREE.BufferGeometry>(g: T): T => { geometries.add(g); return g; };
   const ownMaterial = <T extends THREE.Material>(m: T): T => { materials.add(m); return m; };
-  const material = (color: THREE.ColorRepresentation, roughness = 1) => ownMaterial(new THREE.MeshStandardMaterial({ color, roughness }));
+  const material = (color: THREE.ColorRepresentation, roughness = 1) => ownMaterial(high
+    ? new THREE.MeshStandardMaterial({ color, roughness }) : new THREE.MeshLambertMaterial({ color }));
+  // Local CC0 photographic scans: no external texture service at runtime.
+  const surfaceMaps = new Map<string, THREE.Texture>();
+  function surfaceMap(name: string, kind: 'color' | 'height') {
+    const key = `${name}-${kind}`;
+    let texture = surfaceMaps.get(key);
+    if (!texture) {
+      const placeholder = document.createElement('canvas');placeholder.width = placeholder.height = 1;
+      const context = placeholder.getContext('2d')!;
+      context.globalAlpha = .5;
+      context.fillStyle = kind === 'height' ? '#808080' : sand ? '#b78d61' : '#65704c';context.fillRect(0,0,1,1);
+      texture = new THREE.Texture(placeholder);texture.needsUpdate = true;
+      const target = texture;
+      new THREE.ImageLoader().load(`${import.meta.env.BASE_URL}textures/world/${key}.webp`, image => {
+        if (disposed) return;
+        target.image = image;target.needsUpdate = true;
+      },undefined,()=>console.warn(`Surface texture unavailable: ${key}`));
+      texture.colorSpace = kind === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = high ? 2 : 1;
+      if (!high) texture.minFilter = THREE.LinearMipmapNearestFilter;
+      textures.add(texture); surfaceMaps.set(key, texture);
+    }
+    return texture;
+  }
   function collider(x: number, z: number, radius: number) {
     if (Math.abs(x) <= 1000 && Math.abs(z) <= 1000 && Math.hypot(x, z - 8) > 12) colliders.push({ x, z, radius });
   }
@@ -53,9 +78,10 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     const d = x - trailX(z), path = 1 - Math.exp(-d * d / 1200);
     let h = Math.sin(x * .013) * 1.2 + Math.cos(z * .018) * 1.4;
     if (sand) {
-      const canyonDistance = Math.abs(x - canyonX(z));
-      const terraces = smooth(63, 94, canyonDistance) * .66 + smooth(101, 117, canyonDistance) * .22 + smooth(126, 146, canyonDistance) * .12;
-      const wall = terraces * (53 + noise(x * .009, z * .014) * 21 + Math.sin(z * .009) * 9);
+      const erosion = noise(x * .032, z * .025) * 13 + noise(x * .087, z * .062) * 3;
+      const canyonDistance = Math.abs(x - canyonX(z)) + erosion;
+      const terraces = smooth(64, 91, canyonDistance) * .72 + smooth(105, 145, canyonDistance + noise(z * .03, 8) * 15) * .28;
+      const wall = terraces * (57 + noise(x * .009, z * .014) * 25 + noise(x * .027, z * .019) * 9);
       const mesas = smooth(330, 650, canyonDistance) * (22 + Math.abs(noise(x * .004, z * .004)) * 78);
       h += path * (Math.sin(x * .019 + Math.sin(z * .008) * 2.2) * 3 + noise(x * .037, z * .025) * 1.3) + wall + mesas;
       const oasis = Math.hypot(x + 58, z + 285);
@@ -77,10 +103,10 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
 
   // A nonuniform grid concentrates vertices around the roaming start/stream.
   // heightAt interpolates the SAME triangles, preventing floating feet on slopes.
-  const segments = high ? 320 : 220, row = segments + 1;
+  const segments = high ? 320 : 96, row = segments + 1, gridPower = high ? 1.35 : 1.55;
   const coordinate = (i: number) => {
     const n = i / segments * 2 - 1;
-    return Math.sign(n) * Math.pow(Math.abs(n), 1.35) * EXTENT;
+    return Math.sign(n) * Math.pow(Math.abs(n), gridPower) * EXTENT;
   };
   const heights = new Float32Array(row * row), coords = new Float32Array(row);
   for (let i = 0; i < row; i++) coords[i] = coordinate(i);
@@ -93,7 +119,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
   }
   terrainGeometry.computeVertexNormals();
   const heightAt = (x: number, z: number) => {
-    const index = (v: number) => (Math.sign(v) * Math.pow(Math.min(Math.abs(v) / EXTENT, 1), 1 / 1.35) + 1) * segments * .5;
+    const index = (v: number) => (Math.sign(v) * Math.pow(Math.min(Math.abs(v) / EXTENT, 1), 1 / gridPower) + 1) * segments * .5;
     const ix = Math.min(Math.floor(index(x)), segments - 1), iz = Math.min(Math.floor(index(z)), segments - 1);
     const u = THREE.MathUtils.clamp((x - coords[ix]) / (coords[ix + 1] - coords[ix]), 0, 1);
     const v = THREE.MathUtils.clamp((z - coords[iz]) / (coords[iz + 1] - coords[iz]), 0, 1);
@@ -102,83 +128,122 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     return u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
   };
 
-  const terrainMaterial = material(sand ? '#c49a70' : '#5b6739');
+  const groundColor = surfaceMap(sand ? 'sand' : 'grass', 'color');
+  const cliffColor = surfaceMap(sand ? 'sandstone' : 'rock', 'color');
+  const cliffHeight = high ? surfaceMap(sand ? 'sandstone' : 'rock', 'height') : cliffColor;
+  const trailColor = sand ? groundColor : surfaceMap('trail', 'color');
+  const terrainMaterial = material('#ffffff');
   terrainMaterial.onBeforeCompile = shader => {
     shader.uniforms.uWorldTime = time;
+    for (const [name, value] of Object.entries({ uGroundColor: groundColor,
+      uCliffColor: cliffColor, uTrailColor: trailColor })) {
+      shader.uniforms[name] = { value };
+    }
     shader.vertexShader = 'varying vec3 vGround;\nvarying vec3 vSlope;\n' + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround=position;vSlope=normal;');
     shader.fragmentShader = `
       varying vec3 vGround; varying vec3 vSlope; uniform float uWorldTime;
+      uniform sampler2D uGroundColor,uCliffColor,uTrailColor;
       float gHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float gNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(gHash(i),gHash(i+vec2(1.,0.)),f.x),mix(gHash(i+vec2(0.,1.)),gHash(i+1.),f.x),f.y);}
+      vec4 triplanar(sampler2D map,vec3 p,vec3 n){
+        vec3 w=pow(abs(n),vec3(5.));w/=max(dot(w,vec3(1.)),.0001);
+        return texture2D(map,p.zy)*w.x+texture2D(map,p.xz)*w.y+texture2D(map,p.xy)*w.z;
+      }
     ` + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
-      vec2 p=vGround.xz; float n=gNoise(p*.035),grain=gNoise(p*2.8);
+      vec2 p=vGround.xz;
+      vec4 groundSample=texture2D(uGroundColor,p/${sand ? '4.' : '3.5'});
+      float n=${high ? 'gNoise(p*.035)' : 'groundSample.g'};
       float slope=1.-clamp(vSlope.y,0.,1.);
-      float trail=1.-smoothstep(1.8,4.,abs(p.x-sin(p.y*.007)*14.));
+      float trail=1.-smoothstep(1.4,3.9,abs(p.x-sin(p.y*.007)*14.)+(groundSample.a-.5)*1.4);
+      vec3 groundScan=groundSample.rgb;
+      float cliffWeight=smoothstep(.07,.4,slope);
+      vec4 cliffSample=vec4(.3,.3,.3,.5);
+      if(cliffWeight>.001||vGround.y>135.) cliffSample=${high ? 'triplanar(uCliffColor,vGround*.17,normalize(vSlope))' : 'texture2D(uCliffColor,(abs(vSlope.x)>abs(vSlope.z) ? vGround.zy : vGround.xy)*.17)'};
+      vec3 cliffScan=cliffSample.rgb;
+      ${high ? 'float surfaceRelief=mix(groundSample.a*.11,cliffSample.a*.3,cliffWeight);' : ''}
       ${sand ? `
-        float phase=p.x*3.1+sin(p.y*.19)*1.7;
-        float ripple=sin(phase)*(1.-smoothstep(.4,2.,fwidth(phase)));
-        vec3 ground=mix(vec3(.55,.32,.16),vec3(.84,.65,.39),n*.55+.3);
-        ground*=.94+ripple*.025+grain*.07;
-        float strata=sin(vGround.y*1.8+p.x*.018+sin(p.y*.03)*.25)*.5+.5;
-        vec3 cliff=mix(vec3(.31,.14,.075),vec3(.64,.34,.19),strata*.48+n*.3);
-        ground=mix(ground,cliff,smoothstep(.07,.35,slope));
-        ground=mix(ground,vec3(.58,.39,.23),trail*.12);
+        vec3 ground=groundScan*vec3(.78,.55,.34)*mix(.75,1.1,n);
+        float weathering=${high ? 'mix(n,cliffSample.a,.6)' : 'n'};
+        vec3 cliff=cliffScan*mix(vec3(.72,.37,.19),vec3(1.,.63,.34),weathering);
+        ground=mix(ground,cliff,cliffWeight);
       ` : `
-        vec3 ground=mix(vec3(.13,.19,.075),vec3(.36,.38,.17),n);
-        ground*=.92+grain*.16+sin(p.x*.07+p.y*.12-uWorldTime*1.7)*.015;
-        ground=mix(ground,vec3(.29,.24,.16)*(.92+grain*.12),trail*.75);
-        vec3 rock=mix(vec3(.24,.25,.23),vec3(.41,.4,.35),n);
-        ground=mix(ground,rock,smoothstep(.12,.4,slope)*.9+smoothstep(135.,205.,vGround.y)*.3);
+        vec3 ground=groundScan*mix(vec3(.45,.6,.37),vec3(.69,.77,.54),n);
+        if(trail>.001){
+          vec4 pathSample=texture2D(uTrailColor,p*.28);
+          ground=mix(ground,pathSample.rgb*vec3(.48,.43,.34),trail);
+          ${high ? 'surfaceRelief=mix(surfaceRelief,pathSample.a*.15,trail);' : ''}
+        }
+        ground=mix(ground,cliffScan*.65,clamp(cliffWeight+smoothstep(135.,205.,vGround.y)*.3,0.,1.));
         float snow=smoothstep(175.,235.,vGround.y+n*22.)*(1.-smoothstep(.25,.65,slope));
         ground=mix(ground,vec3(.76,.81,.8),snow);
       `}
-      diffuseColor.rgb=ground*${sand ? '.72' : '.82'};
+      diffuseColor.rgb=ground;
     `);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+    if (high) shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       #include <normal_fragment_maps>
-      float microHeight=gNoise(vGround.xz*1.4)*.045+gNoise(vGround.xz*7.)*.008;
-      vec2 heightGradient=vec2(dFdx(microHeight),dFdy(microHeight));
+      vec2 heightGradient=vec2(dFdx(surfaceRelief),dFdy(surfaceRelief));
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
       vec3 rx=cross(sy,normal),ry=cross(normal,sx);
       float determinant=dot(sx,rx);
       normal=normalize(abs(determinant)*normal-sign(determinant)*(heightGradient.x*rx+heightGradient.y*ry));
     `);
   };
-  terrainMaterial.customProgramCacheKey = () => `roaming-terrain-${id}`;
+  terrainMaterial.customProgramCacheKey = () => `roaming-terrain-${id}-${quality}`;
   const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
   terrain.name = 'Continuous mountain and valley terrain'; terrain.receiveShadow = true; group.add(terrain);
 
   function batch(geometry: THREE.BufferGeometry, surface: THREE.Material, count: number,
-    place: (object: THREE.Object3D, index: number) => void, shadow = false) {
+    place: (object: THREE.Object3D, index: number) => void, shadow = false, variation = 0) {
     const objects = new THREE.InstancedMesh(geometry, surface, count);
     for (let i = 0; i < count; i++) {
       dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
       place(dummy, i); dummy.updateMatrix(); objects.setMatrixAt(i, dummy.matrix);
+      if (variation) {
+        const shade = 1 - variation + rand() * variation * 1.4;
+        objects.setColorAt(i, new THREE.Color().setRGB(shade, shade * (.93 + rand() * .1), shade));
+      }
     }
     objects.instanceMatrix.needsUpdate = true; objects.castShadow = shadow;
     objects.receiveShadow = true; objects.computeBoundingSphere(); batches.push(objects); group.add(objects); return objects;
   }
-  const rockGeometry = ownGeometry(new THREE.IcosahedronGeometry(1, high ? 1 : 0));
-  const rockMaterial = material(sand ? '#9c664b' : '#71766b');
-  batch(rockGeometry, rockMaterial, high ? 600 : 260, (object, i) => {
-    const radius = i < 110 ? 190 : 1150;
+  const rockMaterial = material(sand ? '#ac7850' : '#9b9c88');
+  rockMaterial.map = cliffColor;
+  if (high) { rockMaterial.bumpMap = cliffHeight; rockMaterial.bumpScale = .24; }
+  for (let variant = 0; variant < 4; variant++) {
+    const rockGeometry = ownGeometry(new THREE.IcosahedronGeometry(1, high ? 2 : 0));
+    const vertices = rockGeometry.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
+      const erosion = 1 + noise(x * 3.1 + variant * 8, z * 2.7 + y * 1.9) * .23;
+      vertices.setXYZ(i, x * erosion + y * .17, y * erosion * (.65 + variant * .085), z * erosion);
+    }
+    rockGeometry.computeVertexNormals();
+    batch(rockGeometry, rockMaterial, high ? 150 : 35, (object, i) => {
+    const radius = i < 28 ? 190 : 1150;
     let x = (rand() - .5) * radius * 2, z = (rand() - .5) * radius * 2 - 80;
     if (Math.abs(x - trailX(z)) < 7) x += x < trailX(z) ? -13 : 13;
     if (!sand && Math.abs(x - brookX(z)) < 15) x += 20;
     const size = .35 + Math.pow(rand(), 3) * (sand ? 7 : 3.8);
-    object.position.set(x, heightAt(x, z) + size * .2, z);
+    const spread = size * 1.2;
+    const ground = [heightAt(x, z), heightAt(x-spread,z),heightAt(x+spread,z),heightAt(x,z-spread),heightAt(x,z+spread)];
+    // Reject sheer faces; bury the foot below the lowest footprint sample.
+    // Center-only placement made rocks visibly hover over the downhill side.
+    if (Math.max(...ground) - Math.min(...ground) > size * 1.25) { object.scale.setScalar(0); return; }
+    object.position.set(x, Math.min(...ground) - size * .08, z);
     object.rotation.set(rand() * .4, rand() * TAU, rand() * .3);
     object.scale.set(size * (1 + rand() * .6), size * (.6 + rand() * .45), size);
     if (size > .85) collider(x, z, Math.max(object.scale.x, object.scale.z) * .82);
-  }, high);
+    }, high, .32);
+  }
 
   // Both grass and crowns sway in one shader; rooted geometry stays anchored.
   function windMaterial(color: THREE.ColorRepresentation, crown = false) {
-    const surface = ownMaterial(new THREE.MeshStandardMaterial({ color, roughness: 1, side: THREE.DoubleSide }));
+    const surface = ownMaterial(high ? new THREE.MeshStandardMaterial({ color, roughness: 1, side: THREE.DoubleSide })
+      : new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
     surface.onBeforeCompile = shader => {
       shader.uniforms.uWorldTime = time;
       shader.vertexShader = 'uniform float uWorldTime;\nvarying float vTip;\n' + shader.vertexShader;
@@ -204,30 +269,31 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
   }
   const blade = ownGeometry(new THREE.BufferGeometry());
   const bladeVertices:number[]=[],bladeIndices:number[]=[];
-  for(let stem=0;stem<2;stem++) {
+  for(let stem=0;stem<(high ? 3 : 1);stem++) {
     const angle=stem*2.2,base=bladeVertices.length/3,dx=Math.cos(angle),dz=Math.sin(angle);
-    for(let level=0;level<4;level++) {
-      const y=level*.27,width=.026*(1-level/4),bend=y*y*.13;
+    for(let level=0;level<3;level++) {
+      const y=level*.33,width=.035*(1-level/3),bend=y*y*.19;
       for(const side of [-1,1]) bladeVertices.push((bend+side*width)*dx+stem*.07,y,(bend+side*width)*dz);
-      if(level<3){const n=base+level*2;bladeIndices.push(n,n+1,n+2,n+1,n+3,n+2);}
+      if(level<2){const n=base+level*2;bladeIndices.push(n,n+1,n+2,n+1,n+3,n+2);}
     }
-    bladeVertices.push(.19*dx+stem*.07,1,.19*dz);bladeIndices.push(base+6,base+7,base+8);
+    bladeVertices.push(.26*dx+stem*.07,.87+stem*.06,.26*dz);bladeIndices.push(base+4,base+5,base+6);
   }
   blade.setAttribute('position',new THREE.Float32BufferAttribute(bladeVertices,3));blade.setIndex(bladeIndices);blade.computeVertexNormals();
-  batch(blade, windMaterial(sand ? '#9e966c' : '#697d3c'), sand ? (high ? 2600 : 900) : (high ? 42000 : 14000), object => {
-    const near = rand() < (sand ? .68 : .86), radius = near ? (sand ? 165 : 85) : 620;
+  batch(blade, windMaterial(sand ? '#8a7651' : '#657a3c'), sand ? (high ? 2600 : 250) : (high ? 42000 : 2200), object => {
+    const near = rand() < (sand ? .68 : .91), radius = near ? (sand ? 165 : 65) : 620;
     let x = (rand() - .5) * radius * 2, z = (rand() - .5) * radius * 2 - (near ? 25 : 150);
-    if (Math.abs(x - trailX(z)) < 3.5) x += x < trailX(z) ? -5 : 5;
+    if (Math.abs(x - trailX(z)) < 2.6 + noise(x, z) * .7) x += x < trailX(z) ? -3.4 : 3.4;
     if (!sand && Math.abs(x - brookX(z)) < 12) x = brookX(z) + (x < brookX(z) ? -15 : 15);
     const y = heightAt(x, z);
     object.position.set(x, y - .035, z); object.rotation.y = rand() * TAU;
-    object.scale.set(.8 + rand(), (sand ? .2 : .25) + rand() * (sand ? .45 : .65), 1);
-  });
+    object.scale.set(.65 + rand() * .7, (sand ? .2 : .22) + rand() * (sand ? .45 : .56), 1);
+  }, false, .3);
 
   // Clear, flowing water uses small PBR geometry, not a screen-space reflection pass.
   function addWater(geometry: THREE.BufferGeometry) {
     ownGeometry(geometry);
-    const surface = ownMaterial(new THREE.MeshPhysicalMaterial({ color: '#3e7770', roughness: .23, metalness: .14, clearcoat: .8, side: THREE.DoubleSide }));
+    const surface = ownMaterial(high ? new THREE.MeshPhysicalMaterial({ color: '#3e7770', roughness: .23, metalness: .14, clearcoat: .8, side: THREE.DoubleSide })
+      : new THREE.MeshLambertMaterial({ color: '#3e7770', side: THREE.DoubleSide }));
     surface.onBeforeCompile = shader => {
       shader.uniforms.uWorldTime = time;
       shader.vertexShader = 'varying vec3 vWater;\nvarying vec2 vWaterUv;\n' + shader.vertexShader;
@@ -241,7 +307,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
         float foam=edge*smoothstep(.4,.88,sin(vWater.z*2.+uWorldTime*2.)*.5+.5);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.72,.64),foam*.32);
       `);
-      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+      if (high) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
         #include <normal_fragment_maps>
         normal=normalize(normal+vec3(sin(vWater.x*2.4+uWorldTime*2.)*.055,0.,cos(vWater.z*2.-uWorldTime*2.8)*.055));
       `);
@@ -272,6 +338,8 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
         points.push(new THREE.Vector3(Math.cos(a)*15,Math.sin(a)*22+(THREE.MathUtils.lerp(left,right,i/20)-base)/size,Math.sin(a*3)*1.4));
       }
       const geometry=ownGeometry(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),32,3.6,7,false));
+      const archUv=geometry.attributes.uv;
+      for(let i=0;i<archUv.count;i++) archUv.setXY(i,archUv.getX(i)*12,archUv.getY(i)*2);
       const arch=new THREE.Mesh(geometry,rockMaterial);arch.name='Eroded sandstone arch';
       arch.position.set(x,base-1,z);arch.scale.setScalar(size);arch.castShadow=true;arch.receiveShadow=true;group.add(arch);
       collider(x-15*size,z,3.6*size);collider(x+15*size,z,3.6*size);
@@ -283,17 +351,17 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       object.position.set(x,heightAt(x,z),z);object.rotation.y=rand()*TAU;object.scale.set(1,1+rand(),1);
     });
   } else {
-    const trunkGeometry=ownGeometry(new THREE.CylinderGeometry(.48,1,1,high ? 9 : 6));
-    const bark=material('#655444');
-    bark.onBeforeCompile=shader=>{
-      shader.vertexShader='varying vec2 vBarkUv;\n'+shader.vertexShader;
-      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBarkUv=uv;');
-      shader.fragmentShader='varying vec2 vBarkUv;\n'+shader.fragmentShader;
-      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-        float furrow=sin(vBarkUv.x*120.+sin(vBarkUv.y*27.)*2.2)*.5+.5;
-        diffuseColor.rgb*=.7+furrow*.5+sin(vBarkUv.y*110.+vBarkUv.x*24.)*.06;`);
-    };
-    bark.customProgramCacheKey=()=> 'roaming-bark';
+    const trunkGeometry=ownGeometry(new THREE.CylinderGeometry(.38,1,1,high ? 9 : 6,high ? 4 : 1,true));
+    const trunkVertices=trunkGeometry.attributes.position;
+    for(let i=0;i<trunkVertices.count;i++) {
+      const x=trunkVertices.getX(i),y=trunkVertices.getY(i),z=trunkVertices.getZ(i);
+      const ridge=1+noise(x*9+z,y*12)*.09;
+      trunkVertices.setXYZ(i,x*ridge+(y+.5)*(y+.5)*.09,y,z*ridge);
+    }
+    trunkGeometry.computeVertexNormals();
+    const bark=material('#b1aa95');
+    bark.map=surfaceMap('bark','color');bark.map.repeat.set(2,5);
+    if (high) { bark.bumpMap=surfaceMap('bark','height');bark.bumpScale=.12;bark.bumpMap.repeat.copy(bark.map.repeat); }
     // Irregular needle boughs, not solid cones. Alpha test writes normal depth
     // and shadows, avoiding the sorting and overdraw of blended tree sprites.
     const leafSize=high ? 128 : 64,leafPixels=new Uint8Array(leafSize*leafSize*4);
@@ -310,8 +378,8 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     needleTexture.minFilter=THREE.LinearMipmapLinearFilter;needleTexture.generateMipmaps=true;
     needleTexture.needsUpdate=true;textures.add(needleTexture);
     const pineVertices:number[]=[],pineUvs:number[]=[],pineIndices:number[]=[];
-    const branches=high ? 8 : 6;
-    for(let layer=0;layer<8;layer++) for(let branch=0;branch<branches;branch++) {
+    const branches=high ? 8 : 4;
+    for(let layer=0;layer<(high ? 8 : 6);layer++) for(let branch=0;branch<branches;branch++) {
       const a=branch/branches*TAU+layer*.83,r=(.4-layer*.043)*(1+Math.sin(a*3+layer)*.12);
       const h=.32+layer*.085,dx=Math.cos(a),dz=Math.sin(a),w=r*.42,n=pineVertices.length/3;
       pineVertices.push(0,h,0,dx*r*.55-dz*w,h-.04,dz*r*.55+dx*w,dx*r,h-.09,dz*r,dx*r*.55+dz*w,h-.04,dz*r*.55-dx*w);
@@ -321,6 +389,16 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     pineGeometry.setAttribute('position',new THREE.Float32BufferAttribute(pineVertices,3));
     pineGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(pineUvs,2));
     pineGeometry.setIndex(pineIndices);pineGeometry.computeVertexNormals();
+    const pineShapes=[pineGeometry];
+    for(let variant=1;variant<3;variant++) {
+      const shape=ownGeometry(pineGeometry.clone()),vertices=shape.attributes.position;
+      for(let i=0;i<vertices.count;i++) {
+        const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
+        const spread=(variant===1 ? .78 : 1.16)*(1+noise(x*11+variant,y*7+z*8)*.35);
+        vertices.setXYZ(i,x*spread+(y-.3)**2*(variant===1 ? -.2 : .18),y+noise(x*14+variant,z*9)*.025,z*spread);
+      }
+      shape.computeVertexNormals();pineShapes.push(shape);
+    }
     const oakPixels=new Uint8Array(leafSize*leafSize*4);
     for(let leaf=0;leaf<(high ? 230 : 150);leaf++) {
       const a=rand()*TAU,r=Math.sqrt(rand())*leafSize*.4,cx=leafSize*.5+Math.cos(a)*r,cy=leafSize*.5+Math.sin(a)*r;
@@ -337,36 +415,54 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     const oakTexture=new THREE.DataTexture(oakPixels,leafSize,leafSize,THREE.RGBAFormat);
     oakTexture.colorSpace=THREE.SRGBColorSpace;oakTexture.magFilter=THREE.LinearFilter;oakTexture.minFilter=THREE.LinearMipmapLinearFilter;
     oakTexture.generateMipmaps=true;oakTexture.needsUpdate=true;textures.add(oakTexture);
-    const oakParts: THREE.BufferGeometry[]=[];
-    for(let i=0;i<5;i++) for(let side=0;side<3;side++) {
-      const crown=new THREE.PlaneGeometry(.68,.63);
-      crown.rotateY(side/3*Math.PI+i*.8);crown.rotateX(.18);
-      crown.translate(Math.sin(i*2.2)*.19,.66+i*.068,Math.cos(i*2.2)*.17);oakParts.push(crown.toNonIndexed());crown.dispose();
+    const oakShapes: THREE.BufferGeometry[]=[];
+    for(let variant=0;variant<3;variant++) {
+      const shapeRandom=randomSource(872+variant),oakParts:THREE.BufferGeometry[]=[];
+      for(let i=0;i<5+variant*2;i++) {
+        const a=i*2.4,r=.12+shapeRandom()*.23,y=.54+shapeRandom()*.4;
+        const size=.37+shapeRandom()*.32;
+        for(let side=0;side<3;side++) {
+          const crown=new THREE.PlaneGeometry(size,size*(.7+shapeRandom()*.4));
+          crown.rotateY(side/3*Math.PI+a);crown.rotateX((shapeRandom()-.5)*.7);
+          crown.translate(Math.sin(a)*r,y,Math.cos(a)*r);
+          oakParts.push(crown.toNonIndexed());crown.dispose();
+        }
+      }
+      oakShapes.push(ownGeometry(mergeGeometries(oakParts)!));oakParts.forEach(g=>g.dispose());
     }
-    const oakGeometry=ownGeometry(mergeGeometries(oakParts)!);oakParts.forEach(g=>g.dispose());
-    const trees: {x:number;z:number;h:number;pine:boolean}[]=[];
-    const count=high ? 2200 : 950;
+    const trees: {x:number;z:number;h:number;pine:boolean;variant:number;width:number}[]=[];
+    const count=high ? 2200 : 420;
     for(let i=0;i<count;i++) {
-      const near=i<(high ? 950 : 450), radius=near ? 310 : 1150;
+      const near=i<(high ? 950 : 240), radius=near ? 310 : 1150;
       let x=(rand()-.5)*radius*2,z=(rand()-.5)*radius*2-(near ? 100 : 40);
       if(Math.abs(x-trailX(z))<7) x=trailX(z)+(x<trailX(z) ? -11 : 11);
       if(Math.hypot(x,z-8)<16) x+=x<0 ? -20 : 20;
       if(Math.abs(x-brookX(z))<17) x=brookX(z)+(x<brookX(z) ? -21 : 21);
       const y=heightAt(x,z);if(y>145) continue;
-      const h=10+rand()*16,pine=rand()<.72;
-      trees.push({x,z,h,pine});collider(x,z,h*.038);
+      const h=6+Math.pow(rand(),.7)*25,pine=rand()<.68,variant=Math.floor(rand()*3),width=.7+rand()*.55;
+      trees.push({x,z,h,pine,variant,width});collider(x,z,h*.038);
     }
     batch(trunkGeometry,bark,trees.length,(object,i)=>{
       const {x,z,h}=trees[i];object.position.set(x,heightAt(x,z)+h*.31,z);object.scale.set(h*.029,h*.62,h*.029);
-    },high);
-    for(const pine of [true,false]) {
-      const subset=trees.filter(t=>t.pine===pine);
-      const leaves=windMaterial(pine ? '#85976d' : '#abc18d',true);
+    },high,.25);
+    const branchGeometry=high ? ownGeometry(new THREE.CylinderGeometry(.25,1,1,6,1,true)) : trunkGeometry;
+    if (high) batch(branchGeometry,bark,trees.length*2,(object,i)=>{
+      const {x,z,h,pine}=trees[Math.floor(i/2)],a=i*2.4,reach=h*(pine ? .1 : .17);
+      const start=new THREE.Vector3(x,heightAt(x,z)+h*.4,z);
+      const end=new THREE.Vector3(x+Math.sin(a)*reach,start.y+h*.21,z+Math.cos(a)*reach);
+      const direction=end.clone().sub(start);
+      object.position.copy(start).addScaledVector(direction,.5);
+      object.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.clone().normalize());
+      object.scale.set(h*.009,direction.length(),h*.009);
+    },high,.25);
+    for(const pine of [true,false]) for(let variant=0;variant<3;variant++) {
+      const subset=trees.filter(t=>t.pine===pine&&t.variant===variant);
+      const leaves=windMaterial(pine ? '#657854' : '#829b67',true);
       leaves.map=pine ? needleTexture : oakTexture;leaves.alphaTest=.4;leaves.alphaToCoverage=high;
-      batch(pine ? pineGeometry : oakGeometry,leaves,subset.length,(object,i)=>{
-        const {x,z,h}=subset[i];object.position.set(x,heightAt(x,z),z);object.rotation.y=rand()*TAU;
-        object.scale.set(h*(pine ? .65 : 1),h,h*(pine ? .65 : 1));
-      },high);
+      batch(pine ? pineShapes[variant] : oakShapes[variant],leaves,subset.length,(object,i)=>{
+        const {x,z,h,width}=subset[i];object.position.set(x,heightAt(x,z),z);object.rotation.y=rand()*TAU;
+        object.scale.set(h*(pine ? .65 : 1)*width,h,h*(pine ? .65 : 1)*width*(.8+rand()*.35));
+      },high,.35);
     }
     const waterPositions:number[]=[],waterUvs:number[]=[],waterIndices:number[]=[];
     const waterSteps=high ? 640 : 360;
@@ -385,7 +481,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       fernVertices.push(0,0,0,dx*.42+dz*.18,.33,dz*.42-dx*.18,dx*.7,.25,dz*.7);
     }
     fern.setAttribute('position',new THREE.Float32BufferAttribute(fernVertices,3));fern.computeVertexNormals();ownGeometry(fern);
-    batch(fern,windMaterial('#426141'),high ? 3500 : 1000,object=>{
+    batch(fern,windMaterial('#426141'),high ? 3500 : 250,object=>{
       const x=(rand()-.5)*760,z=(rand()-.5)*760-110;
       object.position.set(x,heightAt(x,z),z);object.rotation.y=rand()*TAU;object.scale.setScalar(.65+rand());
       if(Math.abs(x-brookX(z))<12||Math.abs(x-trailX(z))<4) object.scale.setScalar(0);
