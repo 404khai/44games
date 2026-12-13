@@ -21,6 +21,8 @@ export const HIGHLAND_SITES: readonly HighlandSite[] = Object.freeze([
 export interface HighlandArchitectureOptions {
   heightAt: (x: number, z: number) => number;
   quality?: 'low' | 'high';
+  /** CPU software-renderer simplification; never inferred from hardware quality. */
+  softwareRenderer?: boolean;
   /** Relocate whole sites without editing their geometry or the terrain module. */
   sites?: readonly HighlandSite[];
 }
@@ -43,11 +45,11 @@ function randomSource(seed: number) {
  * and WebGPU; no renderer hooks, lights, fetches, terrain edits or per-frame work.
  * Add group / colliders / landmarks to World, then call dispose on world exit.
  */
-export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HIGHLAND_SITES }: HighlandArchitectureOptions) {
+export function createHighlandLandmarks({ heightAt, quality = 'high', softwareRenderer = false, sites = HIGHLAND_SITES }: HighlandArchitectureOptions) {
   const group = new THREE.Group(); group.name = 'The Asterfall remnants';
   const colliders: Collider[] = [], landmarks: { position: THREE.Vector3; label: string }[] = [];
   const clearings = sites.map(({ x, z, radius }) => ({ x, z, radius }));
-  const high = quality === 'high';
+  const high = quality === 'high' && !softwareRenderer, detailed = !softwareRenderer;
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const batches: THREE.InstancedMesh[] = [];
@@ -64,11 +66,17 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
   leafOutline.lineTo(.48, -.05); leafOutline.lineTo(.2, -.12); leafOutline.closePath();
   const leafShape = new THREE.ShapeGeometry(leafOutline);
   for (const geometry of [worn, box, rubbleShape, leafShape]) geometries.add(geometry);
-  const stone = new THREE.MeshStandardMaterial({
-    ...textures, color: '#d3cbb9', roughness: .94, normalScale: new THREE.Vector2(.55, .55),
-  });
-  const distantStone = new THREE.MeshStandardMaterial({ color: '#9f9c88', roughness: 1 });
-  const ivy = new THREE.MeshStandardMaterial({ color: '#596444', roughness: 1, side: THREE.DoubleSide });
+  const stone = detailed
+    ? new THREE.MeshStandardMaterial({
+      ...textures, color: '#d3cbb9', roughness: .94, normalScale: new THREE.Vector2(.55, .55),
+    })
+    : new THREE.MeshLambertMaterial({ map: textures.map, color: '#d3cbb9' });
+  const distantStone = detailed
+    ? new THREE.MeshStandardMaterial({ color: '#9f9c88', roughness: 1 })
+    : new THREE.MeshLambertMaterial({ color: '#9f9c88' });
+  const ivy = detailed
+    ? new THREE.MeshStandardMaterial({ color: '#596444', roughness: 1, side: THREE.DoubleSide })
+    : new THREE.MeshLambertMaterial({ color: '#596444', side: THREE.DoubleSide });
   materials.add(stone); materials.add(distantStone); materials.add(ivy);
   let disposed = false;
 
@@ -118,10 +126,15 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
       for (let i = 0; i < count; i++) {
         const x = x1 + dx * (i + .5), z = z1 + dz * (i + .5), floor = groundLocal(x, z);
         const rows = Math.max(2, courses - (broken ? Math.floor(rand() * 2 + (i / count) ** 3 * 3) : 0));
-        for (let j = 0; j < rows; j++) {
-          const offset = (j % 2 ? .16 : -.16);
-          block(x + Math.cos(yaw) * offset, floor + .46 + j * .87, z - Math.sin(yaw) * offset,
-            length / count - .035, .83 + rand() * .035, thickness, yaw, (rand() - .5) * .025);
+        if (detailed) {
+          for (let j = 0; j < rows; j++) {
+            const offset = (j % 2 ? .16 : -.16);
+            block(x + Math.cos(yaw) * offset, floor + .46 + j * .87, z - Math.sin(yaw) * offset,
+              length / count - .035, .83 + rand() * .035, thickness, yaw, (rand() - .5) * .025);
+          }
+        } else {
+          const height = rows * .87;
+          block(x, floor + .04 + height / 2, z, length / count - .035, height, thickness, yaw, (rand() - .5) * .015);
         }
         solid(x, z, thickness * .52 + .3);
       }
@@ -136,11 +149,16 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
       for (const side of [-1, 1]) {
         const u = side * (radius + thickness / 2), px = x + u * c, pz = z - u * s;
         const floor = Math.min(bottom, groundLocal(px, pz)), rows = Math.max(1, Math.ceil((spring - floor) / .85));
-        for (let j = 0; j < rows; j++) at(u, floor + (j + .5) / rows * (spring - floor), thickness, (spring - floor) / rows - .025);
+        if (detailed) {
+          for (let j = 0; j < rows; j++) at(u, floor + (j + .5) / rows * (spring - floor), thickness, (spring - floor) / rows - .025);
+        } else {
+          const height = Math.max(.2, spring - floor);
+          at(u, floor + height / 2, thickness, height);
+        }
         at(u, spring - .06, thickness + .35, .24);
         if (groundCollision) for (let d = -depth * .4; d <= depth * .4; d += .8) solid(px + d * s, pz + d * c, thickness * .54 + .18);
       }
-      const steps = Math.max(13, Math.ceil(radius * 5)), arc = Math.PI / steps;
+      const steps = detailed ? Math.max(13, Math.ceil(radius * 5)) : Math.max(7, Math.ceil(radius * 2.2)), arc = Math.PI / steps;
       for (let i = 0; i < steps; i++) {
         if (broken && i > steps * .48 && i < steps * .77) continue;
         const angle = (i + .5) * arc, r = radius + thickness / 2;
@@ -189,8 +207,13 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
           const x = side * 10.7, bz = z - 4.3;
           footing(x, bz, 2.2, 2.1, floor + .5);
           solid(x + side * .9, bz, 1.65);
-          for (let tier = 0; tier < 5; tier++) block(x + side * (.9 - tier * .16), floor + .7 + tier * 1.12,
-            bz, 2.8 - tier * .32, 1.04, 1.65);
+          if (detailed) {
+            for (let tier = 0; tier < 5; tier++) block(x + side * (.9 - tier * .16), floor + .7 + tier * 1.12,
+              bz, 2.8 - tier * .32, 1.04, 1.65);
+          } else {
+            for (const tier of [0, 2, 4]) block(x + side * (.9 - tier * .16), floor + .95 + tier * 1.12,
+              bz, 2.8 - tier * .32, 1.85, 1.65);
+          }
           ivyCurtain(side * 9.9, z - 3.8, floor + 7, 2.6, side > 0 ? Math.PI / 2 : -Math.PI / 2);
         }
       }
@@ -201,21 +224,22 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
       }
       // A fractured triangular gable actually supports the rose window. Its
       // opening is empty geometry, not a ring hovering above the doorway.
-      for (let row = 0; row < 11; row++) {
-        const y = 11.4 + row * .74, half = 9.3 - row * .73;
-        const count = Math.ceil(half * 2 / 1.15), width = half * 2 / count;
+      const gableStep = detailed ? 1 : 2;
+      for (let row = 0; row < 11; row += gableStep) {
+        const y = 11.4 + row * .74 + (detailed ? 0 : .35), half = 9.3 - row * .73;
+        const count = Math.ceil(half * 2 / (detailed ? 1.15 : 2.2)), width = half * 2 / count;
         for (let column = 0; column < count; column++) {
           const x = -half + (column + .5) * width;
           if (Math.hypot(x, y - 14.4) < 2.95) continue;
           if (row > 7 && x > half * .2 && rand() < .5) continue;
-          block(x, front + y, 22, width - .025, .7, 1.7);
+          block(x, front + y, 22, width - .025, detailed ? .7 : 1.44, 1.7);
         }
       }
-      // Circular rose window with twelve radial tracery spokes; no opaque disc.
-      const roseY = front + 14.4;
-      for (let i = 0; i < 24; i++) {
-        const a = i / 24 * TAU;
-        block(Math.cos(a) * 2.75, roseY + Math.sin(a) * 2.75, 22, .72, .48, 1.02, 0, a - Math.PI / 2);
+      // Circular rose window with radial tracery spokes; no opaque disc.
+      const roseY = front + 14.4, roseCount = detailed ? 24 : 12;
+      for (let i = 0; i < roseCount; i++) {
+        const a = i / roseCount * TAU;
+        block(Math.cos(a) * 2.75, roseY + Math.sin(a) * 2.75, 22, detailed ? .72 : 1.42, .48, 1.02, 0, a - Math.PI / 2);
         if (i % 2 === 0) block(Math.cos(a) * 1.68, roseY + Math.sin(a) * 1.68, 22, .16, 1.9, .3, 0, a - Math.PI / 2);
       }
       arch(0, -18, 3.1, groundLocal(0, -18) + 5, 1.8, 0, true, groundLocal(0, -18));
@@ -223,13 +247,29 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
       // in the coursing, and the belfry has open arches instead of black decals.
       const tx = -15, tz = -11, towerBase = Math.max(...[-1, 1].flatMap(x => [-1, 1].map(z => groundLocal(tx + x * 5, tz + z * 5))));
       footing(tx, tz, 11.5, 11.5, towerBase + .1);
-      for (let row = 0; row < 24; row++) for (let side = 0; side < 8; side++) {
-        const a = side / 8 * TAU;
-        for (let brick = 0; brick < 3; brick++) {
-          if (brick === 1 && row > 9 && row < 16 && side % 2 === 0) continue;
-          const offset = (brick - 1) * 1.5 + (row % 2 ? .09 : -.09);
-          block(tx + Math.cos(a) * 5 + Math.sin(a) * offset, towerBase + .44 + row * .87,
-            tz + Math.sin(a) * 5 - Math.cos(a) * offset, 1.48, .83, 1.12, Math.PI / 2 - a);
+      if (detailed) {
+        for (let row = 0; row < 24; row++) for (let side = 0; side < 8; side++) {
+          const a = side / 8 * TAU;
+          for (let brick = 0; brick < 3; brick++) {
+            if (brick === 1 && row > 9 && row < 16 && side % 2 === 0) continue;
+            const offset = (brick - 1) * 1.5 + (row % 2 ? .09 : -.09);
+            block(tx + Math.cos(a) * 5 + Math.sin(a) * offset, towerBase + .44 + row * .87,
+              tz + Math.sin(a) * 5 - Math.cos(a) * offset, 1.48, .83, 1.12, Math.PI / 2 - a);
+          }
+        }
+      } else {
+        for (let side = 0; side < 8; side++) {
+          const a = side / 8 * TAU, cx = tx + Math.cos(a) * 5, cz = tz + Math.sin(a) * 5, ry = Math.PI / 2 - a;
+          block(cx, towerBase + 4.35, cz, 4.55, 8.7, 1.12, ry);
+          if (side % 2 === 0) {
+            for (const dir of [-1, 1]) {
+              const off = dir * 1.5;
+              block(cx + Math.sin(a) * off, towerBase + 11.31, cz - Math.cos(a) * off, 1.48, 5.22, 1.12, ry);
+            }
+          } else {
+            block(cx, towerBase + 11.31, cz, 4.55, 5.22, 1.12, ry);
+          }
+          block(cx, towerBase + 17.4, cz, 4.55, 6.96, 1.12, ry);
         }
       }
       for (let side = 0; side < 8; side++) {
@@ -245,11 +285,12 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
       ivyCurtain(tx, tz + 5.65, towerBase + 17, 5.2);
       // Sunken flagstones follow the terrain; they do not create a raised floor
       // that would disagree with the engine's terrain-only riding height.
-      for (let z = -15; z < 22; z += 2.4) for (let x = -3.6; x <= 3.6; x += 2.4) {
+      const flagStep = detailed ? 2.4 : 3.6;
+      for (let z = -15; z < 22; z += flagStep) for (let x = -3.6; x <= 3.6; x += flagStep) {
         if (rand() < .28) continue;
-        block(x, groundLocal(x, z) - .08, z, 2.2, .18, 2.15, (rand() - .5) * .07);
+        block(x, groundLocal(x, z) - .08, z, detailed ? 2.2 : 3.2, .18, detailed ? 2.15 : 3.1, (rand() - .5) * .07);
       }
-      scatter(-12, -3, 28, high ? 190 : 65);
+      scatter(-12, -3, 28, softwareRenderer ? 28 : high ? 190 : 65);
     } else if (site.id === 'aqueduct') {
       // A broken, double-tier processional watercourse. Six 8m-wide openings
       // provide routes through it; one lost upper bay breaks the skyline.
@@ -260,26 +301,39 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
         arch(x, 0, 5.4, floor + 22.2, 2.4, 0, bay === 4, floor + 17.2, false);
         // Load-bearing spandrels tie the lower arch shoulders into a continuous
         // string course. Without these, the upper piers would hang in midair.
-        for (let row = 0; row < 9; row++) for (let column = 0; column < 10; column++) {
-          const u = -7.2 + column * 1.6, y = 10.8 + row * .78;
+        const spStep = detailed ? 1 : 2;
+        for (let row = 0; row < 9; row += spStep) for (let column = 0; column < 10; column += spStep) {
+          const u = -7.2 + (column + (detailed ? 0 : .5)) * 1.6, y = 10.8 + (row + (detailed ? 0 : .5)) * .78;
           if (Math.hypot(u, y - 10.2) < 7.65) continue;
-          block(x + u, floor + y, 0, 1.57, .74, 3.05);
+          block(x + u, floor + y, 0, detailed ? 1.57 : 3.15, detailed ? .74 : 1.52, 3.05);
         }
-        for (let j = 0; j < 8; j++) block(x - 7 + j * 2, floor + 17.85, 0, 1.97, .55, 3.55);
-        for (const side of [-1, 1]) {
-          footing(x + side * 7.3, 0, 3.2, 4.8, floor + .3);
-          for (let row = 0; row < 8; row++) block(x + side * 7.3, floor + 17.5 + row * .72, 0, 3.25, .69, 2.6);
-        }
-        if (bay !== 4) for (let j = 0; j < 8; j++) {
-          block(x - 7 + j * 2, floor + 28.5, 0, 1.96, .65, 3.2);
-          for (const side of [-1, 1]) block(x - 7 + j * 2, floor + 29.25, side * 1.5, 1.96, .9, .5);
+        if (detailed) {
+          for (let j = 0; j < 8; j++) block(x - 7 + j * 2, floor + 17.85, 0, 1.97, .55, 3.55);
+          for (const side of [-1, 1]) {
+            footing(x + side * 7.3, 0, 3.2, 4.8, floor + .3);
+            for (let row = 0; row < 8; row++) block(x + side * 7.3, floor + 17.5 + row * .72, 0, 3.25, .69, 2.6);
+          }
+          if (bay !== 4) for (let j = 0; j < 8; j++) {
+            block(x - 7 + j * 2, floor + 28.5, 0, 1.96, .65, 3.2);
+            for (const side of [-1, 1]) block(x - 7 + j * 2, floor + 29.25, side * 1.5, 1.96, .9, .5);
+          }
+        } else {
+          block(x, floor + 17.85, 0, 15.96, .55, 3.55);
+          for (const side of [-1, 1]) {
+            footing(x + side * 7.3, 0, 3.2, 4.8, floor + .3);
+            block(x + side * 7.3, floor + 20.02, 0, 3.25, 5.76, 2.6);
+          }
+          if (bay !== 4) {
+            block(x, floor + 28.5, 0, 15.96, .65, 3.2);
+            for (const side of [-1, 1]) block(x, floor + 29.25, side * 1.5, 15.96, .9, .5);
+          }
         }
         if (bay % 2 === 0) ivyCurtain(x + 7, 1.8, floor + 18, 2.8);
       }
       // Leaning terminal stumps make the ruin read from either approach.
       wall(-51, -1, -51, 5, 9, 2.5);
       wall(50, -2, 50, 4, 5, 2.5);
-      scatter(-10, 0, 55, high ? 180 : 60);
+      scatter(-10, 0, 55, softwareRenderer ? 24 : high ? 180 : 60);
     } else {
       // Empty watch beacon: three ribs surround a stone cradle and a split
       // vertical fin. No fire, enemies, combat props or fantasy particle lights.
@@ -287,15 +341,20 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
       for (let i = 0; i < 18; i++) {
         const a = i / 18 * TAU, x = Math.cos(a) * 5.8, z = Math.sin(a) * 5.8;
         footing(x, z, 2.1, 2.1, floor + .3);
-        for (let tier = 0; tier < 3; tier++) block(x, floor + .45 + tier * .65, z, 2.15, .61, 2.1, -a);
+        if (detailed) {
+          for (let tier = 0; tier < 3; tier++) block(x, floor + .45 + tier * .65, z, 2.15, .61, 2.1, -a);
+        } else {
+          block(x, floor + 1.1, z, 2.15, 1.95, 2.1, -a);
+        }
         solid(x, z, 1.1);
       }
       for (let rib = 0; rib < 3; rib++) {
         const a = rib / 3 * TAU + .4;
-        for (let row = 0; row < 16; row++) {
-          const radius = 4.4 - row * .11;
-          block(Math.cos(a) * radius, floor + 2.4 + row * .85, Math.sin(a) * radius,
-            1.45 - row * .024, .81, 1.7, -a, (rand() - .5) * .035);
+        const ribStep = detailed ? 1 : 4;
+        for (let row = 0; row < 16; row += ribStep) {
+          const rRow = row + (detailed ? 0 : 1.5), radius = 4.4 - rRow * .11;
+          block(Math.cos(a) * radius, floor + 2.4 + rRow * .85, Math.sin(a) * radius,
+            1.45 - rRow * .024, detailed ? .81 : 3.35, 1.7, -a, (rand() - .5) * .035);
         }
         arch(Math.cos(a) * 3.2, Math.sin(a) * 3.2, 1.9, floor + 15.5, .85, -a + Math.PI / 2, rib === 1, floor + 13, false);
       }
@@ -303,8 +362,12 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
       block(0, floor + 13.7, 0, 6.2, .65, 1.3);
       block(0, floor + 13.7, 0, 1.3, .65, 6.2);
       block(-.25, floor + 14.35, -.7, 2.1, .7, 2.1);
-      for (let row = 0; row < 9; row++) block(-.5 + row * .06, floor + 14.9 + row * .85, -.9,
-        1.9 - row * .13, .8, 1.5 - row * .06, -.3);
+      const finStep = detailed ? 1 : 3;
+      for (let row = 0; row < 9; row += finStep) {
+        const rRow = row + (detailed ? 0 : 1);
+        block(-.5 + rRow * .06, floor + 14.9 + rRow * .85, -.9,
+          1.9 - rRow * .13, detailed ? .8 : 2.5, 1.5 - rRow * .06, -.3);
+      }
       for (let i = 0; i < 12; i++) {
         const a = i / 12 * TAU;
         block(Math.cos(a) * 2.5, floor + 13.7, Math.sin(a) * 2.5, 1.4, .55, 1.4, -a);
@@ -313,7 +376,7 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
       for (let step = 0; step < 8; step++) {
         const z = 9 + step * 1.3; block(0, groundLocal(0, z) - .08, z, 2.8, .2, 1.1);
       }
-      scatter(0, 0, 17, high ? 75 : 30);
+      scatter(0, 0, 17, softwareRenderer ? 14 : high ? 75 : 30);
     }
 
     const lod = new THREE.LOD(); lod.name = site.label;

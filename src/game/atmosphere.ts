@@ -12,7 +12,7 @@ const desert = {
   horizon: '#bfae99', zenith: '#587a98', cloudShade: '#9e9189', cloudLight: '#d3c3a5',
   cloudEdge: .49, cloudOpacity: .63,
   fogDensity: .00105, exposure: .88,
-  skyFill: '#bac9de', groundFill: '#ac8562', fillIntensity: 1.18, environmentIntensity: .27,
+  skyFill: '#b5c2d6', groundFill: '#d2b290', fillIntensity: 1.42, environmentIntensity: .27,
   sunColor: '#ffe0aa', sunDirection: [-.65,.37,.38], sunIntensity: 2.8,
 };
 

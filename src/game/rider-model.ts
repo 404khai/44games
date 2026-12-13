@@ -2,8 +2,9 @@ import * as T from 'three';
 import type { WorldId } from './types';
 import { STANDING_PELVIS_HEIGHT, SEATED_PELVIS_HEIGHT, SEATED_HIP_ANGLE, SEATED_KNEE_ANGLE, SEATED_LEG_SPLAY } from './mount-fit';
 import { surface, mesh, oval, block, pivot, line, loft, smoothLoft, fabric, hairBundle, batchRigid, batchFabric, heraldry, type Fabric } from './model-geometry';
+import { createRiderFooting } from './rider-contact';
 
-export interface Rider { group: T.Group; legs: T.Group[]; arms: T.Group[]; cape: T.Mesh; weapon: T.Group; mountPose?: (progress: number, plantedFootWorld?: T.Vector3, side?: number) => void; poseMount?: (progress: number, mounting: boolean, side: number) => void; update: (time: number, speed: number, mounted: boolean, attack: number, aim: boolean, lance: boolean) => void; }
+export interface Rider { group:T.Group; legs:T.Group[]; arms:T.Group[]; cape:T.Mesh; weapon:T.Group; mountPose?:(progress:number,plantedFootWorld?:T.Vector3,side?:number,heightAt?:(x:number,z:number)=>number)=>void; poseMount?:(progress:number,mounting:boolean,side:number,stirrupWorld?:T.Vector3,heightAt?:(x:number,z:number)=>number)=>void; groundFeet?:(heightAt:(x:number,z:number)=>number,weight?:number)=>void; update:(time:number,speed:number,mounted:boolean,attack:number,aim:boolean,lance:boolean)=>void; }
 
 function shieldGeometry() {
   const outline=new T.Shape();outline.moveTo(-.34,.39);outline.quadraticCurveTo(0,.53,.34,.39);outline.lineTo(.3,-.12);outline.quadraticCurveTo(.23,-.38,0,-.53);outline.quadraticCurveTo(-.23,-.38,-.3,-.12);outline.closePath();
@@ -23,7 +24,7 @@ function bootGeometry() {
 }
 
 export function createRider(id: WorldId, enemy=false): Rider {
-  const knight=id==='knight',group=new T.Group(),legs:T.Group[]=[],arms:T.Group[]=[],shins:T.Group[]=[],forearms:T.Group[]=[],fabrics:Fabric[]=[];
+  const knight=id==='knight',group=new T.Group(),legs:T.Group[]=[],arms:T.Group[]=[],shins:T.Group[]=[],forearms:T.Group[]=[],fabrics:Fabric[]=[],ankles:T.Group[]=[],bootMeshes:T.Mesh[]=[],support=[1,1];
   group.name=knight?'Blue Order knight · articulated plate harness':'Desert outlaw · weathered riding duster';
   const steel=surface('#9ca7ab','steel',.85),bright=surface('#c2c9c6','steel',.88),darkSteel=surface('#505d64','steel',.8),gold=surface('#c0ab79','steel',.72),mail=surface('#545c62','mail',.72);
   const cloth=surface(enemy?'#764539':knight?'#263f63':'#504b3b','cloth'),clothLight=surface(knight?'#38557b':'#6a6048','cloth');
@@ -144,13 +145,14 @@ export function createRider(id: WorldId, enemy=false): Rider {
       mesh(shin,loft([[0,-.14,0,.116,.13],[0,-.07,0,.12,.13]],18),wornLeather);
       block(shin,gold,[s*.11,-.12,-.01],[.02,.04,.07]);
     }
-    mesh(shin,bootGeometry(),knight?steel:leather).name=knight?'Articulated sabaton':'Chiselled riding boot';
-    pivot(shin,[0,-.5,-.1],'Sole contact');
-    if(knight) for(let i=0;i<4;i++)line(shin,bright,[[-.076+i*.005,-.385-i*.027,-.035-i*.055],[0,-.38-i*.027,-.042-i*.055],[.076-i*.005,-.385-i*.027,-.035-i*.055]],.005);
+    const ankle=pivot(shin,[0,0,0],'Terrain aligned boot');ankles.push(ankle);
+    const boot=mesh(ankle,bootGeometry(),knight?steel:leather);boot.name=knight?'Articulated sabaton':'Chiselled riding boot';bootMeshes.push(boot);
+    pivot(ankle,[0,-.5,-.1],'Sole contact');
+    if(knight) for(let i=0;i<4;i++)line(ankle,bright,[[-.076+i*.005,-.385-i*.027,-.035-i*.055],[0,-.38-i*.027,-.042-i*.055],[.076-i*.005,-.385-i*.027,-.035-i*.055]],.005);
     else {
-      block(shin,leather,[0,-.49,.025],[.16,.06,.14]);
-      line(shin,darkSteel,[[s*.1,-.4,.09],[s*.13,-.4,.16],[0,-.4,.19],[-s*.1,-.4,.09]],.014);
-      mesh(shin,new T.TorusGeometry(.035,.009,5,8),gold,[0,-.4,.225]);
+      block(ankle,leather,[0,-.47,.025],[.16,.06,.14]);
+      line(ankle,darkSteel,[[s*.1,-.4,.09],[s*.13,-.4,.16],[0,-.4,.19],[-s*.1,-.4,.09]],.014);
+      mesh(ankle,new T.TorusGeometry(.035,.009,5,8),gold,[0,-.4,.225]);
     }
 
     const arm=pivot(body,[s*.36,.59,.01],s<0?'Left upper arm':'Right upper arm');arms.push(arm);
@@ -182,7 +184,12 @@ export function createRider(id: WorldId, enemy=false): Rider {
   legs.forEach((leg,i)=>{
     leg.rotation.order='ZXY';
     for(const child of leg.children)if(child instanceof T.Mesh){child.position.y*=1.1;child.scale.y*=1.1;}
-    shins[i].position.y=-.5;shins[i].scale.y=1.1;
+    shins[i].position.y=-.5;
+    // Bake the old shin stretch into mesh transforms so the ankle can turn without shear.
+    const stretch=new T.Matrix4().makeScale(1,1.1,1);
+    for(const child of shins[i].children)if(child!==ankles[i])child.applyMatrix4(stretch);
+    for(const child of ankles[i].children){child.applyMatrix4(stretch);child.position.y+=.418;}
+    ankles[i].position.y=-.418;
   });
 
   // Shoulder-pinned cloth with a sculpted asymmetric, torn hem.
@@ -237,28 +244,32 @@ export function createRider(id: WorldId, enemy=false): Rider {
   mesh(lanceRest,new T.ConeGeometry(.15,.22,16),steel,[0,.16,0]).rotation.x=Math.PI;
   const pennant=fabric(lanceRest,cloth,7,6,(u,v)=>[u*.37,3.13-v*.32-u*.12,0], '#d1c8a2');fabrics.push(pennant);
   lanceRest.visible=knight;
+  const footing=createRiderFooting(pelvis,legs,shins,ankles,bootMeshes,support),contactTarget=new T.Vector3();
   batchRigid(group);const mergedCloth=batchFabric(group);const visibleCape=mergedCloth.get(cape)||cape;
-  const mountPose=(progress: number,plantedFootWorld?: T.Vector3,side=-1)=>{
-    const t=T.MathUtils.clamp(progress,0,1),reach=T.MathUtils.smoothstep(t,0,.23),swing=T.MathUtils.smoothstep(t,.43,.85),settle=T.MathUtils.smoothstep(t,.8,1);
+  const mountPose=(progress:number,plantedFootWorld?:T.Vector3,side=-1,heightAt?:(x:number,z:number)=>number)=>{
+    const t=T.MathUtils.clamp(progress,0,1),reach=T.MathUtils.smoothstep(t,.2,.38),swing=T.MathUtils.smoothstep(t,.55,.85),settle=T.MathUtils.smoothstep(t,.55,.9);
     const near=side<0?0:1,far=1-near,sign=side<0?-1:1;
     pelvis.position.y=T.MathUtils.lerp(STANDING_PELVIS_HEIGHT,SEATED_PELVIS_HEIGHT,settle);
     body.rotation.x=-Math.sin(t*Math.PI)*.27;body.rotation.z=Math.sin(t*Math.PI)*.18*sign;
     arms.forEach((arm,i)=>{arm.rotation.x=.25+reach*.5;arm.rotation.z=(i?1:-1)*.12;forearms[i].rotation.x=1.12;});
-    legs[near].rotation.set(T.MathUtils.lerp(reach*.95,SEATED_HIP_ANGLE,settle),0,sign*reach*SEATED_LEG_SPLAY);shins[near].rotation.x=T.MathUtils.lerp(-reach*.95,SEATED_KNEE_ANGLE,settle);
-    legs[far].rotation.set(T.MathUtils.lerp(-.2,SEATED_HIP_ANGLE,swing),0,-sign*(.08+Math.sin(swing*Math.PI)*1.4+settle*(SEATED_LEG_SPLAY-.08)));shins[far].rotation.x=SEATED_KNEE_ANGLE*swing;
+    legs[near].rotation.set(T.MathUtils.lerp(reach*.95,SEATED_HIP_ANGLE,settle),0,sign*reach*SEATED_LEG_SPLAY);shins[near].rotation.set(T.MathUtils.lerp(-reach*.95,SEATED_KNEE_ANGLE,settle),0,0);
+    legs[far].rotation.set(T.MathUtils.lerp(-.2,SEATED_HIP_ANGLE,swing),0,-sign*(.08+Math.sin(swing*Math.PI)*1.4+settle*(SEATED_LEG_SPLAY-.08)));shins[far].rotation.set(SEATED_KNEE_ANGLE*swing,0,0);
     legs.forEach((leg,i)=>leg.position.x=(i?1:-1)*T.MathUtils.lerp(.18,.2,settle));
-    if(plantedFootWorld&&t>.18&&t<.87) {
-      group.updateMatrixWorld(true);
-      const target=pelvis.worldToLocal(plantedFootWorld.clone()).sub(legs[near].position);
-      const a=.5,b=Math.hypot(.55,.1),distance=T.MathUtils.clamp(target.length(),.08,a+b-.001);
-      const knee=-Math.acos(T.MathUtils.clamp((distance*distance-a*a-b*b)/(2*a*b),-1,1));
-      const direction=Math.atan2(-target.z,Math.hypot(target.x,target.y));
-      legs[near].rotation.z=Math.atan2(target.x,-target.y);
-      legs[near].rotation.x=direction-Math.atan2(b*Math.sin(knee),a+b*Math.cos(knee));
-      shins[near].rotation.x=knee-Math.atan2(.1,.55);
+    if(heightAt) {
+      // Released feet may swing freely, but their soles must not cross the terrain.
+      support[near]=t<.2?1:0;support[far]=t<.4?1:0;footing.ground(heightAt,1);
+    }
+    if(plantedFootWorld&&t>.2) {
+      contactTarget.copy(plantedFootWorld);
+      if(heightAt&&reach<1) {
+        contactTarget.set(legs[near].position.x,0,-.1).applyQuaternion(group.quaternion).add(group.position);
+        contactTarget.y=heightAt(contactTarget.x,contactTarget.z)+.005;
+        contactTarget.lerp(plantedFootWorld,reach);
+      }
+      footing.plant(near,contactTarget,t>=.4);
     }
   };
-  return {group,legs,arms,cape:visibleCape,weapon,mountPose,poseMount(progress,mounting,side) { mountPose(mounting?progress:1-progress,undefined,side); },update(time,speed,mounted,attack,aim,lance) {
+  return {group,legs,arms,cape:visibleCape,weapon,mountPose,groundFeet:(heightAt,weight=1)=>footing.ground(heightAt,weight),poseMount(progress,mounting,side,stirrupWorld,heightAt) { mountPose(mounting?progress:1-progress,stirrupWorld,side,heightAt); },update(time,speed,mounted,attack,aim,lance) {
     const stride=Math.min(Math.abs(speed)/5,1),gallop=T.MathUtils.smoothstep(Math.abs(speed),11,22),cycle=time*(3+Math.abs(speed)*.06)*Math.PI*2;
     pelvis.position.y=mounted?SEATED_PELVIS_HEIGHT:STANDING_PELVIS_HEIGHT+Math.abs(Math.sin(cycle))*.022*stride;
     body.rotation.x=mounted?-.065-gallop*.13:Math.sin(cycle)*.012*stride;
@@ -266,10 +277,10 @@ export function createRider(id: WorldId, enemy=false): Rider {
     head.rotation.y=Math.sin(time*.7)*.035*(1-stride);head.rotation.x=mounted?.04+gallop*.08:0;
     legs.forEach((leg,i)=>{
       const s=i?1:-1,phase=cycle+i*Math.PI;
-      leg.rotation.z=mounted?s*SEATED_LEG_SPLAY:0;
-      leg.rotation.x=mounted?SEATED_HIP_ANGLE+Math.sin(cycle)*.015*stride:Math.sin(phase)*.48*stride;
-      shins[i].rotation.x=mounted?SEATED_KNEE_ANGLE:Math.max(0,-Math.sin(phase))*.65*stride;
+      leg.rotation.set(mounted?SEATED_HIP_ANGLE+Math.sin(cycle)*.015*stride:Math.sin(phase)*.48*stride,0,mounted?s*SEATED_LEG_SPLAY:0);
+      shins[i].rotation.set(mounted?SEATED_KNEE_ANGLE:Math.max(0,-Math.sin(phase))*.65*stride,0,0);
       leg.position.x=s*(mounted?.2:.18);
+      ankles[i].quaternion.identity();support[i]=stride>.05&&Math.cos(phase)>0?.12:1;
     });
     arms.forEach((arm,i)=>{
       arm.rotation.z=(i?1:-1)*(mounted?.09:.06);

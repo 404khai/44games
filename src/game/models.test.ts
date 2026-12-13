@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createHorse, createRider, SADDLE_ROOT_HEIGHT } from './models';
-import { mountedHandTarget } from './model-geometry';
+import { mountedHandTarget, withModelDetail } from './model-geometry';
 
 for(const id of ['knight','outlaw'] as const) {
   test(`${id}: seated boots meet stirrups at the shared saddle root height`,()=>{
@@ -110,4 +110,24 @@ test('fine hair uses identical color and shadow cutouts without alpha-to-coverag
     assert.equal(material.alphaToCoverage,false,'Three forces shadow cutoff .5 when alphaToCoverage is enabled');
     assert.equal(depth.alphaTest,material.alphaTest);assert.equal(depth.alphaMap,material.alphaMap);count++;
   });assert.ok(count>=5,'Expected mane tail and plume fiber masks');
+});
+
+for(const id of ['knight','outlaw'] as const)test(`${id}: software detail reduces tessellated accessories but preserves continuous skin, contacts and later hardware detail`,()=>{
+  // The newer six-bone continuous skin is cached independently of these tessellation helpers.
+  const countTris=(root:T.Object3D,skin=false)=>{let tris=0;root.traverse(o=>{if(o instanceof T.Mesh&&(o instanceof T.SkinnedMesh)===skin)tris+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});return tris;};
+  const full=countTris(createHorse(id).group)+countTris(createRider(id).group);
+  const skin=countTris(createHorse(id).group,true);
+  const reduced=withModelDetail(.42,()=>{
+    const horse=createHorse(id),rider=createRider(id);
+    assert.equal(countTris(horse.group,true),skin,'The continuous body skin must keep its shared rig and silhouette');
+    rider.group.position.y=SADDLE_ROOT_HEIGHT;rider.update(0,0,true,0,false,false);rider.group.updateMatrixWorld(true);
+    rider.legs.forEach((leg,i)=>{
+      const sole=leg.getObjectByName('Sole contact')!.getWorldPosition(new T.Vector3());
+      assert.ok(sole.distanceTo(horse.stirrups![i])<.025);
+    });
+    return countTris(horse.group)+countTris(rider.group);
+  });
+  const after=countTris(createHorse(id).group)+countTris(createRider(id).group);
+  assert.ok(reduced<full*.35,`Expected reduced triangles (${reduced}) < 35% of full (${full})`);
+  assert.equal(after,full);
 });

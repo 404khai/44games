@@ -6,10 +6,12 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { createWorld } from './world';
 import { createHorse, createRider, SADDLE_ROOT_HEIGHT, type Horse, type Rider } from './models';
+import { withModelDetail } from './model-geometry';
 import { GameAudio } from './audio';
 import { approach, canMount, circleBlocked, clamp, moveCircle, shortestAngle, WORLD_LIMIT } from './rules';
 import { groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount, moveAtSpeed } from './rules';
 import { terrainAngles, supportHeight, saddlePosition, seatRider, hoofContactPoints, groundHorse } from './grounding';
+import { poseMountTransition } from './rider-contact';
 import { cameraFraming, riderHeadHeight, DEFAULT_CAMERA_ZOOM, DEFAULT_CAMERA_PITCH } from './presentation';
 import { atmosphereFor, createSky } from './atmosphere';
 import type { Quality, World, WorldId } from './types';
@@ -141,16 +143,17 @@ export class RidingGame {
     }
     this.scene.environmentIntensity = atmosphere.environmentIntensity;
 
-    this.world = createWorld(id, this.softwareRenderer ? 'low' : settings.quality);
+    this.world = createWorld(id, this.softwareRenderer ? 'low' : settings.quality, this.softwareRenderer);
     this.scene.add(this.world.group);
     this.position.copy(this.world.spawn);
     this.foot.copy(this.position).add(new T.Vector3(2.5, 0, 1.4));
     this.foot.y = this.world.heightAt(this.foot.x, this.foot.z);
-    this.horse = createHorse(id);
+    const modelScale = this.softwareRenderer ? 0.42 : 1;
+    this.horse = withModelDetail(modelScale, () => createHorse(id));
     this.hoofContacts=hoofContactPoints(this.horse.group);
     this.horse.group.position.copy(this.position);
     this.scene.add(this.horse.group);
-    this.rider = createRider(id);
+    this.rider = withModelDetail(modelScale, () => createRider(id));
     this.rider.group.position.copy(this.foot);
     this.scene.add(this.rider.group);
     this.rider.update(0,0,false,0,false,false);
@@ -160,18 +163,35 @@ export class RidingGame {
     this.rider.update(0,0,false,0,false,false);
     if(this.softwareRenderer||!this.renderer.extensions.has('EXT_color_buffer_float')) {
       // Model reflection textures otherwise trigger Three's implicit float PMREM path.
+      // On CPU software renderers, drop PBR GGX shading to Lambert while keeping
+      // albedo wear maps, vertex colors, and GPU wind/rein shader hooks intact.
       const simplified=new Map<T.Material,T.Material>();
       for(const root of [this.horse.group,this.rider.group])root.traverse(object=>{
         if(!(object instanceof T.Mesh))return;
         const simplify=(material:T.Material)=>{
           if(!(material instanceof T.MeshStandardMaterial))return material;
           if(!simplified.has(material)) {
-            const copy=material.clone();copy.envMap=null;copy.envMapIntensity=0;
-            // Material.clone omits these callbacks; keep the model's shared wind uniforms.
+            const copy = this.softwareRenderer
+              ? new T.MeshLambertMaterial({
+                color: material.color,
+                map: material.map,
+                side: material.side,
+                vertexColors: material.vertexColors,
+                transparent: material.transparent,
+                opacity: material.opacity,
+                alphaTest: material.alphaTest,
+                alphaMap: material.alphaMap,
+                emissive: material.emissive,
+                emissiveIntensity: material.emissiveIntensity,
+              })
+              : material.clone();
+            if (copy instanceof T.MeshStandardMaterial) {
+              copy.envMap=null;copy.envMapIntensity=0;
+              copy.metalness=Math.min(copy.metalness,.25);copy.roughness=Math.max(copy.roughness,.7);
+            }
+            // Material.clone / replacement omits these callbacks; keep the model's shared wind/rein uniforms.
             copy.onBeforeCompile=material.onBeforeCompile;
             copy.customProgramCacheKey=material.customProgramCacheKey.bind(material);
-            copy.metalness=Math.min(copy.metalness,.25);copy.roughness=Math.max(copy.roughness,.7);
-            if(this.softwareRenderer){copy.normalMap=null;copy.bumpMap=null;}
             simplified.set(material,copy);
           }
           return simplified.get(material)!;
@@ -363,31 +383,8 @@ export class RidingGame {
   private animateMount(dt: number, saddle: T.Vector3) {
     this.transition += dt / (this.mounting ? 2.6 : 2);
     const t = clamp(this.transition, 0, 1);
-    const ease=(x:number)=>{const n=clamp(x,0,1);return n*n*(3-2*n);};
-    const root=this.rider.group.position;
     if (this.mounting) this.transitionTo.copy(saddle);
-    if(this.mounting) {
-      if(t<.22)root.lerpVectors(this.transitionFrom,this.mountStep,ease(t/.22));
-      else if(t<.5){root.copy(this.mountStep);root.y+=ease((t-.22)/.28)*SADDLE_ROOT_HEIGHT*.75;}
-      else if(t<.82){root.lerpVectors(this.mountStep,saddle,ease((t-.5)/.32));root.y=this.mountStep.y+SADDLE_ROOT_HEIGHT*.75+(saddle.y+.18-this.mountStep.y-SADDLE_ROOT_HEIGHT*.75)*ease((t-.5)/.32);}
-      else {root.copy(saddle);root.y+=.18*(1-ease((t-.82)/.18));}
-    } else {
-      if(t<.23){root.copy(this.transitionFrom);root.y+=.15*ease(t/.23);}
-      else if(t<.53){root.lerpVectors(this.transitionFrom,this.mountStep,ease((t-.23)/.3));root.y=this.transitionFrom.y+.15;}
-      else if(t<.86){root.copy(this.mountStep);root.y+=(this.transitionFrom.y+.15-this.mountStep.y)*(1-ease((t-.53)/.33));}
-      else root.lerpVectors(this.mountStep,this.transitionTo,ease((t-.86)/.14));
-    }
-    this.rider.group.rotation.set(0,this.horse.group.rotation.y,0,'YXZ');
-    this.rider.group.quaternion.slerp(this.horse.group.quaternion,this.mounting?ease((t-.5)/.5):1-ease(t/.53));
-    const articulated=this.rider as Rider&{poseMount?:(progress:number,mounting:boolean,side:number)=>void};
-    if(articulated.poseMount)articulated.poseMount(t,this.mounting,this.mountSide);
-    else {
-      const phase=this.mounting?t:1-t;
-      this.rider.arms.forEach(a=>{a.rotation.x=Math.sin(phase*Math.PI)*1.2;});
-      const near=this.mountSide>0?1:0,far=1-near;
-      this.rider.legs[near].rotation.x=-Math.sin(phase*Math.PI)*1.1;
-      this.rider.legs[far].rotation.z=-this.mountSide*Math.sin(phase*Math.PI)*1.4;
-    }
+    poseMountTransition(this.rider,this.horse,t,this.mounting,this.mountSide,this.transitionFrom,this.mountStep,this.transitionTo,this.world.heightAt);
     if (t >= 1) {
       this.transition = 0; this.mounted = this.mounting; this.speed = 0;
       if (this.mounted) { this.yaw = this.horse.group.rotation.y; this.orbit = 0.1; }
@@ -488,7 +485,7 @@ export class RidingGame {
     this.rider.update(this.elapsed, this.speed, this.mounted, 0, false, false);
     if (this.transition > 0) this.animateMount(dt, this.scratch);
     else if(this.mounted)seatRider(this.horse.group,this.rider.group);
-    else {this.rider.group.position.copy(this.foot);this.rider.group.rotation.set(0,this.yaw,0,'YXZ');}
+    else {this.rider.group.position.copy(this.foot);this.rider.group.rotation.set(0,this.yaw,0,'YXZ');this.rider.groundFeet?.(this.world.heightAt);}
     this.groundShadow(this.horseShadow,this.position,heading,this.jump);
     this.footShadow.visible=!this.mounted&&!this.transition;
     if(this.footShadow.visible)this.groundShadow(this.footShadow,this.foot,this.yaw,0);
@@ -524,7 +521,11 @@ export class RidingGame {
     this.lookAt.set(active.x-Math.sin(followAngle)*view.ahead,active.y+view.focus+this.jump*.65,active.z-Math.cos(followAngle)*view.ahead);
     this.camera.lookAt(this.lookAt);
     const targetFov=50+clamp((Math.abs(this.speed)-11)*.4,0,4);
-    this.camera.fov = approach(this.camera.fov, targetFov, dt * 12); this.camera.updateProjectionMatrix();
+    const nextFov = approach(this.camera.fov, targetFov, dt * 12);
+    if (Math.abs(nextFov - this.camera.fov) > 1e-4) {
+      this.camera.fov = nextFov;
+      this.camera.updateProjectionMatrix();
+    }
     this.sun.position.copy(active).addScaledVector(this.sunDirection,140);
     this.sun.target.position.copy(active);
     this.updateParticles(dt, active);
