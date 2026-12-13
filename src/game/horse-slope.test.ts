@@ -73,6 +73,20 @@ test('a loaded hoof steps forward when its old anchor is beyond leg reach',()=>{
   assert.ok(Math.abs(soleY-.005)<.001,`Unreachable anchor lifted the loaded hoof to ${soleY}m`);
 });
 
+test('a loaded gallop hoof stays locked at 30 FPS as well as 60 FPS',()=>{
+  for(const fps of [60,30]) {
+    const horse=createHorse('outlaw'),points=hoofContactPoints(horse.group),position=new T.Vector3(),speed=21;
+    const step=(i:number)=>{
+      position.set(0,0,-i*speed/fps);horse.group.position.copy(position);
+      horse.setGaitPhase!(.33+i*gaitAt(speed).rate/fps);horse.update(i/fps,speed);
+      groundHorse(horse,position,points,()=>0,true);
+      return points[0].points.reduce((centre,p)=>centre.add(points[0].mesh.localToWorld(p.clone())),new T.Vector3()).divideScalar(points[0].points.length);
+    };
+    const start=step(0),end=step(1);
+    assert.ok(drift(start,end)<.001,`At ${fps} FPS, the loaded hoof drifted ${drift(start,end)}m`);
+  }
+});
+
 test('the recorded Redwater Canyon foreleg snap does not move the planted sole',t=>{
   // slope-samples.json rows 3727–3733: [ms from start, x, z, pitch°, roll°, m/s, gait cycles].
   const samples=[

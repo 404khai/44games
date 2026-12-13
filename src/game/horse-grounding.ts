@@ -73,7 +73,7 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
         const vertical=hipWorld.y-heightAt(c.plant.x,c.plant.z)-.005+probe.y;
         if(Math.hypot(horizontal,Math.max(0,vertical-.45,-vertical))>reach)c.planted=false;
       }
-      const canPlant=swingTargets&&weight===1&&moved<.5&&!turned;
+      const canPlant=swingTargets&&weight===1&&!turned;
       if(!canPlant||c.support===0)c.planted=false;
       const touchingDown=canPlant&&!c.planted&&c.support>0&&(c.support>c.previousSupport||c.support===1);
       const x=c.soleTarget.x,z=c.soleTarget.z,epsilon=T.MathUtils.lerp(.06,.16,swing);
