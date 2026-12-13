@@ -32,8 +32,11 @@ function cutPoint(u: number, v: number, side: number, knight: boolean): T.Vector
   // Long, unequal folds originate at the shoulder gathers, not a flat plane.
   const folds = (Math.cos(s * 13.5 + v * 1.8) * .028
     + Math.sin(s * 24 - v * 2.1) * .012) * smooth(v, 0, .35);
+  // The outlaw's rear leather bandolier returns over the left shoulder at
+  // z=.14 with a .043 radius. Gather the yoke over it instead of through it.
+  const shoulderEase = knight ? 0 : .14 * Math.pow(Math.max(0, -s), 2) * (1 - smooth(v, 0, .35));
   const z = .14 + .075 * (1 - s * s) - .085 * s * s * Math.pow(1 - v, 3)
-    + v * .20 + Math.sin(v * Math.PI) * .045 + folds;
+    + v * .20 + Math.sin(v * Math.PI) * .045 + folds + shoulderEase;
   return new T.Vector3(x, y, z);
 }
 
