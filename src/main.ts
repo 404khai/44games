@@ -273,7 +273,7 @@ function updateHud(h:HudState){
   if(panel)panel.hidden=!landmarks;
   setHudText('roam-landmarks',landmarks);
   const performance=[typeof h.fps==='number'?`${Math.round(h.fps)} FPS`:'',h.renderer].filter(Boolean).join(' · ');
-  showHudLine('roam-diagnostics',diagnostics||h.renderer?.includes('Software rendering')?performance:'');
+  showHudLine('roam-diagnostics',diagnostics?performance:h.renderer?.includes('Software rendering')?h.renderer:'');
 }
 function showHudLine(id:string,text:string){
   const el=gameScreen?.querySelector<HTMLElement>(`#${id}`);
