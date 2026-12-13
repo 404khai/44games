@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { createWorld } from './world';
-import { createHorse, createRider, type Horse, type Rider } from './models';
+import { createHorse, createRider, createConvoy, type Horse, type Rider } from './models';
 import { GameAudio } from './audio';
 import { approach, canHit, canMount, clamp, shortestAngle, WORLD_LIMIT } from './rules';
 import type { Quality, World, WorldId } from './types';
@@ -47,6 +47,7 @@ export class RidingGame {
   private paused = false;
   private disposed = false;
   private dust: T.Points;
+  private convoy?: ReturnType<typeof createConvoy>;
   private dustPositions = new Float32Array(220 * 3);
   private hudTimer = 0;
   private resizeObserver: ResizeObserver;
@@ -69,6 +70,7 @@ export class RidingGame {
     this.horse = createHorse(id); this.horse.group.position.copy(this.position); this.scene.add(this.horse.group);
     this.rider = createRider(id); this.rider.group.position.copy(this.foot); this.scene.add(this.rider.group);
     this.createEncounters();
+    if(desert){this.convoy=createConvoy(this.world.heightAt);this.scene.add(this.convoy.group);}
     this.camera.position.copy(this.foot).add(new T.Vector3(5, 5, 10)); this.camera.lookAt(this.position.clone().add(new T.Vector3(0, 2, 0)));
     const dustGeometry = new T.BufferGeometry(); for (let i=0;i<220;i++) this.dustPositions[i*3+1] = -100;
     dustGeometry.setAttribute('position', new T.BufferAttribute(this.dustPositions, 3));
@@ -144,24 +146,26 @@ export class RidingGame {
     const gallop=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');
     const topSpeed=this.mounted?(gallop?25:13):5;
     this.speed=approach(this.speed,this.transition>0?0:forward?topSpeed:backward?-topSpeed*0.35:0,dt*(this.mounted?7:15));
-    if(this.transition===0){this.yaw+=(Number(left)-Number(right))*dt*(this.mounted?1.25:2.2);const active=this.mounted?this.position:this.foot;active.x=clamp(active.x-Math.sin(this.yaw)*this.speed*dt,-WORLD_LIMIT,WORLD_LIMIT);active.z=clamp(active.z-Math.cos(this.yaw)*this.speed*dt,-WORLD_LIMIT,WORLD_LIMIT);active.y=this.world.heightAt(active.x,active.z);}
+    if(this.transition===0){this.yaw+=(Number(left)-Number(right))*dt*(this.mounted?1.25:2.2);const active=this.mounted?this.position:this.foot;const oldX=active.x,oldZ=active.z;active.x=clamp(active.x-Math.sin(this.yaw)*this.speed*dt,-WORLD_LIMIT,WORLD_LIMIT);active.z=clamp(active.z-Math.cos(this.yaw)*this.speed*dt,-WORLD_LIMIT,WORLD_LIMIT);if(this.convoy&&active.x>-28.5&&active.x<-19.5&&active.z>-154&&active.z<-85){active.x=oldX;active.z=oldZ;this.speed=0;}active.y=this.world.heightAt(active.x,active.z);}
     if(this.mounted)this.distance+=Math.abs(this.speed)*dt;
     if(this.jumpVelocity!==0||this.jump>0){this.jumpVelocity-=dt*18;this.jump=Math.max(0,this.jump+this.jumpVelocity*dt);if(this.jump===0)this.jumpVelocity=0;}
     this.horse.group.position.copy(this.position);this.horse.group.position.y+=this.jump+(this.mounted?Math.abs(Math.sin(this.elapsed*(this.speed>12?26:16)))*Math.min(Math.abs(this.speed)*0.008,0.14):0);this.horse.group.rotation.y=this.mounted?this.yaw:this.horse.group.rotation.y;
     this.horse.update(this.elapsed,this.mounted?this.speed:0);
     const saddle=this.horse.group.position.clone().add(new T.Vector3(0,2.2,0));
-    if(this.transition>0){this.transition+=realDt/1.25;const t=clamp(this.transition,0,1),ease=t*t*(3-2*t);this.rider.group.position.lerpVectors(this.mountingFrom,saddle,ease);this.rider.group.position.y+=Math.sin(t*Math.PI)*0.6;this.rider.group.rotation.y=this.horse.group.rotation.y;if(t>=1){this.transition=0;this.mounted=true;this.yaw=this.horse.group.rotation.y;this.objective=Math.max(1,this.objective);this.onMessage(this.id==='outlaw'?'Follow the smoke. Find the Iron Caravan.':'Ride with your company. The borderlands await.');}}
+    if(this.transition>0){this.transition+=realDt/1.8;const t=clamp(this.transition,0,1),ease=t*t*(3-2*t);const climb=clamp((t-.12)/.6,0,1);this.rider.group.position.lerpVectors(this.mountingFrom,saddle,ease);this.rider.group.position.y=this.mountingFrom.y+(saddle.y-this.mountingFrom.y)*Math.sin(climb*Math.PI/2);this.rider.group.rotation.y=this.horse.group.rotation.y;if(t>=1){this.transition=0;this.mounted=true;this.yaw=this.horse.group.rotation.y;this.objective=Math.max(1,this.objective);this.onMessage(this.id==='outlaw'?'Follow the smoke. Find the Iron Caravan.':'Ride with your company. The borderlands await.');}}
     else {this.rider.group.position.copy(this.mounted?saddle:this.foot);this.rider.group.rotation.y=this.yaw;}
-    this.rider.update(this.elapsed,this.speed,this.mounted||this.transition>0,this.attack,this.aiming,this.lance);
+    this.rider.update(this.elapsed,this.speed,this.mounted,this.attack,this.aiming,this.lance);
+    if(this.transition>0){const t=this.transition;this.rider.arms.forEach(a=>a.rotation.x=-1.1);this.rider.legs[0].rotation.x=-Math.sin(t*Math.PI)*1.2;this.rider.legs[1].rotation.z=Math.sin(clamp((t-.3)/.7,0,1)*Math.PI)*1.5;}
     const active=this.mounted?this.position:this.foot, nearBattle=active.distanceTo(this.target)<65;
     if(this.mounted&&nearBattle&&this.objective<2){this.objective=2;this.onMessage(this.id==='outlaw'?'The caravan is under attack. Drive off the raiders.':'Break the enemy line. Stay in the saddle.');}
-    if(this.mounted&&nearBattle&&!this.tutorialShown){this.cinematic=true;this.tutorialShown=true;this.aiming=this.id==='outlaw';window.setTimeout(()=>{this.cinematic=false;},11000);}
+    if(this.mounted&&nearBattle&&!this.tutorialShown){this.cinematic=true;this.tutorialShown=true;window.setTimeout(()=>{this.cinematic=false;},11000);}
     this.enemies.forEach(enemy=>{if(enemy.alive){
       if(nearBattle){const a=this.elapsed*0.15+enemy.phase;enemy.position.x+=Math.sin(a)*dt*1.7;enemy.position.z+=Math.cos(a)*dt;}
       enemy.position.y=this.world.heightAt(enemy.position.x,enemy.position.z);enemy.horse.group.position.copy(enemy.position);enemy.rider.group.position.copy(enemy.position).add(new T.Vector3(0,2.2,0));enemy.horse.update(this.elapsed+enemy.phase,nearBattle?3:0);enemy.rider.update(this.elapsed,0,true,0,false,false);
     }else{enemy.rider.group.rotation.z=approach(enemy.rider.group.rotation.z,Math.PI/2,dt*3);enemy.rider.group.position.y=approach(enemy.rider.group.position.y,enemy.position.y+0.3,dt*5);enemy.horse.group.position.z+=dt*12;enemy.horse.update(this.elapsed,12);if(enemy.horse.group.position.z>active.z+100){enemy.horse.group.visible=false;enemy.rider.group.visible=false;}}});
     this.allies.forEach((ally,i)=>{if(this.mounted&&this.objective<3){ally.position.z-=dt*4;ally.position.y=this.world.heightAt(ally.position.x,ally.position.z);ally.rider.group.position.copy(ally.position);ally.rider.update(this.elapsed+i,4,false,0,false,false);}});
     this.world.update(dt,this.elapsed,active);
+    this.convoy?.update(this.elapsed);
     const followAngle=this.yaw+this.orbit,camDistance=this.aiming?5.7:this.mounted?10.5:7.2;
     const desired=new T.Vector3(active.x+Math.sin(followAngle)*camDistance+(this.aiming?1.3:0),active.y+(this.mounted?5.8:3.8)+this.pitch*9,active.z+Math.cos(followAngle)*camDistance);
     desired.y=Math.max(desired.y,this.world.heightAt(desired.x,desired.z)+1.1);this.camera.position.lerp(desired,1-Math.exp(-realDt*4));
