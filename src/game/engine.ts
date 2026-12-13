@@ -23,8 +23,8 @@ export interface HudState {
 
 export class RidingGame {
   private renderer: T.WebGLRenderer;
-  private composer: EffectComposer;
-  private antialias: ShaderPass;
+  private composer?: EffectComposer;
+  private antialias?: ShaderPass;
   private scene = new T.Scene();
   private camera = new T.PerspectiveCamera(56, 1, 0.15, 3000);
   private sun: T.DirectionalLight;
@@ -131,7 +131,7 @@ export class RidingGame {
     sky.material.uniforms.sunPosition.value.copy(sunDirection);
     this.scene.add(sky);
     // PMREM also needs float render targets; retain direct/hemisphere lighting without them.
-    if(this.renderer.extensions.has('EXT_color_buffer_float')) {
+    if(!this.softwareRenderer&&this.renderer.extensions.has('EXT_color_buffer_float')) {
       const pmrem = new T.PMREMGenerator(this.renderer);
       this.environment = pmrem.fromScene(this.scene, 0.04, 0.1, 250000, { size: 128 });
       this.scene.environment = this.environment.texture;
@@ -179,14 +179,16 @@ export class RidingGame {
     };
     this.horseShadow=shadow(3.2,5.4);this.footShadow=shadow(1.5,1.7);
     // Half-float color attachments are optional on WebGL 2, including mobile GPUs.
-    const renderSize=this.renderer.getSize(new T.Vector2());
-    const renderTarget=new T.WebGLRenderTarget(renderSize.x,renderSize.y,{type:this.renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType});
-    this.composer=new EffectComposer(this.renderer,renderTarget);
-    this.composer.addPass(new RenderPass(this.scene,this.camera));
-    this.composer.addPass(new OutputPass());
-    // FXAA consumes sRGB output, so it deliberately follows OutputPass.
-    this.antialias=new ShaderPass(FXAAShader);this.antialias.enabled=settings.quality==='high'&&!this.softwareRenderer;
-    this.composer.addPass(this.antialias);
+    if(!this.softwareRenderer) {
+      const renderSize=this.renderer.getSize(new T.Vector2());
+      const renderTarget=new T.WebGLRenderTarget(renderSize.x,renderSize.y,{type:this.renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType});
+      this.composer=new EffectComposer(this.renderer,renderTarget);
+      this.composer.addPass(new RenderPass(this.scene,this.camera));
+      this.composer.addPass(new OutputPass());
+      // FXAA consumes sRGB output, so it deliberately follows OutputPass.
+      this.antialias=new ShaderPass(FXAAShader);this.antialias.enabled=settings.quality==='high';
+      this.composer.addPass(this.antialias);
+    }
 
     const signal = this.abort.signal;
     window.addEventListener('keydown', this.keyDown, { signal });
@@ -215,12 +217,20 @@ export class RidingGame {
     this.frame = requestAnimationFrame(this.tick);
   }
 
-  private pixelRatio() { return Math.min(devicePixelRatio, this.softwareRenderer ? 0.85 : this.settings.quality === 'high' ? 1.65 : 1); }
+  private pixelRatio() {
+    if(this.softwareRenderer) {
+      const pixels=Math.max(1,this.container.clientWidth*this.container.clientHeight);
+      return Math.min(devicePixelRatio,.65,Math.sqrt(230400/pixels));
+    }
+    return Math.min(devicePixelRatio,this.settings.quality==='high'?1.65:1);
+  }
   private resize = () => {
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
-    this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.renderer.setSize(w, h);
-    this.composer.setPixelRatio(this.effectiveRatio);this.composer.setSize(w,h);
-    this.antialias.uniforms.resolution.value.set(1/(w*this.effectiveRatio),1/(h*this.effectiveRatio));
+    this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    if(this.softwareRenderer)this.effectiveRatio=Math.min(this.effectiveRatio,this.pixelRatio());
+    this.renderer.setPixelRatio(this.effectiveRatio);this.renderer.setSize(w, h);
+    this.composer?.setPixelRatio(this.effectiveRatio);this.composer?.setSize(w,h);
+    this.antialias?.uniforms.resolution.value.set(1/(w*this.effectiveRatio),1/(h*this.effectiveRatio));
   };
   private keyDown = (e: KeyboardEvent) => {
     if (this.paused) return;
@@ -284,7 +294,7 @@ export class RidingGame {
     this.renderer.shadowMap.enabled = settings.quality === 'high' && !this.softwareRenderer;
     this.renderer.shadowMap.needsUpdate=true;
     this.scene.traverse(object=>{if(object instanceof T.Mesh){for(const material of Array.isArray(object.material)?object.material:[object.material])material.needsUpdate=true;}});
-    this.antialias.enabled=settings.quality==='high'&&!this.softwareRenderer;
+    if(this.antialias)this.antialias.enabled=settings.quality==='high';
     this.resize();
   }
 
@@ -391,8 +401,9 @@ export class RidingGame {
     this.elapsed += dt;
     this.averageFrame += (Math.min(rawDt, 0.3) - this.averageFrame) * 0.025;
     this.qualityTimer += dt;
-    if (this.qualityTimer > 4 && this.averageFrame > 1 / 27 && this.effectiveRatio > 0.8) {
-      this.effectiveRatio = Math.max(0.8, this.effectiveRatio - 0.15);
+    const minimumRatio=this.softwareRenderer?.35:.8;
+    if (this.qualityTimer > (this.softwareRenderer?2:4) && this.averageFrame > 1 / 27 && this.effectiveRatio > minimumRatio) {
+      this.effectiveRatio = Math.max(minimumRatio, this.effectiveRatio - 0.1);
       this.renderer.setPixelRatio(this.effectiveRatio); this.qualityTimer = 0;
       this.resize();
     }
@@ -478,11 +489,12 @@ export class RidingGame {
       this.onHud({ mounted: this.mounted, mounting: this.transition > 0, speed: Math.abs(this.speed), nearHorse: this.foot.distanceTo(this.position) < 4.5, distance: this.distance,
         objective: 0, defeated: 0, total: 0, aiming: false, cinematic: false, lance: false,
         elapsed: this.elapsed, x: active.x, z: active.z, yaw: this.yaw, enemies: [], location: this.currentLocation,
-        discovered: this.discoveries.size, fps: Math.round(1 / this.averageFrame), renderer: 'WebGL 2',
+        discovered: this.discoveries.size, fps: Math.round(1 / this.averageFrame), renderer: this.softwareRenderer?'WebGL 2 · Software rendering · reduced resolution':'WebGL 2',
         landmarks: this.world.landmarks.map(l => ({ x: l.position.x, z: l.position.z, label: l.label, discovered: this.discoveries.has(l.label) })),
       });
     }
-    this.composer.render(dt);
+    if(this.composer&&this.settings.quality==='high')this.composer.render(dt);
+    else this.renderer.render(this.scene,this.camera);
   };
 
   dispose() {
@@ -497,7 +509,7 @@ export class RidingGame {
       }
     });
     geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose());
-    this.composer.passes.forEach(pass=>pass.dispose());this.composer.dispose();
+    this.composer?.passes.forEach(pass=>pass.dispose());this.composer?.dispose();
     this.environment?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove();
   }
 }
