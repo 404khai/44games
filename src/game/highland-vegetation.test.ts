@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, meadowBands, meadowCapacity, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, visitMeadowPlants, type Plant } from './highland-vegetation';
+import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, meadowBands, meadowCapacity, MEADOW_PADDING, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, staggerMeadowUpdates, visitMeadowPlants, type Plant } from './highland-vegetation';
 
 test('meadow bands follow the rider with bounded, stable world-space clumps', () => {
   const habitat = (x: number, z: number) => Math.abs(x-210)>1.5 && Math.abs(z+183)>3;
@@ -25,10 +25,28 @@ test('meadow bands follow the rider with bounded, stable world-space clumps', ()
         Math.hypot(plant.x-214,plant.z+183)>=band.inner) {
         assert.deepEqual(movedByLocation.get(key(plant)),plant);
       }
-      assert.ok(Math.hypot(plant.x-210,plant.z+183)<=band.outer+MEADOW_REFRESH);
+      assert.ok(Math.hypot(plant.x-210,plant.z+183)<=band.outer+MEADOW_PADDING);
     }
     assert.ok(plants.some(p=>p.height>.75) && plants.some(p=>p.height<.4));
   }
+});
+
+test('meadow refreshes at most one due band per frame without starving either band', () => {
+  const builds: number[]=[];
+  const update=staggerMeadowUpdates([0,1].map(band=>{
+    let last=0;
+    return ({x})=>{
+      if (Math.abs(x-last)<MEADOW_REFRESH) return false;
+      builds.push(band);last=x;
+      return true;
+    };
+  }));
+  update({x:3,z:0});assert.deepEqual(builds,[]);
+  update({x:4,z:0});assert.deepEqual(builds,[0]);
+  update({x:4,z:0});assert.deepEqual(builds,[0,1]);
+  update({x:8,z:0});assert.deepEqual(builds,[0,1,0]);
+  update({x:12,z:0});assert.deepEqual(builds,[0,1,0,1]);
+  update({x:12,z:0});assert.deepEqual(builds,[0,1,0,1,0]);
 });
 
 test('woodland transitions favor clustered shrubs and saplings, and preserve clearings', () => {

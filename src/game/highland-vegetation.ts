@@ -27,18 +27,32 @@ export const meadowBands = (high: boolean) => high
 type MeadowBand = ReturnType<typeof meadowBands>[number];
 export const MEADOW_REFRESH = 4;
 export const MEADOW_SEED_STRIDE = 13;
+export const MEADOW_PADDING = MEADOW_REFRESH+1;
 export const meadowCapacity = ({spacing, outer}: MeadowBand, stride = 1) => {
-  const cells=Math.ceil(2*(outer+MEADOW_REFRESH)/spacing)+1;
+  const cells=Math.ceil(2*(outer+MEADOW_PADDING)/spacing)+1;
   return cells*Math.ceil(cells/stride);
 };
 
+export function staggerMeadowUpdates(updates: readonly ((position: Point) => boolean)[]) {
+  let next=0;
+  return (position: Point) => {
+    for(let i=0;i<updates.length;i++) {
+      const band=(next+i)%updates.length;
+      if(updates[band](position)) {
+        next=(band+1)%updates.length;
+        break;
+      }
+    }
+  };
+}
+
 export function visitMeadowPlants(center: Point, band: MeadowBand, allowed: Habitat, visit: (plant: Plant) => void) {
-  const {spacing, inner, outer} = band, reach = outer + MEADOW_REFRESH;
+  const {spacing, inner, outer} = band, reach = outer + MEADOW_PADDING;
   for (let iz=Math.floor((center.z-reach)/spacing); iz<=Math.floor((center.z+reach)/spacing); iz++) {
     for (let ix=Math.floor((center.x-reach)/spacing); ix<=Math.floor((center.x+reach)/spacing); ix++) {
       const x=(ix+sample(ix,iz,1))*spacing, z=(iz+sample(ix,iz,2))*spacing;
       const d2=(x-center.x)**2+(z-center.z)**2;
-      if (d2>reach**2 || d2<Math.max(0,inner-MEADOW_REFRESH)**2) continue;
+      if (d2>reach**2 || d2<Math.max(0,inner-MEADOW_PADDING)**2) continue;
       const patch=field(x*.115,z*.115,3), tuft=field(x*.28,z*.28,4);
       const mottled=THREE.MathUtils.smoothstep(patch*.76+tuft*.24,.18,.72);
       const cover=inner ? .44+.5*mottled : .81+.19*mottled;

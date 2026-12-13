@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createHighlandLandmarks, HIGHLAND_SITES } from './highland-landmarks';
-import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, meadowBands, meadowCapacity, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, visitMeadowPlants } from './highland-vegetation';
+import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, meadowBands, meadowCapacity, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, staggerMeadowUpdates, visitMeadowPlants } from './highland-vegetation';
 import type { World, WorldId, Quality } from './types';
 
 type Collider = { x: number; z: number; radius: number };
@@ -346,6 +346,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     bladeVertices.push(.26*dx+stem*.07,.87+stem*.06,.26*dz);bladeIndices.push(base+4,base+5,base+6);
   }
   blade.setAttribute('position',new THREE.Float32BufferAttribute(bladeVertices,3));blade.setIndex(bladeIndices);blade.computeVertexNormals();
+  const meadowUpdates: Parameters<typeof staggerMeadowUpdates>[0][number][] = [];
   if(sand) batch(blade,windMaterial('#8a7651'),high ? 2600 : 250,object=>{
     const near = rand() < .68, radius = near ? 165 : 620;
     let x = (rand() - .5) * radius * 2, z = (rand() - .5) * radius * 2 - (near ? 25 : 150);
@@ -368,8 +369,8 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     const last=new THREE.Vector2(Infinity,Infinity), color=new THREE.Color();
     const allowed=(x:number,z:number)=>Math.abs(x-pathX(z))>1.3+noise(x*.3,z*.2)*.48
       && Math.abs(x-brookX(z))>brookWidth(z)+.15 && !reserved(x,z,0);
-    const refresh=(position:THREE.Vector3)=>{
-      if ((position.x-last.x)**2+(position.z-last.y)**2<MEADOW_REFRESH**2) return;
+    const refresh: typeof meadowUpdates[number]=position=>{
+      if ((position.x-last.x)**2+(position.z-last.y)**2<MEADOW_REFRESH**2) return false;
       last.set(position.x,position.z);
       let count=0,seedCount=0;
       visitMeadowPlants(position,band,allowed,plant=>{
@@ -388,9 +389,11 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
         seeds.count=seedCount;seeds.instanceMatrix.needsUpdate=true;
         seeds.computeBoundingSphere();seeds.boundingSphere!.radius+=1;
       }
+      return true;
     };
-    refresh(previousPlayer);sceneryUpdates.push(refresh);batches.push(mesh);group.add(mesh);
+    refresh(previousPlayer);meadowUpdates.push(refresh);batches.push(mesh);group.add(mesh);
   }
+  if(meadowUpdates.length) sceneryUpdates.push(staggerMeadowUpdates(meadowUpdates));
 
   // Clear, flowing water uses small PBR geometry, not a screen-space reflection pass.
   function addWater(geometry: THREE.BufferGeometry) {
