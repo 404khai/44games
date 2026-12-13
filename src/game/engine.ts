@@ -528,6 +528,10 @@ export class RidingGame {
     this.scene.traverse(o => {
       if (o instanceof T.Mesh || o instanceof T.Points) {
         geometries.add(o.geometry);
+        if(o instanceof T.Mesh) {
+          if(o.customDepthMaterial)materials.add(o.customDepthMaterial);
+          if(o.customDistanceMaterial)materials.add(o.customDistanceMaterial);
+        }
         const list = Array.isArray(o.material) ? o.material : [o.material];
         list.forEach(m => { materials.add(m); Object.values(m).forEach(v => { if (v instanceof T.Texture) textures.add(v); }); });
       }
