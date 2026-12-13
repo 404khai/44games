@@ -8,6 +8,7 @@ export interface World {
   update: (dt: number, elapsed: number, playerPosition: THREE.Vector3) => void;
   spawn: THREE.Vector3;
   landmarks: { position: THREE.Vector3; label: string }[];
+  colliders?: { x: number; z: number; radius: number }[];
   dispose?: () => void;
 }
 export type SoundName = 'mount' | 'dismount' | 'shot' | 'sword' | 'lance' | 'hit' | 'complete' | 'ui' | 'jump';

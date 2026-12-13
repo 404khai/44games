@@ -73,6 +73,12 @@ export class GameAudio {
     }
   }
 
+  setPaused(paused: boolean): void {
+    if (!this.context || this.disposed) return;
+    if (paused) void this.context.suspend().catch(() => {});
+    else void this.start();
+  }
+
   update(dt: number, state: AudioState): void {
     if (this.world !== state.world) {
       this.world = state.world;
