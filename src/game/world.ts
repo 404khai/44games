@@ -60,6 +60,8 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       const target = texture;
       new THREE.ImageLoader().load(`${import.meta.env.BASE_URL}textures/world/${key}.webp`, image => {
         if (disposed) return;
+        // Reallocate immutable WebGL storage when replacing the 1px placeholder.
+        target.dispose();
         target.image = image;target.needsUpdate = true;
       },undefined,()=>console.warn(`Surface texture unavailable: ${key}`));
       texture.colorSpace = kind === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
