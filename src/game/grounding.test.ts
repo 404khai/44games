@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { moveCircle, groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount, moveAtSpeed, WORLD_LIMIT } from './rules';
-import { terrainAngles, supportHeight, seatRider } from './grounding';
+import { terrainAngles, supportHeight, seatRider, hoofContactPoints, hoofCorrection } from './grounding';
 import { createHorse, createRider } from './models';
 
 test('holding gallop into a boulder resolves to zero travel speed, including the effect/audio input',()=>{
@@ -61,6 +61,16 @@ test('horse ground frame follows the same slope at every heading and clears all 
   }
 });
 
+test('actual scaled hoof soles clear a 26-degree slope while the body is still easing toward its final pitch',()=>{
+  const horse=createHorse('outlaw'),heightAt=(_x:number,z:number)=>-z*.5;
+  horse.update(0,0);horse.group.rotation.set(.35,0,0,'YXZ');
+  horse.group.position.y=supportHeight(0,0,horse.group.quaternion,heightAt,horse.group.scale.x);
+  const contacts=hoofContactPoints(horse.group),lift=hoofCorrection(contacts,heightAt);
+  assert.equal(contacts.length,4);assert.ok(lift>0,'The old centre-only footprint misses the toe contact');
+  horse.group.position.y+=lift;
+  assert.equal(hoofCorrection(contacts,heightAt),0,'The full sole rim must no longer intersect terrain');
+});
+
 for(const id of ['outlaw','knight'] as const)test(`${id}: boots stay on stirrups through pitched, banked and rotated saddle transforms`,()=>{
   const horse=createHorse(id),rider=createRider(id);
   for(const [pitch,yaw,roll] of [[.32,1.89,.2],[-.38,-2.1,-.24],[.5,Math.PI/2,.12]]) {
@@ -69,7 +79,8 @@ for(const id of ['outlaw','knight'] as const)test(`${id}: boots stay on stirrups
     horse.group.updateMatrixWorld(true);rider.group.updateMatrixWorld(true);
     rider.legs.forEach((leg,i)=>{
       const foot=leg.getObjectByName('Sole contact')!.getWorldPosition(new T.Vector3());
-      const stirrup=horse.group.localToWorld(horse.stirrups![i].clone());
+      // The model exports stirrups in parent-space metres, already including model scale.
+      const stirrup=horse.stirrups![i].clone().applyQuaternion(horse.group.quaternion).add(horse.group.position);
       assert.ok(foot.distanceTo(stirrup)<.025,`Boot gap ${foot.distanceTo(stirrup)}m`);
     });
   }

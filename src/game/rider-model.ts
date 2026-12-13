@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { WorldId } from './types';
-import { surface, mesh, oval, block, pivot, line, loft, fabric, hairBundle, batchRigid, batchFabric, heraldry, type Fabric } from './model-geometry';
+import { STANDING_PELVIS_HEIGHT, SEATED_PELVIS_HEIGHT, SEATED_HIP_ANGLE, SEATED_KNEE_ANGLE, SEATED_LEG_SPLAY } from './mount-fit';
+import { surface, mesh, oval, block, pivot, line, loft, smoothLoft, fabric, hairBundle, batchRigid, batchFabric, heraldry, type Fabric } from './model-geometry';
 
 export interface Rider { group: T.Group; legs: T.Group[]; arms: T.Group[]; cape: T.Mesh; weapon: T.Group; mountPose?: (progress: number, plantedFootWorld?: T.Vector3, side?: number) => void; poseMount?: (progress: number, mounting: boolean, side: number) => void; update: (time: number, speed: number, mounted: boolean, attack: number, aim: boolean, lance: boolean) => void; }
 
@@ -15,10 +16,11 @@ export function createRider(id: WorldId, enemy=false): Rider {
   const steel=surface('#9ca7ab','steel',.85),bright=surface('#c2c9c6','steel',.88),darkSteel=surface('#505d64','steel',.8),gold=surface('#c0ab79','steel',.72),mail=surface('#545c62','mail',.72);
   const cloth=surface(enemy?'#764539':knight?'#263f63':'#504b3b','cloth'),clothLight=surface(knight?'#38557b':'#6a6048','cloth');
   const leather=surface('#382c22','leather'),wornLeather=surface('#675039','leather'),glove=surface(knight?'#514b40':'#665b43','leather'),skin=surface('#ac805a','leather');
-  const pelvis=pivot(group,[0,.97,0],'Pelvis · stand / saddle pivot'),body=pivot(pelvis,[0,.08,0],'Breathing chest');
-  mesh(body,loft([[0,-.04,0,.23,.16],[0,.07,0,.28,.18],[0,.28,0,.275,.175],[0,.51,0,.34,.205],[0,.63,.015,.33,.19],[0,.7,.02,.19,.13],[0,.73,.02,.1,.09]],24),knight?mail:cloth);
+  const pelvis=pivot(group,[0,STANDING_PELVIS_HEIGHT,0],'Pelvis · stand / saddle pivot'),body=pivot(pelvis,[0,.08,0],'Breathing chest');
+  body.scale.set(.88,1,.92);
+  mesh(body,smoothLoft([[0,-.04,0,.23,.16],[0,.07,0,.28,.18],[0,.28,0,.275,.175],[0,.51,0,.34,.205],[0,.63,.015,.33,.19],[0,.7,.02,.19,.13],[0,.73,.02,.1,.09]],24,20),knight?mail:cloth);
   oval(pelvis,knight?mail:cloth,[0,-.03,.02],[.29,.15,.2]);
-  const head=pivot(body,[0,.88,0],'Head');
+  const head=pivot(body,[0,.86,0],'Head');head.scale.set(.86,.8,.86);
   mesh(body,new T.CylinderGeometry(.093,.1,.18,16),knight?mail:skin,[0,.78,0]);
   if(knight) {
     // Ridged breastplate, articulated fauld and a real close-helm silhouette.
@@ -26,12 +28,12 @@ export function createRider(id: WorldId, enemy=false): Rider {
     line(body,bright,[[0,.16,-.195],[0,.35,-.267],[0,.55,-.23],[0,.64,-.15]],.014);
     for(const s of [-1,1]) line(body,gold,[[s*.09,.65,-.15],[s*.22,.57,-.175],[s*.3,.51,-.17]],.012);
     for(let i=0;i<3;i++) {
-      const plate=oval(body,steel,[0,.11-i*.075,-.01],[.29+i*.017,.073,.2+i*.01]);
+      const plate=mesh(body,loft([[0,-.045,0,.29+i*.017,.205+i*.01],[0,.045,0,.28+i*.017,.195+i*.01]],24),steel,[0,.11-i*.075,-.01]);
       plate.rotation.x=.07;
       line(body,bright,[[-.23-i*.012,.1-i*.075,-.13],[0,.07-i*.075,-.225-i*.01],[.23+i*.012,.1-i*.075,-.13]],.009);
     }
     oval(body,steel,[0,.69,.01],[.18,.074,.17]);
-    mesh(head,loft([[0,-.035,.015,.12,.135],[0,.02,.015,.18,.185],[0,.19,.02,.205,.2],[0,.33,.025,.18,.175],[0,.42,.035,.115,.12],[0,.46,.045,.005,.01]],24),steel);
+    mesh(head,smoothLoft([[0,-.035,.015,.12,.135],[0,.02,.015,.18,.185],[0,.19,.02,.205,.2],[0,.33,.025,.18,.175],[0,.42,.035,.115,.12],[0,.46,.045,.005,.01]],24,18),steel);
     // The visor projects into a central beak, with twin black sight apertures.
     const visor=mesh(head,loft([[0,.015,-.075,.14,.145],[0,.075,-.08,.18,.18],[0,.16,-.075,.195,.18],[0,.215,-.045,.192,.175]],24),darkSteel);
     visor.scale.z=1.08;
@@ -45,7 +47,7 @@ export function createRider(id: WorldId, enemy=false): Rider {
     line(head,darkSteel,[[0,.3,-.13],[0,.43,-.07],[0,.47,.04],[0,.35,.19]],.025);
     const plumeBase=pivot(head,[0,.46,.065]);
     oval(plumeBase,darkSteel,[0,.015,0],[.09,.04,.09]);
-    const plume=hairBundle(plumeBase,surface('#444d49','hair'),Array.from({length:12},(_,i)=>({points:[[(i-5.5)*.008,0,0],[(i-5.5)*.012,.27,.015],[(i-5.5)*.013,.54,.16],[(i-5.5)*.012,.47,.47]] as [number,number,number][],radius:.022})));fabrics.push(plume);
+    const plume=hairBundle(plumeBase,surface('#444d49','hair'),Array.from({length:12},(_,i)=>({points:[[(i-5.5)*.008,0,0],[(i-5.5)*.012,.2,.06],[(i-5.5)*.013,.35,.27],[(i-5.5)*.012,.17,.61]] as [number,number,number][],radius:.022})));fabrics.push(plume);
     // Fitted blue surcoat strip under the breastplate, visible below the fauld.
     for(const s of [-1,1]) {
       const tabard=fabric(pelvis,cloth,6,8,(u,v)=>[s*(.14+u*.13),-.13-v*.55,-.18-Math.sin(v*Math.PI)*.06], '#c9c4a5');fabrics.push(tabard);
@@ -84,8 +86,8 @@ export function createRider(id: WorldId, enemy=false): Rider {
 
     // Layered coat front, lapels, leather belt and diagonal ammunition bandolier.
     for(const s of [-1,1]) {
-      oval(body,wornLeather,[s*.14,.33,-.155],[.14,.31,.075]);
-      line(body,clothLight,[[s*.07,.64,-.15],[s*.18,.44,-.22],[s*.06,.29,-.22]],.045);
+      const lapel=fabric(body,wornLeather,5,6,(u,v)=>[s*(.035+u*.22+Math.sin(v*Math.PI)*.05),.63-v*.56,-.18-Math.sin(v*Math.PI)*.045+u*u*.06]);fabrics.push(lapel);
+      line(body,clothLight,[[s*.07,.64,-.19],[s*.18,.44,-.235],[s*.06,.29,-.235]],.016);
       for(let j=0;j<4;j++) oval(body,gold,[s*.06,.17+j*.11,-.215],[.014,.014,.009]);
       const skirt=fabric(pelvis,cloth,7,9,(u,v)=>[s*(.1+u*.28+v*.1),-.03-v*.63,.12+v*.17+Math.sin(u*7)*.015]);fabrics.push(skirt);
       block(body,leather,[s*.3,.16,.02],[.09,.23,.16]);
@@ -103,14 +105,14 @@ export function createRider(id: WorldId, enemy=false): Rider {
 
   for(const s of [-1,1]) {
     const leg=pivot(pelvis,[s*.18,-.025,0],s<0?'Left thigh':'Right thigh');legs.push(leg);
-    mesh(leg,loft([[0,-.47,0,.108,.12],[0,-.28,.01,.13,.15],[0,-.075,.01,.15,.17],[0,.025,.01,.12,.13]],18),knight?mail:cloth);
+    mesh(leg,smoothLoft([[0,-.47,0,.094,.106],[0,-.28,.01,.12,.14],[0,-.075,.01,.14,.16],[0,.025,.01,.12,.13]],18,10),knight?mail:cloth);
     const shin=pivot(leg,[0,-.45,0],'Articulated knee');shins.push(shin);
     mesh(shin,loft([[0,-.4,.025,.073,.085],[0,-.31,.015,.095,.105],[0,-.14,0,.11,.12],[0,.015,-.005,.105,.11]],18),knight?darkSteel:leather);
     if(knight) {
-      oval(leg,steel,[0,-.23,-.07],[.13,.235,.115]);
-      oval(shin,steel,[0,.025,-.07],[.137,.115,.105]);
-      oval(shin,steel,[s*.11,.01,0],[.08,.1,.12]);
-      oval(shin,steel,[0,-.22,-.045],[.101,.21,.095]);
+      mesh(leg,smoothLoft([[0,-.45,-.045,.1,.08],[0,-.27,-.055,.125,.105],[0,-.08,-.035,.135,.12]],18,8),steel);
+      oval(shin,steel,[0,.025,-.07],[.113,.09,.09]);
+      oval(shin,steel,[s*.095,.01,0],[.06,.075,.09]);
+      mesh(shin,smoothLoft([[0,-.4,-.015,.075,.07],[0,-.23,-.035,.091,.085],[0,-.055,-.025,.097,.09]],16,8),steel);
       line(shin,bright,[[0,-.04,-.147],[0,-.21,-.142],[0,-.39,-.08]],.01);
       // Cuisse and greave straps remain visible around the back of each leg.
       for(const y of [-.12,-.34]) mesh(shin,new T.TorusGeometry(.103,.012,5,16),leather,[0,y,0]).rotation.x=Math.PI/2;
@@ -120,7 +122,7 @@ export function createRider(id: WorldId, enemy=false): Rider {
       mesh(shin,loft([[0,-.14,0,.116,.13],[0,-.07,0,.12,.13]],18),wornLeather);
       block(shin,gold,[s*.11,-.12,-.01],[.02,.04,.07]);
     }
-    const boot=oval(shin,knight?darkSteel:leather,[0,-.42,-.085],[.112,.102,.22]);boot.rotation.x=.05;
+    const boot=oval(shin,knight?darkSteel:leather,[0,-.425,-.085],[.098,.092,.19]);boot.rotation.x=.05;
     pivot(shin,[0,-.5,-.1],'Sole contact');
     if(knight) for(let i=0;i<4;i++) oval(shin,steel,[0,-.38-i*.012,-.03-i*.055],[.113-i*.008,.047,.065]);
     else {
@@ -130,27 +132,36 @@ export function createRider(id: WorldId, enemy=false): Rider {
     }
 
     const arm=pivot(body,[s*.36,.59,.01],s<0?'Left upper arm':'Right upper arm');arms.push(arm);
-    oval(arm,knight?mail:cloth,[s*.012,-.15,.005],[.13,.225,.13]);
+    mesh(arm,smoothLoft([[0,-.34,0,.085,.09],[s*.015,-.19,.01,.112,.12],[s*.01,-.055,.005,.125,.13],[0,.035,0,.09,.095]],16,10),knight?mail:cloth);
     const forearm=pivot(arm,[0,-.3,0],'Elbow');forearms.push(forearm);
-    oval(forearm,knight?darkSteel:cloth,[0,-.14,0],[.095,.18,.105]);
+    mesh(forearm,smoothLoft([[0,-.3,0,.065,.075],[0,-.17,.005,.092,.095],[0,-.025,0,.093,.1]],16,8),knight?darkSteel:cloth);
     if(knight) {
       // Three overlapping pauldron lames; couters and fluted vambraces.
       for(let i=0;i<3;i++) {
-        oval(arm,steel,[s*(.025+i*.018),.015-i*.065,.01],[.18-i*.014,.115,.175-i*.01]);
+        mesh(arm,loft([[0,-.055,0,.15-i*.012,.15-i*.012],[s*.008,.025,0,.158-i*.012,.16-i*.012],[0,.075,0,.095,.105]],18),steel,[s*(.025+i*.013),.015-i*.065,.01]);
         line(arm,i===0?gold:bright,[[s*.17,.06-i*.065,-.07],[0,.1-i*.065,-.14],[-s*.1,.025-i*.065,-.12]],.009);
       }
-      oval(forearm,steel,[s*.02,.005,0],[.12,.09,.13]);
-      oval(forearm,steel,[0,-.17,-.035],[.1,.16,.1]);
+      oval(forearm,steel,[s*.02,.005,0],[.098,.075,.105]);
+      mesh(forearm,loft([[0,-.3,-.015,.072,.08],[0,-.18,-.02,.09,.09],[0,-.04,-.02,.095,.09]],18),steel);
       for(const x of [-.045,0,.045]) line(forearm,bright,[[x,-.055,-.12],[x,-.24,-.112]],.006);
     } else {
-      oval(arm,clothLight,[s*.015,-.02,.005],[.16,.13,.16]);
+      mesh(arm,smoothLoft([[0,-.15,0,.12,.13],[s*.015,-.04,.005,.136,.14],[0,.025,0,.09,.1]],16,7),clothLight);
       mesh(forearm,loft([[0,-.29,0,.087,.095],[0,-.13,0,.106,.117]],16),wornLeather);
       for(let i=0;i<3;i++) line(forearm,glove,[[-.09,-.13-i*.045,-.04],[0,-.15-i*.045,-.12],[.09,-.13-i*.045,-.04]],.009);
     }
-    oval(forearm,knight?steel:glove,[0,-.34,-.005],[.085,.102,.08]);
+    oval(forearm,knight?steel:glove,[0,-.34,-.005],[.069,.09,.066]);
+    pivot(forearm,[0,-.34,-.005],s<0?'Left rein contact':'Right rein contact');
     oval(forearm,glove,[-s*.063,-.32,-.055],[.036,.065,.04]);
     for(let i=0;i<3;i++) line(forearm,knight?bright:leather,[[-.05,-.34-i*.025,-.067],[.045,-.34-i*.025,-.067]],.007);
   }
+
+  // Adult leg proportions; independent shin scaling keeps the knee pivot and
+  // sole contact coherent instead of stretching the entire rider or root.
+  legs.forEach((leg,i)=>{
+    leg.rotation.order='ZXY';
+    for(const child of leg.children)if(child instanceof T.Mesh){child.position.y*=1.1;child.scale.y*=1.1;}
+    shins[i].position.y=-.5;shins[i].scale.y=1.1;
+  });
 
   // Shoulder-pinned cloth with a sculpted asymmetric, torn hem.
   const capeFabric=fabric(body,cloth,18,20,(u,v)=>{
@@ -163,7 +174,7 @@ export function createRider(id: WorldId, enemy=false): Rider {
     }
   }
   if(knight) {
-    const shield=pivot(forearms[0],[-.13,-.13,-.055],'Heater shield');shield.rotation.y=-.32;shield.rotation.z=-.13;
+    const shield=pivot(forearms[0],[-.13,-.13,-.055],'Heater shield');shield.rotation.y=-.32;shield.rotation.z=-.13;shield.scale.setScalar(.9);
     mesh(shield,shieldGeometry(),gold,[0,0,-.08]);
     const face=mesh(shield,shieldGeometry(),cloth,[0,0,-.115]);face.scale.set(.92,.93,.45);
     const crest=heraldry(shield,surface('#c7c7ab','steel',.4),.88);crest.position.z=-.14;
@@ -208,35 +219,35 @@ export function createRider(id: WorldId, enemy=false): Rider {
   const mountPose=(progress: number,plantedFootWorld?: T.Vector3,side=-1)=>{
     const t=T.MathUtils.clamp(progress,0,1),reach=T.MathUtils.smoothstep(t,0,.23),swing=T.MathUtils.smoothstep(t,.43,.85),settle=T.MathUtils.smoothstep(t,.8,1);
     const near=side<0?0:1,far=1-near,sign=side<0?-1:1;
-    pelvis.position.y=T.MathUtils.lerp(.97,.7,settle);
+    pelvis.position.y=T.MathUtils.lerp(STANDING_PELVIS_HEIGHT,SEATED_PELVIS_HEIGHT,settle);
     body.rotation.x=-Math.sin(t*Math.PI)*.27;body.rotation.z=Math.sin(t*Math.PI)*.18*sign;
     arms.forEach((arm,i)=>{arm.rotation.x=.25+reach*.5;arm.rotation.z=(i?1:-1)*.12;forearms[i].rotation.x=1.12;});
-    legs[near].rotation.set(T.MathUtils.lerp(reach*.95,.76,settle),0,sign*reach*.68);shins[near].rotation.x=T.MathUtils.lerp(-reach*.95,-.85,settle);
-    legs[far].rotation.set(T.MathUtils.lerp(-.2,.76,swing),0,-sign*(.08+Math.sin(swing*Math.PI)*1.4+settle*.6));shins[far].rotation.x=-.85*swing;
-    legs.forEach((leg,i)=>leg.position.x=(i?1:-1)*T.MathUtils.lerp(.18,.25,settle));
+    legs[near].rotation.set(T.MathUtils.lerp(reach*.95,SEATED_HIP_ANGLE,settle),0,sign*reach*SEATED_LEG_SPLAY);shins[near].rotation.x=T.MathUtils.lerp(-reach*.95,SEATED_KNEE_ANGLE,settle);
+    legs[far].rotation.set(T.MathUtils.lerp(-.2,SEATED_HIP_ANGLE,swing),0,-sign*(.08+Math.sin(swing*Math.PI)*1.4+settle*(SEATED_LEG_SPLAY-.08)));shins[far].rotation.x=SEATED_KNEE_ANGLE*swing;
+    legs.forEach((leg,i)=>leg.position.x=(i?1:-1)*T.MathUtils.lerp(.18,.2,settle));
     if(plantedFootWorld&&t>.18&&t<.87) {
       group.updateMatrixWorld(true);
       const target=pelvis.worldToLocal(plantedFootWorld.clone()).sub(legs[near].position);
-      const a=.45,b=Math.hypot(.5,.1),distance=T.MathUtils.clamp(target.length(),.08,a+b-.001);
+      const a=.5,b=Math.hypot(.55,.1),distance=T.MathUtils.clamp(target.length(),.08,a+b-.001);
       const knee=-Math.acos(T.MathUtils.clamp((distance*distance-a*a-b*b)/(2*a*b),-1,1));
       const direction=Math.atan2(-target.z,Math.hypot(target.x,target.y));
       legs[near].rotation.z=Math.atan2(target.x,-target.y);
       legs[near].rotation.x=direction-Math.atan2(b*Math.sin(knee),a+b*Math.cos(knee));
-      shins[near].rotation.x=knee-Math.atan2(.1,.5);
+      shins[near].rotation.x=knee-Math.atan2(.1,.55);
     }
   };
   return {group,legs,arms,cape:visibleCape,weapon,mountPose,poseMount(progress,mounting,side) { mountPose(mounting?progress:1-progress,undefined,side); },update(time,speed,mounted,attack,aim,lance) {
     const stride=Math.min(Math.abs(speed)/5,1),gallop=T.MathUtils.smoothstep(Math.abs(speed),11,22),cycle=time*(3+Math.abs(speed)*.06)*Math.PI*2;
-    pelvis.position.y=mounted?.7:.97+Math.abs(Math.sin(cycle))*.022*stride;
+    pelvis.position.y=mounted?SEATED_PELVIS_HEIGHT:STANDING_PELVIS_HEIGHT+Math.abs(Math.sin(cycle))*.022*stride;
     body.rotation.x=mounted?-.065-gallop*.13:Math.sin(cycle)*.012*stride;
     body.rotation.z=mounted?Math.sin(cycle)*.013*stride:Math.sin(cycle*.5)*.014*stride;
     head.rotation.y=Math.sin(time*.7)*.035*(1-stride);head.rotation.x=mounted?.04+gallop*.08:0;
     legs.forEach((leg,i)=>{
       const s=i?1:-1,phase=cycle+i*Math.PI;
-      leg.rotation.z=mounted?s*.68:0;
-      leg.rotation.x=mounted?.76+Math.sin(cycle)*.025*stride:Math.sin(phase)*.48*stride;
-      shins[i].rotation.x=mounted?-.85:Math.max(0,-Math.sin(phase))*.65*stride;
-      leg.position.x=s*(mounted?.25:.18);
+      leg.rotation.z=mounted?s*SEATED_LEG_SPLAY:0;
+      leg.rotation.x=mounted?SEATED_HIP_ANGLE+Math.sin(cycle)*.015*stride:Math.sin(phase)*.48*stride;
+      shins[i].rotation.x=mounted?SEATED_KNEE_ANGLE:Math.max(0,-Math.sin(phase))*.65*stride;
+      leg.position.x=s*(mounted?.2:.18);
     });
     arms.forEach((arm,i)=>{
       arm.rotation.z=(i?1:-1)*(mounted?.09:.06);

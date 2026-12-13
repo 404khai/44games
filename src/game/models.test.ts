@@ -1,16 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { createHorse, createRider } from './models';
+import { createHorse, createRider, SADDLE_ROOT_HEIGHT } from './models';
+import { mountedHandTarget } from './model-geometry';
 
 for(const id of ['knight','outlaw'] as const) {
-  test(`${id}: seated boots meet stirrups at the engine's 2.2m root offset`,()=>{
+  test(`${id}: seated boots meet stirrups at the shared saddle root height`,()=>{
     const horse=createHorse(id),rider=createRider(id);
-    rider.group.position.y=2.2;rider.update(0,0,true,0,false,false);rider.group.updateMatrixWorld(true);
+    rider.group.position.y=SADDLE_ROOT_HEIGHT;rider.update(0,0,true,0,false,false);rider.group.updateMatrixWorld(true);
     rider.legs.forEach((leg,i)=>{
       const sole=leg.getObjectByName('Sole contact')!.getWorldPosition(new T.Vector3());
       assert.ok(sole.distanceTo(horse.stirrups![i])<.025,`boot/stirrup gap: ${sole.distanceTo(horse.stirrups![i])}`);
     });
+  });
+  test(`${id}: standing helmet clears saddle height without scaling the rider`,()=>{
+    const rider=createRider(id);rider.update(0,0,false,0,false,false);rider.group.updateMatrixWorld(true);
+    const head=rider.group.getObjectByName('Head')!;
+    const top=head.localToWorld(new T.Vector3(0,.46,0)).y;
+    assert.ok(top>2.66*.75+.25,`Head ${top} barely reaches saddle`);
+  });
+  test(`${id}: all four hoof soles are closed and visible from below`,()=>{
+    const horse=createHorse(id);horse.group.updateMatrixWorld(true);let soles=0;
+    horse.group.traverse(o=>{
+      if(!(o instanceof T.Mesh)||o.name!=='Closed hoof capsule')return;
+      const origin=o.localToWorld(new T.Vector3(0,-.6,-.075));
+      const hits=new T.Raycaster(origin,new T.Vector3(0,1,0),0,.2).intersectObject(o,false);
+      assert.ok(hits.length>0,'No outward-facing sole surface below hoof');soles++;
+    });assert.equal(soles,4);
   });
   test(`${id}: wind and animation update without CPU geometry/normal rebuilds`,()=>{
     const horse=createHorse(id),rider=createRider(id),versions=new Map<T.BufferGeometry,[number,number]>();
@@ -27,6 +43,19 @@ for(const id of ['knight','outlaw'] as const) {
     assert.ok(draws<130,`Mesh submission budget exceeded: ${draws}`);assert.ok(triangles<80000,`Triangle budget exceeded: ${triangles}`);
   });
 }
+
+test('reins follow the actual mounted glove contacts at idle, walk and canter',()=>{
+  for(const id of ['knight','outlaw'] as const) {
+    const rider=createRider(id);rider.group.position.y=SADDLE_ROOT_HEIGHT;
+    for(const speed of [0,3,16,23]) for(const time of [0,.35,1.2]) {
+      rider.update(time,speed,true,0,false,false);rider.group.updateMatrixWorld(true);
+      for(const [side,name] of [[-1,'Left rein contact'],[1,'Right rein contact']] as const) {
+        const hand=rider.group.getObjectByName(name)!.getWorldPosition(new T.Vector3());
+        assert.ok(hand.distanceTo(mountedHandTarget(side,time,speed))<.001,`${id} hand/rein separation at speed ${speed}`);
+      }
+    }
+  }
+});
 
 test('walk, diagonal trot and asymmetric gallop use different leg phasing',()=>{
   const horse=createHorse('outlaw');

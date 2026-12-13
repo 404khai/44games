@@ -15,6 +15,7 @@ const ellipsoid = (p: T.Object3D, color: string, size: number[], pos: number[], 
 };
 export { createHorse, type Horse } from './horse-model';
 export { createRider, type Rider } from './rider-model';
+export { SADDLE_ROOT_HEIGHT, HORSE_MODEL_SCALE } from './mount-fit';
 
 export function createConvoy(heightAt: (x:number,z:number)=>number) {
   const group=new T.Group(), wheels:T.Mesh[]=[];group.name='Hijacked Iron Caravan';

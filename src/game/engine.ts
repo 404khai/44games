@@ -6,11 +6,12 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { createWorld } from './world';
-import { createHorse, createRider, type Horse, type Rider } from './models';
+import { createHorse, createRider, SADDLE_ROOT_HEIGHT, type Horse, type Rider } from './models';
 import { GameAudio } from './audio';
 import { approach, canMount, circleBlocked, clamp, moveCircle, shortestAngle, WORLD_LIMIT } from './rules';
 import { groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount, moveAtSpeed } from './rules';
-import { terrainAngles, supportHeight, saddlePosition, seatRider } from './grounding';
+import { terrainAngles, supportHeight, saddlePosition, seatRider, hoofContactPoints, hoofCorrection } from './grounding';
+import { cameraFraming, riderHeadHeight, DEFAULT_CAMERA_ZOOM, DEFAULT_CAMERA_PITCH, cloudCoverage, cloudFragment, shadeClouds } from './presentation';
 import type { Quality, World, WorldId } from './types';
 
 export interface GameSettings { muted: boolean; quality: Quality; sensitivity: number; }
@@ -28,11 +29,17 @@ export class RidingGame {
   private composer?: EffectComposer;
   private antialias?: ShaderPass;
   private scene = new T.Scene();
-  private camera = new T.PerspectiveCamera(56, 1, 0.15, 3000);
+  private camera = new T.PerspectiveCamera(50, 1, 0.15, 3000);
   private sun: T.DirectionalLight;
+  private sunDirection=new T.Vector3();
+  private clouds?:T.Texture;
+  private skyTime={value:0};
+  private standingHeight=2.3;
+  private ridingHeight=4.3;
   private environment?: T.WebGLRenderTarget;
   private world: World;
   private horse: Horse;
+  private hoofContacts:ReturnType<typeof hoofContactPoints>=[];
   private rider: Rider;
   private audio = new GameAudio();
   private clock = new T.Clock();
@@ -53,9 +60,9 @@ export class RidingGame {
   private distance = 0;
   private jump = 0;
   private jumpVelocity = 0;
-  private orbit = 0.28;
-  private pitch = 0.08;
-  private zoom = 10.5;
+  private orbit = 0.035;
+  private pitch = DEFAULT_CAMERA_PITCH;
+  private zoom = DEFAULT_CAMERA_ZOOM;
   private dragging = false;
   private pointerX = 0;
   private pointerY = 0;
@@ -104,17 +111,17 @@ export class RidingGame {
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = id === 'outlaw' ? 0.9 : 0.94;
+    this.renderer.toneMappingExposure = id === 'outlaw' ? .94 : 1;
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.setAttribute('aria-label', 'Interactive 3D free-roaming horseback world');
 
     const desert = id === 'outlaw';
-    this.scene.fog = new T.FogExp2(desert ? '#cfb798' : '#b2c5bf', desert ? 0.00075 : 0.0009);
-    this.scene.add(new T.HemisphereLight(desert ? '#dce6e9' : '#dbebed', desert ? '#947550' : '#647454', 1.1));
-    this.sun = new T.DirectionalLight(desert ? '#ffe1b3' : '#fff0cf', 2.4);
+    this.scene.fog = new T.FogExp2(desert ? '#d0b995' : '#aab7a4', desert ? .00065 : .0008);
+    this.scene.add(new T.HemisphereLight('#c4d4df',desert?'#93816a':'#798369',1.5));
+    this.sun = new T.DirectionalLight(desert ? '#ffe1b3' : '#ffedc9', 3);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(this.sun.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 5, far: 250 });
+    Object.assign(this.sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 5, far: 250 });
     this.sun.shadow.bias = -0.00025;
     this.sun.shadow.normalBias = 0.035;
     this.sun.shadow.camera.updateProjectionMatrix();
@@ -125,11 +132,16 @@ export class RidingGame {
     sky.material.uniforms.horizonColor={value:this.scene.fog.color};
     sky.material.fragmentShader='uniform vec3 horizonColor;\n'+sky.material.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(horizonColor,gl_FragColor.rgb,smoothstep(0.0,0.3,max(direction.y,0.0)));\n#include <tonemapping_fragment>');
     sky.scale.setScalar(200000);
-    sky.material.uniforms.turbidity.value = desert ? 4.1 : 3;
-    sky.material.uniforms.rayleigh.value = desert ? 1.7 : 2.2;
+    if(!this.softwareRenderer) {
+      this.clouds=cloudCoverage();
+      sky.material.uniforms.cloudCoverage={value:this.clouds};sky.material.uniforms.cloudTime=this.skyTime;
+      sky.material.fragmentShader=cloudFragment+sky.material.fragmentShader.replace('#include <tonemapping_fragment>',shadeClouds+'\n#include <tonemapping_fragment>');
+    }
+    sky.material.uniforms.turbidity.value = desert ? 3.5 : 3.8;
+    sky.material.uniforms.rayleigh.value = desert ? 1.6 : 1.8;
     sky.material.uniforms.mieCoefficient.value = 0.004;
     sky.material.uniforms.mieDirectionalG.value = 0.82;
-    const sunDirection = new T.Vector3(-0.6, desert ? 0.29 : 0.47, -0.7).normalize();
+    const sunDirection = this.sunDirection.set(-.65,desert?.46:.62,.38).normalize();
     sky.material.uniforms.sunPosition.value.copy(sunDirection);
     this.scene.add(sky);
     // PMREM also needs float render targets; retain direct/hemisphere lighting without them.
@@ -147,11 +159,17 @@ export class RidingGame {
     this.foot.copy(this.position).add(new T.Vector3(2.5, 0, 1.4));
     this.foot.y = this.world.heightAt(this.foot.x, this.foot.z);
     this.horse = createHorse(id);
+    this.hoofContacts=hoofContactPoints(this.horse.group);
     this.horse.group.position.copy(this.position);
     this.scene.add(this.horse.group);
     this.rider = createRider(id);
     this.rider.group.position.copy(this.foot);
     this.scene.add(this.rider.group);
+    this.rider.update(0,0,false,0,false,false);
+    this.standingHeight=riderHeadHeight(this.rider.group);
+    this.rider.update(0,0,true,0,false,false);
+    this.ridingHeight=SADDLE_ROOT_HEIGHT+riderHeadHeight(this.rider.group);
+    this.rider.update(0,0,false,0,false,false);
     if(this.softwareRenderer||!this.renderer.extensions.has('EXT_color_buffer_float')) {
       // Model reflection textures otherwise trigger Three's implicit float PMREM path.
       const simplified=new Map<T.Material,T.Material>();
@@ -174,8 +192,8 @@ export class RidingGame {
       });
     }
     this.currentLocation = desert ? 'The Ashen Expanse' : 'The Verdant March';
-    this.camera.position.copy(this.foot).add(new T.Vector3(5, 4.2, 9));
-    this.camera.lookAt(this.foot.x, this.foot.y + 1.5, this.foot.z);
+    this.camera.position.copy(this.foot).add(new T.Vector3(.2,this.standingHeight*1.1,this.standingHeight*2.2));
+    this.camera.lookAt(this.foot.x,this.foot.y+this.standingHeight*.65,this.foot.z);
     this.sun.position.copy(this.foot).addScaledVector(sunDirection, 140);
 
     const dustGeometry = new T.BufferGeometry();
@@ -232,7 +250,7 @@ export class RidingGame {
       this.pitch = clamp(this.pitch + (e.clientY - this.pointerY) * 0.003, -0.23, 0.75);
       this.pointerX = e.clientX; this.pointerY = e.clientY;
     }, { signal });
-    canvas.addEventListener('wheel', e => { e.preventDefault(); this.zoom = clamp(this.zoom + e.deltaY * 0.012, 4, 22); }, { signal, passive: false });
+    canvas.addEventListener('wheel', e => { e.preventDefault(); this.zoom = clamp(this.zoom + e.deltaY * .0025, 1.1, 4.8); }, { signal, passive: false });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.setPaused(true); this.onMessage('Graphics context interrupted. Return to the menu to reload the world.'); this.onPause(); }, { signal });
     this.resizeObserver = new ResizeObserver(this.resize);
     this.resizeObserver.observe(container); this.resize();
@@ -269,8 +287,8 @@ export class RidingGame {
       this.recalling = true; this.audio.play('mount'); this.onMessage('Your companion is on the way.');
     }
     if (e.code === 'Space' && this.mounted && this.jump === 0 && this.transition === 0) { this.jumpVelocity = 6; this.audio.play('jump'); }
-    if (e.code === 'KeyC') { this.orbit = 0; this.pitch = 0.08; this.zoom = 10.5; }
-    if (e.code === 'KeyV') this.zoom = this.zoom < 8 ? 16 : this.zoom < 14 ? 6 : 10.5;
+    if (e.code === 'KeyC') { this.orbit = .035; this.pitch = DEFAULT_CAMERA_PITCH; this.zoom = DEFAULT_CAMERA_ZOOM; }
+    if (e.code === 'KeyV') this.zoom = this.zoom < 1.5 ? DEFAULT_CAMERA_ZOOM : this.zoom < 2.2 ? 2.8 : 1.3;
   };
   private keyUp = (e: KeyboardEvent) => { this.keys.delete(e.code); };
   private blur = () => { this.keys.clear(); this.dragging = false; if (!this.paused) this.onPause(); };
@@ -299,7 +317,7 @@ export class RidingGame {
       this.mounting = true; this.transitionFrom.copy(this.foot);
       const heading=this.horse.group.rotation.y;
       this.mountSide=(this.foot.x-this.position.x)*Math.cos(heading)-(this.foot.z-this.position.z)*Math.sin(heading)>=0?1:-1;
-      this.transitionTo.copy(this.position).add(new T.Vector3(0, 2.2, 0));
+      this.transitionTo.copy(this.position).add(new T.Vector3(0,SADDLE_ROOT_HEIGHT,0));
       this.transition = 0.001; this.audio.play('mount');
     } else this.onMessage('Walk closer to your horse, or press Q to call it.');
     if(this.transition) {
@@ -362,8 +380,8 @@ export class RidingGame {
     if (this.mounting) this.transitionTo.copy(saddle);
     if(this.mounting) {
       if(t<.22)root.lerpVectors(this.transitionFrom,this.mountStep,ease(t/.22));
-      else if(t<.5){root.copy(this.mountStep);root.y+=ease((t-.22)/.28)*1.65;}
-      else if(t<.82){root.lerpVectors(this.mountStep,saddle,ease((t-.5)/.32));root.y=this.mountStep.y+1.65+(saddle.y+.18-this.mountStep.y-1.65)*ease((t-.5)/.32);}
+      else if(t<.5){root.copy(this.mountStep);root.y+=ease((t-.22)/.28)*SADDLE_ROOT_HEIGHT*.75;}
+      else if(t<.82){root.lerpVectors(this.mountStep,saddle,ease((t-.5)/.32));root.y=this.mountStep.y+SADDLE_ROOT_HEIGHT*.75+(saddle.y+.18-this.mountStep.y-SADDLE_ROOT_HEIGHT*.75)*ease((t-.5)/.32);}
       else {root.copy(saddle);root.y+=.18*(1-ease((t-.82)/.18));}
     } else {
       if(t<.23){root.copy(this.transitionFrom);root.y+=.15*ease(t/.23);}
@@ -427,6 +445,7 @@ export class RidingGame {
     if (this.paused) return;
     const dt = Math.min(rawDt, 0.2);
     this.elapsed += dt;
+    this.skyTime.value=this.elapsed;
     this.averageFrame += (Math.min(rawDt, 0.3) - this.averageFrame) * 0.025;
     this.qualityTimer += dt;
     const minimumRatio=this.softwareRenderer?Math.min(.35,this.pixelRatio()*.65):.8;
@@ -462,18 +481,24 @@ export class RidingGame {
     if (this.mounted) this.horse.group.rotation.y = this.yaw;
     // Tilt around local axes, and keep the tilted hoof footprint above the ground.
     const heading = this.horse.group.rotation.y;
-    const slope=terrainAngles(this.position.x,this.position.z,heading,this.world.heightAt),ease=1-Math.exp(-dt*8);
+    const scale=this.horse.group.scale.x;
+    const slope=terrainAngles(this.position.x,this.position.z,heading,this.world.heightAt,scale),ease=1-Math.exp(-dt*8);
     this.horse.group.rotation.set(
       T.MathUtils.lerp(this.horse.group.rotation.x,clamp(slope.pitch,-.55,.55),ease),heading,
       T.MathUtils.lerp(this.horse.group.rotation.z,clamp(slope.roll,-.55,.55),ease),'YXZ');
-    this.position.y=supportHeight(this.position.x,this.position.z,this.horse.group.quaternion,this.world.heightAt);
+    this.position.y=supportHeight(this.position.x,this.position.z,this.horse.group.quaternion,this.world.heightAt,scale);
     this.horse.group.position.copy(this.position);
     this.horse.group.position.y += this.jump + (this.mounted ? Math.abs(Math.sin(this.elapsed * (this.speed > 12 ? 22 : 14))) * Math.min(Math.abs(this.speed) * 0.005, 0.08) : 0);
     const horseSpeed=this.mounted?this.speed:recallSpeed;
     this.audio.update(dt,{speed:Math.abs(this.speed),mounted:this.mounted,world:this.id,horseSpeed:Math.abs(horseSpeed),grounded:this.jump<.08});
     const articulatedHorse=this.horse as Horse&{setGaitPhase?:(cycles:number)=>void};
     articulatedHorse.setGaitPhase?.(this.audio.getGaitPhase());
+    this.horse.setReinsHeld?.(this.mounted);
     this.horse.update(this.elapsed,horseSpeed);
+    if(!this.jump) {
+      const lift=hoofCorrection(this.hoofContacts,this.world.heightAt);
+      this.position.y+=lift;this.horse.group.position.y+=lift;
+    }
     saddlePosition(this.horse.group,this.scratch);
     this.rider.update(this.elapsed, this.speed, this.mounted, 0, false, false);
     if (this.transition > 0) this.animateMount(dt, this.scratch);
@@ -496,8 +521,9 @@ export class RidingGame {
       }
     }
     const followAngle = this.yaw + this.orbit;
-    const zoom = this.mounted ? this.zoom : this.zoom * 0.75;
-    this.cameraDesired.set(active.x + Math.sin(followAngle) * zoom, active.y + (this.mounted ? 4.3 : 2.7) + this.pitch * zoom * 0.8 + this.jump * 0.65, active.z + Math.cos(followAngle) * zoom);
+    const view=cameraFraming(this.mounted,this.mounted?this.ridingHeight:this.standingHeight,this.zoom,this.pitch);
+    const zoom=view.distance;
+    this.cameraDesired.set(active.x + Math.sin(followAngle) * zoom, active.y + view.eye + this.jump * .65, active.z + Math.cos(followAngle) * zoom);
     // Shorten the boom before a tree/rock instead of letting the camera enter it.
     let boom = zoom;
     const dirX = Math.sin(followAngle), dirZ = Math.cos(followAngle);
@@ -510,11 +536,11 @@ export class RidingGame {
     this.cameraDesired.x=active.x+dirX*boom;this.cameraDesired.z=active.z+dirZ*boom;
     this.cameraDesired.y = Math.max(this.cameraDesired.y, this.world.heightAt(this.cameraDesired.x, this.cameraDesired.z) + 0.9);
     this.camera.position.lerp(this.cameraDesired, 1 - Math.exp(-dt * 5));
-    this.lookAt.set(active.x - Math.sin(followAngle) * 1.5, active.y + (this.mounted ? 2.65 : 1.5) + this.jump * 0.65, active.z - Math.cos(followAngle) * 1.5);
+    this.lookAt.set(active.x-Math.sin(followAngle)*view.ahead,active.y+view.focus+this.jump*.65,active.z-Math.cos(followAngle)*view.ahead);
     this.camera.lookAt(this.lookAt);
-    const targetFov = this.speed > 12 ? 58 + (this.speed - 12) * 0.6 : 56;
+    const targetFov=50+clamp((Math.abs(this.speed)-11)*.4,0,4);
     this.camera.fov = approach(this.camera.fov, targetFov, dt * 12); this.camera.updateProjectionMatrix();
-    this.sun.position.copy(active).add(new T.Vector3(-84, this.id === 'outlaw' ? 55 : 70, -98));
+    this.sun.position.copy(active).addScaledVector(this.sunDirection,140);
     this.sun.target.position.copy(active);
     this.updateParticles(dt, active);
     this.hudTimer += dt;
@@ -548,6 +574,7 @@ export class RidingGame {
     });
     geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose());
     this.composer?.passes.forEach(pass=>pass.dispose());this.composer?.dispose();
-    this.environment?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove();
+    this.environment?.dispose();this.clouds?.dispose();this.sun.shadow.dispose();
+    this.renderer.dispose(); this.renderer.domElement.remove();
   }
 }
