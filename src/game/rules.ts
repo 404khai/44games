@@ -76,9 +76,9 @@ function resolveCircle(x:number,z:number,dx:number,dz:number,radius:number,obsta
     // The terrain predicate has no contact normal; retain separate slope checks.
     if(stepX!==0&&stepZ!==0) {
       const alongX=slideStep(x,z,stepX,0,radius,obstacles,budget);
-      if(canEnter(alongX.x,alongX.z))({x,z,budget}=alongX);
+      if((alongX.x-x)*stepX+(alongX.z-z)*stepZ>0&&canEnter(alongX.x,alongX.z))({x,z,budget}=alongX);
       const alongZ=slideStep(x,z,0,stepZ,radius,obstacles,budget);
-      if(canEnter(alongZ.x,alongZ.z))({x,z,budget}=alongZ);
+      if((alongZ.x-x)*stepX+(alongZ.z-z)*stepZ>0&&canEnter(alongZ.x,alongZ.z))({x,z,budget}=alongZ);
     }
   }
   return {x,z};

@@ -69,3 +69,15 @@ test('two contacting boulders block travel into their corner but allow a retreat
     assert.ok(Math.abs(retreat.z-point.z-1)<1e-8);
   }
 });
+test('a slope fallback cannot slide backwards relative to the requested movement', () => {
+  const boulder=[{x:Math.SQRT2,z:Math.SQRT2,radius:1.1}];
+  const dx=.06,dz=.12,canEnter=(_x:number,z:number)=>z<=0;
+  let horse={x:0,z:0};
+  for(let i=0;i<5;i++) {
+    const moved=moveCircle(horse.x,horse.z,dx,dz,.9,boulder,canEnter);
+    assert.ok((moved.x-horse.x)*dx+(moved.z-horse.z)*dz>=0,JSON.stringify({horse,moved}));
+    horse=moved;
+  }
+  assert.deepEqual(horse,{x:0,z:0});
+  assert.deepEqual(moveCircle(0,0,dx,dz,.9,[],canEnter),{x:dx,z:0});
+});
