@@ -8,7 +8,7 @@ import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { createWorld } from './world';
 import { createHorse, createRider, type Horse, type Rider } from './models';
 import { GameAudio } from './audio';
-import { approach, canMount, circleBlocked, clamp, shortestAngle, WORLD_LIMIT } from './rules';
+import { approach, canMount, circleBlocked, clamp, moveCircle, shortestAngle, WORLD_LIMIT } from './rules';
 import type { Quality, World, WorldId } from './types';
 
 export interface GameSettings { muted: boolean; quality: Quality; sensitivity: number; }
@@ -303,8 +303,8 @@ export class RidingGame {
     const nextZ = clamp(oldZ - Math.cos(this.yaw) * this.speed * dt, -WORLD_LIMIT, WORLD_LIMIT);
     const radius = this.mounted ? 0.9 : 0.3;
     // Axis-separated collision permits sliding around trunks instead of sticky full stops.
-    if (!this.collides(nextX, oldZ, radius)) active.x = nextX;
-    if (!this.collides(active.x, nextZ, radius)) active.z = nextZ;
+    const moved=moveCircle(oldX,oldZ,nextX-oldX,nextZ-oldZ,radius,this.world.colliders??[]);
+    active.x=moved.x;active.z=moved.z;
     active.y = this.world.heightAt(active.x, active.z);
     this.distance += Math.hypot(active.x - oldX, active.z - oldZ);
     if ((Math.abs(nextX) === WORLD_LIMIT || Math.abs(nextZ) === WORLD_LIMIT) && this.elapsed-this.boundaryMessageAt>15) {
@@ -403,7 +403,12 @@ export class RidingGame {
       else {
         const horseYaw = Math.atan2(-this.scratch.x, -this.scratch.z);
         this.horse.group.rotation.y += shortestAngle(this.horse.group.rotation.y, horseYaw) * Math.min(1, dt * 3);
-        this.position.addScaledVector(this.scratch.normalize(), Math.min(8 * dt, distance - 3));
+        this.scratch.normalize().multiplyScalar(Math.min(8*dt,distance-3));
+        const moved=moveCircle(this.position.x,this.position.z,this.scratch.x,this.scratch.z,.9,this.world.colliders??[]);
+        if(Math.hypot(moved.x-this.position.x,moved.z-this.position.z)<.001) {
+          this.recalling=false;this.onMessage('Your horse needs a clear path. Move into the open and call again.');
+        }
+        this.position.x=moved.x;this.position.z=moved.z;
         this.position.y = this.world.heightAt(this.position.x, this.position.z);
       }
     }

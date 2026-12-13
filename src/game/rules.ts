@@ -4,3 +4,13 @@ export const approach = (current: number, target: number, amount: number) => cur
 export const canMount = (distance: number, speed: number) => distance < 4.5 && Math.abs(speed) < 2;
 export const shortestAngle = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 export const circleBlocked = (x: number, z: number, radius: number, obstacles: readonly {x:number;z:number;radius:number}[]) => obstacles.some(c => (x - c.x) ** 2 + (z - c.z) ** 2 < (radius + c.radius) ** 2);
+/** Swept, axis-separated movement also keeps a recalled horse outside scenery. */
+export function moveCircle(x:number,z:number,dx:number,dz:number,radius:number,obstacles:readonly {x:number;z:number;radius:number}[]) {
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.25));
+  for(let i=0;i<steps;i++) {
+    const nextX=clamp(x+dx/steps,-WORLD_LIMIT,WORLD_LIMIT),nextZ=clamp(z+dz/steps,-WORLD_LIMIT,WORLD_LIMIT);
+    if(!circleBlocked(nextX,z,radius,obstacles))x=nextX;
+    if(!circleBlocked(x,nextZ,radius,obstacles))z=nextZ;
+  }
+  return {x,z};
+}

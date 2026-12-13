@@ -152,6 +152,7 @@ async function startGame(id:WorldId){
 function onGameMessage(message:string){
   const roamMessages=[
     'Your companion is on the way.',
+    'Your horse needs a clear path. Move into the open and call again.',
     'Come to a stop before dismounting.',
     'Find a little more room to dismount.',
     'Walk closer to your horse, or press Q to call it.',
