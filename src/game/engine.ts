@@ -1,5 +1,4 @@
 import * as T from 'three';
-import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -11,7 +10,8 @@ import { GameAudio } from './audio';
 import { approach, canMount, circleBlocked, clamp, moveCircle, shortestAngle, WORLD_LIMIT } from './rules';
 import { groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount, moveAtSpeed } from './rules';
 import { terrainAngles, supportHeight, saddlePosition, seatRider, hoofContactPoints, groundHorse } from './grounding';
-import { cameraFraming, riderHeadHeight, DEFAULT_CAMERA_ZOOM, DEFAULT_CAMERA_PITCH, cloudCoverage, cloudFragment, shadeClouds } from './presentation';
+import { cameraFraming, riderHeadHeight, DEFAULT_CAMERA_ZOOM, DEFAULT_CAMERA_PITCH } from './presentation';
+import { atmosphereFor, createSky } from './atmosphere';
 import type { Quality, World, WorldId } from './types';
 
 export interface GameSettings { muted: boolean; quality: Quality; sensitivity: number; }
@@ -111,14 +111,15 @@ export class RidingGame {
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = id === 'outlaw' ? .94 : 1;
+    const desert = id === 'outlaw';
+    const atmosphere = atmosphereFor(id);
+    this.renderer.toneMappingExposure = atmosphere.exposure;
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.setAttribute('aria-label', 'Interactive 3D free-roaming horseback world');
 
-    const desert = id === 'outlaw';
-    this.scene.fog = new T.FogExp2(desert ? '#d0b995' : '#aab7a4', desert ? .00065 : .0008);
-    this.scene.add(new T.HemisphereLight('#c4d4df',desert?'#93816a':'#798369',1.5));
-    this.sun = new T.DirectionalLight(desert ? '#ffe1b3' : '#ffedc9', 3);
+    this.scene.fog = new T.FogExp2(atmosphere.horizon, atmosphere.fogDensity);
+    this.scene.add(new T.HemisphereLight(atmosphere.skyFill, atmosphere.groundFill, atmosphere.fillIntensity));
+    this.sun = new T.DirectionalLight(atmosphere.sunColor, atmosphere.sunIntensity);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 5, far: 250 });
@@ -127,22 +128,9 @@ export class RidingGame {
     this.sun.shadow.camera.updateProjectionMatrix();
     this.scene.add(this.sun, this.sun.target);
 
-    const sky = new Sky();
-    // Match the horizon to linear scene fog before the shared output/tone-mapping pass.
-    sky.material.uniforms.horizonColor={value:this.scene.fog.color};
-    sky.material.fragmentShader='uniform vec3 horizonColor;\n'+sky.material.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(horizonColor,gl_FragColor.rgb,smoothstep(0.0,0.3,max(direction.y,0.0)));\n#include <tonemapping_fragment>');
-    sky.scale.setScalar(200000);
-    if(!this.softwareRenderer) {
-      this.clouds=cloudCoverage();
-      sky.material.uniforms.cloudCoverage={value:this.clouds};sky.material.uniforms.cloudTime=this.skyTime;
-      sky.material.fragmentShader=cloudFragment+sky.material.fragmentShader.replace('#include <tonemapping_fragment>',shadeClouds+'\n#include <tonemapping_fragment>');
-    }
-    sky.material.uniforms.turbidity.value = desert ? 3.5 : 3.8;
-    sky.material.uniforms.rayleigh.value = desert ? 1.6 : 1.8;
-    sky.material.uniforms.mieCoefficient.value = 0.004;
-    sky.material.uniforms.mieDirectionalG.value = 0.82;
-    const sunDirection = this.sunDirection.set(-.65,desert?.46:.62,.38).normalize();
-    sky.material.uniforms.sunPosition.value.copy(sunDirection);
+    const sunDirection = this.sunDirection.fromArray(atmosphere.sunDirection).normalize();
+    const {sky, clouds} = createSky(atmosphere, this.scene.fog.color, sunDirection, this.skyTime, !this.softwareRenderer);
+    this.clouds = clouds;
     this.scene.add(sky);
     // PMREM also needs float render targets; retain direct/hemisphere lighting without them.
     if(!this.softwareRenderer&&this.renderer.extensions.has('EXT_color_buffer_float')) {
@@ -151,7 +139,7 @@ export class RidingGame {
       this.scene.environment = this.environment.texture;
       pmrem.dispose();
     }
-    this.scene.environmentIntensity = 0.38;
+    this.scene.environmentIntensity = atmosphere.environmentIntensity;
 
     this.world = createWorld(id, this.softwareRenderer ? 'low' : settings.quality);
     this.scene.add(this.world.group);
