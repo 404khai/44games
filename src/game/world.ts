@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createHighlandLandmarks, HIGHLAND_SITES } from './highland-landmarks';
-import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, meadowBands, meadowCapacity, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, staggerMeadowUpdates, visitMeadowPlants } from './highland-vegetation';
+import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, highlandTrunkRadius, meadowBands, meadowCapacity, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, staggerMeadowUpdates, visitMeadowPlants } from './highland-vegetation';
 import type { World, WorldId, Quality } from './types';
 
 type Collider = { x: number; z: number; radius: number };
@@ -109,8 +109,8 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     }
     const geometry=ownGeometry(mergeGeometries(parts)!);parts.forEach(part=>part.dispose());return geometry;
   }
-  function collider(x: number, z: number, radius: number) {
-    if (Math.abs(x) <= 1000 && Math.abs(z) <= 1000 && Math.hypot(x, z - 8) > 12) colliders.push({ x, z, radius });
+  function collider(x: number, z: number, radius: number, spawnClearance = 12) {
+    if (Math.abs(x) <= 1000 && Math.abs(z) <= 1000 && Math.hypot(x, z - 8) > spawnClearance) colliders.push({ x, z, radius });
   }
 
   function rawHeight(x: number, z: number) {
@@ -526,12 +526,14 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       if(viewOpening||vista(x,z)||reserved(x,z,5)||Math.hypot(x,z-8)<18||Math.abs(x-brookX(z))<16||Math.abs(x-pathX(z))<2.5) continue;
       const y=heightAt(x,z);if(y>145) continue;
       const h=8+Math.pow(rand(),.7)*(near ? 14 : 24),pine=rand()<(i<18 ? .7 : near ? .26 : .52),variant=Math.floor(rand()*3),width=.74+rand()*.5;
-      trees.push({x,z,h,pine,variant,width});collider(x,z,h*.038);
+      trees.push({x,z,h,pine,variant,width});collider(x,z,highlandTrunkRadius(h));
     }
     const understoryHabitat=(x:number,z:number)=>!reserved(x,z,1.5) && Math.abs(x-brookX(z))>brookWidth(z)+1
       && Math.abs(x-pathX(z))>2.4 && heightAt(x,z)<137;
+    const understorySpawnClearance=8;
     const {shrubs,ferns,saplings}=planHighlandUnderstory(trees,high,understoryHabitat,
-      (x,z)=>understoryHabitat(x,z) && !vista(x,z) && Math.hypot(x,z-8)>8);
+      (x,z)=>understoryHabitat(x,z) && !vista(x,z) && Math.hypot(x,z-8)>understorySpawnClearance);
+    for(const {x,z,height} of saplings) collider(x,z,highlandTrunkRadius(height),understorySpawnClearance);
     const bushes=shrubs.filter(shrub=>!shrub.basal);
     const basalShrubs=shrubs.filter(shrub=>shrub.basal);
     const pines=trees.filter(tree=>tree.pine),deciduous=trees.filter(tree=>!tree.pine);

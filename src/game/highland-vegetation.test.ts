@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, meadowBands, meadowCapacity, MEADOW_PADDING, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, staggerMeadowUpdates, visitMeadowPlants, type Plant } from './highland-vegetation';
+import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, highlandTrunkRadius, meadowBands, meadowCapacity, MEADOW_PADDING, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, staggerMeadowUpdates, visitMeadowPlants, type Plant } from './highland-vegetation';
+import { moveCircle } from './rules';
 
 test('meadow bands follow the rider with bounded, stable world-space clumps', () => {
   const habitat = (x: number, z: number) => Math.abs(x-210)>1.5 && Math.abs(z+183)>3;
@@ -97,4 +98,14 @@ test('performance vegetation uses simpler geometry without losing rooted blades 
     assert.ok(Math.max(...skirt)-Math.min(...skirt)>.05);
     assert.ok(low.attributes.color.getY(0)<low.attributes.color.getY(20));
   }
+});
+
+test('the mounted movement sweep blocks a sapling with a scaled-down trunk radius', () => {
+  const radius=highlandTrunkRadius(3);
+  assert.equal(radius*4,highlandTrunkRadius(12));
+  const sapling={x:0,z:0,radius};
+  const stopped=moveCircle(0,4,0,-8,.9,[sapling]);
+  assert.ok(stopped.z>=.9+radius && stopped.z<1.3);
+  const clear=moveCircle(.91+radius,4,0,-8,.9,[sapling]);
+  assert.equal(clear.z,-4);
 });

@@ -5,6 +5,7 @@ const TAU = Math.PI * 2;
 type Point = {x: number; z: number};
 type Habitat = (x: number, z: number) => boolean;
 export type Plant = Point & {height: number; width: number; rotation: number; variant: number; tint: number; basal?: boolean};
+export const highlandTrunkRadius = (height: number) => height*.038;
 
 function sample(x: number, z: number, channel: number) {
   let n = Math.imul(x, 0x1f123bb5) ^ Math.imul(z, 0x5f356495) ^ Math.imul(channel, 0x6d2b79f5);
