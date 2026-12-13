@@ -1,6 +1,6 @@
 import './style.css';
 import { createIcons, ArrowUpRight, ArrowRight, ArrowLeft, Volume2, VolumeX, Settings2, X, Compass, Wind, Sword, MoveUpRight, Play, Check, Pause, Maximize, CircleHelp, Mountain, Sun, ChevronDown, Bookmark, Keyboard, Mouse } from 'lucide';
-import { RidingGame, type GameSettings, type HudState } from './game/engine';
+import type { RidingGame, GameSettings, HudState } from './game/engine';
 import type { WorldId } from './game/types';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -57,7 +57,7 @@ async function startGame(id:WorldId){
   <div class="crosshair" id="crosshair"><span></span><i></i></div><div class="cinematic-tutorial" id="tutorial"><div class="overline">A MOMENT TO MAKE YOUR MARK</div><h2>${id==='outlaw'?'Trouble rides with company.':'Ride into legend.'}</h2><p>${id==='outlaw'?'Press Q to aim. Face a raider, then click or press F.':'Ride close, then press F to strike. Press R to ready your lance.'}</p><span>Time slows. Your story doesn’t.</span></div>
   <div class="touch-controls" aria-label="Touch controls"><div class="touch-dpad"><button data-touch="KeyW" aria-label="Forward">↑</button><button data-touch="KeyA" aria-label="Turn left">←</button><button data-touch="KeyS" aria-label="Backward">↓</button><button data-touch="KeyD" aria-label="Turn right">→</button></div><div class="touch-actions"><button data-touch="ShiftLeft">Gallop</button><button data-touch="KeyE">Mount</button><button data-touch="KeyQ">Aim</button><button data-touch="KeyF">${id==='outlaw'?'Fire':'Strike'}</button><button data-touch="Space">Jump</button>${id==='knight'?'<button data-touch="KeyR">Weapon</button>':''}</div></div><div class="loading-screen" id="loading"><div class="overline">SADDLEBOUND</div><h2>A different life awaits.</h2><div class="loading-line"></div><p>Finding the horizon…</p></div></main>`;
   icons();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-  try {game=new RidingGame(document.querySelector('#game-canvas')!,id,settings,updateHud,openPause,toast,openComplete);document.querySelector('#loading')?.remove();}
+  try {const {RidingGame}=await import('./game/engine');game=new RidingGame(document.querySelector('#game-canvas')!,id,settings,updateHud,openPause,toast,openComplete);document.querySelector('#loading')?.remove();}
   catch(error){console.error(error);document.querySelector('#loading')!.innerHTML=`<h2>The horizon couldn’t load.</h2><p>This world needs a browser with WebGL enabled.</p><button class="button primary" id="error-back">Back to 44games</button>`;document.querySelector('#error-back')!.addEventListener('click',renderMenu);return;}
   document.querySelector('#game-pause')!.addEventListener('click',openPause);document.querySelector('#game-home')!.addEventListener('click',openPause);
   document.querySelector('#game-sound')!.addEventListener('click',()=>{settings.muted=!settings.muted;save('44-settings',settings);game?.updateSettings(settings);document.querySelector('#game-sound')!.innerHTML=icon(settings.muted?'volume-x':'volume-2');icons();});

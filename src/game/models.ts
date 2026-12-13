@@ -112,8 +112,9 @@ export function createRider(id: WorldId, enemy = false): Rider {
   return { group, legs, arms, cape, weapon, update(time, speed, mounted, attack, aim, lance) {
     const stride = Math.min(Math.abs(speed) / 5, 1);
     legs.forEach((leg, i) => { leg.rotation.z = mounted ? (i ? 0.35 : -0.35) : 0; leg.rotation.x = mounted ? -0.45 : Math.sin(time * 10 + i * Math.PI) * 0.55 * stride; });
-    arms[0].rotation.x = mounted ? -0.8 : Math.sin(time * 10) * 0.35 * stride;
-    arms[1].rotation.x = aim ? -1.5 : mounted ? -0.8 : -0.1;
+    arms[0].rotation.x = mounted ? 0.95 : Math.sin(time * 10) * 0.35 * stride;
+    arms[1].rotation.x = aim ? 1.3 : mounted ? 0.85 : -0.1;
+    weapon.rotation.x = !knight && aim ? -1.3 : !knight && mounted ? -0.65 : 0;
     arms[1].rotation.z = Math.sin(attack * Math.PI) * -1.8;
     group.rotation.x = mounted ? -0.08 - stride * 0.08 : 0;
     const p = capeGeo.attributes.position;

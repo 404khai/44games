@@ -155,7 +155,7 @@ export class RidingGame {
     if(this.transition>0){this.transition+=realDt/1.8;const t=clamp(this.transition,0,1),ease=t*t*(3-2*t);const climb=clamp((t-.12)/.6,0,1);this.rider.group.position.lerpVectors(this.mountingFrom,saddle,ease);this.rider.group.position.y=this.mountingFrom.y+(saddle.y-this.mountingFrom.y)*Math.sin(climb*Math.PI/2);this.rider.group.rotation.y=this.horse.group.rotation.y;if(t>=1){this.transition=0;this.mounted=true;this.yaw=this.horse.group.rotation.y;this.objective=Math.max(1,this.objective);this.onMessage(this.id==='outlaw'?'Follow the smoke. Find the Iron Caravan.':'Ride with your company. The borderlands await.');}}
     else {this.rider.group.position.copy(this.mounted?saddle:this.foot);this.rider.group.rotation.y=this.yaw;}
     this.rider.update(this.elapsed,this.speed,this.mounted,this.attack,this.aiming,this.lance);
-    if(this.transition>0){const t=this.transition;this.rider.arms.forEach(a=>a.rotation.x=-1.1);this.rider.legs[0].rotation.x=-Math.sin(t*Math.PI)*1.2;this.rider.legs[1].rotation.z=Math.sin(clamp((t-.3)/.7,0,1)*Math.PI)*1.5;}
+    if(this.transition>0){const t=this.transition;this.rider.arms.forEach(a=>a.rotation.x=1.1);this.rider.legs[0].rotation.x=-Math.sin(t*Math.PI)*1.2;this.rider.legs[1].rotation.z=Math.sin(clamp((t-.3)/.7,0,1)*Math.PI)*1.5;}
     const active=this.mounted?this.position:this.foot, nearBattle=active.distanceTo(this.target)<65;
     if(this.mounted&&nearBattle&&this.objective<2){this.objective=2;this.onMessage(this.id==='outlaw'?'The caravan is under attack. Drive off the raiders.':'Break the enemy line. Stay in the saddle.');}
     if(this.mounted&&nearBattle&&!this.tutorialShown){this.cinematic=true;this.tutorialShown=true;window.setTimeout(()=>{this.cinematic=false;},11000);}
