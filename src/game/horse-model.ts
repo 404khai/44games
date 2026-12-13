@@ -1,12 +1,14 @@
 import * as T from 'three';
 import type { WorldId } from './types';
 import { HORSE_MODEL_SCALE } from './mount-fit';
+import { horseSurface } from './horse-surface';
+import { hoofGrounder } from './horse-grounding';
 import { surface, mesh, oval, block, pivot, line, loft, smoothLoft, mountedHandTarget, rein, fabric, hairBundle, batchRigid, batchFabric, heraldry, type Fabric } from './model-geometry';
 
-export interface Horse { group: T.Group; legs: T.Group[]; knees: T.Group[]; neck: T.Group; tail: T.Group; mane: T.Mesh[]; stirrups?: T.Vector3[]; setGaitPhase?: (cycles: number) => void; setReinsHeld?: (held: boolean) => void; update: (time: number, speed: number) => void; }
+export interface Horse { group: T.Group; legs: T.Group[]; knees: T.Group[]; neck: T.Group; tail: T.Group; mane: T.Mesh[]; stirrups?: T.Vector3[]; setGaitPhase?: (cycles: number) => void; setReinsHeld?: (held: boolean) => void; groundFeet?: (heightAt:(worldX:number,worldZ:number)=>number,weight:number) => void; update: (time: number, speed: number) => void; }
 
 export function createHorse(id: WorldId, enemy = false): Horse {
-  const knight = id === 'knight', group = new T.Group(), legs: T.Group[] = [], knees: T.Group[] = [], fetlocks: T.Group[] = [], mane: T.Mesh[] = [], cloth: Fabric[] = [];
+  const knight = id === 'knight', group = new T.Group(), legs: T.Group[] = [], knees: T.Group[] = [], fetlocks: T.Group[] = [], hooves:T.Mesh[]=[],stance=[1,1,1,1],mane: T.Mesh[] = [], cloth: Fabric[] = [];
   group.name = knight ? 'Borderlands destrier · blue and silver barding' : 'Chestnut mustang · desert tack';
   const coat = surface(enemy ? '#42362f' : knight ? '#38342f' : '#74503a', 'coat');
   const warm = coat, darkCoat = surface(knight ? '#272724' : '#392f28', 'coat');
@@ -16,10 +18,7 @@ export function createHorse(id: WorldId, enemy = false): Horse {
 
   // A single smooth barrel includes the scapula, withers, ribcage and croup.
   // No separately intersecting shoulder/haunch spheres or spherical joints.
-  const body = mesh(group, smoothLoft([[0,-1.61,0,.015,.04],[0,-1.4,0,.35,.44],[0,-1.08,-.015,.56,.65],[0,-.55,.025,.59,.66],[0,.1,.03,.565,.64],[0,.68,-.035,.61,.68],[0,1.22,-.02,.49,.59],[0,1.56,.02,.025,.045]], 28,40), coat, [0,1.97,0]); body.rotation.x = Math.PI / 2;
   const neck = pivot(group, [0,2.12,-1.12], 'Flexible neck and head');neck.scale.set(.93,.76,1.05);
-  mesh(neck, smoothLoft([[0,-.39,.19,.36,.43],[0,-.12,.09,.4,.5],[0,.23,-.03,.38,.48],[0,.62,-.19,.32,.42],[0,.98,-.36,.255,.33],[0,1.28,-.5,.205,.25],[0,1.51,-.57,.17,.19],[0,1.59,-.57,.07,.1]],28,28),coat);
-  mesh(neck, smoothLoft([[0,.64,-1.3,.035,.065],[0,.73,-1.35,.17,.16],[0,.88,-1.24,.19,.27],[0,1.08,-1.04,.19,.34],[0,1.31,-.78,.225,.3],[0,1.51,-.66,.205,.24],[0,1.64,-.6,.13,.15],[0,1.68,-.57,.01,.015]],28,28),coat);
   oval(neck, surface('#4b4036','coat'), [0,.77,-1.36], [.185,.13,.215]);
   oval(neck, darkCoat, [0,.7,-1.22], [.18,.045,.24]);
   line(neck, leather, [[-.19,.72,-1.43],[0,.69,-1.53],[.19,.72,-1.43]], .012);
@@ -59,16 +58,17 @@ export function createHorse(id: WorldId, enemy = false): Horse {
   for(let i=0;i<4;i++) {
     const front=i<2, s=i%2?1:-1;
     const leg=pivot(group,[s*.41,2.03,front?-1.02:1.08],front?'Foreleg shoulder':'Hindleg hip'); legs.push(leg);
-    mesh(leg,smoothLoft([[0,-.9,front?0:-.18,.084,.095],[0,-.64,front?-.04:-.17,.105,.125],[0,-.32,front?.02:-.025,.16,.2],[0,-.04,.04,.22,.3],[0,.28,.035,.17,.26],[0,.39,.025,.04,.12]],16,18),coat);
+    mesh(leg,smoothLoft([[0,-.9,front?0:-.18,.084,.095],[0,-.64,front?-.04:-.17,.105,.125],[0,-.32,front?.02:-.025,.16,.2],[0,-.19,.02,.17,.22]],16,14),coat);
     const knee=pivot(leg,[0,-.87,front?0:-.18],'Knee / hock'); knees.push(knee);
     mesh(knee,smoothLoft([[0,-.75,front?.025:.15,.073,.08],[0,-.61,front?.02:.12,.065,.07],[0,-.22,front?0:.04,.07,.077],[0,-.025,0,.103,.11],[0,.1,.015,.08,.09]],12,12),darkCoat);
     line(knee,warm,[[s*.06,-.13,-.04],[s*.06,-.4,.015],[s*.06,-.64,front?.02:.12]],.017);
     const fetlock=pivot(knee,[0,-.71,front?.025:.15],'Pastern'); fetlocks.push(fetlock);
     oval(fetlock,darkCoat,[0,-.025,.015],[.089,.105,.102]);
-    mesh(fetlock,loft([[0,-.43,-.075,.13,.2],[0,-.39,-.08,.145,.205],[0,-.25,-.06,.13,.16],[0,-.19,-.025,.09,.1]],16,true),hoof).name='Closed hoof capsule';
+    const capsule=mesh(fetlock,loft([[0,-.43,-.075,.13,.2],[0,-.39,-.08,.145,.205],[0,-.25,-.06,.13,.16],[0,-.19,-.025,.09,.1]],16,true),hoof);capsule.name='Closed hoof capsule';hooves.push(capsule);
     mesh(fetlock,loft([[0,-.21,-.02,.09,.1],[0,-.1,0,.085,.09],[0,.04,.02,.09,.105]],12),i===3?surface('#b3a18a','hair'):darkCoat);
     line(fetlock,metal,[[-.12,-.423,-.13],[0,-.43,-.255],[.12,-.423,-.13]],.012);
   }
+  horseSurface(group,neck,legs,coat);
   const tail=pivot(group,[0,2.26,knight?1.47:1.36],'Tail dock');
   oval(tail,hair,[0,-.045,.12],[.13,.15,.22]).rotation.x=.5;
   const tailHair=hairBundle(tail,hair,Array.from({length:15},(_,i)=>{
@@ -131,9 +131,10 @@ export function createHorse(id: WorldId, enemy = false): Horse {
   batchRigid(group);
   const mergedHair=batchFabric(group);const visibleMane=[...new Set(mane.map(m=>mergedHair.get(m)||m))];
   group.scale.setScalar(HORSE_MODEL_SCALE);
+  const groundFeet=hoofGrounder(group,legs,knees,fetlocks,hooves,stance);
   let previousTime: number | undefined, externalPhase: number | undefined, cycle=0,reinsHeld=false;
   const stirrups=[new T.Vector3(-.79,1.85,-.23),new T.Vector3(.79,1.85,-.23)].map(p=>p.multiplyScalar(HORSE_MODEL_SCALE));
-  return {group,legs,knees,neck,tail,mane:visibleMane,stirrups,setReinsHeld(held){reinsHeld=held;},setGaitPhase(cycles) { if(Number.isFinite(cycles))externalPhase=cycles*Math.PI*2; },update(time,speed) {
+  return {group,legs,knees,neck,tail,mane:visibleMane,stirrups,groundFeet,setReinsHeld(held){reinsHeld=held;},setGaitPhase(cycles) { if(Number.isFinite(cycles))externalPhase=cycles*Math.PI*2; },update(time,speed) {
     const stride=Math.min(Math.abs(speed)/5,1), trot=T.MathUtils.smoothstep(Math.abs(speed),4,7),gallop=T.MathUtils.smoothstep(Math.abs(speed),11,19);
     const rate=T.MathUtils.lerp(1.15+Math.abs(speed)*.07,2+Math.abs(speed)*.035,trot);
     cycle=externalPhase??cycle+Math.max(0,Math.min(time-(previousTime??time),.1))*rate*Math.PI*2;previousTime=time;externalPhase=undefined;
@@ -141,9 +142,10 @@ export function createHorse(id: WorldId, enemy = false): Horse {
     legs.forEach((leg,i)=>{
       const walkPhase=[0,Math.PI,Math.PI*1.5,Math.PI*.5][i], trotPhase=[0,Math.PI,Math.PI,0][i],runPhase=[0,.55,Math.PI+.4,Math.PI+.95][i];
       const phase=cycle+T.MathUtils.lerp(T.MathUtils.lerp(walkPhase,trotPhase,trot),runPhase,gallop), swing=Math.sin(phase);
-      leg.rotation.x=swing*(.43+gallop*.35)*stride*direction;
-      knees[i].rotation.x=(i<2?1:-1)*Math.max(0,Math.cos(phase+.55))*(.75+gallop*.45)*stride;
-      fetlocks[i].rotation.x=-Math.sin(phase+.5)*stride*.18;
+      leg.rotation.set(swing*(.43+gallop*.35)*stride*direction,0,0);
+      knees[i].rotation.set((i<2?1:-1)*Math.max(0,Math.cos(phase+.55))*(.75+gallop*.45)*stride,0,0);
+      fetlocks[i].rotation.set(-Math.sin(phase+.5)*stride*.18,0,0);
+      stance[i]=stride<.15?1:1-T.MathUtils.smoothstep(Math.max(0,Math.cos(phase+.55)),.15,.65);
     });
     neck.rotation.x=Math.sin(cycle*2)*(.018+gallop*.027)*stride+Math.sin(time*.7)*.009;
     neck.rotation.y=Math.sin(time*.63)*.018*(1-stride);

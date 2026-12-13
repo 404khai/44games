@@ -65,10 +65,49 @@ test('walk, diagonal trot and asymmetric gallop use different leg phasing',()=>{
   assert.ok(Math.abs(walk[0]-walk[3])>.1);assert.ok(Math.abs(gallop[0]-gallop[3])>.1);
 });
 
+test('continuous horse skin has one closed connected surface and GPU joint weights',()=>{
+  const horse=createHorse('outlaw'),skin=horse.group.getObjectByName('Continuous horse skin') as T.SkinnedMesh;
+  assert.ok(skin instanceof T.SkinnedMesh);assert.equal(skin.skeleton.bones.length,6);
+  const p=skin.geometry.attributes.position,weights=skin.geometry.attributes.skinWeight;
+  const edges=new Map<string,number>(),neighbors=new Map<string,Set<string>>();
+  const point=(i:number)=>[p.getX(i),p.getY(i),p.getZ(i)].map(n=>Math.round(n*100000)).join(',');
+  for(let i=0;i<p.count;i+=3) {
+    const triangle=[point(i),point(i+1),point(i+2)];
+    for(let j=0;j<3;j++) {
+      const a=triangle[j],b=triangle[(j+1)%3];if(a===b)continue;
+      const edge=[a,b].sort().join('|');edges.set(edge,(edges.get(edge)||0)+1);
+      if(!neighbors.has(a))neighbors.set(a,new Set());if(!neighbors.has(b))neighbors.set(b,new Set());neighbors.get(a)!.add(b);neighbors.get(b)!.add(a);
+    }
+    for(let j=i;j<i+3;j++)assert.ok(Math.abs(weights.getX(j)+weights.getY(j)+weights.getZ(j)+weights.getW(j)-1)<1e-6);
+  }
+  for(const count of edges.values())assert.equal(count,2,'Open or non-manifold horse skin edge');
+  const queue=[neighbors.keys().next().value!],visited=new Set(queue);
+  for(let i=0;i<queue.length;i++)for(const next of neighbors.get(queue[i])!)if(!visited.has(next)){visited.add(next);queue.push(next);}
+  assert.equal(visited.size,neighbors.size,'Disconnected coat surfaces');
+  horse.group.updateMatrixWorld(true);skin.skeleton.update();
+  let sample=0;while(sample<p.count&&weights.getY(sample)<.999)sample++;
+  assert.ok(sample<p.count,'Missing neck weights');
+  const rest=skin.applyBoneTransform(sample,new T.Vector3().fromBufferAttribute(p,sample));
+  horse.update(1,22);horse.group.updateMatrixWorld(true);skin.skeleton.update();
+  const moved=skin.applyBoneTransform(sample,new T.Vector3().fromBufferAttribute(p,sample));
+  assert.ok(rest.distanceTo(moved)>.003,'Neck skin does not follow animated neck');
+});
+
 test('mounting mirrors the leg swing and dismounting reverses it',()=>{
   const rider=createRider('outlaw');
   rider.poseMount?.(.6,true,-1);const left=rider.legs.map(l=>l.rotation.z);
   rider.poseMount?.(.6,true,1);const right=rider.legs.map(l=>l.rotation.z);
   assert.ok(Math.abs(left[0]+right[1])<1e-6);assert.ok(Math.abs(left[1]+right[0])<1e-6);
   rider.poseMount?.(.4,false,-1);assert.ok(Math.abs(rider.legs[1].rotation.z-left[1])<1e-6);
+});
+
+test('fine hair uses identical color and shadow cutouts without alpha-to-coverage overrides',()=>{
+  let count=0;
+  for(const root of [createHorse('knight').group,createHorse('outlaw').group,createRider('knight').group])root.traverse(o=>{
+    if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!o.userData.deforming)return;
+    const material=o.material as T.MeshStandardMaterial;if(!material.alphaMap)return;
+    const depth=o.customDepthMaterial as T.MeshDepthMaterial;
+    assert.equal(material.alphaToCoverage,false,'Three forces shadow cutoff .5 when alphaToCoverage is enabled');
+    assert.equal(depth.alphaTest,material.alphaTest);assert.equal(depth.alphaMap,material.alphaMap);count++;
+  });assert.ok(count>=5,'Expected mane tail and plume fiber masks');
 });

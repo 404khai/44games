@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SADDLE_ROOT_HEIGHT, SEATED_PELVIS_HEIGHT } from './mount-fit';
 
 type V3 = [number, number, number];
-type Surface = 'plain' | 'cloth' | 'leather' | 'steel' | 'mail' | 'hair' | 'coat';
+type Surface = 'plain' | 'cloth' | 'leather' | 'steel' | 'mail' | 'hair' | 'coat' | 'skin';
 const materials = new Map<string, T.MeshStandardMaterial>();
 const details = new Map<Surface, T.DataTexture>();
 const wearMaps = new Map<Surface, { color: T.DataTexture; roughness: T.DataTexture }>();
@@ -18,7 +18,8 @@ function wearMap(type: Surface) {
     if(type==='steel') {
       const scratch=Math.pow(Math.max(0,Math.sin(u*101+Math.sin(v*5)*.2)),35)*(.4+noise(x,Math.floor(y/24))*.6);
       value=.65+broad*.27+scratch*.08;roughness=.57+broad*.32-scratch*.12;
-    } else if(type==='coat'||type==='hair') {value=.74+broad*.23+n*.03;roughness=.69+broad*.18;}
+    } else if(type==='coat'||type==='hair') {value=.68+broad*.27+n*.04;roughness=.91+n*.08;}
+    else if(type==='skin'){value=.91+broad*.07+n*.02;roughness=.86+n*.1;}
     else if(type==='leather') {value=.66+broad*.27+n*.06;roughness=.74+broad*.23;}
     else if(type==='cloth') {value=.74+broad*.2+n*.05;roughness=.91;}
     const i=(y*size+x)*4;
@@ -56,6 +57,7 @@ function detailMap(surface: Surface) {
     if (surface === 'steel') h = noise * .025 + Math.sin(y * 2) * .014;
     if (surface === 'hair') h = Math.sin(x * Math.PI / 2) * .3 + noise * .08;
     if (surface === 'coat') h = Math.sin(x*2+Math.sin(y*.1))*.08+noise*.035;
+    if (surface === 'skin') h = noise*.035;
     if (surface === 'mail') {
       const row = Math.floor(y / 16), u = ((x + (row % 2) * 8) % 16 - 8) / 7, v = (y % 16 - 8) / 6;
       h = Math.exp(-Math.pow((Math.sqrt(u * u + v * v) - .75) * 9, 2)) * .75;
@@ -77,10 +79,11 @@ function detailMap(surface: Surface) {
 export function surface(color: string, type: Surface = 'plain', metal = 0) {
   const key = `${color}/${type}/${metal}`;
   if (!materials.has(key)) {
-    const mat = new T.MeshStandardMaterial({ color, metalness: metal, roughness: type === 'steel' ? .5 : type === 'coat' ? .68 : type === 'leather' ? .84 : type === 'mail' ? .7 : .94 });
+    const mat = new T.MeshStandardMaterial({ color, metalness: metal, roughness: type === 'steel' ? .5 : type === 'coat' ? .92 : type==='skin'?.82:type === 'leather' ? .84 : type === 'mail' ? .7 : .94 });
     if(metal>.35){mat.envMap=reflectionMap();mat.envMapIntensity=.8;}
-    if(type==='coat'||type==='hair'){mat.envMap=reflectionMap();mat.envMapIntensity=.25;}
-    if (type !== 'plain') { mat.normalMap = detailMap(type); mat.normalScale.setScalar(type === 'mail' ? .3 : type==='coat'?.09:type==='steel'?.12:.2); const maps=wearMap(type);mat.map=maps.color;mat.roughnessMap=maps.roughness;}
+    if(type==='coat'||type==='hair'){mat.envMap=reflectionMap();mat.envMapIntensity=.08;}
+    if(type==='coat')mat.vertexColors=true;
+    if (type !== 'plain') { mat.normalMap = detailMap(type); mat.normalScale.setScalar(type === 'mail' ? .3 : type==='skin'?.06:type==='coat'?.14:type==='steel'?.12:.2); const maps=wearMap(type);mat.map=maps.color;mat.roughnessMap=maps.roughness;}
     if (type === 'cloth' || type === 'hair') mat.side = T.DoubleSide;
     materials.set(key, mat);
   }
@@ -202,21 +205,37 @@ export function fabric(parent: T.Object3D, mat: T.Material, cols: number, rows: 
   }};
 }
 
-// Tapered, volumetric locks keep their silhouette from the rear as well as the
-// side. All strands share one draw call and the same GPU wind/shadow deformation.
+let strandMask:T.DataTexture|undefined;
+function hairMask() {
+  if(strandMask)return strandMask;
+  const size=128,data=new Uint8Array(size*size*4);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++) {
+    const u=x/(size-1),v=y/size;
+    const fiber=Math.sin(u*Math.PI*18+Math.sin(v*9)*.42)*.5+.5;
+    const alpha=T.MathUtils.smoothstep(fiber,.2,.52)*Math.pow(Math.sin(u*Math.PI),.24);
+    const i=(y*size+x)*4;data[i]=data[i+1]=data[i+2]=alpha*255;data[i+3]=255;
+  }
+  strandMask=new T.DataTexture(data,size,size);strandMask.wrapT=T.RepeatWrapping;strandMask.minFilter=T.LinearMipmapLinearFilter;strandMask.magFilter=T.LinearFilter;strandMask.generateMipmaps=true;strandMask.needsUpdate=true;return strandMask;
+}
+
+// Crossed, tapered hair cards carry many fine alpha-tested fibers instead of
+// opaque polygonal ropes. Color and shadow passes share their cutout and wind.
 export function hairBundle(parent: T.Object3D, mat: T.Material, strands: { points: V3[]; radius: number }[]): Fabric {
   const geometries=strands.map(({points,radius})=>{
-    const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-    const g=new T.TubeGeometry(curve,14,radius,5,false),p=g.attributes.position,uv=g.attributes.uv;
-    for(let i=0;i<p.count;i++) {
-      const t=uv.getX(i),center=curve.getPointAt(t),taper=Math.pow(1-t,.65)*.95+.015;
-      p.setXYZ(i,center.x+(p.getX(i)-center.x)*taper,center.y+(p.getY(i)-center.y)*taper,center.z+(p.getZ(i)-center.z)*taper);
-      uv.setXY(i,uv.getY(i),1-t);
+    const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),steps=16,frames=curve.computeFrenetFrames(steps,false);
+    const positions:number[]=[],uv:number[]=[],indices:number[]=[];
+    for(let card=0;card<3;card++)for(let i=0;i<=steps;i++) {
+      const t=i/steps,center=curve.getPointAt(t),taper=Math.pow(1-t,.65)*.95+.015,angle=card/3*Math.PI;
+      const width=frames.normals[i].clone().multiplyScalar(Math.cos(angle)).addScaledVector(frames.binormals[i],Math.sin(angle)).multiplyScalar(radius*taper);
+      for(const side of [-1,1]){const p=center.clone().addScaledVector(width,side);positions.push(p.x,p.y,p.z);uv.push((side+1)/2,1-t);}
+      if(i<steps){const n=(card*(steps+1)+i)*2;indices.push(n,n+1,n+2,n+1,n+3,n+2);}
     }
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);
     g.computeVertexNormals();return g;
   });
   const geometry=mergeGeometries(geometries,false)!;geometries.forEach(g=>g.dispose());
-  const wind=windMaterial(mat,false),m=mesh(parent,geometry,wind.material);m.customDepthMaterial=wind.depth;m.userData.deforming=true;m.name='Volumetric wind hair';
+  const wind=windMaterial(mat,false);wind.material.alphaMap=wind.depth.alphaMap=hairMask();wind.material.alphaTest=wind.depth.alphaTest=.35;wind.material.alphaToCoverage=false;
+  const m=mesh(parent,geometry,wind.material);m.customDepthMaterial=wind.depth;m.userData.deforming=true;m.name='Fine-fiber wind hair';
   geometry.computeBoundingSphere();if(geometry.boundingSphere)geometry.boundingSphere.radius+=.7;
   return {mesh:m,rest:new Float32Array(geometry.attributes.position.array),update(time,breeze){wind.time.value=time;wind.breeze.value=breeze;}};
 }
@@ -244,7 +263,7 @@ export function batchFabric(root: T.Object3D): Map<T.Mesh, T.Mesh> {
 export function batchRigid(root: T.Object3D) {
   root.children.filter(c => c instanceof T.Group).forEach(batchRigid);
   const batches = new Map<T.Material, T.Mesh[]>();
-  root.children.forEach(c => { if (c instanceof T.Mesh && !c.userData.deforming && !Array.isArray(c.material)) { const list = batches.get(c.material) || []; list.push(c); batches.set(c.material, list); } });
+  root.children.forEach(c => { if (c instanceof T.Mesh && !(c instanceof T.SkinnedMesh) && !c.userData.deforming && !Array.isArray(c.material)) { const list = batches.get(c.material) || []; list.push(c); batches.set(c.material, list); } });
   batches.forEach((list, mat) => {
     if (list.length < 2) return;
     const geometries = list.map(m => { m.updateMatrix(); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrix); return g; });

@@ -10,15 +10,27 @@ function shieldGeometry() {
   return new T.ExtrudeGeometry(outline,{depth:.065,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:2,steps:1,curveSegments:12});
 }
 
+function bootGeometry() {
+  const g=loft([[0,-.5,-.08,.084,.205],[0,-.477,-.08,.087,.209],[0,-.44,-.075,.082,.193],[0,-.395,-.015,.071,.127],[0,-.35,.02,.063,.085]],24,true);
+  const p=g.attributes.position;
+  for(let i=0;i<p.count;i++) {
+    const y=p.getY(i),z=p.getZ(i);
+    // Chiselled toe and narrower vamp, with a flat welt rather than a ball.
+    p.setX(i,p.getX(i)*(1-.18*T.MathUtils.smoothstep(-z,.16,.28)));
+    if(z<-.1&&y>-.47)p.setY(i,y-T.MathUtils.smoothstep(-z,.1,.28)*.012);
+  }
+  g.computeVertexNormals();return g;
+}
+
 export function createRider(id: WorldId, enemy=false): Rider {
   const knight=id==='knight',group=new T.Group(),legs:T.Group[]=[],arms:T.Group[]=[],shins:T.Group[]=[],forearms:T.Group[]=[],fabrics:Fabric[]=[];
   group.name=knight?'Blue Order knight · articulated plate harness':'Desert outlaw · weathered riding duster';
   const steel=surface('#9ca7ab','steel',.85),bright=surface('#c2c9c6','steel',.88),darkSteel=surface('#505d64','steel',.8),gold=surface('#c0ab79','steel',.72),mail=surface('#545c62','mail',.72);
   const cloth=surface(enemy?'#764539':knight?'#263f63':'#504b3b','cloth'),clothLight=surface(knight?'#38557b':'#6a6048','cloth');
-  const leather=surface('#382c22','leather'),wornLeather=surface('#675039','leather'),glove=surface(knight?'#514b40':'#665b43','leather'),skin=surface('#ac805a','leather');
+  const leather=surface('#382c22','leather'),wornLeather=surface('#675039','leather'),glove=surface(knight?'#514b40':'#665b43','leather'),skin=surface('#ad825f','skin');
   const pelvis=pivot(group,[0,STANDING_PELVIS_HEIGHT,0],'Pelvis · stand / saddle pivot'),body=pivot(pelvis,[0,.08,0],'Breathing chest');
   body.scale.set(.88,1,.92);
-  mesh(body,smoothLoft([[0,-.04,0,.23,.16],[0,.07,0,.28,.18],[0,.28,0,.275,.175],[0,.51,0,.34,.205],[0,.63,.015,.33,.19],[0,.7,.02,.19,.13],[0,.73,.02,.1,.09]],24,20),knight?mail:cloth);
+  mesh(body,smoothLoft([[0,-.04,0,.23,.16],[0,.07,0,.265,.18],[0,.28,0,.26,.175],[0,.48,.015,.31,.19],[0,.6,.025,.32,.18],[0,.68,.02,.235,.135],[0,.73,.02,.1,.09]],28,26),knight?mail:cloth);
   oval(pelvis,knight?mail:cloth,[0,-.03,.02],[.29,.15,.2]);
   const head=pivot(body,[0,.86,0],'Head');head.scale.set(.86,.8,.86);
   mesh(body,new T.CylinderGeometry(.093,.1,.18,16),knight?mail:skin,[0,.78,0]);
@@ -54,13 +66,23 @@ export function createRider(id: WorldId, enemy=false): Rider {
     }
   } else {
     // Cheekbones, brow, nose, ears and an exposed eye line above the scarf.
-    mesh(head,loft([[0,-.1,-.015,.085,.1],[0,-.055,-.025,.13,.13],[0,.065,0,.155,.14],[0,.2,.015,.15,.135],[0,.3,.02,.1,.1],[0,.34,.03,.01,.01]],24),skin);
-    oval(head,skin,[0,.085,-.138],[.033,.065,.047]);
+    const face=smoothLoft([[0,-.13,.01,.065,.085],[0,-.085,-.006,.105,.115],[0,.015,.005,.14,.13],[0,.095,.015,.152,.14],[0,.18,.02,.147,.14],[0,.26,.026,.14,.13],[0,.32,.03,.11,.105],[0,.355,.035,.015,.02]],36,32);
+    const fp=face.attributes.position,gaussian=(x:number,y:number,cx:number,cy:number,sx:number,sy:number)=>Math.exp(-Math.pow((x-cx)/sx,2)-Math.pow((y-cy)/sy,2));
+    for(let i=0;i<fp.count;i++) {
+      const x=fp.getX(i),y=fp.getY(i),z=fp.getZ(i);
+      if(z<0){const front=T.MathUtils.smoothstep(-z,0,.08),cheeks=gaussian(x,y,.105,.075,.05,.055)+gaussian(x,y,-.105,.075,.05,.055),sockets=gaussian(x,y,.063,.145,.035,.023)+gaussian(x,y,-.063,.145,.035,.023);fp.setZ(i,z+front*(sockets*.017-cheeks*.019-gaussian(x,y,0,.181,.12,.018)*.014));}
+    }
+    face.computeVertexNormals();mesh(head,face,skin).name='Sculpted brow cheek and jaw';
+    mesh(head,smoothLoft([[0,.025,-.151,.021,.018],[0,.06,-.163,.023,.025],[0,.11,-.15,.012,.02],[0,.18,-.134,.009,.011]],16,12),skin);
+    const eyeWhite=surface('#b1a68c','skin'),iris=surface('#665333'),pupil=surface('#211f1b');
     for(const s of [-1,1]) {
-      oval(head,skin,[s*.151,.075,0],[.027,.057,.035]);
-      oval(head,surface('#33271d'),[s*.065,.142,-.129],[.045,.018,.014]);
-      oval(head,surface('#181b16'),[s*.065,.146,-.141],[.012,.011,.005]);
-      line(head,surface('#5e4731'),[[s*.025,.178,-.13],[s*.065,.19,-.126],[s*.107,.177,-.107]],.011);
+      oval(head,skin,[s*.151,.075,.005],[.02,.05,.028]);
+      oval(head,eyeWhite,[s*.063,.145,-.128],[.029,.011,.005]);
+      oval(head,iris,[s*.063,.145,-.133],[.008,.009,.002]);
+      oval(head,pupil,[s*.063,.145,-.135],[.0035,.006,.001]);
+      line(head,skin,[[s*.035,.145,-.128],[s*.054,.156,-.13],[s*.074,.156,-.129],[s*.092,.145,-.12]],.004);
+      line(head,skin,[[s*.035,.143,-.128],[s*.063,.135,-.13],[s*.092,.144,-.12]],.0035);
+      line(head,surface('#4e3d2e'),[[s*.03,.178,-.132],[s*.061,.185,-.138],[s*.1,.173,-.116]],.006);
     }
     // Folded bandanna wraps from the bridge of the nose to the back of the neck.
     const scarf=mesh(head,loft([[0,-.19,.01,.09,.1],[0,-.11,-.015,.16,.155],[0,-.025,-.02,.17,.175],[0,.065,-.015,.163,.16],[0,.095,.015,.145,.13]],24),surface('#928367','cloth'));
@@ -68,21 +90,21 @@ export function createRider(id: WorldId, enemy=false): Rider {
     for(let i=0;i<4;i++) line(head,clothLight,[[-.12,-.11+i*.047,-.13],[-.02,-.13+i*.05,-.187],[.13,-.08+i*.043,-.13]],.008);
     const scarfTail=fabric(head,surface('#928367','cloth'),4,7,(u,v)=>[.12+u*.12+v*.12,-.06-v*.37,.11+v*.16]);fabrics.push(scarfTail);
     // Curled, asymmetric brim and a pinched crown, rather than a cylinder hat.
-    const brimPos:number[]=[],brimUv:number[]=[],brimIndex:number[]=[],segments=64;
+    const hat=pivot(head,[0,-.045,0],'Fitted felt hat'),brimPos:number[]=[],brimUv:number[]=[],brimIndex:number[]=[],segments=64;
     for(let r=0;r<5;r++) for(let j=0;j<=segments;j++) {
-      const a=j/segments*Math.PI*2,t=r/4,rx=.19+t*.27,rz=.17+t*.25;
+      const a=j/segments*Math.PI*2,t=r/4,rx=.145+t*.285,rz=.14+t*.26;
       brimPos.push(Math.cos(a)*rx,.285+Math.pow(t,3)*(.05*Math.cos(a*2)+.02*Math.sin(a*3)),Math.sin(a)*rz-.015);
       brimUv.push(j/segments,t);
       if(r<4&&j<segments){const k=r*(segments+1)+j;brimIndex.push(k,k+1,k+segments+1,k+1,k+segments+2,k+segments+1);}
     }
     const brimGeo=new T.BufferGeometry();brimGeo.setAttribute('position',new T.Float32BufferAttribute(brimPos,3));brimGeo.setAttribute('uv',new T.Float32BufferAttribute(brimUv,2));brimGeo.setIndex(brimIndex);brimGeo.computeVertexNormals();
-    const hatMat=surface('#786044','cloth');mesh(head,brimGeo,hatMat);
+    const hatMat=surface('#77614a','cloth');mesh(hat,brimGeo,hatMat);
     const crown=loft([[0,.275,0,.205,.18],[0,.34,0,.205,.18],[0,.49,.015,.18,.15],[0,.555,.02,.14,.12],[0,.568,.02,.015,.018]],32);
     const cp=crown.attributes.position;
-    for(let i=0;i<cp.count;i++){const y=cp.getY(i);if(y>.48)cp.setY(i,y-.045*Math.exp(-Math.pow(cp.getX(i)/.07,2)));}crown.computeVertexNormals();mesh(head,crown,hatMat);
-    mesh(head,loft([[0,.3,0,.21,.184],[0,.347,0,.208,.183]],32),leather);
-    block(head,gold,[-.21,.323,-.01],[.012,.04,.065]);
-    line(head,leather,[[-.17,.26,.06],[-.19,-.04,.02],[-.11,-.19,-.03]],.009);
+    for(let i=0;i<cp.count;i++){const y=cp.getY(i);if(y>.48)cp.setY(i,y-.045*Math.exp(-Math.pow(cp.getX(i)/.07,2)));}crown.computeVertexNormals();mesh(hat,crown,hatMat);
+    mesh(hat,loft([[0,.3,0,.21,.184],[0,.347,0,.208,.183]],32),leather);
+    block(hat,gold,[-.21,.323,-.01],[.012,.04,.065]);
+    line(hat,leather,[[-.17,.26,.06],[-.17,-.015,.02],[-.11,-.14,-.03]],.006);
 
     // Layered coat front, lapels, leather belt and diagonal ammunition bandolier.
     for(const s of [-1,1]) {
@@ -122,9 +144,9 @@ export function createRider(id: WorldId, enemy=false): Rider {
       mesh(shin,loft([[0,-.14,0,.116,.13],[0,-.07,0,.12,.13]],18),wornLeather);
       block(shin,gold,[s*.11,-.12,-.01],[.02,.04,.07]);
     }
-    const boot=oval(shin,knight?darkSteel:leather,[0,-.425,-.085],[.098,.092,.19]);boot.rotation.x=.05;
+    mesh(shin,bootGeometry(),knight?steel:leather).name=knight?'Articulated sabaton':'Chiselled riding boot';
     pivot(shin,[0,-.5,-.1],'Sole contact');
-    if(knight) for(let i=0;i<4;i++) oval(shin,steel,[0,-.38-i*.012,-.03-i*.055],[.113-i*.008,.047,.065]);
+    if(knight) for(let i=0;i<4;i++)line(shin,bright,[[-.076+i*.005,-.385-i*.027,-.035-i*.055],[0,-.38-i*.027,-.042-i*.055],[.076-i*.005,-.385-i*.027,-.035-i*.055]],.005);
     else {
       block(shin,leather,[0,-.49,.025],[.16,.06,.14]);
       line(shin,darkSteel,[[s*.1,-.4,.09],[s*.13,-.4,.16],[0,-.4,.19],[-s*.1,-.4,.09]],.014);
@@ -132,7 +154,7 @@ export function createRider(id: WorldId, enemy=false): Rider {
     }
 
     const arm=pivot(body,[s*.36,.59,.01],s<0?'Left upper arm':'Right upper arm');arms.push(arm);
-    mesh(arm,smoothLoft([[0,-.34,0,.085,.09],[s*.015,-.19,.01,.112,.12],[s*.01,-.055,.005,.125,.13],[0,.035,0,.09,.095]],16,10),knight?mail:cloth);
+    mesh(arm,smoothLoft([[0,-.34,0,.08,.085],[s*.01,-.2,.01,.1,.115],[0,-.09,.005,.119,.12],[-s*.025,.025,0,.095,.1],[-s*.04,.08,0,.035,.05]],20,16),knight?mail:cloth);
     const forearm=pivot(arm,[0,-.3,0],'Elbow');forearms.push(forearm);
     mesh(forearm,smoothLoft([[0,-.3,0,.065,.075],[0,-.17,.005,.092,.095],[0,-.025,0,.093,.1]],16,8),knight?darkSteel:cloth);
     if(knight) {
@@ -166,11 +188,11 @@ export function createRider(id: WorldId, enemy=false): Rider {
   // Shoulder-pinned cloth with a sculpted asymmetric, torn hem.
   const capeFabric=fabric(body,cloth,18,20,(u,v)=>{
     const x=(u-.5)*(knight?.76:.92)*(1+v*.32),rags=knight?Math.cos(u*Math.PI*8)*.024:Math.sin(u*47)*.065+Math.sin(u*83)*.035;
-    return [x,.68-v*(knight?1.16:1.02)+rags*v*v,.19+Math.sin(v*Math.PI)*.08+v*.13+Math.cos(u*25)*.035*v];
+    return [x,.68-v*(knight?1.16:1.02)+rags*v*v,.19+Math.sin(v*Math.PI)*.08+v*(knight?.43:.32)+Math.cos(u*25)*.035*v];
   },knight?'#c3c3a6':undefined);fabrics.push(capeFabric);const cape=capeFabric.mesh;cape.name=knight?'Blue wool mantle':'Tattered desert poncho';
   if(!knight) {
     for(const s of [-1,1]) {
-      const shoulder=fabric(body,cloth,7,8,(u,v)=>[s*(.1+u*.39),.68-v*(.27+u*.13),-.07-v*.12+u*.1]);fabrics.push(shoulder);
+      const shoulder=fabric(body,cloth,9,9,(u,v)=>[s*(.08+u*.32),.67-Math.sin(u*Math.PI/2)*.15-v*.18,-.06-v*.1+u*.06]);fabrics.push(shoulder);
     }
   }
   if(knight) {

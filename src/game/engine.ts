@@ -10,7 +10,7 @@ import { createHorse, createRider, SADDLE_ROOT_HEIGHT, type Horse, type Rider } 
 import { GameAudio } from './audio';
 import { approach, canMount, circleBlocked, clamp, moveCircle, shortestAngle, WORLD_LIMIT } from './rules';
 import { groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount, moveAtSpeed } from './rules';
-import { terrainAngles, supportHeight, saddlePosition, seatRider, hoofContactPoints, hoofCorrection } from './grounding';
+import { terrainAngles, supportHeight, saddlePosition, seatRider, hoofContactPoints, groundHorse } from './grounding';
 import { cameraFraming, riderHeadHeight, DEFAULT_CAMERA_ZOOM, DEFAULT_CAMERA_PITCH, cloudCoverage, cloudFragment, shadeClouds } from './presentation';
 import type { Quality, World, WorldId } from './types';
 
@@ -495,10 +495,7 @@ export class RidingGame {
     articulatedHorse.setGaitPhase?.(this.audio.getGaitPhase());
     this.horse.setReinsHeld?.(this.mounted);
     this.horse.update(this.elapsed,horseSpeed);
-    if(!this.jump) {
-      const lift=hoofCorrection(this.hoofContacts,this.world.heightAt);
-      this.position.y+=lift;this.horse.group.position.y+=lift;
-    }
+    groundHorse(this.horse,this.position,this.hoofContacts,this.world.heightAt,this.jump===0);
     saddlePosition(this.horse.group,this.scratch);
     this.rider.update(this.elapsed, this.speed, this.mounted, 0, false, false);
     if (this.transition > 0) this.animateMount(dt, this.scratch);

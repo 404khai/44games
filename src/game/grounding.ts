@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { SADDLE_ROOT_HEIGHT } from './mount-fit';
+import type { Horse } from './horse-model';
 
 type HeightAt=(x:number,z:number)=>number;
 
@@ -55,4 +56,13 @@ export function hoofCorrection(contacts:ReturnType<typeof hoofContactPoints>,hei
     }
   }
   return clearance>0?clearance+.005:0;
+}
+
+/** Keep the gameplay root coherent with the posed model without absorbing visual bob or jump. */
+export function groundHorse(horse:Horse,position:T.Vector3,contacts:ReturnType<typeof hoofContactPoints>,heightAt:HeightAt,grounded:boolean) {
+  const before=horse.group.position.y;
+  horse.group.updateWorldMatrix(true,false);
+  horse.groundFeet?.(heightAt,grounded?1:0);
+  if(grounded)horse.group.position.y+=hoofCorrection(contacts,heightAt);
+  position.y+=horse.group.position.y-before;
 }

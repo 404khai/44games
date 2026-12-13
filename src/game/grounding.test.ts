@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { moveCircle, groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount, moveAtSpeed, WORLD_LIMIT } from './rules';
-import { terrainAngles, supportHeight, seatRider, hoofContactPoints, hoofCorrection } from './grounding';
+import { terrainAngles, supportHeight, seatRider, hoofContactPoints, hoofCorrection, groundHorse } from './grounding';
 import { createHorse, createRider } from './models';
 
 test('holding gallop into a boulder resolves to zero travel speed, including the effect/audio input',()=>{
@@ -84,4 +84,25 @@ for(const id of ['outlaw','knight'] as const)test(`${id}: boots stay on stirrups
       assert.ok(foot.distanceTo(stirrup)<.025,`Boot gap ${foot.distanceTo(stirrup)}m`);
     });
   }
+});
+
+test('model stance settling updates the gameplay root while preserving visual bob, and never grounds an airborne horse',()=>{
+  const horse=createHorse('outlaw'),heightAt=(x:number,z:number)=>3+.2*x-.5*z;
+  const angles=terrainAngles(0,0,.4,heightAt,horse.group.scale.x);
+  horse.group.rotation.set(angles.pitch,.4,angles.roll,'YXZ');horse.update(0,0);
+  const position=new T.Vector3(0,supportHeight(0,0,horse.group.quaternion,heightAt,horse.group.scale.x),0),bob=.06;
+  horse.group.position.copy(position).y+=bob;
+  const contacts=hoofContactPoints(horse.group),before=position.y;
+  groundHorse(horse,position,contacts,heightAt,true);
+  assert.ok(position.y<before,'A straight stance chain needs room to bend toward the higher feet');
+  assert.ok(Math.abs(horse.group.position.y-position.y-bob)<1e-8,'Camera/gameplay root must follow IK without absorbing the visual bob');
+  for(const {mesh,points} of contacts) {
+    mesh.updateWorldMatrix(true,false);
+    const clearance=Math.min(...points.map(point=>{const p=point.clone().applyMatrix4(mesh.matrixWorld);return p.y-heightAt(p.x,p.z);}));
+    assert.ok(clearance>.004&&clearance<.009,`Every stance sole should plant at 5mm, not float: ${clearance}`);
+  }
+  horse.group.position.y+=2;position.y+=2;
+  const airborne=horse.group.position.y;
+  groundHorse(horse,position,contacts,heightAt,false);
+  assert.equal(horse.group.position.y,airborne,'Jumping must not snap the horse down to terrain');
 });
