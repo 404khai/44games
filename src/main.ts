@@ -92,7 +92,6 @@ async function startGame(id:WorldId){
   const s=stories[id];
   app.innerHTML=`<main class="game-screen roam">
     <div id="game-canvas" tabindex="-1" role="region" aria-label="Free roam: ${s.place}" inert></div>
-    <div class="game-vignette"></div>
     <div class="roam-gesture" aria-hidden="true" inert>
       <span class="roam-gesture-hint">Drag to move</span>
       <div class="roam-stick"><span></span></div>
@@ -264,7 +263,7 @@ function showLocation(name:string,label:string){
   setHudText('roam-location-label',label);
   setHudText('roam-location',name);
   cue.classList.add('visible');clearTimeout(locationTimer);
-  locationTimer=setTimeout(()=>cue.classList.remove('visible'),3600);
+  locationTimer=setTimeout(()=>cue.classList.remove('visible'),2700);
 }
 function updateCompass(h:HudState){
   const compass=gameScreen?.querySelector('.roam-compass');
