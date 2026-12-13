@@ -13,7 +13,7 @@
 #worlds-title{outline-offset:5px}
 
 .roam{--roam-edge:clamp(12px,3vw,36px);--roam-panel:#151e18;--roam-border:#d7e7b065;color:#f8f6e6;touch-action:none}
-.roam [hidden],.playing.hide-roam-hud .roam-hud,.playing.hide-roam-hud #toast{display:none}
+.roam [hidden],.playing.hide-roam-hud .roam-hud{display:none}
 .roam #game-canvas{touch-action:none}
 .roam #game-canvas:focus{outline:none}
 .roam-header{position:absolute;inset:var(--roam-edge) var(--roam-edge) auto;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
