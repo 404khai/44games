@@ -9,7 +9,7 @@ import { createWorld } from './world';
 import { createHorse, createRider, type Horse, type Rider } from './models';
 import { GameAudio } from './audio';
 import { approach, canMount, circleBlocked, clamp, moveCircle, shortestAngle, WORLD_LIMIT } from './rules';
-import { groundSpeed, terrainGrade, MAX_RIDE_GRADE } from './rules';
+import { groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount } from './rules';
 import { terrainAngles, supportHeight, saddlePosition, seatRider } from './grounding';
 import type { Quality, World, WorldId } from './types';
 
@@ -289,8 +289,9 @@ export class RidingGame {
       // Choose the visible side of an orbited camera, not always the horse's right.
       this.mountSide=Math.sin(this.orbit)>=0?1:-1;
       this.transitionTo.copy(this.position).add(new T.Vector3(this.mountSide*2.3*Math.cos(this.yaw),0,-this.mountSide*2.3*Math.sin(this.yaw)));
-      if(this.collides(this.transitionTo.x,this.transitionTo.z,0.3)) {this.mountSide*=-1;this.transitionTo.copy(this.position).add(new T.Vector3(this.mountSide*2.3*Math.cos(this.yaw),0,-this.mountSide*2.3*Math.sin(this.yaw)));}
-      if(this.collides(this.transitionTo.x,this.transitionTo.z,0.3)) {this.onMessage('Find a little more room to dismount.');return;}
+      const canLand=()=>safeDismount(this.position.x,this.position.z,this.transitionTo.x,this.transitionTo.z,this.world.colliders??[],this.world.heightAt);
+      if(!canLand()) {this.mountSide*=-1;this.transitionTo.copy(this.position).add(new T.Vector3(this.mountSide*2.3*Math.cos(this.yaw),0,-this.mountSide*2.3*Math.sin(this.yaw)));}
+      if(!canLand()) {this.onMessage('Find a little more room to dismount.');return;}
       this.transitionTo.x=clamp(this.transitionTo.x,-WORLD_LIMIT,WORLD_LIMIT);this.transitionTo.z=clamp(this.transitionTo.z,-WORLD_LIMIT,WORLD_LIMIT);
       this.transitionTo.y = this.world.heightAt(this.transitionTo.x, this.transitionTo.z);
       this.transition = 0.001; this.audio.play('dismount');

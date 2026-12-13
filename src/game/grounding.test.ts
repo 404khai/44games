@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { moveCircle, groundSpeed, terrainGrade, MAX_RIDE_GRADE } from './rules';
+import { moveCircle, groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount } from './rules';
 import { terrainAngles, supportHeight, seatRider } from './grounding';
 import { createHorse, createRider } from './models';
 
@@ -24,6 +24,15 @@ test('swept travel rejects a canyon wall but still permits rolling terrain',()=>
   const rolling=(x:number,z:number)=>x*.2+z*.15;
   const travelled=moveCircle(0,0,10,10,.9,[],(x,z)=>terrainGrade(x,z,rolling)<=MAX_RIDE_GRADE);
   assert.ok(Math.abs(travelled.x-10)<1e-6&&Math.abs(travelled.z-10)<1e-6);
+});
+
+test('dismount rejects an unwalkable canyon side and isolated high ledge, but allows the open side',()=>{
+  const wall=(x:number)=>Math.max(0,x-1.3)*3;
+  assert.equal(safeDismount(0,0,2.35,0,[],wall),false);
+  assert.equal(safeDismount(0,0,-2.35,0,[],wall),true);
+  const ledge=(x:number)=>x>1.3?5:0;
+  assert.equal(safeDismount(0,0,4,0,[],ledge),false);
+  assert.equal(safeDismount(0,0,-2.35,0,[{x:-2.35,z:0,radius:1}],wall),false);
 });
 
 test('horse ground frame follows the same slope at every heading and clears all four hooves',()=>{

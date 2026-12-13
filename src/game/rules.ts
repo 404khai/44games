@@ -23,3 +23,11 @@ export function terrainGrade(x:number,z:number,heightAt:(x:number,z:number)=>num
   const zSlope=(heightAt(x,z+span)-heightAt(x,z-span))/(span*2);
   return Math.hypot(xSlope,zSlope);
 }
+
+/** A landing must be walkable and connected, not a ledge selected across a canyon wall. */
+export function safeDismount(x:number,z:number,toX:number,toZ:number,obstacles:readonly {x:number;z:number;radius:number}[],heightAt:(x:number,z:number)=>number) {
+  if(Math.abs(toX)>WORLD_LIMIT||Math.abs(toZ)>WORLD_LIMIT||circleBlocked(toX,toZ,.7,obstacles))return false;
+  if(terrainGrade(toX,toZ,heightAt)>1||Math.abs(heightAt(toX,toZ)-heightAt(x,z))>1.5)return false;
+  const moved=moveCircle(x,z,toX-x,toZ-z,.7,obstacles,(px,pz)=>terrainGrade(px,pz,heightAt)<=1);
+  return Math.hypot(moved.x-toX,moved.z-toZ)<.1;
+}
