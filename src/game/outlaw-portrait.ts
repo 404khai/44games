@@ -6,7 +6,9 @@ type Profile = [number, number, number, number][];
 
 /** Head-local artwork: +Y up, -Z forward, origin at the existing Head pivot.
  * Keep the rig's (.86, .8, .86) Head scale; this group must not be rescaled.
- * Add group to Head and call update(time, breeze) alongside the rider's fabrics.
+ * Add group to Head and append fabrics to the rider's existing cloth loop.
+ * Replaces the legacy portrait AND outlaw body neck cylinder; includes a neck.
+ * Standalone users may call update(time, breeze) instead of the fabric loop.
  * Owns no rig pivots and makes no network/canvas/DOM calls.
  */
 export interface OutlawPortrait {
@@ -21,10 +23,10 @@ const clamp = T.MathUtils.clamp;
 // Cubic cross-sections retain a chin, jaw, temples and domed cranium instead of
 // the old straight cylinder. Nose, cheek and socket volumes share this surface.
 const skull: Profile = [
-  [-.145,.015,.027,-.003],[-.12,.071,.087,-.009],[-.08,.113,.113,.002],
-  [-.015,.139,.136,.014],[.055,.148,.145,.014],[.12,.146,.15,.015],
-  [.18,.134,.145,.019],[.235,.14,.143,.022],[.29,.132,.131,.026],
-  [.335,.098,.1,.03],[.36,.008,.01,.03],
+  [-.105,.008,.02,-.002],[-.09,.052,.068,-.006],[-.055,.085,.089,.001],
+  [0,.108,.112,.01],[.05,.116,.12,.013],[.095,.115,.122,.015],
+  [.14,.113,.121,.018],[.18,.112,.116,.022],[.21,.093,.1,.025],
+  [.24,.046,.053,.027],[.247,.003,.004,.027],
 ];
 
 function section(profile: Profile, y: number) {
@@ -40,18 +42,21 @@ function section(profile: Profile, y: number) {
 
 function skinDepth(x: number, y: number) {
   const [rx, rz, center] = section(skull, y);
-  const front = Math.sqrt(Math.max(0, 1 - (x/rx) ** 2));
-  const socket = .019 * gauss(Math.abs(x), .064, .037) * gauss(y, .154, .027);
-  const orbital = -.018 * gauss(Math.abs(x), .067, .046) * gauss(y, .184, .017);
-  const cheek = -.014 * gauss(Math.abs(x), .102, .032) * gauss(y, .105, .027);
-  const bridge = -.034 * gauss(x, 0, .018) * gauss(y, .144, .066);
-  const tip = -.038 * gauss(x, 0, .026) * gauss(y, .088, .021);
-  const ala = -.013 * gauss(Math.abs(x), .026, .013) * gauss(y, .079, .017);
-  const temple = .009 * gauss(Math.abs(x), .126, .019) * gauss(y, .175, .044);
-  const glabella=-.007*gauss(x,0,.024)*gauss(y,.197,.033);
-  const weather=.0016*gauss(Math.abs(x),.112,.021)*gauss(y,.144-(Math.abs(x)-.094)*.37,.0018)
-    +.001*gauss(x,0,.087)*gauss(y,.228+Math.abs(x)*.045,.0018);
-  return center-rz*front + (socket+orbital+cheek+bridge+tip+ala+temple+glabella+weather)*front;
+  // A broad frontal plane turns into the temples near the sides. The old
+  // circular section wrapped the sclera around the skull like a temple decal.
+  const front = Math.max(0,1-Math.abs(x/rx)**4)**.25;
+  const socket = .021 * gauss(Math.abs(x), .052, .021) * gauss(y, .099, .014);
+  const orbital = -.009 * gauss(Math.abs(x), .052, .031) * gauss(y, .129, .012);
+  const cheek = -.009 * gauss(Math.abs(x), .078, .026) * gauss(y, .065, .02);
+  const bridge = -.026 * gauss(x, 0, .013) * gauss(y, .092, .046);
+  const tip = -.027 * gauss(x, 0, .02) * gauss(y, .043, .016);
+  const ala = -.01 * gauss(Math.abs(x), .02, .01) * gauss(y, .036, .012);
+  const temple = .005 * gauss(Math.abs(x), .104, .014) * gauss(y, .124, .029);
+  const lateralOrbit=-.012*gauss(Math.abs(x),.08,.014)*gauss(y,.099,.024);
+  const glabella=-.006*gauss(x,0,.018)*gauss(y,.142,.022);
+  const weather=.0011*gauss(Math.abs(x),.085,.016)*gauss(y,.094-(Math.abs(x)-.075)*.37,.0014)
+    +.0007*gauss(x,0,.066)*gauss(y,.16+Math.abs(x)*.045,.0014);
+  return center-rz*front + (socket+orbital+cheek+bridge+tip+ala+temple+lateralOrbit+glabella+weather)*front;
 }
 
 function grid(cols: number, rows: number, point: (u:number,v:number)=>Point,
@@ -125,44 +130,44 @@ function makeMaterials() {
   const band=surface('#352b23','leather');
   const scarf=surface('#94876d','cloth').clone();scarf.vertexColors=true;scarf.normalScale.setScalar(.13);
   const eye=new T.MeshPhysicalMaterial({color:'#c2b8a2',roughness:.23,clearcoat:.42,clearcoatRoughness:.12});
-  const hair=surface('#4a392b','hair').clone();hair.vertexColors=true;hair.roughness=.96;hair.normalScale.set(.34,.16);hair.envMapIntensity=.1;
+  const hair=surface('#5b4533','hair').clone();hair.vertexColors=true;hair.roughness=.96;hair.normalScale.set(.34,.16);hair.envMapIntensity=.1;
   const iris=new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.42});iris.name='Hazel radial iris';
   const pupil=surface('#151a13').clone();pupil.roughness=.18;pupil.name='Pupil and limbal ring';
   return {skin,felt,band,scarf,eye,hair,crease:surface('#967159'),iris,pupil};
 }
 
 function faceColor(_u:number,_v:number,[x,y,z]:Point) {
-  const front=clamp((-z+.02)/.15,0,1),sun=gauss(y,.24,.06);
-  const shadow=gauss(Math.abs(x),.066,.044)*gauss(y,.144,.04)*front;
-  const warmth=gauss(Math.abs(x),.1,.04)*gauss(y,.099,.04)*front;
+  const front=clamp((-z+.02)/.12,0,1),sun=gauss(y,.17,.04);
+  const shadow=gauss(Math.abs(x),.052,.032)*gauss(y,.092,.026)*front;
+  const warmth=gauss(Math.abs(x),.078,.028)*gauss(y,.065,.026)*front;
   const c=new T.Color('#b49377');c.multiplyScalar(1-.18*shadow-.07*sun);
   c.lerp(new T.Color('#a86e57'),warmth*.42);
   const stubble=gauss(y,-.015,.07)*front;
   c.lerp(new T.Color('#796e60'),stubble*.23);
-  const temple=gauss(Math.abs(x),.124,.025)*gauss(y,.205,.056);
+  const temple=gauss(Math.abs(x),.1,.018)*gauss(y,.145,.035);
   c.lerp(new T.Color('#876b53'),temple*.16);
   return c;
 }
 
 function makeFace(parent:T.Group,m:ReturnType<typeof makeMaterials>){
   const head=grid(80,42,(u,v)=>{
-    const y=-.145+v*.505,a=u*Math.PI*2,[rx,rz,cz]=section(skull,y),x=Math.sin(a)*rx;
+    const y=-.105+v*.352,a=u*Math.PI*2,[rx,rz,cz]=section(skull,y),x=Math.sin(a)*rx;
     const z=cz-Math.cos(a)*rz;
     // skinDepth already includes the frontal falloff; applying it twice flattens
     // the sockets and moves the skull in front of the lateral eye apertures.
     return [x,y,Math.cos(a)>0?skinDepth(x,y):z];
   },faceColor,false,true);
   mesh(parent,head,m.skin).name='Continuous skull · brow sockets cheekbones nose';
-  // Cover the rig's plain neck cylinder without touching its transform. The
-  // tapered nape and paired sternomastoid ridges share the face's skin response.
+  // The integration owner removes the legacy neck cylinder. This narrower neck
+  // flares into the collar rather than preserving that cylinder's proportions.
   const neck=grid(48,8,(u,v)=>{
     const a=u*Math.PI*2,y=-.23+v*.155;
     const tendon=.004*gauss(Math.abs(Math.sin(a)),.66-v*.2,.18);
-    const radius=.129-v*.014+tendon;
+    const radius=.094-v*.019+tendon;
     return [Math.sin(a)*radius,y,.003-Math.cos(a)*(radius+.002)];
   },(u,v,p)=>faceColor(u,v,p).lerp(new T.Color('#9f8368'),.2).multiplyScalar(.91+.06*v),false,true);
   const neckUV=neck.attributes.uv;
-  for(let i=0;i<neckUV.count;i++)neckUV.setY(i,1-(neck.attributes.position.getY(i)+.145)/.505);
+  for(let i=0;i<neckUV.count;i++)neckUV.setY(i,1-(neck.attributes.position.getY(i)+.105)/.352);
   mesh(parent,neck,m.skin).name='Tapered weathered neck and nape';
   makeHair(parent,m);
   for(const side of [-1,1]){
@@ -176,7 +181,7 @@ function makeFace(parent:T.Group,m:ReturnType<typeof makeMaterials>){
       const tragus=.015*gauss(py,-.2,.22)*gauss(pz,-.63,.2);
       const lobe=.012*gauss(py,-.8,.23);
       const relief=out*(.004+helix+antihelix+tragus+lobe-.007*bowl);
-      const p:Point=[side*(.148+(px>0?relief:px*.007)),.103+py*.05,.013+pz*(.028+.004*py)];
+      const p:Point=[side*(.116+(px>0?relief*.8:px*.006)),.065+py*.039,.014+pz*(.023+.003*py)];
       ep.setXYZ(i,...p);
       const c=faceColor(0,0,p).lerp(new T.Color('#ae715e'),.35).multiplyScalar(1-out*bowl*.29);
       ec.push(c.r,c.g,c.b);
@@ -185,31 +190,32 @@ function makeFace(parent:T.Group,m:ReturnType<typeof makeMaterials>){
     ear.setAttribute('color',new T.Float32BufferAttribute(ec,3));ear.computeVertexNormals();
     mesh(parent,ear,m.skin).name='Sculpted ear';
     // Only an almond of wet sclera is exposed; the globe stays behind the socket.
-    const eyeX=side*.064,eyeY=.151;
+    const eyeX=side*.052,eyeY=.099;
+    // Both eyes look along -Z. The globe is spherical in eye space, NOT a
+    // patch offset from skinDepth: the iris must not turn towards the temple.
     const eyeDepth=(x:number,y:number)=>{
-      const t=(x-eyeX)/.031,d=(y-eyeY)/.017;
-      return skinDepth(x,y)-.0015-.005*Math.max(0,1-t*t-d*d);
+      return -.078-Math.sqrt(Math.max(.000001,.025**2-(x-eyeX)**2-(y-eyeY)**2));
     };
     const eyePoint=(u:number,v:number):Point=>{
-      const t=u*2-1,x=eyeX+t*.031,y=eyeY+Math.sin(u*Math.PI)*T.MathUtils.lerp(-.0085,.012,v)-.002*side*t;
+      const t=u*2-1,x=eyeX+t*.0225,y=eyeY+Math.sin(u*Math.PI)*T.MathUtils.lerp(-.0042,.0054,v)-.0015*side*t;
       return [x,y,eyeDepth(x,y)];
     };
     mesh(parent,grid(24,6,eyePoint),m.eye).name='Recessed almond eye';
     // Skin ribbons bury the eye perimeter in upper/lower lids, no eyeball bulge.
     for(const upper of [false,true]){
       const lid=grid(28,4,(u,v)=>{
-        const p=eyePoint(u,upper?1:0),s=Math.sin(u*Math.PI),dy=(upper?1:-1)*v*(upper?.009:.006)*s;
+        const p=eyePoint(u,upper?1:0),s=Math.sin(u*Math.PI),dy=(upper?1:-1)*v*(upper?.007:.0045)*s;
         const y=p[1]+dy,x=p[0];return [x,y,T.MathUtils.lerp(p[2]-.0015,skinDepth(x,y)-.0008,v)];
       },(u,v,p)=>faceColor(u,v,p).multiplyScalar(upper?.88+.12*v:.95+.05*v),!upper);
       mesh(parent,lid,m.skin).name=upper?'Upper eyelid':'Lower eyelid';
     }
     // Human-sized irises, partly covered by the lids. Every patch follows the
     // same curved ocular surface; pupils cannot sink behind the sclera.
-    for(const [radius,mat,depth] of [[.0104,m.pupil,.00015],[.0097,m.iris,.0003],[.0038,m.pupil,.00045]] as const){
+    for(const [radius,mat,depth] of [[.0084,m.pupil,.00015],[.0078,m.iris,.0003],[.0031,m.pupil,.00045]] as const){
       const patch=grid(24,4,(u,v)=>{
-        const a=u*Math.PI*2,r=v*radius,x=eyeX+Math.sin(a)*r,t=(x-eyeX)/.031;
-        const aperture=Math.cos(t*Math.PI/2),tilt=-.002*side*t;
-        const y=clamp(eyeY+.001+Math.cos(a)*r,eyeY-.0085*aperture+tilt+.0003,eyeY+.012*aperture+tilt-.0003);
+        const a=u*Math.PI*2,r=v*radius,x=eyeX+Math.sin(a)*r,t=(x-eyeX)/.0225;
+        const aperture=Math.cos(t*Math.PI/2),tilt=-.0015*side*t;
+        const y=clamp(eyeY+.0007+Math.cos(a)*r,eyeY-.0042*aperture+tilt+.0003,eyeY+.0054*aperture+tilt-.0003);
         return [x,y,eyeDepth(x,y)-depth];
       },mat===m.iris?(u,v)=>{
         const streak=(Math.sin(u*Math.PI*58+Math.sin(v*14))*.5+.5)*Math.sin(v*Math.PI);
@@ -220,47 +226,47 @@ function makeFace(parent:T.Group,m:ReturnType<typeof makeMaterials>){
     }
     // Tapered brow, packed close against the brow ridge, not thick tube eyebrows.
     mesh(parent,grid(28,3,(u,v)=>{
-      const x=side*(.027+u*.083),y=.187+Math.sin(u*Math.PI)*.004+(v-.5)*.0035*Math.sin(u*Math.PI);
+      const x=side*(.023+u*.064),y=.128+Math.sin(u*Math.PI)*.003+(v-.5)*.003*Math.sin(u*Math.PI);
       return [x,y,skinDepth(x,y)-.0018];
     },u=>new T.Color('#c0af94').multiplyScalar(.73+.27*Math.sin(u*73)**2),side<0),m.hair).name='Tapered brow';
     mesh(parent,grid(24,2,(u,v)=>{
-      const p=eyePoint(u,1),x=p[0],y=p[1]+Math.sin(u*Math.PI)*(.01+v*.0008);
+      const p=eyePoint(u,1),x=p[0],y=p[1]+Math.sin(u*Math.PI)*(.007+v*.0007);
       return [x,y,skinDepth(x,y)-.0009];
     },undefined,true),m.crease).name='Upper lid fold';
     mesh(parent,grid(22,2,(u,v)=>{
-      const x=side*(.031+u*.073),y=.136-Math.sin(u*Math.PI)*.008+v*.0007;
+      const x=side*(.027+u*.054),y=.087-Math.sin(u*Math.PI)*.006+v*.0006;
       return [x,y,skinDepth(x,y)-.0006];
     },undefined,side<0),m.crease).name='Under-eye crease';
   }
 }
 
 function makeHair(parent:T.Group,m:ReturnType<typeof makeMaterials>){
-  const edge=(a:number)=>.047+.052*Math.sin(a)**2+.006*Math.sin(a*13);
-  const tint=(a:number,v:number)=>new T.Color('#cbbca1').multiplyScalar(.63+.18*Math.sin(a*37)**2+.12*v);
+  const edge=(a:number)=>.018+.045*Math.sin(a)**2+.005*Math.sin(a*13);
+  const tint=(a:number,v:number)=>new T.Color('#cbbca1').multiplyScalar(.78+.08*Math.sin(a*37)**2+.06*v);
   mesh(parent,grid(48,8,(u,v)=>{
-    const edgeAngle=1.03+.25*(1-v)**2,a=edgeAngle+u*(Math.PI*2-2*edgeAngle),low=edge(a);
-    const y=low+v*(.29-low),[rx,rz,cz]=section(skull,y);
+    const edgeAngle=1.03+.4*(1-v)**2,a=edgeAngle+u*(Math.PI*2-2*edgeAngle),low=edge(a);
+    const y=low+v*(.194-low),[rx,rz,cz]=section(skull,y);
     return [Math.sin(a)*(rx+.002),y,cz-Math.cos(a)*(rz+.002)];
   },(u,v)=>tint(u*Math.PI*2,v)),m.hair).name='Close hair underlayer';
   // Overlapping, cambered locks end at different heights and taper to points.
   // They are opaque geometry, so both the rear silhouette and its shadow break
   // up without alpha sorting or another draw submission.
   for(let i=0;i<24;i++){
-    const angle=1.08+i/23*(Math.PI*2-2.16),low=edge(angle)-.018-.012*Math.sin(i*7.13)**2;
-    const root=.235+.035*Math.sin(i*2.1)**2;
+    const angle=1.12+i/23*(Math.PI*2-2.24)+.047*Math.sin(i*2.399),low=edge(angle)-.012-.013*Math.sin(i*7.13)**2;
+    const root=.17+.025*Math.sin(i*2.1)**2;
     mesh(parent,grid(4,6,(u,v)=>{
-      const width=.12*Math.sin(v*Math.PI)**.45*(1-v*.48);
-      const a=angle+(u-.5)*width+.08*(1-v)+.02*Math.sin(v*4+i);
+      const width=(.23+.045*Math.sin(i*5)**2)*Math.sin(v*Math.PI)**.4*(1-v*.5);
+      const a=angle+(u-.5)*width+.08*(1-v)+.02*Math.sin(v*4+i)+.3*v**1.8*(angle<Math.PI?1:-1);
       const y=root+(low-root)*v,[rx,rz,cz]=section(skull,y);
-      const lift=.003+.006*Math.sin(u*Math.PI)*Math.sin(v*Math.PI)+.008*v**4;
+      const lift=.002+.003*Math.sin(u*Math.PI)*Math.sin(v*Math.PI)+.004*v**4;
       return [Math.sin(a)*(rx+lift),y,cz-Math.cos(a)*(rz+lift)];
     },(_u,v)=>tint(angle,v)),m.hair).name='Tapered swept hair lock';
   }
   for(let i=0;i<8;i++){
-    const angle=1.28+i/7*(Math.PI*2-2.56),low=edge(angle)-.014;
+    const angle=1.28+i/7*(Math.PI*2-2.56)+.06*Math.sin(i*5.1),low=edge(angle)-.01;
     mesh(parent,grid(2,4,(u,v)=>{
-      const a=angle+(u-.5)*.023*(1-v)+.035*v,y=low+.035-v*.065,[rx,rz,cz]=section(skull,y);
-      return [Math.sin(a)*(rx+.006+v*.012),y,cz-Math.cos(a)*(rz+.006+v*.012)];
+      const a=angle+(u-.5)*.018*(1-v)+.025*v,y=low+.025-v*(.04+.01*Math.sin(i*4)**2),[rx,rz,cz]=section(skull,y);
+      return [Math.sin(a)*(rx+.004+v*.008),y,cz-Math.cos(a)*(rz+.004+v*.008)];
     },(_u,v)=>tint(angle,v).multiplyScalar(1.15)),m.hair).name='Loose nape wisp';
   }
 }
@@ -268,30 +274,30 @@ function makeHair(parent:T.Group,m:ReturnType<typeof makeMaterials>){
 function makeHat(parent:T.Group,m:ReturnType<typeof makeMaterials>){
   const dust=(u:number,v:number)=>new T.Color('#ffffff').multiplyScalar(.83+.12*Math.sin(u*11+v*6)**2+.05*v);
   const brim=(u:number,v:number,under=0):Point=>{
-    const a=u*Math.PI*2,rx=.193+v*.242,rz=.17+v*.205,x=Math.sin(a)*rx;
-    const y=.283+v**2*(.058*Math.sin(a)**4-.034*Math.max(0,Math.cos(a))+.012*Math.sin(a*3))-.009*under;
-    return [x,y,-Math.cos(a)*rz-.008];
+    const a=u*Math.PI*2,rx=.137+v*.133,rz=.129+v*.117,x=Math.sin(a)*rx;
+    const y=.174+v**2*(.035*Math.sin(a)**4-.022*Math.max(0,Math.cos(a))+.007*Math.sin(a*3))-.006*under;
+    return [x,y,-Math.cos(a)*rz+.004];
   };
   mesh(parent,grid(64,8,(u,v)=>brim(u,v),dust,true,true),m.felt).name='Swept felt brim';
   mesh(parent,grid(64,3,(u,v)=>brim(u,v,1),(u,v)=>dust(u,v).multiplyScalar(.61),false,true),m.felt);
   mesh(parent,grid(64,2,(u,v)=>{
-    const p=brim(u,1);return [p[0],p[1]-v*.009,p[2]];
+    const p=brim(u,1);return [p[0],p[1]-v*.006,p[2]];
   },dust,false,true),m.felt).name='Bound brim edge';
-  const crown:Profile=[[.277,.196,.173,0],[.32,.195,.172,0],[.43,.178,.158,.006],
-    [.52,.158,.139,.016],[.563,.125,.11,.018],[.58,.05,.047,.019],[.581,.002,.002,.019]];
+  const crown:Profile=[[.17,.139,.131,.014],[.197,.138,.13,.014],[.26,.127,.122,.018],
+    [.305,.113,.109,.023],[.331,.091,.087,.025],[.34,.035,.034,.026],[.341,.002,.002,.026]];
   mesh(parent,grid(64,17,(u,v)=>{
-    const y=.277+v*.304,a=u*Math.PI*2,[rx,rz,cz]=section(crown,y);
+    const y=.17+v*.171,a=u*Math.PI*2,[rx,rz,cz]=section(crown,y);
     const x=Math.sin(a)*rx,z=cz-Math.cos(a)*rz;
-    const dent=.047*gauss(x,0,.043)*clamp((y-.47)/.1,0,1);
-    const pinch=.012*gauss(y,.485,.044)*Math.max(0,Math.cos(a))*Math.sin(a*2)**2;
+    const dent=.027*gauss(x,0,.032)*clamp((y-.28)/.055,0,1);
+    const pinch=.009*gauss(y,.288,.025)*Math.max(0,Math.cos(a))*Math.sin(a*2)**2;
     return [x*(1-pinch*8),y-dent,z+pinch];
   },dust,false,true),m.felt).name='Pinched crown · recessed center crease';
   mesh(parent,grid(64,3,(u,v)=>{
-    const y=.293+v*.035,a=u*Math.PI*2,[rx,rz,cz]=section(crown,y);
+    const y=.181+v*.023,a=u*Math.PI*2,[rx,rz,cz]=section(crown,y);
     return [Math.sin(a)*(rx+.002),y,cz-Math.cos(a)*(rz+.002)];
   },undefined,false,true),m.band).name='Worn leather hatband';
   // Overlapped flat band end on the left, not a bright ornamental buckle.
-  const keeper=mesh(parent,new T.BoxGeometry(.006,.044,.027),m.band,[-.199,.31,.035]);keeper.rotation.y=-.12;
+  const keeper=mesh(parent,new T.BoxGeometry(.004,.03,.019),m.band,[-.142,.193,.034]);keeper.rotation.y=-.12;
 }
 
 function makeScarf(parent:T.Group,m:ReturnType<typeof makeMaterials>){
@@ -306,7 +312,10 @@ function makeScarf(parent:T.Group,m:ReturnType<typeof makeMaterials>){
       +.11*(1-v)**1.7*(1-front**2);
     const pleat=(.004*Math.sin(v*23+Math.sin(a)*5+.8*Math.sin(a*3))+.002*Math.sin(v*43-a*3))*Math.sin(v*Math.PI);
     const radius=pleat+front*.004*gauss(v,.78,.2);
-    return [Math.sin(a)*(rx+radius),y,cz-Math.cos(a)*(rz+radius)-front**12*.063*v**3];
+    // Match the skull's broad cheek plane rather than disappearing behind it.
+    // The free tails and their tested wind/depth shaders stay unchanged.
+    const c=Math.cos(a),wrapDepth=c>0?Math.max(0,1-Math.sin(a)**4)**.25:c;
+    return [Math.sin(a)*(rx+radius),y,cz-wrapDepth*(rz+radius)-front**12*.063*v**3];
   },(u,v)=>{
     const c=new T.Color('#ffffff'),shade=.83+.14*v+.025*Math.sin(u*23+v*17);
     return c.multiplyScalar(shade);
@@ -331,7 +340,10 @@ function makeScarf(parent:T.Group,m:ReturnType<typeof makeMaterials>){
 export function createOutlawPortrait(): OutlawPortrait {
   const group=new T.Group();group.name='Outlaw portrait · sculpted head / felt hat / bandanna';
   const m=cached??=makeMaterials();makeFace(group,m);makeHat(group,m);
-  const fabrics=makeScarf(group,m);batchRigid(group);
+  // Retain the tested tail meshes and wind/depth hooks in their own local
+  // space, fitting them to the adult head without CPU-side buffer deformation.
+  const scarfRoot=new T.Group();scarfRoot.name='Fitted bandanna';scarfRoot.scale.set(.78,.72,.78);group.add(scarfRoot);
+  const fabrics=makeScarf(scarfRoot,m);batchRigid(group);
   return {group,fabrics,update(time,breeze=.35){
     const wind=clamp(Number.isFinite(breeze)?breeze:.35,0,2);
     for(const f of fabrics)f.update(time,wind);

@@ -14,26 +14,26 @@ test('standalone outlaw fits the existing head pivot and stays within the rider 
   assert.ok(draws<=12,`${draws} submissions`);
   assert.ok(triangles<=24000,`${triangles} triangles`);
   const bounds=new T.Box3().setFromObject(group);
-  assert.ok(bounds.min.y>=-.3&&bounds.max.y<=.6,'Must fit the original head-space envelope');
-  assert.ok(bounds.min.x>=-.46&&bounds.max.x<=.46,'Must preserve the original brim clearance');
+  assert.ok(bounds.min.y>=-.3&&bounds.max.y<=.36,'Adult skull and fitted crown must fit the head-space envelope');
+  assert.ok(bounds.min.x>=-.3&&bounds.max.x<=.3,'Brim must stay proportional to the adult head');
 });
 
 test('eye apertures face forward and remain recessed behind the brow',()=>{
   const {group}=createOutlawPortrait();group.updateMatrixWorld(true);
   const eye=group.children.find(o=>o instanceof T.Mesh&&o.material instanceof T.MeshPhysicalMaterial) as T.Mesh;
   assert.ok(eye);
-  for(const x of [-.064,.064]){
-    const hits=new T.Raycaster(new T.Vector3(x,.152,-.4),new T.Vector3(0,0,1)).intersectObject(eye);
+  for(const x of [-.052,.052]){
+    const hits=new T.Raycaster(new T.Vector3(x,.1,-.4),new T.Vector3(0,0,1)).intersectObject(eye);
     assert.ok(hits.length>0,'Eye must have outward-facing front triangles');
     const socketZ=hits[0].point.z;
-    const browHits=new T.Raycaster(new T.Vector3(x,.197,-.4),new T.Vector3(0,0,1)).intersectObject(group,true);
+    const browHits=new T.Raycaster(new T.Vector3(x,.129,-.4),new T.Vector3(0,0,1)).intersectObject(group,true);
     assert.ok(browHits.length>0);
-    assert.ok(socketZ>browHits[0].point.z+.01,'Eye must sit behind its brow, not on top of the face');
+    assert.ok(socketZ>browHits[0].point.z+.004,'Eye must sit behind its brow, not on top of the face');
   }
   // Cast against the whole portrait, not just the eyes: the skull must not
   // occlude the sclera on either side of either iris.
-  for(const x of [-.084,-.044,.044,.084]){
-    const hits=new T.Raycaster(new T.Vector3(x,.151,-.4),new T.Vector3(0,0,1)).intersectObject(group,true);
+  for(const x of [-.066,-.038,.038,.066]){
+    const hits=new T.Raycaster(new T.Vector3(x,.099,-.4),new T.Vector3(0,0,1)).intersectObject(group,true);
     assert.ok(hits[0]?.object===eye,`Skin clips eye aperture at x=${x}`);
   }
 });
@@ -44,10 +44,22 @@ test('human-sized irises and pupils stay visible in front of the curved sclera',
     const hit=new T.Raycaster(new T.Vector3(x,y,-.4),new T.Vector3(0,0,1)).intersectObject(group,true)[0];
     return ((hit?.object as T.Mesh)?.material as T.Material)?.name;
   };
-  for(const x of [-.064,.064]){
-    assert.equal(materialAt(x,.154),'Pupil and limbal ring','Pupil must not sink behind the eye');
+  for(const x of [-.052,.052]){
+    assert.equal(materialAt(x,.1),'Pupil and limbal ring','Pupil must not sink behind the eye');
     for(const dx of [-.006,.006])
-      assert.equal(materialAt(x+dx,.154),'Hazel radial iris','Visible iris must surround the pupil, not a pinpoint');
+      assert.equal(materialAt(x+dx,.102),'Hazel radial iris','Visible iris must surround the pupil, not a pinpoint');
+  }
+});
+
+test('irises face forward inside bony orbits, not out through the temples',()=>{
+  const {group}=createOutlawPortrait();group.updateMatrixWorld(true);
+  const iris=group.children.find(o=>o instanceof T.Mesh&&(o.material as T.Material).name==='Hazel radial iris') as T.Mesh;
+  iris.geometry.computeBoundingBox();const bounds=iris.geometry.boundingBox!;
+  assert.ok(bounds.max.z-bounds.min.z<.002,'Iris must form a forward-facing corneal cap, not wrap around the face');
+  for(const side of [-1,1])for(const z of [-.103,-.102,-.101])for(const y of [.096,.1,.104]){
+    const hit=new T.Raycaster(new T.Vector3(side*.4,y,z),new T.Vector3(-side,0,0)).intersectObject(group,true)[0];
+    const name=((hit?.object as T.Mesh)?.material as T.Material)?.name;
+    assert.ok(name!=='Hazel radial iris'&&name!=='Pupil and limbal ring','Lateral orbital wall must shield the iris in profile');
   }
 });
 
@@ -57,6 +69,15 @@ test('weathered skin pigment never wraps into green or blue texels',()=>{
   const data=((mesh.material as T.MeshStandardMaterial).map!.image.data as Uint8Array);
   for(let i=0;i<data.length;i+=4)
     assert.ok(data[i]>=data[i+1]&&data[i+1]>=data[i+2],`Non-skin pigment at texel ${i/4}`);
+});
+
+test('bandanna follows the broad cheek plane without skin punching through its upper folds',()=>{
+  const {group}=createOutlawPortrait();group.updateMatrixWorld(true);
+  const bandanna=group.getObjectByName('Fitted bandanna')!;
+  for(const side of [-1,1])for(const x of [.075,.09,.102])for(const y of [.005,.02,.03]){
+    const hit=new T.Raycaster(new T.Vector3(side*x,y,-.4),new T.Vector3(0,0,1)).intersectObject(group,true)[0];
+    assert.ok(hit&&bandanna.getObjectById(hit.object.id),`Cheek clips bandanna at ${side*x},${y}`);
+  }
 });
 
 test('wind preserves buffers and has a matching custom depth shader on both tails',()=>{
