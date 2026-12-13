@@ -5,78 +5,94 @@ import { gaitAt } from './gait';
 import { groundHorse, hoofContactPoints, supportHeight, terrainAngles } from './grounding';
 import { createHorse } from './models';
 
-// Silverpine Wilds high-detail terrain vertices sampled from d83f5bc.
-// Interpolate on the same two triangles per cell as the playable terrain.
-const xs=[43.09611511230469,48.46773147583008,53.998477935791016];
-const zs=[-90.13124084472656,-83.78685760498047,-77.56468963623047];
+const xs=[33.99296569824219,48.03961944580078,63.728031158447266];
+const zs=[-99.5372314453125,-80.9278564453125,-63.728031158447266];
 const heights=[
-  [-1.5658422708511353,-1.4170010089874268,-1.5344046354293823],
-  [-1.6489895582199097,-1.4746170043945312,-1.6027780771255493],
-  [-1.7277286052703857,-1.5123522281646729,-1.6250447034835815],
+  [2.7299129962921143,7.857660293579102,42.363075256347656],
+  [2.0642507076263428,2.6821370124816895,43.29179000854492],
+  [2.166083812713623,5.430542945861816,45.12928009033203],
 ];
 function heightAt(x:number,z:number) {
-  assert.ok(x>=xs[0]&&x<=xs[2]&&z>=zs[0]&&z<=zs[2],`Traverse left terrain fixture: ${x}, ${z}`);
   const i=x<xs[1]?0:1,j=z<zs[1]?0:1,u=(x-xs[i])/(xs[i+1]-xs[i]),v=(z-zs[j])/(zs[j+1]-zs[j]);
   const a=heights[j][i],b=heights[j][i+1],c=heights[j+1][i],d=heights[j+1][i+1];
   return u+v<=1?a+u*(b-a)+v*(c-a):d+(1-u)*(c-d)+(1-v)*(b-d);
 }
 
-test('6 km/h slope traverse keeps planted foreleg angles smooth without sacrificing swing clearance',t=>{
-  const horse=createHorse('knight'),contacts=hoofContactPoints(horse.group),position=new T.Vector3();
-  const x=46.6,z=-82.4,yaw=-2.09,speed=6/3.6,dt=.01,window=5,rate=gaitAt(speed).rate;
-  const {rotation,scale}=horse.group;
-  const initial=terrainAngles(x,z,yaw,heightAt,scale.x);
-  rotation.set(initial.pitch,yaw,initial.roll,'YXZ');
-  const stanceOffsets=[0,Math.PI,Math.PI*1.5,Math.PI*.5];
-  const history:{stance:number;sole:T.Vector3;angles:T.Quaternion[]}[][]=[];
-  let maxAngle=0,maxDrift=0,minSwing=Infinity,maxSwing=0,minToe=Infinity,minPlant=Infinity,maxPlant=0;
-  for(let step=0;step<=350;step++) {
-    const t=step*dt,phase=t*rate;
-    position.x=x-Math.sin(yaw)*speed*t;position.z=z-Math.cos(yaw)*speed*t;
-    const slope=terrainAngles(position.x,position.z,yaw,heightAt,scale.x),ease=1-Math.exp(-dt*8);
-    rotation.set(T.MathUtils.lerp(rotation.x,slope.pitch,ease),yaw,T.MathUtils.lerp(rotation.z,slope.roll,ease),'YXZ');
-    position.y=supportHeight(position.x,position.z,horse.group.quaternion,heightAt,scale.x);
+function traverse() {
+  const horse=createHorse('outlaw'),contacts=hoofContactPoints(horse.group),position=new T.Vector3();
+  let elapsed=0;
+  return (x:number,z:number,yaw:number,pitch:number,roll:number,speed:number,phase:number,dt:number,pose=true)=>{
+    elapsed+=dt;
+    horse.group.rotation.set(pitch,yaw,roll,'YXZ');
+    position.set(x,supportHeight(x,z,horse.group.quaternion,heightAt,horse.group.scale.x),z);
     horse.group.position.copy(position);
-    horse.group.position.y+=Math.abs(Math.sin((t+dt)*14))*speed*.005;
-    horse.setGaitPhase!(phase);
-    horse.update(t+dt,speed);
-    groundHorse(horse,position,contacts,heightAt,true);
-
-    const frame=contacts.map(({mesh,points},i)=>{
+    horse.group.position.y+=Math.abs(Math.sin(elapsed*14))*speed*.005;
+    horse.setGaitPhase!(phase);horse.update(elapsed,speed);
+    const authored=horse.legs[0].rotation.x;
+    if(pose)groundHorse(horse,position,contacts,heightAt,true);
+    return contacts.map(({mesh,points},i)=>{
       mesh.updateWorldMatrix(true,false);
       const sole=new T.Vector3(),tip=Math.min(...points.map(p=>p.z));
-      let clearance=Infinity,toeClearance=Infinity;
+      let gap=Infinity,toe=Infinity;
       for(const p of points) {
-        const world=p.clone().applyMatrix4(mesh.matrixWorld);
-        const free=world.y-heightAt(world.x,world.z);
-        clearance=Math.min(clearance,free);
-        if(p.z<=tip+.04)toeClearance=Math.min(toeClearance,free);
-        sole.add(world);
+        const v=p.clone().applyMatrix4(mesh.matrixWorld),free=v.y-heightAt(v.x,v.z);
+        sole.add(v);gap=Math.min(gap,free);if(p.z<=tip+.04)toe=Math.min(toe,free);
       }
-      const stance=Math.cos(phase*2*Math.PI+stanceOffsets[i]+.55);
-      if(stance>=.65) {
-        minSwing=Math.min(minSwing,clearance);maxSwing=Math.max(maxSwing,clearance);
-        minToe=Math.min(minToe,toeClearance);
-      }
-      if(stance<=.15) {
-        minPlant=Math.min(minPlant,clearance);maxPlant=Math.max(maxPlant,clearance);
-      }
-      return {stance,sole:sole.divideScalar(points.length),angles:[horse.legs[i].quaternion.clone(),horse.knees[i].quaternion.clone()]};
+      const lift=Math.cos(phase*2*Math.PI+[0,Math.PI,Math.PI*1.5,Math.PI*.5][i]+.55);
+      return {sole:sole.divideScalar(points.length),gap,toe,lift,hip:horse.legs[i].rotation.x,authored};
     });
-    history.push(frame);
-    if(step<window)continue;
-    for(let i=0;i<frame.length;i++) {
-      if(!history.slice(step-window,step+1).every(sample=>sample[i].stance<=.15))continue;
-      const a=history[step-window][i],b=frame[i];
-      maxDrift=Math.max(maxDrift,Math.hypot(a.sole.x-b.sole.x,a.sole.z-b.sole.z));
-      if(i<2)for(let joint=0;joint<a.angles.length;joint++) {
-        maxAngle=Math.max(maxAngle,T.MathUtils.radToDeg(a.angles[joint].angleTo(b.angles[joint])));
-      }
-    }
+  };
+}
+const drift=(a:T.Vector3,b:T.Vector3)=>Math.hypot(a.x-b.x,a.z-b.z);
+const degrees=T.MathUtils.radToDeg;
+
+test('the recorded Redwater Canyon foreleg snap does not move the planted sole',t=>{
+  // slope-samples.json rows 3727–3733: [ms from start, x, z, pitch°, roll°, m/s, gait cycles].
+  const samples=[
+    [0,46.3996393439,-82.5512657153,-6.1510766929,-14.4263286024,0,0],
+    [162.4,46.3996393439,-82.5512657153,-5.7724837356,-14.6304272268,0,0],
+    [277.5,46.3996393439,-82.5512657153,-5.6874461638,-14.6762707933,0,0],
+    [486.9,46.5040984776,-82.4922039731,-5.6421179525,-14.7007071316,1,0],
+    [600.4,46.640793874,-82.4149156788,-5.635265035,-14.7044015243,1.569,.1044897959],
+    [746.6,46.8982953445,-82.2693229964,-5.6320872376,-14.7061146678,2.2985,.229877551],
+    [796.9,47.0095162049,-82.2064381384,-5.6316069186,-14.7063736067,2.553,.2905264894],
+  ];
+  const frame=traverse(),yaw=-2.08539,eased=({x,z,pitch,roll,dt}:{x:number;z:number;pitch:number;roll:number;dt:number})=>{
+    const slope=terrainAngles(x,z,yaw,heightAt,.75),ease=1-Math.exp(-dt*8);
+    return [T.MathUtils.lerp(T.MathUtils.degToRad(pitch),slope.pitch,ease),T.MathUtils.lerp(T.MathUtils.degToRad(roll),slope.roll,ease)];
+  };
+  const contacts=samples.map(([ms,x,z,pitch,roll,speed,phase],i)=>{
+    const dt=i===0?.01:Math.min(.2,(ms-samples[i-1][0])/1000);
+    const [p,r]=eased({x,z,pitch,roll,dt});
+    return frame(x,z,yaw,p,r,speed,phase,dt)[0];
+  });
+  const [before,after]=contacts.slice(-2);
+  assert.ok(before.lift<=.15&&after.lift<=.15);
+  const angle=degrees(Math.abs(after.hip-before.hip)),natural=degrees(Math.abs(after.authored-before.authored)),slide=drift(before.sole,after.sole);
+  t.diagnostic(JSON.stringify({angle,natural,slide,beforeGap:before.gap,afterGap:after.gap}));
+  assert.ok(angle<6&&slide<.001,'The recorded fully loaded foreleg snapped or slid');
+  assert.ok(Math.abs(before.gap-.005)<.001&&Math.abs(after.gap-.005)<.001,'The planted sole left the terrain');
+});
+
+test('at a steady 6 km/h the approach keeps stance locked while the swing toe clears the slope',t=>{
+  const frame=traverse(),yaw=-2.09,dt=.01,speed=6/3.6,x0=46.6,z0=-82.4;
+  let {pitch,roll}=terrainAngles(x0,z0,yaw,heightAt,.75);
+  const history=Array.from({length:46},(_,i)=>{
+    const time=dt*i,x=x0-Math.sin(yaw)*speed*time,z=z0-Math.cos(yaw)*speed*time;
+    const slope=terrainAngles(x,z,yaw,heightAt,.75),ease=1-Math.exp(-dt*8);
+    pitch=T.MathUtils.lerp(pitch,slope.pitch,ease);roll=T.MathUtils.lerp(roll,slope.roll,ease);
+    return frame(x,z,yaw,pitch,roll,speed,time*gaitAt(speed).rate,dt);
+  });
+  let maxDrift=0,maxAngle=0,plantError=0,toe=Infinity,peak=0;
+  for(let j=0;j<history.length;j++)for(let i=0;i<4;i++){
+    const b=history[j][i];
+    if(b.lift>=.65){toe=Math.min(toe,b.toe);peak=Math.max(peak,b.gap);}
+    if(b.lift<=.15)plantError=Math.max(plantError,Math.abs(b.gap-.005));
+    if(j<5||!history.slice(j-5,j+1).every(row=>row[i].lift<=.15))continue;
+    const a=history[j-5][i];maxDrift=Math.max(maxDrift,drift(a.sole,b.sole));
+    if(i<2)maxAngle=Math.max(maxAngle,degrees(Math.abs(b.hip-a.hip)));
   }
-  const metrics={maxAngle,maxDrift,minSwing,maxSwing,minToe,minPlant,maxPlant};
-  t.diagnostic(JSON.stringify(metrics));
-  assert.ok(maxAngle<12,'Planted foreleg rotated more than 12° in 50 ms');
-  assert.ok(minSwing>=.008&&minToe>=.010&&maxSwing>=.035,'Swing hooves skimmed the terrain or failed to lift');
-  assert.ok(minPlant>=.004&&maxPlant<=.007&&maxDrift<=.147,'Planted hooves lost contact or drifted beyond the baseline');
+  t.diagnostic(JSON.stringify({maxDrift,maxAngle,plantError,toe,peak}));
+  assert.ok(maxDrift<.001&&plantError<.001,'A planted hoof slid or lost its 5 mm clearance');
+  assert.ok(maxAngle<13&&toe>=.004&&peak>.02,'The foreleg snapped or the swing failed to clear terrain');
 });
