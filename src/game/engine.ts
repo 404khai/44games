@@ -100,11 +100,11 @@ export class RidingGame {
   }
   private resize = () => { const w=this.container.clientWidth,h=this.container.clientHeight; this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h); };
   private keyDown = (e: KeyboardEvent) => {
+    if(this.paused)return;
     if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     this.keys.add(e.code);
     if (e.code === 'Escape') this.onPause();
-    if(this.paused)return;
     if (e.code === 'KeyE') this.mount();
     if (e.code === 'KeyQ') { this.aiming = !this.aiming; this.audio.play('ui'); }
     if (e.code === 'KeyF' || e.code === 'Enter') this.performAttack();
