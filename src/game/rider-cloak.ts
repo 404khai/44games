@@ -21,22 +21,24 @@ function cutPoint(u: number, v: number, side: number, knight: boolean): T.Vector
   const shoulder = Math.sin(Math.PI * Math.min(v / .46, 1));
   const width = (knight ? .265 : .27) + shoulder * .09
     + smooth(v, .42, 1) * (knight ? .165 : .21);
+  // Extend the outlaw's left shoulder cap around the bandolier return. Merely
+  // moving cloth aft leaves the strap visible through the open neckline edge.
+  const shoulderEase = knight ? 0 : Math.pow(Math.max(0, -s), 2) * (1 - smooth(v, 0, .35));
   const vent = smooth(v, knight ? .73 : .57, 1);
-  const x = s * width + side * vent * vent * (knight ? .018 : .045);
+  const x = s * width + side * vent * vent * (knight ? .018 : .045) - .055 * shoulderEase;
   const notch = Math.exp(-edge * 15) * (knight ? .10 : .20);
   const hem = knight
     ? .045 * Math.pow(edge, 4) + .018 * s + notch
     : .046 * Math.sin(u * 57) + .026 * Math.sin(u * 113 + .6) + .025 * s + notch;
   const y = .72 - v * (knight ? 1.13 : 1.04)
-    - .11 * Math.pow(edge, 1.7) * Math.pow(1 - v, 3) + hem * Math.pow(v, 8);
+    - .11 * Math.pow(edge, 1.7) * Math.pow(1 - v, 3) + hem * Math.pow(v, 8) + .10 * shoulderEase;
   // Long, unequal folds originate at the shoulder gathers, not a flat plane.
   const folds = (Math.cos(s * 13.5 + v * 1.8) * .028
     + Math.sin(s * 24 - v * 2.1) * .012) * smooth(v, 0, .35);
   // The outlaw's rear leather bandolier returns over the left shoulder at
   // z=.14 with a .043 radius. Gather the yoke over it instead of through it.
-  const shoulderEase = knight ? 0 : .14 * Math.pow(Math.max(0, -s), 2) * (1 - smooth(v, 0, .35));
   const z = .14 + .075 * (1 - s * s) - .085 * s * s * Math.pow(1 - v, 3)
-    + v * .20 + Math.sin(v * Math.PI) * .045 + folds + shoulderEase;
+    + v * .20 + Math.sin(v * Math.PI) * .045 + folds + .14 * shoulderEase;
   return new T.Vector3(x, y, z);
 }
 
