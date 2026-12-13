@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createHighlandLandmarks, HIGHLAND_SITES, type HighlandSite } from './highland-landmarks';
 import { createWornBlockGeometry } from './highland-stone';
+import { circleBlocked } from './rules';
 
 const flat = () => 0;
 const at = (site: HighlandSite, x: number, z: number) => ({
@@ -58,6 +59,18 @@ test('site relocation, deterministic layouts and terrain ownership remain indepe
   b.group.traverse(o => { if (o instanceof THREE.InstancedMesh) bb.push(o); });
   aa.forEach((mesh, i) => assert.deepEqual(mesh.instanceMatrix.array, bb[i].instanceMatrix.array));
   a.dispose(); b.dispose();
+});
+
+test('outer abbey buttress toes block walking and riding from either side at both LODs',()=>{
+  const abbey=HIGHLAND_SITES[0];
+  for(const quality of ['high','low'] as const) {
+    const result=createHighlandLandmarks({heightAt:flat,quality,sites:[abbey]});
+    for(const side of [-1,1])for(let bay=0;bay<4;bay++)for(const dz of [-.8,.8]) {
+      const toe=at(abbey,side*12.95,-13.4+bay*9.2-4.3+dz);
+      assert.ok(circleBlocked(toe.x,toe.z,0,result.colliders),`Unprotected ${side} buttress ${bay}`);
+    }
+    result.dispose();
+  }
 });
 
 test('the LOD swaps geometry, and teardown frees shared resources exactly once', () => {

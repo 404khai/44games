@@ -188,6 +188,7 @@ export function createHighlandLandmarks({ heightAt, quality = 'high', sites = HI
           // Stepped external buttresses and a weathered cornice.
           const x = side * 10.7, bz = z - 4.3;
           footing(x, bz, 2.2, 2.1, floor + .5);
+          solid(x + side * .9, bz, 1.65);
           for (let tier = 0; tier < 5; tier++) block(x + side * (.9 - tier * .16), floor + .7 + tier * 1.12,
             bz, 2.8 - tier * .32, 1.04, 1.65);
           ivyCurtain(side * 9.9, z - 3.8, floor + 7, 2.6, side > 0 ? Math.PI / 2 : -Math.PI / 2);
