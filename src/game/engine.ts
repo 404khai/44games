@@ -159,6 +159,9 @@ export class RidingGame {
           if(!(material instanceof T.MeshStandardMaterial))return material;
           if(!simplified.has(material)) {
             const copy=material.clone();copy.envMap=null;copy.envMapIntensity=0;
+            // Material.clone omits these callbacks; keep the model's shared wind uniforms.
+            copy.onBeforeCompile=material.onBeforeCompile;
+            copy.customProgramCacheKey=material.customProgramCacheKey.bind(material);
             copy.metalness=Math.min(copy.metalness,.25);copy.roughness=Math.max(copy.roughness,.7);
             if(this.softwareRenderer){copy.normalMap=null;copy.bumpMap=null;}
             simplified.set(material,copy);
