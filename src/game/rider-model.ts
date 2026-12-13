@@ -255,8 +255,9 @@ export function createRider(id: WorldId, enemy=false): Rider {
     legs[near].rotation.set(T.MathUtils.lerp(reach*.95,SEATED_HIP_ANGLE,settle),0,sign*reach*SEATED_LEG_SPLAY);shins[near].rotation.set(T.MathUtils.lerp(-reach*.95,SEATED_KNEE_ANGLE,settle),0,0);
     legs[far].rotation.set(T.MathUtils.lerp(-.2,SEATED_HIP_ANGLE,swing),0,-sign*(.08+Math.sin(swing*Math.PI)*1.4+settle*(SEATED_LEG_SPLAY-.08)));shins[far].rotation.set(SEATED_KNEE_ANGLE*swing,0,0);
     legs.forEach((leg,i)=>leg.position.x=(i?1:-1)*T.MathUtils.lerp(.18,.2,settle));
-    if(heightAt&&t<.4) {
-      support[near]=t<.2?1:0;support[far]=1;footing.ground(heightAt,1);
+    if(heightAt) {
+      // Released feet may swing freely, but their soles must not cross the terrain.
+      support[near]=t<.2?1:0;support[far]=t<.4?1:0;footing.ground(heightAt,1);
     }
     if(plantedFootWorld&&t>.2) {
       contactTarget.copy(plantedFootWorld);

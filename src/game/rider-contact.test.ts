@@ -36,9 +36,10 @@ for(const id of ['outlaw','knight'] as const)for(const side of [-1,1])for(const 
   const step=new T.Vector3(side*.95*Math.cos(yaw)+.2*Math.sin(yaw),0,-side*.95*Math.sin(yaw)+.2*Math.cos(yaw));step.y=heightAt(step.x,step.z);
   const foot=new T.Vector3(side*2.3*Math.cos(yaw),0,-side*2.3*Math.sin(yaw));foot.y=heightAt(foot.x,foot.z);
   const saddle=saddlePosition(horse.group,new T.Vector3()),near=side<0?0:1,stirrup=horse.stirrups![near].clone().applyQuaternion(horse.group.quaternion).add(horse.group.position);
-  for(const mounting of [true,false])for(const phase of [.01,.1,.2,.29,.35,.38,.4,.45,.5,.55,.6,.62,.7,.8,.9,.99,1]) {
+  for(const mounting of [true,false])for(const phase of [.01,.1,.2,.29,.35,.38,.4,.4049615384618251,.45,.5,.55,.6,.62,.7,.8,.9,.99,1]) {
     rider.update(0,0,!mounting,0,false,false);
     poseMountTransition(rider,horse,mounting?phase:1-phase,mounting,side,mounting?foot:saddle,step,mounting?saddle:foot,heightAt);
+    for(const h of bootClearances(rider,heightAt))assert.ok(h>=.003,`Swing/support release boot penetration at ${phase}: ${h}m`);
     if(phase<=.38) {
       const h=bootClearances(rider,heightAt)[1-near];assert.ok(h>=.003&&h<=.012,`Far foot lost terrain support at ${phase}: ${h}m`);
       assert.ok(Math.abs(rider.group.position.y-(phase<.2?heightAt(rider.group.position.x,rider.group.position.z):step.y))<.001,'Root must not lift before stirrup contact');
