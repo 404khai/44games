@@ -9,6 +9,8 @@ import { createWorld } from './world';
 import { createHorse, createRider, type Horse, type Rider } from './models';
 import { GameAudio } from './audio';
 import { approach, canMount, circleBlocked, clamp, moveCircle, shortestAngle, WORLD_LIMIT } from './rules';
+import { groundSpeed, terrainGrade, MAX_RIDE_GRADE } from './rules';
+import { terrainAngles, supportHeight, saddlePosition, seatRider } from './grounding';
 import type { Quality, World, WorldId } from './types';
 
 export interface GameSettings { muted: boolean; quality: Quality; sensitivity: number; }
@@ -342,9 +344,11 @@ export class RidingGame {
     const nextZ = clamp(oldZ - Math.cos(this.yaw) * this.speed * dt, -WORLD_LIMIT, WORLD_LIMIT);
     const radius = this.mounted ? 0.9 : 0.3;
     // Axis-separated collision permits sliding around trunks instead of sticky full stops.
-    const moved=moveCircle(oldX,oldZ,nextX-oldX,nextZ-oldZ,radius,this.world.colliders??[]);
+    const moved=moveCircle(oldX,oldZ,nextX-oldX,nextZ-oldZ,radius,this.world.colliders??[],
+      (x,z)=>terrainGrade(x,z,this.world.heightAt)<=(this.mounted?MAX_RIDE_GRADE:1));
     active.x=moved.x;active.z=moved.z;
     active.y = this.world.heightAt(active.x, active.z);
+    this.speed=groundSpeed(this.speed,active.x-oldX,active.z-oldZ,dt);
     this.distance += Math.hypot(active.x - oldX, active.z - oldZ);
     if ((Math.abs(nextX) === WORLD_LIMIT || Math.abs(nextZ) === WORLD_LIMIT) && this.elapsed-this.boundaryMessageAt>15) {
       this.boundaryMessageAt=this.elapsed;this.onMessage('The trail ends here. Turn back towards the wilds.');
@@ -368,7 +372,8 @@ export class RidingGame {
       else if(t<.86){root.copy(this.mountStep);root.y+=(this.transitionFrom.y+.15-this.mountStep.y)*(1-ease((t-.53)/.33));}
       else root.lerpVectors(this.mountStep,this.transitionTo,ease((t-.86)/.14));
     }
-    this.rider.group.rotation.y = this.horse.group.rotation.y;
+    this.rider.group.rotation.set(0,this.horse.group.rotation.y,0,'YXZ');
+    this.rider.group.quaternion.slerp(this.horse.group.quaternion,this.mounting?ease((t-.5)/.5):1-ease(t/.53));
     const articulated=this.rider as Rider&{poseMount?:(progress:number,mounting:boolean,side:number)=>void};
     if(articulated.poseMount)articulated.poseMount(t,this.mounting,this.mountSide);
     else {
@@ -436,6 +441,7 @@ export class RidingGame {
       this.jumpVelocity -= dt * 17; this.jump = Math.max(0, this.jump + this.jumpVelocity * dt);
       if (!this.jump) {this.jumpVelocity = 0;this.audio.play('land');}
     }
+    let recallSpeed=0;
     if (this.recalling && !this.mounted) {
       this.scratch.subVectors(this.foot, this.position); this.scratch.y = 0;
       const distance = this.scratch.length();
@@ -444,7 +450,9 @@ export class RidingGame {
         const horseYaw = Math.atan2(-this.scratch.x, -this.scratch.z);
         this.horse.group.rotation.y += shortestAngle(this.horse.group.rotation.y, horseYaw) * Math.min(1, dt * 3);
         this.scratch.normalize().multiplyScalar(Math.min(8*dt,distance-3));
-        const moved=moveCircle(this.position.x,this.position.z,this.scratch.x,this.scratch.z,.9,this.world.colliders??[]);
+        const moved=moveCircle(this.position.x,this.position.z,this.scratch.x,this.scratch.z,.9,this.world.colliders??[],
+          (x,z)=>terrainGrade(x,z,this.world.heightAt)<=MAX_RIDE_GRADE);
+        recallSpeed=groundSpeed(8,moved.x-this.position.x,moved.z-this.position.z,dt);
         if(Math.hypot(moved.x-this.position.x,moved.z-this.position.z)<.001) {
           this.recalling=false;this.onMessage('Your horse needs a clear path. Move into the open and call again.');
         }
@@ -452,23 +460,26 @@ export class RidingGame {
         this.position.y = this.world.heightAt(this.position.x, this.position.z);
       }
     }
+    if (this.mounted) this.horse.group.rotation.y = this.yaw;
+    // Tilt around local axes, and keep the tilted hoof footprint above the ground.
+    const heading = this.horse.group.rotation.y;
+    const slope=terrainAngles(this.position.x,this.position.z,heading,this.world.heightAt),ease=1-Math.exp(-dt*8);
+    this.horse.group.rotation.set(
+      T.MathUtils.lerp(this.horse.group.rotation.x,clamp(slope.pitch,-.55,.55),ease),heading,
+      T.MathUtils.lerp(this.horse.group.rotation.z,clamp(slope.roll,-.55,.55),ease),'YXZ');
+    this.position.y=supportHeight(this.position.x,this.position.z,this.horse.group.quaternion,this.world.heightAt);
     this.horse.group.position.copy(this.position);
     this.horse.group.position.y += this.jump + (this.mounted ? Math.abs(Math.sin(this.elapsed * (this.speed > 12 ? 22 : 14))) * Math.min(Math.abs(this.speed) * 0.005, 0.08) : 0);
-    if (this.mounted) this.horse.group.rotation.y = this.yaw;
-    // Match the horse's body to the local terrain without pitching it during a jump.
-    const heading = this.horse.group.rotation.y;
-    const front = this.world.heightAt(this.position.x - Math.sin(heading) * 1.15, this.position.z - Math.cos(heading) * 1.15);
-    const back = this.world.heightAt(this.position.x + Math.sin(heading) * 1.15, this.position.z + Math.cos(heading) * 1.15);
-    this.horse.group.rotation.x = T.MathUtils.lerp(this.horse.group.rotation.x, clamp(Math.atan2(front - back, 2.3), -0.32, 0.32), 1 - Math.exp(-dt * 5));
-    const horseSpeed=this.mounted?this.speed:this.recalling?8:0;
+    const horseSpeed=this.mounted?this.speed:recallSpeed;
     this.audio.update(dt,{speed:Math.abs(this.speed),mounted:this.mounted,world:this.id,horseSpeed:Math.abs(horseSpeed),grounded:this.jump<.08});
     const articulatedHorse=this.horse as Horse&{setGaitPhase?:(cycles:number)=>void};
     articulatedHorse.setGaitPhase?.(this.audio.getGaitPhase());
     this.horse.update(this.elapsed,horseSpeed);
-    this.scratch.copy(this.horse.group.position).add(new T.Vector3(0, 2.2, 0));
+    saddlePosition(this.horse.group,this.scratch);
     this.rider.update(this.elapsed, this.speed, this.mounted, 0, false, false);
     if (this.transition > 0) this.animateMount(dt, this.scratch);
-    else { this.rider.group.position.copy(this.mounted ? this.scratch : this.foot); this.rider.group.rotation.y = this.yaw; }
+    else if(this.mounted)seatRider(this.horse.group,this.rider.group);
+    else {this.rider.group.position.copy(this.foot);this.rider.group.rotation.set(0,this.yaw,0,'YXZ');}
     this.groundShadow(this.horseShadow,this.position,heading,this.jump);
     this.footShadow.visible=!this.mounted&&!this.transition;
     if(this.footShadow.visible)this.groundShadow(this.footShadow,this.foot,this.yaw,0);
