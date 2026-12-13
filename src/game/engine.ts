@@ -1,5 +1,10 @@
 import * as T from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { createWorld } from './world';
 import { createHorse, createRider, type Horse, type Rider } from './models';
 import { GameAudio } from './audio';
@@ -18,6 +23,8 @@ export interface HudState {
 
 export class RidingGame {
   private renderer: T.WebGLRenderer;
+  private composer: EffectComposer;
+  private antialias: ShaderPass;
   private scene = new T.Scene();
   private camera = new T.PerspectiveCamera(56, 1, 0.15, 3000);
   private sun: T.DirectionalLight;
@@ -52,6 +59,8 @@ export class RidingGame {
   private paused = false;
   private disposed = false;
   private dust: T.Points;
+  private horseShadow: T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>;
+  private footShadow: T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>;
   private dustPositions = new Float32Array(160 * 3);
   private dustAges = new Float32Array(160).fill(10);
   private dustIndex = 0;
@@ -80,7 +89,8 @@ export class RidingGame {
     // Kept for compatibility; peaceful free roam has no completion condition.
     _onComplete: () => void,
   ) {
-    this.renderer = new T.WebGLRenderer({ antialias: settings.quality === 'high', powerPreference: 'high-performance' });
+    // Canvas MSAA is immutable. Post-process AA can actually follow live preferences.
+    this.renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     const gl = this.renderer.getContext();
     const debug = gl.getExtension('WEBGL_debug_renderer_info');
     this.softwareRenderer = debug ? /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : false;
@@ -96,8 +106,8 @@ export class RidingGame {
 
     const desert = id === 'outlaw';
     this.scene.fog = new T.FogExp2(desert ? '#cfb798' : '#b2c5bf', desert ? 0.00075 : 0.0009);
-    this.scene.add(new T.HemisphereLight(desert ? '#dce6e9' : '#dbebed', desert ? '#947550' : '#647454', 1.7));
-    this.sun = new T.DirectionalLight(desert ? '#ffe1b3' : '#fff0cf', 3.1);
+    this.scene.add(new T.HemisphereLight(desert ? '#dce6e9' : '#dbebed', desert ? '#947550' : '#647454', 1.1));
+    this.sun = new T.DirectionalLight(desert ? '#ffe1b3' : '#fff0cf', 2.4);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 5, far: 250 });
@@ -107,6 +117,9 @@ export class RidingGame {
     this.scene.add(this.sun, this.sun.target);
 
     const sky = new Sky();
+    // Match the horizon to linear scene fog before the shared output/tone-mapping pass.
+    sky.material.uniforms.horizonColor={value:this.scene.fog.color};
+    sky.material.fragmentShader='uniform vec3 horizonColor;\n'+sky.material.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(horizonColor,gl_FragColor.rgb,smoothstep(0.0,0.3,max(direction.y,0.0)));\n#include <tonemapping_fragment>');
     sky.scale.setScalar(200000);
     sky.material.uniforms.turbidity.value = desert ? 4.1 : 3;
     sky.material.uniforms.rayleigh.value = desert ? 1.7 : 2.2;
@@ -119,7 +132,7 @@ export class RidingGame {
     // The sky alone becomes a filtered outdoor reflection map for armor/leather/water.
     this.environment = pmrem.fromScene(this.scene, 0.04, 0.1, 250000, { size: 128 });
     this.scene.environment = this.environment.texture;
-    this.scene.environmentIntensity = 0.48;
+    this.scene.environmentIntensity = 0.38;
     pmrem.dispose();
 
     this.world = createWorld(id, this.softwareRenderer ? 'low' : settings.quality);
@@ -149,6 +162,24 @@ export class RidingGame {
     const dustTexture = new T.CanvasTexture(dustCanvas);
     this.dust = new T.Points(dustGeometry, new T.PointsMaterial({ map: dustTexture, color: desert ? '#d3b687' : '#b8b797', size: desert ? 0.75 : 0.3, transparent: true, opacity: desert ? 0.27 : 0.13, depthWrite: false }));
     this.dust.frustumCulled = false; this.scene.add(this.dust);
+
+    const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;
+    const shadowContext=shadowCanvas.getContext('2d')!;
+    const shadowGradient=shadowContext.createRadialGradient(32,32,0,32,32,32);
+    shadowGradient.addColorStop(0,'#000000c0');shadowGradient.addColorStop(.45,'#00000070');shadowGradient.addColorStop(1,'#00000000');
+    shadowContext.fillStyle=shadowGradient;shadowContext.fillRect(0,0,64,64);
+    const shadowMap=new T.CanvasTexture(shadowCanvas);
+    const shadow=(width:number,length:number)=>{
+      const mesh=new T.Mesh(new T.PlaneGeometry(width,length,4,6).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shadowMap,transparent:true,opacity:.35,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+      mesh.frustumCulled=false;mesh.renderOrder=1;this.scene.add(mesh);return mesh;
+    };
+    this.horseShadow=shadow(3.2,5.4);this.footShadow=shadow(1.5,1.7);
+    this.composer=new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene,this.camera));
+    this.composer.addPass(new OutputPass());
+    // FXAA consumes sRGB output, so it deliberately follows OutputPass.
+    this.antialias=new ShaderPass(FXAAShader);this.antialias.enabled=settings.quality==='high'&&!this.softwareRenderer;
+    this.composer.addPass(this.antialias);
 
     const signal = this.abort.signal;
     window.addEventListener('keydown', this.keyDown, { signal });
@@ -181,6 +212,8 @@ export class RidingGame {
   private resize = () => {
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.renderer.setSize(w, h);
+    this.composer.setPixelRatio(this.effectiveRatio);this.composer.setSize(w,h);
+    this.antialias.uniforms.resolution.value.set(1/(w*this.effectiveRatio),1/(h*this.effectiveRatio));
   };
   private keyDown = (e: KeyboardEvent) => {
     if (this.paused) return;
@@ -233,6 +266,10 @@ export class RidingGame {
     this.settings = settings; this.audio.setMuted(settings.muted);
     this.effectiveRatio = this.pixelRatio(); this.renderer.setPixelRatio(this.effectiveRatio);
     this.renderer.shadowMap.enabled = settings.quality === 'high' && !this.softwareRenderer;
+    this.renderer.shadowMap.needsUpdate=true;
+    this.scene.traverse(object=>{if(object instanceof T.Mesh){for(const material of Array.isArray(object.material)?object.material:[object.material])material.needsUpdate=true;}});
+    this.antialias.enabled=settings.quality==='high'&&!this.softwareRenderer;
+    this.resize();
   }
 
   private collides(x: number, z: number, radius: number) {
@@ -301,6 +338,18 @@ export class RidingGame {
     this.dust.geometry.attributes.position.needsUpdate = true;
   }
 
+  private groundShadow(mesh:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>,at:T.Vector3,yaw:number,jump:number) {
+    mesh.position.copy(at);mesh.rotation.y=yaw;
+    const positions=mesh.geometry.attributes.position;
+    for(let i=0;i<positions.count;i++) {
+      const x=positions.getX(i),z=positions.getZ(i);
+      const worldX=at.x+x*Math.cos(yaw)+z*Math.sin(yaw),worldZ=at.z-x*Math.sin(yaw)+z*Math.cos(yaw);
+      positions.setY(i,this.world.heightAt(worldX,worldZ)-at.y+.045);
+    }
+    positions.needsUpdate=true;
+    mesh.material.opacity=(this.renderer.shadowMap.enabled?.12:.42)/(1+jump*1.4);
+  }
+
   private tick = () => {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.tick);
@@ -313,6 +362,7 @@ export class RidingGame {
     if (this.qualityTimer > 4 && this.averageFrame > 1 / 27 && this.effectiveRatio > 0.8) {
       this.effectiveRatio = Math.max(0.8, this.effectiveRatio - 0.15);
       this.renderer.setPixelRatio(this.effectiveRatio); this.qualityTimer = 0;
+      this.resize();
     }
     this.advance(dt);
     if (this.jumpVelocity !== 0 || this.jump > 0) {
@@ -343,6 +393,9 @@ export class RidingGame {
     this.rider.update(this.elapsed, this.speed, this.mounted, 0, false, false);
     if (this.transition > 0) this.animateMount(dt, this.scratch);
     else { this.rider.group.position.copy(this.mounted ? this.scratch : this.foot); this.rider.group.rotation.y = this.yaw; }
+    this.groundShadow(this.horseShadow,this.position,heading,this.jump);
+    this.footShadow.visible=!this.mounted&&!this.transition;
+    if(this.footShadow.visible)this.groundShadow(this.footShadow,this.foot,this.yaw,0);
 
     const active = this.mounted ? this.position : this.foot;
     this.world.update(dt, this.elapsed, active);
@@ -389,7 +442,7 @@ export class RidingGame {
         landmarks: this.world.landmarks.map(l => ({ x: l.position.x, z: l.position.z, label: l.label, discovered: this.discoveries.has(l.label) })),
       });
     }
-    this.renderer.render(this.scene, this.camera);
+    this.composer.render(dt);
   };
 
   dispose() {
@@ -404,6 +457,7 @@ export class RidingGame {
       }
     });
     geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose());
+    this.composer.passes.forEach(pass=>pass.dispose());this.composer.dispose();
     this.environment.dispose(); this.renderer.dispose(); this.renderer.domElement.remove();
   }
 }
