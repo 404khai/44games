@@ -11,6 +11,7 @@ import { GameAudio } from './audio';
 import { approach, canMount, circleBlocked, clamp, moveCircle, shortestAngle, WORLD_LIMIT } from './rules';
 import { groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount, moveAtSpeed } from './rules';
 import { terrainAngles, supportHeight, saddlePosition, seatRider, hoofContactPoints, groundHorse } from './grounding';
+import { poseMountTransition } from './rider-contact';
 import { cameraFraming, riderHeadHeight, DEFAULT_CAMERA_ZOOM, DEFAULT_CAMERA_PITCH, cloudCoverage, cloudFragment, shadeClouds } from './presentation';
 import type { Quality, World, WorldId } from './types';
 
@@ -375,31 +376,8 @@ export class RidingGame {
   private animateMount(dt: number, saddle: T.Vector3) {
     this.transition += dt / (this.mounting ? 2.6 : 2);
     const t = clamp(this.transition, 0, 1);
-    const ease=(x:number)=>{const n=clamp(x,0,1);return n*n*(3-2*n);};
-    const root=this.rider.group.position;
     if (this.mounting) this.transitionTo.copy(saddle);
-    if(this.mounting) {
-      if(t<.22)root.lerpVectors(this.transitionFrom,this.mountStep,ease(t/.22));
-      else if(t<.5){root.copy(this.mountStep);root.y+=ease((t-.22)/.28)*SADDLE_ROOT_HEIGHT*.75;}
-      else if(t<.82){root.lerpVectors(this.mountStep,saddle,ease((t-.5)/.32));root.y=this.mountStep.y+SADDLE_ROOT_HEIGHT*.75+(saddle.y+.18-this.mountStep.y-SADDLE_ROOT_HEIGHT*.75)*ease((t-.5)/.32);}
-      else {root.copy(saddle);root.y+=.18*(1-ease((t-.82)/.18));}
-    } else {
-      if(t<.23){root.copy(this.transitionFrom);root.y+=.15*ease(t/.23);}
-      else if(t<.53){root.lerpVectors(this.transitionFrom,this.mountStep,ease((t-.23)/.3));root.y=this.transitionFrom.y+.15;}
-      else if(t<.86){root.copy(this.mountStep);root.y+=(this.transitionFrom.y+.15-this.mountStep.y)*(1-ease((t-.53)/.33));}
-      else root.lerpVectors(this.mountStep,this.transitionTo,ease((t-.86)/.14));
-    }
-    this.rider.group.rotation.set(0,this.horse.group.rotation.y,0,'YXZ');
-    this.rider.group.quaternion.slerp(this.horse.group.quaternion,this.mounting?ease((t-.5)/.5):1-ease(t/.53));
-    const articulated=this.rider as Rider&{poseMount?:(progress:number,mounting:boolean,side:number)=>void};
-    if(articulated.poseMount)articulated.poseMount(t,this.mounting,this.mountSide);
-    else {
-      const phase=this.mounting?t:1-t;
-      this.rider.arms.forEach(a=>{a.rotation.x=Math.sin(phase*Math.PI)*1.2;});
-      const near=this.mountSide>0?1:0,far=1-near;
-      this.rider.legs[near].rotation.x=-Math.sin(phase*Math.PI)*1.1;
-      this.rider.legs[far].rotation.z=-this.mountSide*Math.sin(phase*Math.PI)*1.4;
-    }
+    poseMountTransition(this.rider,this.horse,t,this.mounting,this.mountSide,this.transitionFrom,this.mountStep,this.transitionTo,this.world.heightAt);
     if (t >= 1) {
       this.transition = 0; this.mounted = this.mounting; this.speed = 0;
       if (this.mounted) { this.yaw = this.horse.group.rotation.y; this.orbit = 0.1; }
@@ -500,7 +478,7 @@ export class RidingGame {
     this.rider.update(this.elapsed, this.speed, this.mounted, 0, false, false);
     if (this.transition > 0) this.animateMount(dt, this.scratch);
     else if(this.mounted)seatRider(this.horse.group,this.rider.group);
-    else {this.rider.group.position.copy(this.foot);this.rider.group.rotation.set(0,this.yaw,0,'YXZ');}
+    else {this.rider.group.position.copy(this.foot);this.rider.group.rotation.set(0,this.yaw,0,'YXZ');this.rider.groundFeet?.(this.world.heightAt);}
     this.groundShadow(this.horseShadow,this.position,heading,this.jump);
     this.footShadow.visible=!this.mounted&&!this.transition;
     if(this.footShadow.visible)this.groundShadow(this.footShadow,this.foot,this.yaw,0);
