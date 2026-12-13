@@ -22,6 +22,7 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
   const probe=new T.Vector3(),normal=new T.Vector3(),forward=new T.Vector3(),right=new T.Vector3(),back=new T.Vector3(),hipWorld=new T.Vector3(),rootWorld=new T.Vector3();
   const localTarget=new T.Vector3(),direction=new T.Vector3(),pole=new T.Vector3(),kneeTarget=new T.Vector3(),lowerTarget=new T.Vector3(),scaleVector=new T.Vector3();
   const frame=new T.Matrix4(),rootRotation=new T.Quaternion(),upperRotation=new T.Quaternion(),kneeRotation=new T.Quaternion(),ankleRotation=new T.Quaternion();
+  const maxLocalSettle=.7*Math.min(...chain.map(c=>c.a+c.b));
   const clear=(c:typeof chain[number],heightAt:HeightAt)=>{
     let minimum=Infinity;c.ankle.updateWorldMatrix(true,false);
     for(const p of c.points){probe.copy(p).applyMatrix4(c.ankle.matrixWorld);minimum=Math.min(minimum,probe.y-heightAt(probe.x,probe.z));}
@@ -68,7 +69,7 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
       settle=Math.max(settle,required*c.support);
     }
     if(settle>0) {
-      root.getWorldPosition(rootWorld);rootWorld.y-=Math.min(settle,.45);
+      root.getWorldPosition(rootWorld);rootWorld.y-=Math.min(settle,maxLocalSettle*scale);
       if(root.parent)root.parent.worldToLocal(rootWorld);
       root.position.copy(rootWorld);root.updateWorldMatrix(true,true);
     }

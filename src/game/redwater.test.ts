@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSandstoneRock, createSandstoneSkirt, sandstoneScatterSize } from './redwater-rocks';
+import { clearsRedwaterNorthLine, createSandstoneRock, createSandstoneSkirt, sandstoneScatterSize } from './redwater-rocks';
 import { redwaterRelief } from './world';
 
 function crossSection(z: number, side: number) {
@@ -35,6 +35,16 @@ test('scatter stays outside the riding line and nearby rocks are capped in size'
   const shoulder = sandstoneScatterSize(3, 10);
   assert.ok(shoulder > 0 && shoulder <= 1.15);
   assert.ok(sandstoneScatterSize(3, 45) > shoulder);
+});
+
+test('scree scatter leaves a clear northbound lane even where the canyon bends away', () => {
+  const z=-227.6842, x=-.7118, size=.8869;
+  const center = Math.sin(z * .005) * 30 + Math.sin(z * .012) * 18;
+  const path = Math.sin(z * .007) * 14;
+  assert.equal(sandstoneScatterSize(size, Math.min(Math.abs(x-center),Math.abs(x-path))), size);
+  assert.equal(clearsRedwaterNorthLine(x,z,size), false);
+  assert.equal(clearsRedwaterNorthLine(-7.5,z,1), false, 'the rock footprint would overlap the lane');
+  assert.equal(clearsRedwaterNorthLine(-10,z,1), true, 'outcrops still appear on the shoulder');
 });
 
 test('both sandstone LODs weld the rounded rock and the close mesh has more detail', () => {

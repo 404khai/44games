@@ -9,6 +9,10 @@ export function sandstoneScatterSize(size: number, corridorDistance: number) {
   return corridorDistance - radius * 1.7 >= 7 ? radius : 0;
 }
 
+export function clearsRedwaterNorthLine(x: number, z: number, size: number) {
+  return z >= 8 || Math.abs(x) - size * 1.7 >= 7;
+}
+
 export function createSandstoneRock(variant: number, detail: number, noise: Noise) {
   const source = new THREE.IcosahedronGeometry(1, detail);
   source.deleteAttribute('uv');

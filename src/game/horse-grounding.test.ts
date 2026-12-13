@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {createHorse,createRider,SADDLE_ROOT_HEIGHT} from './models';
+import {groundHorse,hoofContactPoints,supportHeight,terrainAngles} from './grounding';
 
 function soles(horse:ReturnType<typeof createHorse>,heightAt:(x:number,z:number)=>number) {
   const clearances:number[]=[];horse.group.updateMatrixWorld(true);
@@ -63,4 +64,19 @@ test('walk trot and gallop remain above tilted uneven terrain while swing feet l
     horse.group.position.y=.08;horse.setGaitPhase!(phase);horse.update(phase,speed);horse.groundFeet!(heightAt,1);
     for(const clearance of soles(horse,heightAt))assert.ok(clearance>=-.002,`Speed ${speed} phase ${phase}: sole penetration ${clearance}`);
   }
+});
+
+test('stationary hooves reach both faces of a steep Redwater scree break',()=>{
+  const horse=createHorse('outlaw'), root=horse.group, heading=-1;
+  const heightAt=(x:number,z:number)=>Math.min(1.296*x+.099*z, -.054*x-.175*z);
+  const x=1.187,z=-4.584,scale=root.scale.x;
+  const {pitch,roll}=terrainAngles(x,z,heading,heightAt,scale);
+  root.rotation.set(pitch,heading,roll,'YXZ');
+  const position=new T.Vector3(x,supportHeight(x,z,root.quaternion,heightAt,scale),z);
+  root.position.copy(position);
+  const before=root.position.y;
+  horse.update(0,0);
+  groundHorse(horse,position,hoofContactPoints(root),heightAt,true);
+  assert.ok(before-root.position.y>.45,'the old settle cap still leaves the downhill hoof out of reach');
+  for (const gap of soles(horse,heightAt)) assert.ok(gap>=.0035&&gap<=.011,`Scree sole clearance: ${gap}m`);
 });

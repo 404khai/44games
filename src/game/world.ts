@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createHighlandLandmarks, HIGHLAND_SITES } from './highland-landmarks';
-import { createSandstoneRock, createSandstoneSkirt, sandstoneScatterSize } from './redwater-rocks';
+import { clearsRedwaterNorthLine, createSandstoneRock, createSandstoneSkirt, sandstoneScatterSize } from './redwater-rocks';
 import type { World, WorldId, Quality } from './types';
 
 type Collider = { x: number; z: number; radius: number };
@@ -284,7 +284,12 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
       vec3 rx=cross(sy,normal),ry=cross(normal,sx);
       float determinant=dot(sx,rx);
-      normal=normalize(abs(determinant)*normal-sign(determinant)*(heightGradient.x*rx+heightGradient.y*ry));
+      ${sand ? `
+        vec3 reliefGradient=sign(determinant)*(heightGradient.x*rx+heightGradient.y*ry);
+        float magnitude=length(reliefGradient);
+        float bump=min(magnitude/max(abs(determinant),1e-7),.23);
+        normal=normalize(normal-reliefGradient*(bump/max(magnitude,1e-7)));
+      ` : 'normal=normalize(abs(determinant)*normal-sign(determinant)*(heightGradient.x*rx+heightGradient.y*ry));'}
     `);
   };
   terrainMaterial.customProgramCacheKey = () => `roaming-terrain-${id}-${quality}`;
@@ -459,7 +464,9 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       dummy.rotation.set((rockRand()-.5)*.26,rockRand()*TAU,(rockRand()-.5)*.24);
       dummy.scale.set(size,size*(.54+rockRand()*.23),size*(.72+rockRand()*.2));
       dummy.updateMatrix();
-      rocks[Math.floor(rockRand()*rocks.length)].push({x,z,size,matrix:dummy.matrix.clone()});
+      const variant = Math.floor(rockRand()*rocks.length);
+      if (!clearsRedwaterNorthLine(x,z,size)) return;
+      rocks[variant].push({x,z,size,matrix:dummy.matrix.clone()});
       if (size > .46) skirts.push(createSandstoneSkirt(x,z,size,heightAt,noise));
       if (size > .85) collider(x,z,size*.9);
     }
