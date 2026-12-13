@@ -148,6 +148,37 @@ test('an unloading hoof keeps the reachable blended contact target',()=>{
   assert.ok(Math.abs(z+1.1)<.001,`Unloading snapped the sole to z=${z} instead of the reachable z=-1.1`);
 });
 
+test('a loaded hoof replants if its anchor needs more settle than this frame allows',()=>{
+  const root=new T.Group(),hip=new T.Group(),knee=new T.Group(),ankle=new T.Group();
+  const sole=new T.Mesh(new T.BoxGeometry(.2,.1,.2));
+  root.add(hip);hip.add(knee);knee.add(ankle);ankle.add(sole);
+  hip.position.y=1.8;knee.position.y=-1;ankle.position.y=-1;
+  const ground=hoofGrounder(root,[hip],[knee],[ankle],[sole],[1]);
+  ground(()=>0,1);
+  root.position.set(0,0,-1.3);
+  hip.rotation.set(0,0,0);knee.rotation.set(0,0,0);ankle.rotation.set(0,0,0);
+  ground(()=>0,1,.01);
+  const gap=sole.getWorldPosition(new T.Vector3()).y-.05;
+  assert.ok(Math.abs(gap-.005)<.001,`Settling lag lifted a loaded sole to ${gap}m`);
+});
+
+test('loaded gallop hooves find ground within the moving settle budget',()=>{
+  const horse=createHorse('outlaw'),contacts=hoofContactPoints(horse.group),position=new T.Vector3();
+  const speed=21,dt=1/30,offsets=[0,.55,Math.PI+.4,Math.PI+.95];
+  let maxGap=0;
+  for(let i=0;i<=10;i++){
+    const phase=.33+i*gaitAt(speed).rate*dt;
+    horse.setGaitPhase!(phase);horse.update(i*dt,speed);
+    position.set(0,0,-i*speed*dt);horse.group.position.copy(position);
+    groundHorse(horse,position,contacts,()=>0,true);
+    for(const [j,{mesh,points}] of contacts.entries()){
+      if(Math.cos(phase*2*Math.PI+offsets[j]+.55)>.15)continue;
+      maxGap=Math.max(maxGap,Math.min(...points.map(p=>mesh.localToWorld(p.clone()).y)));
+    }
+  }
+  assert.ok(maxGap<.006,`Moving settle budget lifted a loaded gallop sole to ${maxGap}m`);
+});
+
 test('the recorded Redwater Canyon foreleg snap does not move the planted sole',t=>{
   // slope-samples.json rows 3727–3733: [ms from start, x, z, pitch°, roll°, m/s, gait cycles].
   const samples=[
