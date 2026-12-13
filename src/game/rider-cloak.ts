@@ -3,6 +3,8 @@ import { surface, type Fabric } from './model-geometry';
 import type { WorldId } from './types';
 
 export interface RiderCloak extends Fabric {
+  /** Bend the tails over the tack. A 0..1 value also supports mount transitions. */
+  setMounted: (mounted: boolean | number) => void;
   /** Releases this cloak, not the shared wool textures or the caller's material. */
   dispose: () => void;
 }
@@ -71,7 +73,7 @@ function cloakGeometry(knight: boolean, base: T.Color): T.BufferGeometry {
   geometry.setIndex(indices);
   geometry.computeBoundingBox(); geometry.computeBoundingSphere();
   // Wind is shader-only; conservative bounds cover its maximum displacement.
-  geometry.boundingBox!.expandByScalar(.8); geometry.boundingSphere!.radius += .8;
+  geometry.boundingBox!.expandByScalar(1.3); geometry.boundingSphere!.radius += 1.3;
   return geometry;
 }
 
@@ -82,6 +84,8 @@ const WIND = /* glsl */ `
 uniform float uCloakTime;
 uniform float uCloakWind;
 uniform float uCloakPhase;
+uniform float uCloakMounted;
+uniform float uCloakClearance;
 vec3 cloakOffset(vec2 st) {
   float drop = 1.0 - st.y;
   float s = st.x * 2.0 - 1.0;
@@ -90,11 +94,16 @@ vec3 cloakOffset(vec2 st) {
   float swell = sin(t * 2.7 - drop * 5.2 + s * 1.3);
   float ripple = sin(t * 6.3 - drop * 10.0 + s * 6.5);
   float edge = pow(abs(s), 3.0);
-  return vec3(
+  vec3 wind = vec3(
     (.024 * swell + .018 * ripple * edge) * weight,
     (.038 + .023 * swell + .014 * ripple * edge) * weight * drop,
     (.125 + .045 * swell + .017 * ripple) * weight
   ) * uCloakWind;
+  // A riding cloak rests OVER the cantle/bedroll, not through it. Keep the
+  // neckline pinned and bend the lower cloth aft before it reaches the tack.
+  // This is a pose, independent of wind strength, so idle riders clear it too.
+  vec3 riding = vec3(0.0, 0.18 * weight, uCloakClearance * weight);
+  return wind + riding * uCloakMounted;
 }
 `;
 
@@ -103,6 +112,8 @@ vec3 cloakOffset(vec2 st) {
  * chest, push into its fabrics list, and use .mesh as Rider.cape. Replaces the
  * old rectangular cape AND the outlaw's two flat shoulder sheets.
  * update(time, breeze) uses the existing Fabric contract (breeze 0..2.2).
+ * Call setMounted(mounted) in the rider updater; during mountPose, pass the
+ * seated blend (0..1) so the cloth follows the transition without snapping.
  */
 export function createRiderCloak(parent: T.Object3D, id: WorldId, source?: T.MeshStandardMaterial): RiderCloak {
   const knight = id === 'knight';
@@ -115,8 +126,10 @@ export function createRiderCloak(parent: T.Object3D, id: WorldId, source?: T.Mes
   const distance = new T.MeshDistanceMaterial({ side: T.DoubleSide });
   // Per-cloak uniforms: a nearby NPC cannot change the player's wind response.
   const time = { value: 0 }, wind = { value: .3 }, phase = { value: knight ? .2 : 1.7 };
+  const mounted = { value: 0 }, clearance = { value: knight ? .40 : .70 };
   const patch = (shader: Parameters<T.Material['onBeforeCompile']>[0], lighting: boolean) => {
     shader.uniforms.uCloakTime = time; shader.uniforms.uCloakWind = wind; shader.uniforms.uCloakPhase = phase;
+    shader.uniforms.uCloakMounted = mounted; shader.uniforms.uCloakClearance = clearance;
     shader.vertexShader = WIND + (lighting ? '\nattribute vec3 cloakTangentU;\nattribute vec3 cloakTangentV;\n' : '') + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
@@ -146,6 +159,9 @@ export function createRiderCloak(parent: T.Object3D, id: WorldId, source?: T.Mes
   parent.add(mesh);
   return {
     mesh, rest: new Float32Array(geometry.attributes.position.array),
+    setMounted(value) {
+      mounted.value = typeof value === 'boolean' ? Number(value) : Number.isFinite(value) ? T.MathUtils.clamp(value, 0, 1) : 0;
+    },
     update(nextTime, breeze) {
       time.value = Number.isFinite(nextTime) ? nextTime : 0;
       wind.value = Number.isFinite(breeze) ? T.MathUtils.clamp(breeze, 0, 2.2) : .3;

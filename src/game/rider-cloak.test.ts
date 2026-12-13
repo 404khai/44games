@@ -46,16 +46,20 @@ for (const id of ['knight', 'outlaw'] as const) {
       assert.ok(shader.vertexShader.includes('transformed += cloakOffset(uv)'));
       assert.equal(shader.uniforms.uCloakWind, visible.uniforms.uCloakWind);
       assert.equal(shader.uniforms.uCloakTime, visible.uniforms.uCloakTime);
+      assert.equal(shader.uniforms.uCloakMounted, visible.uniforms.uCloakMounted);
     }
     assert.ok(visible.vertexShader.includes('objectNormal = normalize(cross('), 'Lighting must follow moving folds');
     const geometry = cloak.mesh.geometry;
     const versions = Object.values(geometry.attributes).map(a => (a as T.BufferAttribute).version);
     geometry.computeVertexNormals = () => { throw Error('Per-frame normal rebuild'); };
-    for (let i = 0; i < 120; i++) cloak.update(i / 60, i / 60);
+    for (let i = 0; i < 120; i++) { cloak.setMounted(i / 120); cloak.update(i / 60, i / 60); }
     assert.deepEqual(Object.values(geometry.attributes).map(a => (a as T.BufferAttribute).version), versions);
     assert.deepEqual(Array.from(geometry.attributes.position.array), Array.from(cloak.rest));
     cloak.update(12, 30); assert.equal(visible.uniforms.uCloakWind.value, 2.2);
     cloak.update(12, -30); assert.equal(visible.uniforms.uCloakWind.value, 0);
+    cloak.setMounted(true); assert.equal(visible.uniforms.uCloakMounted.value, 1);
+    cloak.setMounted(.45); assert.equal(visible.uniforms.uCloakMounted.value, .45);
+    cloak.setMounted(false); assert.equal(visible.uniforms.uCloakMounted.value, 0);
     cloak.dispose();
   });
 }
