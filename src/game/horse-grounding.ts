@@ -60,7 +60,7 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
     const turned=hasPreviousRoot&&Math.abs(rootRotation.dot(previousRotation))<.995;
     if(!hasPreviousRoot||turned||moved>1e-5)previousRotation.copy(rootRotation);
     previousRoot.copy(rootWorld);hasPreviousRoot=true;
-    const scale=scaleVector.y,swing=swingTargets?1-Math.min(...stance):0;
+    const scale=scaleVector.y,swing=swingTargets?1-Math.min(...stance):0,maxSettle=swingTargets?scale:.45;
     let settle=0;
     for(let i=0;i<chain.length;i++) {
       const c=chain[i];c.support=stance[i]*weight;
@@ -71,7 +71,7 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
         const horizontal=Math.hypot(hipWorld.x-c.plant.x+probe.x,hipWorld.z-c.plant.z+probe.z);
         const reach=(c.a+c.b)*scale;
         const vertical=hipWorld.y-heightAt(c.plant.x,c.plant.z)-.005+probe.y;
-        if(Math.hypot(horizontal,Math.max(0,vertical-.45,-vertical))>reach)c.planted=false;
+        if(Math.hypot(horizontal,Math.max(0,vertical-maxSettle,-vertical))>reach)c.planted=false;
       }
       const canPlant=swingTargets&&weight===1&&!turned;
       if(!canPlant||c.support===0)c.planted=false;
@@ -118,7 +118,7 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
       settle=Math.max(settle,swingTargets?required:required*c.support);
     }
     if(settle>0) {
-      root.getWorldPosition(rootWorld);rootWorld.y-=Math.min(settle,.45);
+      root.getWorldPosition(rootWorld);rootWorld.y-=Math.min(settle,maxSettle);
       if(root.parent)root.parent.worldToLocal(rootWorld);
       root.position.copy(rootWorld);root.updateWorldMatrix(true,true);
     }

@@ -12,11 +12,19 @@ const heights=[
   [2.0642507076263428,2.6821370124816895,43.29179000854492],
   [2.166083812713623,5.430542945861816,45.12928009033203],
 ];
-function heightAt(x:number,z:number) {
-  const i=x<xs[1]?0:1,j=z<zs[1]?0:1,u=(x-xs[i])/(xs[i+1]-xs[i]),v=(z-zs[j])/(zs[j+1]-zs[j]);
-  const a=heights[j][i],b=heights[j][i+1],c=heights[j+1][i],d=heights[j+1][i+1];
-  return u+v<=1?a+u*(b-a)+v*(c-a):d+(1-u)*(c-d)+(1-v)*(b-d);
+function terrainPatch(xs:number[],zs:number[],heights:number[][]) {
+  const cell=(coords:number[],v:number)=>{
+    const next=coords.findIndex(coord=>coord>v);
+    return next<0?coords.length-2:Math.max(0,next-1);
+  };
+  return (x:number,z:number)=>{
+    const i=cell(xs,x),j=cell(zs,z);
+    const u=T.MathUtils.clamp((x-xs[i])/(xs[i+1]-xs[i]),0,1),v=T.MathUtils.clamp((z-zs[j])/(zs[j+1]-zs[j]),0,1);
+    const a=heights[j][i],b=heights[j][i+1],c=heights[j+1][i],d=heights[j+1][i+1];
+    return u+v<=1?a+u*(b-a)+v*(c-a):d+(1-u)*(c-d)+(1-v)*(b-d);
+  };
 }
+const heightAt=terrainPatch(xs,zs,heights);
 
 function traverse() {
   const horse=createHorse('outlaw'),contacts=hoofContactPoints(horse.group),position=new T.Vector3();
@@ -85,6 +93,26 @@ test('a loaded gallop hoof stays locked at 30 FPS as well as 60 FPS',()=>{
     const start=step(0),end=step(1);
     assert.ok(drift(start,end)<.001,`At ${fps} FPS, the loaded hoof drifted ${drift(start,end)}m`);
   }
+});
+
+test('all four loaded soles reach the Redwater east bank at a standstill',t=>{
+  const cases=[
+    {x:67,z:-551,heightAt:terrainPatch([61.26353454589844,65.81314849853516,70.61991882324219],[-570.121337890625,-546.4160766601562],[[39.821044921875,41.31711959838867,47.54623794555664],[40.515079498291016,43.662601470947266,43.4024658203125]])},
+    {x:84,z:-581,heightAt:terrainPatch([81.08118438720703,86.77655029296875],[-594.1815795898438,-570.121337890625],[[42.15609359741211,50.44677734375],[50.25010681152344,50.14319610595703]])},
+  ];
+  const gaps=cases.map(({x,z,heightAt})=>{
+    const horse=createHorse('outlaw'),points=hoofContactPoints(horse.group),yaw=-1;
+    const {pitch,roll}=terrainAngles(x,z,yaw,heightAt,.75);
+    horse.group.rotation.set(pitch,yaw,roll,'YXZ');
+    const position=new T.Vector3(x,supportHeight(x,z,horse.group.quaternion,heightAt,.75),z);
+    horse.group.position.copy(position);horse.update(0,0);
+    groundHorse(horse,position,points,heightAt,true);
+    return points.map(({mesh,points})=>Math.min(...points.map(p=>{
+      const v=mesh.localToWorld(p.clone());return v.y-heightAt(v.x,v.z);
+    })));
+  });
+  t.diagnostic(JSON.stringify(gaps));
+  assert.ok(gaps.flat().every(gap=>Math.abs(gap-.005)<.001),'A stationary loaded sole left the terrain');
 });
 
 test('the recorded Redwater Canyon foreleg snap does not move the planted sole',t=>{
