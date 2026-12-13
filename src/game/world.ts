@@ -574,7 +574,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       const nearMeshes=parts.map(part=>{
         const leaf=part.name.includes('Golden_leaves'),surface=windMaterial('#ffffff',true);
         surface.map=leaf ? surfaceMap('leaf','color') : bark.map;
-        if(leaf) {surface.alphaTest=.35;surface.alphaToCoverage=true;} else surface.side=THREE.FrontSide;
+        if(leaf) {surface.map!.flipY=false;surface.alphaTest=.35;surface.alphaToCoverage=true;} else surface.side=THREE.FrontSide;
         return batch(part.geometry,surface,6,object=>object.scale.setScalar(0),true,.12);
       });
       const last=new THREE.Vector3(Infinity,0,Infinity);
@@ -615,7 +615,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       subset.forEach((bush,index)=>brushCards.push({bush,mesh,index}));
     }
     if(high) loadModel('meadow-bushes',parts=>{
-      const surface=windMaterial('#d3d8b8',true,true);surface.map=surfaceMap('bush','color');surface.alphaTest=.35;surface.alphaToCoverage=true;
+      const surface=windMaterial('#d3d8b8',true,true);surface.map=surfaceMap('bush','color');surface.map.flipY=false;surface.alphaTest=.35;surface.alphaToCoverage=true;
       const meshes=parts.map(part=>batch(part.geometry,surface,5,object=>object.scale.setScalar(0),false,.2));
       const last=new THREE.Vector3(Infinity,0,Infinity);
       const refresh=(position:THREE.Vector3)=>{
