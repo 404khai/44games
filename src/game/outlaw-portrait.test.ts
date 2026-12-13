@@ -30,6 +30,12 @@ test('eye apertures face forward and remain recessed behind the brow',()=>{
     assert.ok(browHits.length>0);
     assert.ok(socketZ>browHits[0].point.z+.01,'Eye must sit behind its brow, not on top of the face');
   }
+  // Cast against the whole portrait, not just the eyes: the skull must not
+  // occlude the sclera on either side of either iris.
+  for(const x of [-.084,-.044,.044,.084]){
+    const hits=new T.Raycaster(new T.Vector3(x,.151,-.4),new T.Vector3(0,0,1)).intersectObject(group,true);
+    assert.ok(hits[0]?.object===eye,`Skin clips eye aperture at x=${x}`);
+  }
 });
 
 test('wind preserves buffers and has a matching custom depth shader on both tails',()=>{

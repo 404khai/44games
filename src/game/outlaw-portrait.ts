@@ -111,7 +111,9 @@ function makeFace(parent:T.Group,m:ReturnType<typeof makeMaterials>){
   const head=grid(80,48,(u,v)=>{
     const y=-.145+v*.505,a=u*Math.PI*2,[rx,rz,cz]=section(skull,y),x=Math.sin(a)*rx;
     const z=cz-Math.cos(a)*rz;
-    return [x,y,Math.cos(a)>0?T.MathUtils.lerp(z,skinDepth(x,y),Math.cos(a)**2):z];
+    // skinDepth already includes the frontal falloff; applying it twice flattens
+    // the sockets and moves the skull in front of the lateral eye apertures.
+    return [x,y,Math.cos(a)>0?skinDepth(x,y):z];
   },faceColor,false,true);
   mesh(parent,head,m.skin).name='Continuous skull · brow sockets cheekbones nose';
   // A fitted hairline and sideburns break the bald cylindrical silhouette.
