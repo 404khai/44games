@@ -36,7 +36,7 @@ const brookWidth = (z: number) => 7.4+Math.sin(z*.031)*1.35+noise(z*.063,17)*1.1
 const canyonX = (z: number) => Math.sin(z * .005) * 30 + Math.sin(z * .012) * 18;
 
 /** ±1,000m is the playable square; the extra 600m is horizon terrain. */
-export function createWorld(id: WorldId, quality: Quality = 'high'): World & { colliders: Collider[] } {
+export function createWorld(id: WorldId, quality: Quality = 'high', softwareRenderer = false): World & { colliders: Collider[] } {
   const sand = id === 'outlaw', high = quality === 'high';
   const pathX = (z: number) => sand ? trailX(z) : Math.sin(z * .009) * 19 + Math.sin(z * .027) * 7;
   const reserved = (x: number, z: number, padding = 0) => !sand && HIGHLAND_SITES.some(site => Math.hypot(x-site.x,z-site.z)<site.radius+padding);
@@ -239,7 +239,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
   terrainMaterial.customProgramCacheKey = () => `roaming-terrain-${id}-${quality}`;
   const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
   terrain.name = 'Continuous mountain and valley terrain'; terrain.receiveShadow = true; group.add(terrain);
-  const architecture = sand ? null : createHighlandLandmarks({heightAt,quality});
+  const architecture = sand ? null : createHighlandLandmarks({heightAt,quality,softwareRenderer});
   if(architecture) {group.add(architecture.group);colliders.push(...architecture.colliders);}
 
   function batch(geometry: THREE.BufferGeometry, surface: THREE.Material, count: number,

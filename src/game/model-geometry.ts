@@ -4,6 +4,12 @@ import { SADDLE_ROOT_HEIGHT, SEATED_PELVIS_HEIGHT } from './mount-fit';
 
 type V3 = [number, number, number];
 type Surface = 'plain' | 'cloth' | 'leather' | 'steel' | 'mail' | 'hair' | 'coat' | 'skin';
+let modelDetail = 1;
+export function withModelDetail<T>(scale: number, build: () => T): T {
+  const previous = modelDetail;
+  modelDetail = scale;
+  try { return build(); } finally { modelDetail = previous; }
+}
 const materials = new Map<string, T.MeshStandardMaterial>();
 const details = new Map<Surface, T.DataTexture>();
 const wearMaps = new Map<Surface, { color: T.DataTexture; roughness: T.DataTexture }>();
@@ -94,16 +100,17 @@ export function mesh(parent: T.Object3D, geometry: T.BufferGeometry, mat: T.Mate
   const m = new T.Mesh(geometry, mat); m.position.set(...pos); if (scale) m.scale.set(...scale);
   m.castShadow = m.receiveShadow = true; parent.add(m); return m;
 }
-export const oval = (p: T.Object3D, m: T.Material, pos: V3, size: V3) => mesh(p, new T.SphereGeometry(1, 18, 12), m, pos, size);
+export const oval = (p: T.Object3D, m: T.Material, pos: V3, size: V3) =>
+  mesh(p, new T.SphereGeometry(1, modelDetail < 1 ? 8 : 18, modelDetail < 1 ? 6 : 12), m, pos, size);
 export const block = (p: T.Object3D, m: T.Material, pos: V3, size: V3) => mesh(p, new T.BoxGeometry(...size), m, pos);
 export const pivot = (p: T.Object3D, pos: V3, name = '') => { const g = new T.Group(); g.position.set(...pos); g.name = name; p.add(g); return g; };
 export function line(p: T.Object3D, m: T.Material, points: V3[], radius = .014, segments = 16) {
   const curve = new T.CatmullRomCurve3(points.map(v => new T.Vector3(...v)));
-  return mesh(p, new T.TubeGeometry(curve, segments, radius, 5, false), m);
+  const seg = modelDetail < 1 ? Math.max(4, Math.round(segments * modelDetail)) : segments;
+  return mesh(p, new T.TubeGeometry(curve, seg, radius, modelDetail < 1 ? 3 : 5, false), m);
 }
 
-// Elliptical cross sections sculpt an anatomical continuous surface, not stacked spheres.
-export function loft(rings: [number, number, number, number, number][], segments = 24, capped = false) {
+function buildLoft(rings: [number, number, number, number, number][], segments: number, capped: boolean) {
   const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
   rings.forEach(([x, y, z, rx, rz], r) => {
     for (let j = 0; j <= segments; j++) {
@@ -127,12 +134,20 @@ export function loft(rings: [number, number, number, number, number][], segments
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(positions, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); g.setIndex(indices); g.computeVertexNormals(); return g;
 }
 
+// Elliptical cross sections sculpt an anatomical continuous surface, not stacked spheres.
+export function loft(rings: [number, number, number, number, number][], segments = 24, capped = false) {
+  const seg = modelDetail < 1 ? Math.max(8, Math.round(segments * modelDetail)) : segments;
+  return buildLoft(rings, seg, capped);
+}
+
 // Interpolate cross sections before tessellation: necks, ribcages and limbs have
 // continuous contours rather than the straight sides of stacked primitives.
 export function smoothLoft(rings: [number,number,number,number,number][], segments=24,steps=36) {
+  const seg = modelDetail < 1 ? Math.max(8, Math.round(segments * modelDetail)) : segments;
+  const st = modelDetail < 1 ? Math.max(8, Math.round(steps * modelDetail)) : steps;
   const center=new T.CatmullRomCurve3(rings.map(r=>new T.Vector3(r[0],r[1],r[2])));
   const radius=new T.CatmullRomCurve3(rings.map((r,i)=>new T.Vector3(r[3],r[4],i/rings.length)));
-  return loft(Array.from({length:steps+1},(_,i)=>{const p=center.getPoint(i/steps),r=radius.getPoint(i/steps);return [p.x,p.y,p.z,Math.max(.002,r.x),Math.max(.002,r.y)];}),segments);
+  return buildLoft(Array.from({length:st+1},(_,i)=>{const p=center.getPoint(i/st),r=radius.getPoint(i/st);return [p.x,p.y,p.z,Math.max(.002,r.x),Math.max(.002,r.y)];}),seg,false);
 }
 
 export function mountedHandTarget(side:number,time:number,speed:number) {
@@ -188,11 +203,13 @@ function windMaterial(source: T.Material, vertexColors: boolean) {
   variants.set(vertexColors, state);return state;
 }
 export function fabric(parent: T.Object3D, mat: T.Material, cols: number, rows: number, point: (u: number, v: number) => V3, hemColor?: string): Fabric {
-  const g = new T.PlaneGeometry(1, 1, cols, rows), p = g.attributes.position, colors: number[] = [];
+  const c = modelDetail < 1 ? Math.max(4, Math.round(cols * modelDetail)) : cols;
+  const r = modelDetail < 1 ? Math.max(4, Math.round(rows * modelDetail)) : rows;
+  const g = new T.PlaneGeometry(1, 1, c, r), p = g.attributes.position, colors: number[] = [];
   const base = new T.Color('#ffffff'), border = new T.Color(hemColor || '#ffffff');
   for (let i = 0; i < p.count; i++) {
-    const u = (i % (cols + 1)) / cols, v = Math.floor(i / (cols + 1)) / rows;
-    p.setXYZ(i, ...point(u, v)); const c = hemColor && (u < .065 || u > .935 || v > .9) ? border : base; colors.push(c.r, c.g, c.b);
+    const u = (i % (c + 1)) / c, v = Math.floor(i / (c + 1)) / r;
+    p.setXYZ(i, ...point(u, v)); const col = hemColor && (u < .065 || u > .935 || v > .9) ? border : base; colors.push(col.r, col.g, col.b);
   }
   g.computeVertexNormals();
   if (hemColor) g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
@@ -221,12 +238,14 @@ function hairMask() {
 // Crossed, tapered hair cards carry many fine alpha-tested fibers instead of
 // opaque polygonal ropes. Color and shadow passes share their cutout and wind.
 export function hairBundle(parent: T.Object3D, mat: T.Material, strands: { points: V3[]; radius: number }[]): Fabric {
-  const geometries=strands.map(({points,radius})=>{
-    const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),steps=16,frames=curve.computeFrenetFrames(steps,false);
+  const active=modelDetail<1?strands.filter((_,i)=>i%2===0):strands;
+  const steps=modelDetail<1?6:16,cards=modelDetail<1?2:3,widen=modelDetail<1?1.35:1;
+  const geometries=active.map(({points,radius})=>{
+    const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),frames=curve.computeFrenetFrames(steps,false);
     const positions:number[]=[],uv:number[]=[],indices:number[]=[];
-    for(let card=0;card<3;card++)for(let i=0;i<=steps;i++) {
-      const t=i/steps,center=curve.getPointAt(t),taper=Math.pow(1-t,.65)*.95+.015,angle=card/3*Math.PI;
-      const width=frames.normals[i].clone().multiplyScalar(Math.cos(angle)).addScaledVector(frames.binormals[i],Math.sin(angle)).multiplyScalar(radius*taper);
+    for(let card=0;card<cards;card++)for(let i=0;i<=steps;i++) {
+      const t=i/steps,center=curve.getPointAt(t),taper=Math.pow(1-t,.65)*.95+.015,angle=card/cards*Math.PI;
+      const width=frames.normals[i].clone().multiplyScalar(Math.cos(angle)).addScaledVector(frames.binormals[i],Math.sin(angle)).multiplyScalar(radius*taper*widen);
       for(const side of [-1,1]){const p=center.clone().addScaledVector(width,side);positions.push(p.x,p.y,p.z);uv.push((side+1)/2,1-t);}
       if(i<steps){const n=(card*(steps+1)+i)*2;indices.push(n,n+1,n+2,n+1,n+3,n+2);}
     }

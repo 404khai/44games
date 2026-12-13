@@ -107,3 +107,26 @@ test('chamfered blocks have outward finite normals with no degenerate triangles'
   }
   geometry.dispose();
 });
+
+test('only software fallback consolidates masonry and uses Lambert; both hardware presets retain PBR geometry', () => {
+  const high = createHighlandLandmarks({ heightAt: flat, quality: 'high' });
+  const low = createHighlandLandmarks({ heightAt: flat, quality: 'low' });
+  const software = createHighlandLandmarks({ heightAt: flat, quality: 'low', softwareRenderer: true });
+  const measure = (root: THREE.Object3D) => {
+    let masonryInstances = 0;
+    const mats: THREE.Material[] = [];
+    root.traverse(o => {
+      if (!(o instanceof THREE.InstancedMesh)) return;
+      mats.push(o.material as THREE.Material);
+      if (o.name === 'Chamfered limestone masonry') masonryInstances += o.count;
+    });
+    return { masonryInstances, mats };
+  };
+  const h = measure(high.group), l = measure(low.group), s = measure(software.group);
+  assert.ok(h.mats.every(m => m instanceof THREE.MeshStandardMaterial));
+  assert.ok(l.mats.every(m => m instanceof THREE.MeshStandardMaterial));
+  assert.ok(s.mats.every(m => m instanceof THREE.MeshLambertMaterial));
+  assert.ok(s.masonryInstances < l.masonryInstances * 0.35, `Expected software masonry (${s.masonryInstances}) < 35% of hardware Performance (${l.masonryInstances})`);
+  assert.equal(software.landmarks.length, 3);
+  high.dispose(); low.dispose(); software.dispose();
+});
