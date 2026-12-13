@@ -61,6 +61,18 @@ test('slow stationary steering replants hooves under the new heading',()=>{
   assert.ok(drift(start,end)>.4,`Stationary turn left the hoof at its original anchor: ${drift(start,end)}m`);
 });
 
+test('a loaded hoof steps forward when its old anchor is beyond leg reach',()=>{
+  const horse=createHorse('outlaw'),points=hoofContactPoints(horse.group),position=new T.Vector3();
+  const step=(z:number)=>{
+    position.set(0,0,z);horse.group.position.copy(position);horse.update(0,0);
+    groundHorse(horse,position,points,()=>0,true);
+  };
+  step(0);
+  for(let i=1;i<=6;i++)step(-i*.3);
+  const soleY=Math.min(...points[0].points.map(p=>points[0].mesh.localToWorld(p.clone()).y));
+  assert.ok(Math.abs(soleY-.005)<.001,`Unreachable anchor lifted the loaded hoof to ${soleY}m`);
+});
+
 test('the recorded Redwater Canyon foreleg snap does not move the planted sole',t=>{
   // slope-samples.json rows 3727–3733: [ms from start, x, z, pitch°, roll°, m/s, gait cycles].
   const samples=[

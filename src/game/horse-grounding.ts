@@ -65,6 +65,14 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
     for(let i=0;i<chain.length;i++) {
       const c=chain[i];c.support=stance[i]*weight;
       c.soleTarget.copy(c.sole).applyMatrix4(c.ankle.matrixWorld);
+      c.hip.getWorldPosition(hipWorld);
+      if(c.planted) {
+        probe.copy(c.sole).multiplyScalar(scale).applyQuaternion(c.plantOrientation);
+        const horizontal=Math.hypot(hipWorld.x-c.plant.x+probe.x,hipWorld.z-c.plant.z+probe.z);
+        const reach=(c.a+c.b)*scale;
+        const vertical=hipWorld.y-heightAt(c.plant.x,c.plant.z)-.005+probe.y;
+        if(Math.hypot(horizontal,Math.max(0,vertical-.45,-vertical))>reach)c.planted=false;
+      }
       const canPlant=swingTargets&&weight===1&&moved<.5&&!turned;
       if(!canPlant||c.support===0)c.planted=false;
       const touchingDown=canPlant&&!c.planted&&c.support>0&&(c.support>c.previousSupport||c.support===1);
@@ -104,7 +112,6 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
       const contactY=soleY+.005;
       c.soleTarget.y=swingTargets?Math.max(contactY,T.MathUtils.lerp(c.soleTarget.y,contactY,c.support)):contactY;
       c.target.copy(c.soleTarget).sub(probe.copy(c.sole).multiplyScalar(scale).applyQuaternion(c.orientation));
-      c.hip.getWorldPosition(hipWorld);
       const reachMargin=swingTargets?T.MathUtils.lerp(.005,.055,swing)*c.support:.005;
       const horizontal=(hipWorld.x-c.target.x)**2+(hipWorld.z-c.target.z)**2,reach=(c.a+c.b)*scale*(1-reachMargin);
       const required=hipWorld.y-c.target.y-Math.sqrt(Math.max(0,reach*reach-horizontal));
