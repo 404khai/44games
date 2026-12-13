@@ -25,7 +25,7 @@ function cutPoint(u: number, v: number, side: number, knight: boolean): T.Vector
   // moving cloth aft leaves the strap visible through the open neckline edge.
   const shoulderEase = knight ? 0 : Math.pow(Math.max(0, -s), 2) * (1 - smooth(v, 0, .35));
   const vent = smooth(v, knight ? .73 : .57, 1);
-  const x = s * width + side * vent * vent * (knight ? .018 : .045) - .055 * shoulderEase;
+  const x = s * width + side * vent * vent * (knight ? .018 : .045) - .12 * shoulderEase;
   const notch = Math.exp(-edge * 15) * (knight ? .10 : .20);
   const hem = knight
     ? .045 * Math.pow(edge, 4) + .018 * s + notch
@@ -37,8 +37,11 @@ function cutPoint(u: number, v: number, side: number, knight: boolean): T.Vector
     + Math.sin(s * 24 - v * 2.1) * .012) * smooth(v, 0, .35);
   // The outlaw's rear leather bandolier returns over the left shoulder at
   // z=.14 with a .043 radius. Gather the yoke over it instead of through it.
+  // Roll the outside edge forward around the shoulder. A rear-only bulge
+  // hides the strap from behind but leaves its end exposed in profile.
+  const shoulderRoll = knight ? 0 : .19 * Math.pow(Math.max(0, -s), 8) * (1 - smooth(v, 0, .35));
   const z = .14 + .075 * (1 - s * s) - .085 * s * s * Math.pow(1 - v, 3)
-    + v * .20 + Math.sin(v * Math.PI) * .045 + folds + .14 * shoulderEase;
+    + v * .20 + Math.sin(v * Math.PI) * .045 + folds + .20 * shoulderEase - shoulderRoll;
   return new T.Vector3(x, y, z);
 }
 

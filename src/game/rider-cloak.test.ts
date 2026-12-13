@@ -20,7 +20,7 @@ for (const id of ['knight', 'outlaw'] as const) {
       assert.ok(point.toArray().every(Number.isFinite));
       if (uv.getY(i) === 1) { top.push(point); if (uv.getX(i) === .5) centreTop.push(point); }
       if (uv.getY(i) === 0) { hem.push(point); if (uv.getX(i) === .5) centreHem.push(point); }
-      if (id === 'outlaw' && point.x < -.23 && point.y > .59 && uv.getY(i) > .92) {
+      if (id === 'outlaw' && point.x < -.23 && point.x > -.32 && point.y > .59 && uv.getY(i) > .92) {
         assert.ok(point.z > .183, 'Left yoke must cover the rear bandolier, not expose a clipped leather patch');
       }
       const n = new T.Vector3().fromBufferAttribute(geometry.attributes.normal, i);
