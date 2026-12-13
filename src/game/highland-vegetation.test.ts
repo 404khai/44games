@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, highlandTrunkRadius, meadowBands, meadowCapacity, MEADOW_PADDING, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, staggerMeadowUpdates, visitMeadowPlants, type Plant } from './highland-vegetation';
+import { budgetMeadowUpdates, createMeadowBlades, createMeadowSeedHeads, createMeadowTileStream, createPineCrown, createWoodlandShrub, highlandTrunkRadius, meadowBands, planHighlandUnderstory, visitMeadowTile, type Plant } from './highland-vegetation';
 import { moveCircle } from './rules';
 
 test('meadow bands follow the rider with bounded, stable world-space clumps', () => {
@@ -8,15 +8,17 @@ test('meadow bands follow the rider with bounded, stable world-space clumps', ()
   for (const high of [true,false]) for (const band of meadowBands(high)) {
     const sample = (x: number, z: number) => {
       const plants: Plant[] = [];
-      visitMeadowPlants({x,z},band,habitat,plant=>plants.push(plant));
-      return plants;
+      const stream=createMeadowTileStream(band,tile=>visitMeadowTile(tile,band,habitat,plant=>plants.push(plant)),()=>{});
+      stream.setCenter({x,z});
+      while(stream.step()) {}
+      return {plants:plants.filter(p=>Math.hypot(p.x-x,p.z-z)<=band.outer+5),...stream};
     };
-    const plants=sample(210,-183), moved=sample(214,-183);
-    assert.ok(plants.length>1000 && plants.length<=meadowCapacity(band));
+    const {plants,capacity,seedCapacity}=sample(210,-183), {plants:moved}=sample(214,-183);
+    assert.ok(plants.length>1000 && plants.length<=capacity);
     const seedHeads=plants.filter(p=>p.variant===1).length;
     if (band.inner===0) {
       assert.ok(plants.filter(p=>Math.hypot(p.x-210,p.z+183)<band.fade).length>=(band.fade/band.spacing)**2*1.7);
-      assert.ok(seedHeads>0 && seedHeads<=meadowCapacity(band,MEADOW_SEED_STRIDE));
+      assert.ok(seedHeads>0 && seedHeads<=seedCapacity);
     } else assert.equal(seedHeads,0);
     const key = (p: Plant) => `${p.x}:${p.z}`;
     const movedByLocation=new Map(moved.map(p=>[key(p),p]));
@@ -26,28 +28,68 @@ test('meadow bands follow the rider with bounded, stable world-space clumps', ()
         Math.hypot(plant.x-214,plant.z+183)>=band.inner) {
         assert.deepEqual(movedByLocation.get(key(plant)),plant);
       }
-      assert.ok(Math.hypot(plant.x-210,plant.z+183)<=band.outer+MEADOW_PADDING);
+      assert.ok(Math.hypot(plant.x-210,plant.z+183)<=band.outer+5);
     }
     assert.ok(plants.some(p=>p.height>.75) && plants.some(p=>p.height<.4));
   }
 });
 
-test('meadow refreshes at most one due band per frame without starving either band', () => {
+test('meadow refreshes at most one due band per frame and yields at the time budget', () => {
   const builds: number[]=[];
-  const update=staggerMeadowUpdates([0,1].map(band=>{
-    let last=0;
-    return ({x})=>{
-      if (Math.abs(x-last)<MEADOW_REFRESH) return false;
-      builds.push(band);last=x;
-      return true;
+  let now=0;
+  const update=budgetMeadowUpdates([0,1].map(band=>{
+    let pending=0,last=0;
+    return {
+      setCenter:({x}:{x:number})=>{if(x!==last) {pending=8;last=x;}},
+      step:()=>{
+        if(!pending) return false;
+        pending--;now++;builds.push(band);return true;
+      }
     };
-  }));
-  update({x:3,z:0});assert.deepEqual(builds,[]);
-  update({x:4,z:0});assert.deepEqual(builds,[0]);
-  update({x:4,z:0});assert.deepEqual(builds,[0,1]);
-  update({x:8,z:0});assert.deepEqual(builds,[0,1,0]);
-  update({x:12,z:0});assert.deepEqual(builds,[0,1,0,1]);
-  update({x:12,z:0});assert.deepEqual(builds,[0,1,0,1,0]);
+  }),()=>now,4);
+  update({x:0,z:0});assert.deepEqual(builds,[]);
+  update({x:4,z:0});assert.deepEqual(builds,[0,0,0,0]);
+  update({x:4,z:0});assert.deepEqual(builds.slice(4),[1,1,1,1]);
+  update({x:4,z:0});assert.deepEqual(builds.slice(8),[0,0,0,0]);
+  update({x:4,z:0});assert.deepEqual(builds.slice(12),[1,1,1,1]);
+  update({x:4,z:0});assert.equal(builds.length,16);
+});
+
+test('streamed meadow tiles retain visible clumps and only regenerate the exposed strip', () => {
+  for(const high of [true,false]) for(const band of meadowBands(high)) {
+    const active=new Map<string,Plant[]>();
+    let now=0,loads=0;
+    const stream=createMeadowTileStream(band,tile=>{
+      const key=`${tile.x}:${tile.z}`, plants:Plant[]=[];
+      assert.ok(!active.has(key));
+      visitMeadowTile(tile,band,()=>true,plant=>plants.push(plant));
+      active.set(key,plants);now++;loads++;
+      return key;
+    },key=>{assert.ok(active.delete(key));now++;});
+    const start={x:-2,z:8};
+    stream.setCenter(start);
+    while(stream.step()) {}
+    const initialLoads=loads, initial=new Set(active.values());
+    const tick=budgetMeadowUpdates([stream],()=>now,48);
+    for(let i=1;i<=12;i++) {
+      const position={x:start.x+i*.65,z:start.z-i*.3};
+      tick(position);
+      const visible=({x,z}:Plant)=>{
+        const distance=Math.hypot(x-position.x,z-position.z);
+        return distance>band.inner && distance<band.outer;
+      };
+      const expected:Plant[]=[];
+      const reference=createMeadowTileStream(band,tile=>visitMeadowTile(tile,band,()=>true,
+        plant=>{if(visible(plant)) expected.push(plant);}),()=>{});
+      reference.setCenter(position);
+      while(reference.step()) {}
+      const compare=(a:Plant,b:Plant)=>a.x-b.x || a.z-b.z;
+      const actual=[...active.values()].flat().filter(visible).sort(compare);
+      assert.deepEqual(actual,expected.sort(compare));
+    }
+    assert.ok(loads-initialLoads>0 && loads-initialLoads<initialLoads/3);
+    assert.ok([...active.values()].filter(plants=>initial.has(plants)).length>initialLoads*2/3);
+  }
 });
 
 test('woodland transitions favor clustered shrubs and saplings, and preserve clearings', () => {

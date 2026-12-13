@@ -25,35 +25,17 @@ function field(x: number, z: number, channel: number) {
 export const meadowBands = (high: boolean) => high
   ? [{spacing: .37, inner: 0, fade: 21, outer: 32}, {spacing: 1.07, inner: 20, fade: 61, outer: 83}]
   : [{spacing: .44, inner: 0, fade: 16, outer: 26}, {spacing: 1.18, inner: 15, fade: 48, outer: 66}];
-type MeadowBand = ReturnType<typeof meadowBands>[number];
-export const MEADOW_REFRESH = 4;
+export type MeadowBand = ReturnType<typeof meadowBands>[number];
 export const MEADOW_SEED_STRIDE = 13;
-export const MEADOW_PADDING = MEADOW_REFRESH+1;
-export const meadowCapacity = ({spacing, outer}: MeadowBand, stride = 1) => {
-  const cells=Math.ceil(2*(outer+MEADOW_PADDING)/spacing)+1;
-  return cells*Math.ceil(cells/stride);
-};
+const MEADOW_PADDING = 6;
+const tileCells = (band: MeadowBand) => band.inner ? 4 : 8;
 
-export function staggerMeadowUpdates(updates: readonly ((position: Point) => boolean)[]) {
-  let next=0;
-  return (position: Point) => {
-    for(let i=0;i<updates.length;i++) {
-      const band=(next+i)%updates.length;
-      if(updates[band](position)) {
-        next=(band+1)%updates.length;
-        break;
-      }
-    }
-  };
-}
-
-export function visitMeadowPlants(center: Point, band: MeadowBand, allowed: Habitat, visit: (plant: Plant) => void) {
-  const {spacing, inner, outer} = band, reach = outer + MEADOW_PADDING;
-  for (let iz=Math.floor((center.z-reach)/spacing); iz<=Math.floor((center.z+reach)/spacing); iz++) {
-    for (let ix=Math.floor((center.x-reach)/spacing); ix<=Math.floor((center.x+reach)/spacing); ix++) {
+export function visitMeadowTile(tile: Point, band: MeadowBand, allowed: Habitat, visit: (plant: Plant) => void) {
+  const {spacing,inner}=band, cells=tileCells(band);
+  const left=tile.x*cells, top=tile.z*cells;
+  for(let iz=top;iz<top+cells;iz++) {
+    for(let ix=left;ix<left+cells;ix++) {
       const x=(ix+sample(ix,iz,1))*spacing, z=(iz+sample(ix,iz,2))*spacing;
-      const d2=(x-center.x)**2+(z-center.z)**2;
-      if (d2>reach**2 || d2<Math.max(0,inner-MEADOW_PADDING)**2) continue;
       const patch=field(x*.115,z*.115,3), tuft=field(x*.28,z*.28,4);
       const mottled=THREE.MathUtils.smoothstep(patch*.76+tuft*.24,.18,.72);
       const cover=inner ? .44+.5*mottled : .81+.19*mottled;
@@ -64,6 +46,68 @@ export function visitMeadowPlants(center: Point, band: MeadowBand, allowed: Habi
         rotation:sample(ix,iz,8)*TAU,variant:Number(seed),tint:field(x*.07,z*.07,9)*.68+sample(ix,iz,10)*.32});
     }
   }
+}
+
+export function createMeadowTileStream<T>(band: MeadowBand, load: (tile: Point) => T, unload: (tile: T) => void) {
+  const cells=tileCells(band), size=cells*band.spacing;
+  const outer=band.outer+MEADOW_PADDING, inner=Math.max(0,band.inner-MEADOW_PADDING);
+  const reach=Math.ceil(outer/size), offsets: Point[]=[];
+  // Test against the full rider tile so crossing a cell boundary cannot expose an empty strip.
+  for(let z=-reach;z<=reach;z++) for(let x=-reach;x<=reach;x++) {
+    if (Math.hypot(Math.max(0,Math.abs(x)-1),Math.max(0,Math.abs(z)-1))*size>=outer) continue;
+    if (Math.hypot(Math.abs(x)+1,Math.abs(z)+1)*size<=inner) continue;
+    offsets.push({x,z});
+  }
+  const loaded = new Map<string,T>();
+  let cx=Infinity,cz=Infinity, builds: [string,Point][]=[], drops:string[]=[];
+  function setCenter(position: Point) {
+    const x=Math.floor(position.x/size), z=Math.floor(position.z/size);
+    if(x===cx && z===cz) return;
+    cx=x;cz=z;
+    const wanted=new Set<string>();
+    builds=[];
+    for(const offset of offsets) {
+      const tile={x:x+offset.x,z:z+offset.z}, key=`${tile.x}:${tile.z}`;
+      wanted.add(key);
+      if(!loaded.has(key)) builds.push([key,tile]);
+    }
+    const gap=({x,z}:Point)=>{
+      const distance=Math.hypot((x+.5)*size-position.x,(z+.5)*size-position.z);
+      return Math.max(distance-band.outer,band.inner-distance,0);
+    };
+    builds.sort((a,b)=>gap(b[1])-gap(a[1]));
+    drops=Array.from(loaded.keys()).filter(key=>!wanted.has(key));
+  }
+  function step() {
+    const drop=drops.pop();
+    if(drop!==undefined) {
+      unload(loaded.get(drop)!);loaded.delete(drop);
+      return true;
+    }
+    const build=builds.pop();
+    if(!build) return false;
+    const [key,tile]=build;
+    loaded.set(key,load(tile));
+    return true;
+  }
+  return {setCenter,step,capacity:offsets.length*cells*cells,
+    seedCapacity:offsets.length*cells*Math.ceil(cells/MEADOW_SEED_STRIDE)};
+}
+
+export function budgetMeadowUpdates(streams: readonly Pick<ReturnType<typeof createMeadowTileStream>,'setCenter'|'step'>[],
+  now=()=>performance.now(), budget=3.2) {
+  let next=0;
+  return (position: Point) => {
+    const deadline=now()+budget;
+    for(const stream of streams) stream.setCenter(position);
+    for(let i=0;i<streams.length && now()<deadline;i++) {
+      const band=(next+i)%streams.length, stream=streams[band];
+      if(!stream.step()) continue;
+      next=(band+1)%streams.length;
+      while(now()<deadline && stream.step()) {}
+      break;
+    }
+  };
 }
 
 export function planHighlandUnderstory(trees: readonly Point[], high: boolean, allowed: Habitat, tallAllowed: Habitat) {

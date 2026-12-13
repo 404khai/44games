@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createHighlandLandmarks, HIGHLAND_SITES } from './highland-landmarks';
-import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, highlandTrunkRadius, meadowBands, meadowCapacity, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, staggerMeadowUpdates, visitMeadowPlants } from './highland-vegetation';
+import { budgetMeadowUpdates, createMeadowBlades, createMeadowSeedHeads, createMeadowTileStream, createPineCrown, createWoodlandShrub, highlandTrunkRadius, meadowBands, planHighlandUnderstory, visitMeadowTile } from './highland-vegetation';
 import type { World, WorldId, Quality } from './types';
 
 type Collider = { x: number; z: number; radius: number };
@@ -346,7 +346,56 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     bladeVertices.push(.26*dx+stem*.07,.87+stem*.06,.26*dz);bladeIndices.push(base+4,base+5,base+6);
   }
   blade.setAttribute('position',new THREE.Float32BufferAttribute(bladeVertices,3));blade.setIndex(bladeIndices);blade.computeVertexNormals();
-  const meadowUpdates: Parameters<typeof staggerMeadowUpdates>[0][number][] = [];
+  function meadowInstances(geometry:THREE.BufferGeometry,surface:THREE.Material,capacity:number,name:string) {
+    const mesh=new THREE.InstancedMesh(ownGeometry(geometry),surface,capacity);
+    mesh.name=name;mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    batches.push(mesh);group.add(mesh);
+    const slots:{index:number}[]=[];
+    let first=Infinity,last=-1;
+    const dirty=(i:number)=>{first=Math.min(first,i);last=Math.max(last,i);};
+    function upload(attribute:THREE.InstancedBufferAttribute) {
+      const start=first*attribute.itemSize, end=(last+1)*attribute.itemSize;
+      const pending=attribute.updateRanges[0];
+      if(pending) {
+        const limit=Math.max(end,pending.start+pending.count);
+        pending.start=Math.min(start,pending.start);
+        pending.count=limit-pending.start;
+      } else attribute.addUpdateRange(start,end-start);
+      attribute.needsUpdate=true;
+    }
+    return {
+      add(matrix:THREE.Matrix4,color?:THREE.Color) {
+        const slot={index:slots.length};
+        slots.push(slot);
+        mesh.setMatrixAt(slot.index,matrix);
+        if(color) {
+          const initial=!mesh.instanceColor;
+          mesh.setColorAt(slot.index,color);
+          if(initial) mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
+        }
+        dirty(slot.index);
+        return slot;
+      },
+      remove(slot:{index:number}) {
+        const tail=slots.pop()!;
+        if(tail===slot) return;
+        const i=slot.index,j=tail.index;
+        mesh.instanceMatrix.array.copyWithin(i*16,j*16,j*16+16);
+        mesh.instanceColor?.array.copyWithin(i*3,j*3,j*3+3);
+        slots[i]=tail;tail.index=i;dirty(i);
+      },
+      flush() {
+        mesh.count=slots.length;
+        if(last<first) return;
+        upload(mesh.instanceMatrix);
+        if(mesh.instanceColor) upload(mesh.instanceColor);
+        first=Infinity;last=-1;
+      }
+    };
+  }
+  const meadowStreams: ReturnType<typeof createMeadowTileStream>[]=[];
+  const meadowUploads:(()=>void)[]=[];
   if(sand) batch(blade,windMaterial('#8a7651'),high ? 2600 : 250,object=>{
     const near = rand() < .68, radius = near ? 165 : 620;
     let x = (rand() - .5) * radius * 2, z = (rand() - .5) * radius * 2 - (near ? 25 : 150);
@@ -358,42 +407,39 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
   else for(const band of meadowBands(high)) {
     const surface=windMaterial('#ffffff',false,true,band);
     surface.vertexColors=true;surface.emissive.set('#687347').multiplyScalar(.06);
-    const mesh=new THREE.InstancedMesh(ownGeometry(createMeadowBlades(band.inner ? 3 : high ? 7 : 6)),surface,meadowCapacity(band));
-    const seeds=band.inner ? undefined : new THREE.InstancedMesh(ownGeometry(createMeadowSeedHeads()),surface,meadowCapacity(band,MEADOW_SEED_STRIDE));
-    mesh.name=band.inner ? 'Highland meadow distant blades' : 'Highland meadow near blades';
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.receiveShadow=true;
-    if(seeds) {
-      seeds.name='Highland meadow seed heads';seeds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      seeds.receiveShadow=true;batches.push(seeds);group.add(seeds);
-    }
-    const last=new THREE.Vector2(Infinity,Infinity), color=new THREE.Color();
+    const color=new THREE.Color();
     const allowed=(x:number,z:number)=>Math.abs(x-pathX(z))>1.3+noise(x*.3,z*.2)*.48
       && Math.abs(x-brookX(z))>brookWidth(z)+.15 && !reserved(x,z,0);
-    const refresh: typeof meadowUpdates[number]=position=>{
-      if ((position.x-last.x)**2+(position.z-last.y)**2<MEADOW_REFRESH**2) return false;
-      last.set(position.x,position.z);
-      let count=0,seedCount=0;
-      visitMeadowPlants(position,band,allowed,plant=>{
+    type Slot=ReturnType<ReturnType<typeof meadowInstances>['add']>;
+    const stream=createMeadowTileStream(band,tile=>{
+      const blades:Slot[]=[], heads:Slot[]=[];
+      visitMeadowTile(tile,band,allowed,plant=>{
         const {x,z,tint,width,height,rotation}=plant, y=heightAt(x,z);
         if (y>155 || Math.abs(heightAt(x+.7,z)-y)>.48 || Math.abs(heightAt(x,z+.7)-y)>.48) return;
         dummy.position.set(x,y-.035,z);dummy.rotation.set(0,rotation,0);dummy.scale.set(width,height,width);dummy.updateMatrix();
-        mesh.setMatrixAt(count,dummy.matrix);
-        mesh.setColorAt(count++,color.setRGB(.68+tint*.32,.83+tint*.15,.65+tint*.31));
-        if(seeds && plant.variant) seeds.setMatrixAt(seedCount++,dummy.matrix);
+        blades.push(grass.add(dummy.matrix,color.setRGB(.68+tint*.32,.83+tint*.15,.65+tint*.31)));
+        if(seeds && plant.variant) heads.push(seeds.add(dummy.matrix));
       });
-      mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
-      mesh.computeBoundingSphere();
-      mesh.boundingSphere!.radius+=1;
-      if(seeds) {
-        seeds.count=seedCount;seeds.instanceMatrix.needsUpdate=true;
-        seeds.computeBoundingSphere();seeds.boundingSphere!.radius+=1;
-      }
-      return true;
-    };
-    refresh(previousPlayer);meadowUpdates.push(refresh);batches.push(mesh);group.add(mesh);
+      return {blades,heads};
+    },({blades,heads})=>{
+      for(const slot of blades) grass.remove(slot);
+      if(seeds) for(const slot of heads) seeds.remove(slot);
+    });
+    const grass=meadowInstances(createMeadowBlades(band.inner ? 3 : high ? 7 : 6),surface,stream.capacity,
+      band.inner ? 'Highland meadow distant blades' : 'Highland meadow near blades');
+    const seeds=band.inner ? undefined : meadowInstances(createMeadowSeedHeads(),surface,stream.seedCapacity,'Highland meadow seed heads');
+    stream.setCenter(previousPlayer);
+    while(stream.step()) { /* populate the first frame */ }
+    grass.flush();seeds?.flush();
+    meadowStreams.push(stream);meadowUploads.push(grass.flush);if(seeds) meadowUploads.push(seeds.flush);
   }
-  if(meadowUpdates.length) sceneryUpdates.push(staggerMeadowUpdates(meadowUpdates));
+  if(meadowStreams.length) {
+    const update=budgetMeadowUpdates(meadowStreams);
+    sceneryUpdates.push(position=>{
+      update(position);
+      for(const flush of meadowUploads) flush();
+    });
+  }
 
   // Clear, flowing water uses small PBR geometry, not a screen-space reflection pass.
   function addWater(geometry: THREE.BufferGeometry) {
