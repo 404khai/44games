@@ -3,7 +3,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { createWorld } from './world';
 import { createHorse, createRider, type Horse, type Rider } from './models';
 import { GameAudio } from './audio';
-import { approach, canMount, clamp, shortestAngle, WORLD_LIMIT } from './rules';
+import { approach, canMount, circleBlocked, clamp, shortestAngle, WORLD_LIMIT } from './rules';
 import type { Quality, World, WorldId } from './types';
 
 export interface GameSettings { muted: boolean; quality: Quality; sensitivity: number; }
@@ -63,6 +63,7 @@ export class RidingGame {
   private softwareRenderer = false;
   private discoveries = new Set<string>();
   private currentLocation = '';
+  private boundaryMessageAt = -20;
   private resizeObserver: ResizeObserver;
   private abort = new AbortController();
   private scratch = new T.Vector3();
@@ -210,6 +211,9 @@ export class RidingGame {
       this.mounting = false;
       this.transitionFrom.copy(this.rider.group.position);
       this.transitionTo.copy(this.position).add(new T.Vector3(2.3 * Math.cos(this.yaw), 0, -2.3 * Math.sin(this.yaw)));
+      if(this.collides(this.transitionTo.x,this.transitionTo.z,0.3)) this.transitionTo.copy(this.position).add(new T.Vector3(-2.3*Math.cos(this.yaw),0,2.3*Math.sin(this.yaw)));
+      if(this.collides(this.transitionTo.x,this.transitionTo.z,0.3)) {this.onMessage('Find a little more room to dismount.');return;}
+      this.transitionTo.x=clamp(this.transitionTo.x,-WORLD_LIMIT,WORLD_LIMIT);this.transitionTo.z=clamp(this.transitionTo.z,-WORLD_LIMIT,WORLD_LIMIT);
       this.transitionTo.y = this.world.heightAt(this.transitionTo.x, this.transitionTo.z);
       this.transition = 0.001; this.audio.play('dismount');
     } else if (canMount(this.foot.distanceTo(this.position), this.speed)) {
@@ -232,7 +236,7 @@ export class RidingGame {
   }
 
   private collides(x: number, z: number, radius: number) {
-    return this.world.colliders?.some(c => (x - c.x) ** 2 + (z - c.z) ** 2 < (radius + c.radius) ** 2) ?? false;
+    return circleBlocked(x,z,radius,this.world.colliders??[]);
   }
   private advance(dt: number) {
     const forward = this.keys.has('KeyW') || this.keys.has('ArrowUp');
@@ -255,7 +259,9 @@ export class RidingGame {
     if (!this.collides(active.x, nextZ, radius)) active.z = nextZ;
     active.y = this.world.heightAt(active.x, active.z);
     this.distance += Math.hypot(active.x - oldX, active.z - oldZ);
-    if (Math.abs(oldX) === WORLD_LIMIT || Math.abs(oldZ) === WORLD_LIMIT) this.speed = approach(this.speed, 0, dt * 20);
+    if ((Math.abs(nextX) === WORLD_LIMIT || Math.abs(nextZ) === WORLD_LIMIT) && this.elapsed-this.boundaryMessageAt>15) {
+      this.boundaryMessageAt=this.elapsed;this.onMessage('The trail ends here. Turn back towards the wilds.');
+    }
   }
 
   private animateMount(dt: number, saddle: T.Vector3) {
@@ -352,6 +358,16 @@ export class RidingGame {
     const followAngle = this.yaw + this.orbit;
     const zoom = this.mounted ? this.zoom : this.zoom * 0.75;
     this.cameraDesired.set(active.x + Math.sin(followAngle) * zoom, active.y + (this.mounted ? 4.3 : 2.7) + this.pitch * zoom * 0.8 + this.jump * 0.65, active.z + Math.cos(followAngle) * zoom);
+    // Shorten the boom before a tree/rock instead of letting the camera enter it.
+    let boom = zoom;
+    const dirX = Math.sin(followAngle), dirZ = Math.cos(followAngle);
+    for (const c of this.world.colliders ?? []) {
+      const dx=c.x-active.x,dz=c.z-active.z,along=dx*dirX+dz*dirZ;
+      if(along<1||along>boom+c.radius)continue;
+      const perpendicular=dx*dx+dz*dz-along*along,radius=c.radius+.45;
+      if(perpendicular<radius*radius)boom=Math.min(boom,Math.max(2.5,along-Math.sqrt(radius*radius-perpendicular)-.4));
+    }
+    this.cameraDesired.x=active.x+dirX*boom;this.cameraDesired.z=active.z+dirZ*boom;
     this.cameraDesired.y = Math.max(this.cameraDesired.y, this.world.heightAt(this.cameraDesired.x, this.cameraDesired.z) + 0.9);
     this.camera.position.lerp(this.cameraDesired, 1 - Math.exp(-dt * 5));
     this.lookAt.set(active.x - Math.sin(followAngle) * 1.5, active.y + (this.mounted ? 2.65 : 1.5) + this.jump * 0.65, active.z - Math.cos(followAngle) * 1.5);

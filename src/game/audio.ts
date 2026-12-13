@@ -314,14 +314,11 @@ export class GameAudio {
 
   private distantActivity(desert: boolean): void {
     if (desert) {
-      this.resonance(0, 1.8, 54, 43, 0.073, 'triangle', 0.44, true);
-      this.texture(0, 1.65, 190, 0.24, 'lowpass', 0.33, 120, true);
-      this.texture(0.35, 0.73, 525, 0.11, 'bandpass', 0.09, 270, true);
+      this.texture(0, 1.65, 190, 0.065, 'lowpass', 0.6, 120, true);
+      this.texture(0.35, 0.73, 525, 0.035, 'bandpass', 0.3, 270, true);
     } else {
-      this.texture(0, 1.4, 420, 0.20, 'bandpass', 0.30, 280, true);
-      this.texture(0.37, 1.09, 690, 0.14, 'bandpass', 0.18, 460, true);
-      this.resonance(0.45, 0.65, 295, 242, 0.038, 'triangle', 0.11, true);
-      this.resonance(0.66, 0.23, 1090, 1080, 0.026, 'sine', 0.009, true);
+      this.texture(0, 1.4, 1200, 0.065, 'bandpass', 0.5, 800, true);
+      this.texture(0.37, 1.09, 1690, 0.045, 'bandpass', 0.4, 1160, true);
     }
   }
 
