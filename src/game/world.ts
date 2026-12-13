@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createHighlandLandmarks, HIGHLAND_SITES } from './highland-landmarks';
+import { createSandstoneRock, createSandstoneSkirt, sandstoneScatterSize } from './redwater-rocks';
 import type { World, WorldId, Quality } from './types';
 
 type Collider = { x: number; z: number; radius: number };
@@ -44,10 +45,10 @@ export function redwaterRelief(x: number, z: number) {
   const foot = canyonFoot(side, z);
   const distance = Math.abs(offset) - foot;
   const height = 56 + noise(z * .012, side * 19) * 18;
-  const apron = smooth(-25, 10, distance) * (6 + noise(z * .04, side * 5) * 3);
-  const lower = smooth(3, 11, distance) * (.35 + noise(z * .029, side * 13) * .13);
-  const middle = smooth(17, 26, distance) * .34;
-  const cap = smooth(33, 45, distance) * (1 - lower - .34);
+  const apron = smooth(Math.max(-35, 16 - foot), 19, distance) * (12 + noise(z * .04, side * 5) * 3);
+  const lower = smooth(-2, 15, distance) * (.35 + noise(z * .029, side * 13) * .13);
+  const middle = smooth(20, 30, distance) * .34;
+  const cap = smooth(36, 48, distance) * (1 - lower - .34);
   return apron + (lower + middle + cap) * height;
 }
 
@@ -198,9 +199,24 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       uCliffColor: cliffColor, uTrailColor: trailColor })) {
       shader.uniforms[name] = { value };
     }
-    shader.vertexShader = 'varying vec3 vGround;\nvarying vec3 vSlope;\n' + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround=position;vSlope=normal;');
+    const rockVarying = sand ? 'varying float vRockCover;\n' : '';
+    shader.vertexShader = rockVarying + 'varying vec3 vGround;\nvarying vec3 vSlope;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vGround=position;vSlope=normal;
+      ${sand ? `
+        vRockCover=0.;
+        #ifdef USE_INSTANCING
+          mat3 basis=mat3(instanceMatrix);
+          vec3 basisSize=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
+          vGround=(instanceMatrix*vec4(position,1.)).xyz;
+          vSlope=normalize(basis*(normal/basisSize));
+          vRockCover=smoothstep(-.06,.54,position.y);
+        #endif
+      ` : ''}
+    `);
     shader.fragmentShader = `
+      ${rockVarying}
       varying vec3 vGround; varying vec3 vSlope; uniform float uWorldTime;
       uniform sampler2D uGroundColor,uCliffColor,uTrailColor;
       float gHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -222,13 +238,22 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       float ford=${sand ? '0.' : '(1.-smoothstep(26.,50.,abs(p.y+65.)))*(1.-smoothstep(10.,15.,abs(p.x-(57.+sin(p.y*.008)*28.+sin(p.y*.019)*5.))))'};
       float wetBank=${sand ? '0.' : '(1.-smoothstep(7.,15.,abs(p.x-(57.+sin(p.y*.008)*28.+sin(p.y*.019)*5.))+(n-.5)*2.))*(1.-smoothstep(-.4,1.,vGround.y-(-1.6+p.y*.0015)))'};
       vec3 groundScan=groundSample.rgb;
-      float cliffWeight=${sand ? 'smoothstep(.035,.43,slope+(n-.5)*.055)' : 'smoothstep(.07,.4,slope)'};
+      ${sand ? `
+        float roughness=gNoise(p*.66);
+        float scree=smoothstep(.01,.17,slope+(n-.5)*.035);
+        float bankStone=smoothstep(.055,.50,slope+(roughness-.5)*.15);
+        #ifdef USE_INSTANCING
+          float cliffWeight=vRockCover*(.87+.13*bankStone);
+        #else
+          float cliffWeight=max(bankStone,scree*smoothstep(.35,.93,roughness)*.3);
+        #endif
+      ` : 'float cliffWeight=smoothstep(.07,.4,slope);'}
       vec4 cliffSample=vec4(.3,.3,.3,.5);
       if(cliffWeight>.001${sand ? '' : '||vGround.y>135.'}) cliffSample=${high || sand ? 'triplanar(uCliffColor,vGround*.17,normalize(vSlope))' : 'texture2D(uCliffColor,(abs(vSlope.x)>abs(vSlope.z) ? vGround.zy : vGround.xy)*.17)'};
       vec3 cliffScan=cliffSample.rgb;
       ${high || sand ? `float surfaceRelief=mix(${high ? 'groundSample.a*.11' : '0.'},cliffSample.a*.3,cliffWeight);` : ''}
       ${sand ? `
-        vec3 ground=groundScan*vec3(.76,.59,.45)*mix(.84,1.12,n);
+        vec3 ground=groundScan*vec3(.76,.59,.45)*mix(.84,1.12,n)*mix(1.,mix(.83,1.14,roughness),scree);
         if(cliffWeight>.001){
           float grain=gNoise(p*.18+vec2(vGround.y*.039,0.));
           float bed=vGround.y+p.y*.013+(n-.5)*2.6+(grain-.5)*.9;
@@ -285,7 +310,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
   const rockMaterial = material(sand ? '#9e856d' : '#9b9c88');
   rockMaterial.map = cliffColor;
   if (high) { rockMaterial.bumpMap = cliffHeight; rockMaterial.bumpScale = .24; }
-  for (let variant = 0; variant < 4; variant++) {
+  if (!sand) for (let variant = 0; variant < 4; variant++) {
     const rockGeometry = ownGeometry(new THREE.IcosahedronGeometry(1, high ? 2 : 0));
     const vertices = rockGeometry.attributes.position;
     for (let i = 0; i < vertices.count; i++) {
@@ -298,9 +323,8 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     const radius = i < 28 ? 190 : 1150;
     let x = (rand() - .5) * radius * 2, z = (rand() - .5) * radius * 2 - 80;
     if(reserved(x,z,3)) {object.scale.setScalar(0);return;}
-    if (sand && Math.abs(x - pathX(z)) < 7) x += x < pathX(z) ? -13 : 13;
-    if (!sand && Math.abs(x - brookX(z)) < 15) x += 20;
-    const size = .35 + Math.pow(rand(), 3) * (sand ? 7 : 3.8);
+    if (Math.abs(x - brookX(z)) < 15) x += 20;
+    const size = .35 + Math.pow(rand(), 3) * 3.8;
     const spread = size * 1.2;
     const ground = [heightAt(x, z), heightAt(x-spread,z),heightAt(x+spread,z),heightAt(x,z-spread),heightAt(x,z+spread)];
     // Reject sheer faces; bury the foot below the lowest footprint sample.
@@ -417,19 +441,67 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
   }
 
   if (sand) {
-    const talus=ownGeometry(new THREE.DodecahedronGeometry(1,0));
-    batch(talus,rockMaterial,high ? 400 : 70,object=>{
-      const side=rand()<.5 ? -1 : 1,z=8-rand()*880;
-      const runout=rand(),x=canyonX(z)+side*(canyonFoot(side,z)-2-runout*23);
-      const size=.22+Math.pow(rand(),2)*2.6*(1-runout*.65);
-      const bed=Math.min(heightAt(x,z),heightAt(x-size,z),heightAt(x+size,z),heightAt(x,z-size),heightAt(x,z+size));
-      object.position.set(x,bed+size*.10,z);object.rotation.set(rand()*.6,rand()*TAU,rand()*.4);object.scale.set(size,size*.52,size*(.65+rand()*.5));
-      if(size>.85) {
-        object.updateMatrix();const vertex=talus.attributes.position,probe=new THREE.Vector3();let exposed=false;
-        for(let j=0;j<vertex.count;j++) {probe.fromBufferAttribute(vertex,j).applyMatrix4(object.matrix);if(probe.y>heightAt(probe.x,probe.z)+.12){exposed=true;break;}}
-        if(exposed)collider(x,z,size*.78);else object.scale.setScalar(0);
+    const rockRand = randomSource(40693);
+    const skirts: THREE.BufferGeometry[] = [];
+    const rocks: {x: number; z: number; size: number; matrix: THREE.Matrix4}[][] = [[], [], [], []];
+    function placeSandstone(x: number, z: number, sourceSize: number) {
+      const clearance = Math.min(Math.abs(x-pathX(z)), Math.abs(x-canyonX(z)));
+      const size = sandstoneScatterSize(sourceSize, clearance);
+      if (!size) return;
+      const samples = [heightAt(x,z)];
+      for (let i=0; i<8; i++) {
+        const angle = i * TAU / 8;
+        samples.push(heightAt(x+Math.cos(angle)*size, z+Math.sin(angle)*size));
       }
-    },high,.27).name='Canyon scree';
+      const bed = Math.min(...samples);
+      if (Math.max(...samples)-bed > size*.44) return;
+      dummy.position.set(x,bed-size*.13,z);
+      dummy.rotation.set((rockRand()-.5)*.26,rockRand()*TAU,(rockRand()-.5)*.24);
+      dummy.scale.set(size,size*(.54+rockRand()*.23),size*(.72+rockRand()*.2));
+      dummy.updateMatrix();
+      rocks[Math.floor(rockRand()*rocks.length)].push({x,z,size,matrix:dummy.matrix.clone()});
+      if (size > .46) skirts.push(createSandstoneSkirt(x,z,size,heightAt,noise));
+      if (size > .85) collider(x,z,size*.9);
+    }
+    for (let i=0; i<(high ? 540 : 240); i++) {
+      const side=rockRand()<.5 ? -1 : 1,z=26-rockRand()*900;
+      const runout=rockRand(),x=canyonX(z)+side*(canyonFoot(side,z)+1-runout*34);
+      placeSandstone(x,z,.16+Math.pow(rockRand(),2.6)*2.8*(1-runout*.68));
+    }
+    for (let i=0; i<(high ? 380 : 155); i++) {
+      const span=i<60 ? 165 : 1080;
+      const x=(rockRand()-.5)*span*2,z=(rockRand()-.5)*span*2-55;
+      placeSandstone(x,z,.25+Math.pow(rockRand(),2.8)*3.1);
+    }
+    if (skirts.length) {
+      const skirtMesh = new THREE.Mesh(ownGeometry(mergeGeometries(skirts)!), terrainMaterial);
+      skirtMesh.name = 'Terrain-conforming sandstone skirts';skirtMesh.receiveShadow=true;group.add(skirtMesh);
+      for (const skirt of skirts) skirt.dispose();
+    }
+    rocks.forEach((variant, index)=>{
+      if (!variant.length) return;
+      const lods = [high ? 3 : 2, 1].map(detail => {
+        const geometry = ownGeometry(createSandstoneRock(index,detail,noise));
+        const mesh = batch(geometry,terrainMaterial,variant.length,(object,i)=>variant[i].matrix.decompose(object.position,object.quaternion,object.scale),high);
+        mesh.name = detail>1 ? 'Weathered sandstone outcrops (near)' : 'Weathered sandstone outcrops (far)';
+        return mesh;
+      });
+      const last=new THREE.Vector3(Infinity,0,Infinity);
+      const refresh=(position:THREE.Vector3)=>{
+        if(last.distanceToSquared(position)<12*12) return;
+        last.copy(position);
+        lods.forEach(mesh=>mesh.count=0);
+        for(const rock of variant) {
+          const mesh=lods[Math.hypot(rock.x-position.x,rock.z-position.z)<(rock.size>.5 ? 95 : 55) ? 0 : 1];
+          mesh.setMatrixAt(mesh.count++,rock.matrix);
+        }
+        for(const mesh of lods) {
+          mesh.instanceMatrix.needsUpdate=true;
+          mesh.computeBoundingSphere();
+        }
+      };
+      refresh(previousPlayer);sceneryUpdates.push(refresh);
+    });
     const cactusGeometry = ownGeometry(new THREE.CylinderGeometry(.8, 1, 1, 9));
     const cacti: {x:number;z:number;h:number;side:number}[] = [];
     for (let i = 0; i < (high ? 200 : 85); i++) {
