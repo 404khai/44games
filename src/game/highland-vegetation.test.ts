@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createMeadowBlades, createPineCrown, meadowBands, meadowCapacity, MEADOW_REFRESH, planHighlandUnderstory, visitMeadowPlants, type Plant } from './highland-vegetation';
+
+test('meadow bands follow the rider with bounded, stable world-space clumps', () => {
+  const habitat = (x: number, z: number) => Math.abs(x-210)>1.5 && Math.abs(z+183)>3;
+  for (const high of [true,false]) for (const band of meadowBands(high)) {
+    const sample = (x: number, z: number) => {
+      const plants: Plant[] = [];
+      visitMeadowPlants({x,z},band,habitat,plant=>plants.push(plant));
+      return plants;
+    };
+    const plants=sample(210,-183), moved=sample(214,-183);
+    assert.ok(plants.length>1000 && plants.length<=meadowCapacity(band));
+    const key = (p: Plant) => `${p.x}:${p.z}`;
+    const movedByLocation=new Map(moved.map(p=>[key(p),p]));
+    for (const plant of plants) {
+      assert.ok(habitat(plant.x,plant.z));
+      if (Math.hypot(plant.x-214,plant.z+183)<band.outer &&
+        Math.hypot(plant.x-214,plant.z+183)>=band.inner) {
+        assert.deepEqual(movedByLocation.get(key(plant)),plant);
+      }
+      assert.ok(Math.hypot(plant.x-210,plant.z+183)<=band.outer+MEADOW_REFRESH);
+    }
+    assert.ok(plants.some(p=>p.height>.75) && plants.some(p=>p.height<.4));
+  }
+});
+
+test('woodland transitions favor clustered shrubs and saplings, and preserve clearings', () => {
+  const trees=Array.from({length:35},(_,i)=>({x:(i%5)*17,z:Math.floor(i/5)*17}));
+  const allowed = (x: number, z: number) => Math.abs(x-31)>4 && Math.abs(z-47)>3;
+  const tall = (x: number, z: number) => allowed(x,z) && z>16;
+  const plan=planHighlandUnderstory(trees,true,allowed,tall);
+  assert.deepEqual(plan,planHighlandUnderstory(trees,true,allowed,tall));
+  assert.ok(plan.ferns.length>0 && plan.saplings.length>0 && plan.shrubs.length>0);
+  assert.ok(plan.ferns.every(p=>allowed(p.x,p.z)));
+  assert.ok([...plan.shrubs,...plan.saplings].every(p=>tall(p.x,p.z)));
+  const distanceToCanopy = (p: Plant) => Math.min(...trees.map(t=>Math.hypot(p.x-t.x,p.z-t.z)));
+  assert.ok(plan.saplings.every(p=>distanceToCanopy(p)>=5 && distanceToCanopy(p)<=35));
+  assert.ok(plan.shrubs.some(p=>distanceToCanopy(p)>40));
+  const edge=plan.shrubs.filter(p=>distanceToCanopy(p)<24);
+  const open=planHighlandUnderstory([],true,allowed,tall).shrubs
+    .filter(p=>distanceToCanopy(p)<24);
+  assert.ok(edge.length>open.length*3);
+  assert.equal(new Set(plan.shrubs.map(p=>p.variant)).size,4);
+});
+
+test('performance vegetation uses simpler geometry without losing rooted blades or crown volume', () => {
+  const grass=createMeadowBlades(5);
+  grass.computeBoundingBox();
+  assert.equal(grass.boundingBox!.min.y,0);
+  assert.ok(grass.boundingBox!.max.y>.9);
+  assert.equal(grass.attributes.position.count,grass.attributes.color.count);
+  for(let variant=0;variant<3;variant++) {
+    const low=createPineCrown(variant,false), high=createPineCrown(variant,true);
+    assert.ok(low.index!.count<high.index!.count);
+    low.computeBoundingBox();
+    assert.ok(low.boundingBox!.max.y>=1 && low.boundingBox!.min.y<.24);
+    assert.ok(low.boundingBox!.max.x-low.boundingBox!.min.x>.24);
+    assert.ok(low.boundingBox!.max.z-low.boundingBox!.min.z>.24);
+    assert.equal(low.attributes.position.count,low.attributes.color.count);
+  }
+});
