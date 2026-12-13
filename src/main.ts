@@ -10,7 +10,7 @@ function readStore<T>(key:string,fallback:T):T {try{return JSON.parse(localStora
 function save(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value));}catch{/* Private browser storage is optional. */}}
 let settings:GameSettings = {...{muted:false,quality:'high',sensitivity:1},...readStore<Partial<GameSettings>>('44-settings',{})};
 let game:RidingGame|null=null, currentWorld:WorldId='outlaw', heroWorld:WorldId='outlaw', collection=false;
-const touchInput = matchMedia('(pointer: coarse), (hover: none)');
+const touchInput = matchMedia('(pointer: coarse)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const worldIds:WorldId[] = ['outlaw','knight'];
 let toastTimer:ReturnType<typeof setTimeout>;
@@ -36,6 +36,7 @@ function reveal(selector:string){
 }
 function logo(){return `<a class="brand" href="#" aria-label="44games home"><span class="brand-mark">44<span>↗</span></span><span class="brand-word">games<span>GOOD WORLDS. GREAT ESCAPES.</span></span></a>`;}
 function renderMenu(){
+  releaseJoystick?.();releaseJoystick=null;
   game?.dispose();game=null;gameScreen=null;document.body.classList.remove('playing','hide-roam-hud');
   clearToast();
   const saved=readStore<boolean>('44-saved',false);
@@ -65,21 +66,15 @@ function renderMenu(){
   app.querySelector('#save-game')!.addEventListener('click',()=>{save('44-saved',!saved);renderMenu();app.querySelector<HTMLElement>('#save-game')?.focus({preventScroll:true});toast(saved?'Saddlebound removed from your collection':'Saddlebound saved to your collection');});
   icons();
 }
-type RoamHudState = Omit<HudState,'location'|'discovered'|'landmarks'> & {
-  location?: unknown;
-  discovered?: unknown;
-  fps?: number;
-  renderer?: string;
-  landmarks?: readonly unknown[];
-};
-
 let gameScreen:HTMLElement|null=null;
+let releaseJoystick:(()=>void)|null=null;
 let diagnostics=readStore('44-diagnostics',false);
 let activeDialog:{el:HTMLElement; dismiss:()=>void}|null=null;
 let previousFocus:HTMLElement|null=null;
 
 async function startGame(id:WorldId){
   closeDialog(false);clearToast();
+  releaseJoystick?.();releaseJoystick=null;
   currentWorld=id;game?.dispose();game=null;
   save('44-played',true);
   document.body.classList.remove('hide-roam-hud');
@@ -88,6 +83,10 @@ async function startGame(id:WorldId){
   app.innerHTML=`<main class="game-screen roam">
     <div id="game-canvas" tabindex="-1" role="region" aria-label="Free roam: ${s.place}" inert></div>
     <div class="game-vignette"></div>
+    <div class="roam-gesture roam-hud" aria-hidden="true" inert>
+      <span class="roam-gesture-hint">Drag to move</span>
+      <div class="roam-stick"><span></span></div>
+    </div>
     <header class="roam-header" aria-label="Free roam tools" inert>
       <div class="roam-compass roam-hud" aria-label="Compass">${icon('compass')} <strong id="heading">N</strong></div>
       <div class="roam-toolbar">
@@ -113,20 +112,13 @@ async function startGame(id:WorldId){
       <span><kbd>W A S D</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Space</kbd> Jump</span><span><kbd>E</kbd> Interact</span>
     </div>
     <div class="roam-touch roam-hud" role="group" aria-label="Touch controls" inert>
-      <div class="roam-dpad">
-        <button data-touch="KeyW" aria-label="Forward">↑</button><button data-touch="KeyA" aria-label="Turn left">←</button>
-        <button data-touch="KeyS" aria-label="Backward">↓</button><button data-touch="KeyD" aria-label="Turn right">→</button>
-      </div>
-      <div class="roam-touch-actions">
-        <button data-touch="KeyQ">Call horse</button><button data-touch="KeyE" id="touch-interact">Mount</button>
-        <button data-touch="ShiftLeft">Sprint</button><button data-touch="Space">Jump</button>
-        <button data-touch="KeyC">Reset view</button><button data-touch="KeyV">Camera distance</button>
-      </div>
+      <button data-touch="KeyQ"><span>Call horse</span></button><button data-touch="KeyE" hidden><span id="touch-interact">Mount</span></button>
+      <button data-touch="Space" hidden><span>Jump</span></button><button data-touch="KeyV" aria-label="Camera distance"><span>View</span></button>
     </div>
     <div class="loading-screen" id="loading" role="status"><div class="overline">SADDLEBOUND</div><h2>Preparing ${s.place}…</h2><div class="loading-line"></div></div>
   </main>`;
   gameScreen=app.querySelector('.roam');
-  updateOnboarding(false,false,false);
+  updateOnboarding(false,false,false,0);
   icons();
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   const surface=app.querySelector<HTMLElement>('#game-canvas')!;
@@ -154,10 +146,21 @@ async function startGame(id:WorldId){
     save('44-settings',settings);game?.updateSettings(settings);updateSoundButton();
     if((e as MouseEvent).detail>0)surface.focus({preventScroll:true});
   });
-  app.querySelectorAll<HTMLButtonElement>('[data-touch]').forEach(bindTouchButton);
+  releaseJoystick=bindJoystick();
+  bindTouchActions();
 }
 function onGameMessage(message:string){
-  toast(message);
+  const roamMessages=[
+    'Your companion is on the way.',
+    'Come to a stop before dismounting.',
+    'Find a little more room to dismount.',
+    'Walk closer to your horse, or press Q to call it.',
+    'The trail ends here. Turn back towards the wilds.',
+    'Graphics context interrupted. Return to the menu to reload the world.'
+  ];
+  if(roamMessages.includes(message)||message.startsWith('Discovered · ')){
+    toast(touchInput.matches?message.replace('press Q','tap Call horse'):message);
+  }
 }
 function openComplete(){}
 function updateSoundButton(){
@@ -170,6 +173,7 @@ function updateSoundButton(){
 function toggleHud(){
   const focusWasInHud=document.activeElement instanceof HTMLElement&&document.activeElement.closest('.roam-hud');
   const hidden=document.body.classList.toggle('hide-roam-hud');
+  if(hidden)releaseJoystick?.();
   const button=app.querySelector<HTMLButtonElement>('#toggle-hud');
   if(!button)return;
   if(hidden&&focusWasInHud)button.focus();
@@ -177,67 +181,94 @@ function toggleHud(){
   button.innerHTML=hidden?`${icon('eye')} <span>Show HUD</span>`:icon('eye-off');
   icons();
 }
-function bindTouchButton(button:HTMLButtonElement){
-  const code=button.dataset.touch!;
-  const held=new Set<number>();
-  const press=(id:number)=>{
-    if(!held.size)game?.input(code,true);
-    held.add(id);
+function pulseInput(code:string){
+  game?.input(code,true);game?.input(code,false);
+}
+function bindTouchActions(){
+  const deck=gameScreen!.querySelector<HTMLElement>('.roam-touch')!;
+  let idle:ReturnType<typeof setTimeout>;
+  const wake=()=>{
+    deck.classList.remove('idle');
+    clearTimeout(idle);
+    idle=setTimeout(()=>deck.classList.add('idle'),2500);
   };
-  const release=(id:number)=>{
-    if(held.delete(id)&&!held.size)game?.input(code,false);
+  wake();
+  gameScreen!.addEventListener('pointerdown',wake,{passive:true});
+  deck.addEventListener('focusin',wake);
+  deck.querySelectorAll<HTMLButtonElement>('[data-touch]').forEach(b=>b.onclick=()=>pulseInput(b.dataset.touch!));
+}
+function bindJoystick(){
+  const zone=gameScreen!.querySelector<HTMLElement>('.roam-gesture')!;
+  const stick=zone.querySelector<HTMLElement>('.roam-stick')!;
+  let pointer:number|null=null, x=0, y=0;
+  let keys=new Set<string>();
+  const steer=(dx:number,dy:number)=>{
+    const distance=Math.hypot(dx,dy);
+    const scale=distance>36?36/distance:1;
+    stick.style.setProperty('--stick-x',`${dx*scale}px`);
+    stick.style.setProperty('--stick-y',`${dy*scale}px`);
+    const next=new Set<string>();
+    if(Math.abs(dx)>Math.max(10,Math.abs(dy)*.55))next.add(dx>0?'KeyD':'KeyA');
+    if(Math.abs(dy)>Math.max(10,Math.abs(dx)*.55))next.add(dy>0?'KeyS':'KeyW');
+    if(Math.abs(dy)>=54&&(next.has('KeyW')||next.has('KeyS')))next.add('ShiftLeft');
+    stick.classList.toggle('sprinting',next.has('ShiftLeft'));
+    for(const code of keys)if(!next.has(code))game?.input(code,false);
+    for(const code of next)if(!keys.has(code))game?.input(code,true);
+    keys=next;
   };
-  button.onpointerdown=e=>{
-    if(e.button!==0)return;
-    e.preventDefault();
-    button.setPointerCapture(e.pointerId);
-    press(e.pointerId);
+  const stop=()=>{
+    const id=pointer;pointer=null;
+    steer(0,0);
+    zone.classList.remove('active');
+    if(id!==null&&zone.hasPointerCapture(id))zone.releasePointerCapture(id);
   };
-  button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>release(e.pointerId);
-  button.onkeydown=e=>{
-    if(e.code==='Space'||e.code==='Enter'){
-      e.preventDefault();
-      if(!e.repeat)press(-1);
-    }
+  zone.onpointerdown=e=>{
+    if(e.pointerType==='mouse'||pointer!==null)return;
+    pointer=e.pointerId;x=e.clientX;y=e.clientY;
+    const bounds=zone.getBoundingClientRect();
+    stick.style.left=`${x-bounds.left}px`;stick.style.top=`${y-bounds.top}px`;
+    zone.setPointerCapture(pointer);
+    zone.classList.add('used','active');
   };
-  button.onkeyup=e=>{
-    if(e.code==='Space'||e.code==='Enter')release(-1);
-  };
-  button.onblur=()=>release(-1);
-  button.onclick=e=>{
-    if(e.detail!==0)return;
-    press(-1);release(-1);
-  };
+  zone.onpointermove=e=>{if(pointer===e.pointerId)steer(e.clientX-x,e.clientY-y);};
+  zone.onpointerup=zone.onpointercancel=zone.onlostpointercapture=e=>{if(pointer===e.pointerId)stop();};
+  return stop;
 }
 function setHudText(id:string,text:string){
   const el=gameScreen?.querySelector<HTMLElement>(`#${id}`);
   if(el&&el.textContent!==text)el.textContent=text;
 }
-function updateOnboarding(mounted:boolean,mounting:boolean,nearHorse:boolean,canDismount=true){
+function updateOnboarding(mounted:boolean,mounting:boolean,nearHorse:boolean,speed:number){
   const touch=touchInput.matches;
+  const deck=gameScreen?.querySelector('.roam-touch');
+  const show=(code:string,visible:boolean)=>{
+    const button=deck?.querySelector<HTMLButtonElement>(`[data-touch="${code}"]`);
+    if(button)button.hidden=!visible;
+  };
+  show('KeyQ',!mounted&&!mounting&&!nearHorse);
+  show('KeyE',!mounting&&(mounted?speed<=1.8:nearHorse));
+  show('Space',mounted&&!mounting);
   setHudText('touch-interact',mounted?'Dismount':'Mount');
-  setHudText('interaction',mounting?(mounted?'Dismounting…':'Mounting…'):mounted?(canDismount?(touch?'Tap Dismount to get down.':'Press E to dismount.'):'Come to a stop to dismount.'):nearHorse
+  setHudText('interaction',mounting?(mounted?'Dismounting…':'Mounting…'):mounted?(speed<=1.8?(touch?'Tap Dismount to get down.':'Press E to dismount.'):'Come to a stop to dismount.'):nearHorse
     ?touch?'Tap Mount to ride.':'Press E to mount.'
-    :touch?'Walk to your horse and tap Mount.':'Walk to your horse and press E to mount.');
+    :touch?'Walk to your horse or tap Call horse.':'Walk to your horse or press Q to call it.');
 }
-function placeName(value:unknown):string{
-  if(typeof value==='string')return value;
-  if(value&&typeof value==='object'){
-    if('name' in value&&typeof value.name==='string')return value.name;
-    if('label' in value&&typeof value.label==='string')return value.label;
-  }
-  return '';
+function rideGait(h:HudState){
+  if(h.mounting)return h.mounted?'Dismounting':'Mounting';
+  if(!h.mounted)return 'On foot';
+  // Match the speed bands used by GameAudio for hoof cadence.
+  return h.speed>=14?'Galloping':h.speed>=9?'Cantering':h.speed>=5?'Trotting':h.speed>=0.25?'Walking':'In the saddle';
 }
-function updateHud(h:RoamHudState){
+function updateHud(h:HudState){
   setHudText('speed',String(Math.round(h.speed*3.6)));
-  setHudText('gait',h.mounting?(h.mounted?'Dismounting':'Mounting'):!h.mounted?'On foot':h.speed>=14?'Galloping':h.speed>=9?'Cantering':h.speed>=5?'Trotting':h.speed>.25?'Walking':'In the saddle');
+  setHudText('gait',rideGait(h));
   setHudText('travel-distance',`${Math.round(h.distance).toLocaleString()} m travelled`);
   setHudText('heading',['N','NW','W','SW','S','SE','E','NE'][Math.round(((h.yaw%(Math.PI*2)+Math.PI*2)%(Math.PI*2))/(Math.PI/4))%8]);
-  updateOnboarding(h.mounted,h.mounting,h.nearHorse,h.speed<=1.8);
-  setHudText('roam-location',placeName(h.location)||stories[currentWorld].place);
-  const count=typeof h.discovered==='number'?h.discovered:Array.isArray(h.discovered)?h.discovered.length:h.discovered instanceof Set?h.discovered.size:null;
-  showHudLine('roam-discovered',count===null?placeName(h.discovered):`${count} ${count===1?'landmark':'landmarks'} discovered`);
-  const landmarks=h.landmarks?.map(placeName).filter(Boolean).join(' · ')??'';
+  updateOnboarding(h.mounted,h.mounting,h.nearHorse,h.speed);
+  setHudText('roam-location',h.location||stories[currentWorld].place);
+  const count=h.discovered;
+  showHudLine('roam-discovered',count===undefined?'':`${count} ${count===1?'landmark':'landmarks'} discovered`);
+  const landmarks=h.landmarks?.map(l=>l.label).join(' · ')??'';
   const panel=gameScreen?.querySelector<HTMLElement>('#roam-landmark-panel');
   if(panel)panel.hidden=!landmarks;
   setHudText('roam-landmarks',landmarks);
@@ -259,6 +290,7 @@ function modal(content:string,onBack?:()=>void){
   if(activeDialog)activeDialog.el.remove();
   else {
     previousFocus=document.activeElement as HTMLElement;
+    releaseJoystick?.();
     game?.setPaused(true);
     app.inert=true;
   }
@@ -354,10 +386,12 @@ function openSettings(onBack?:()=>void){
 }
 function openControls(onBack?:()=>void){
   const controls=touchInput.matches
-    ?[['Arrow buttons','Move and steer'],['Sprint','Hold while moving'],['Jump','Jump'],['Mount / Dismount','Interact with your horse'],['Call horse','Bring your horse closer'],['Drag the scene','Orbit the camera'],['Reset view','Reset the camera'],['Camera distance','Switch the camera distance'],['Eye button','Hide or show the HUD']]
+    ?[['Drag on the left','Move and steer'],['Push farther','Sprint'],['Jump','Jump while mounted'],['Mount / Dismount','Interact with your horse'],['Call horse','Bring your horse closer'],['Drag on the right','Orbit the camera'],['View','Switch the camera distance'],['Eye button','Hide or show the HUD']]
     :[['W A S D','Move and steer'],['Shift','Hold to sprint'],['Space','Jump'],['E','Interact / mount / dismount'],['Q','Call your horse'],['Drag / scroll wheel','Orbit / zoom the camera'],['C','Reset the camera'],['V','Switch the camera distance'],['H','Hide or show the HUD'],['Esc','Pause or resume']];
-  modal(`<div class="overline muted">SADDLEBOUND · FREE ROAM</div><h2 id="dialog-title">${touchInput.matches?'Touch controls':'Keyboard & mouse controls'}</h2>
-    <div class="control-table">${controls.map(([key,desc])=>`<div><kbd>${key}</kbd><span>${desc}</span></div>`).join('')}</div>`,onBack);
+  const el=modal(`<div class="overline muted">SADDLEBOUND · FREE ROAM</div><h2 id="dialog-title">${touchInput.matches?'Touch controls':'Keyboard & mouse controls'}</h2>
+    <div class="control-table">${controls.map(([key,desc])=>`<div><kbd>${key}</kbd><span>${desc}</span></div>`).join('')}</div>
+    ${touchInput.matches?'<button class="button secondary full" id="reset-view">Reset camera and resume</button>':''}`,onBack);
+  el.querySelector('#reset-view')?.addEventListener('click',()=>{closeDialog();pulseInput('KeyC');});
 }
 function openAbout(){
   modal(`<div class="overline muted">A SMALL ESCAPE, MADE WITH CARE</div><h2 id="dialog-title">Welcome to 44games.</h2><p>A home for browser-playable worlds. Saddlebound is our first: a stylized, procedural horseback adventure with two worlds to ride.</p><p class="modal-note">Character concept artwork supplied by the creator: outlaw reference by Alex Negrea; knight reference from Heroes of the Borderlands. Landscape photography from Unsplash.</p>`);
