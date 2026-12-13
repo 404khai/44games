@@ -45,6 +45,8 @@ export class RidingGame {
   private mounting = true;
   private transitionFrom = new T.Vector3();
   private transitionTo = new T.Vector3();
+  private mountStep = new T.Vector3();
+  private mountSide = 1;
   private elapsed = 0;
   private distance = 0;
   private jump = 0;
@@ -243,17 +245,26 @@ export class RidingGame {
       if (Math.abs(this.speed) > 1.8) { this.onMessage('Come to a stop before dismounting.'); return; }
       this.mounting = false;
       this.transitionFrom.copy(this.rider.group.position);
-      this.transitionTo.copy(this.position).add(new T.Vector3(2.3 * Math.cos(this.yaw), 0, -2.3 * Math.sin(this.yaw)));
-      if(this.collides(this.transitionTo.x,this.transitionTo.z,0.3)) this.transitionTo.copy(this.position).add(new T.Vector3(-2.3*Math.cos(this.yaw),0,2.3*Math.sin(this.yaw)));
+      // Choose the visible side of an orbited camera, not always the horse's right.
+      this.mountSide=Math.sin(this.orbit)>=0?1:-1;
+      this.transitionTo.copy(this.position).add(new T.Vector3(this.mountSide*2.3*Math.cos(this.yaw),0,-this.mountSide*2.3*Math.sin(this.yaw)));
+      if(this.collides(this.transitionTo.x,this.transitionTo.z,0.3)) {this.mountSide*=-1;this.transitionTo.copy(this.position).add(new T.Vector3(this.mountSide*2.3*Math.cos(this.yaw),0,-this.mountSide*2.3*Math.sin(this.yaw)));}
       if(this.collides(this.transitionTo.x,this.transitionTo.z,0.3)) {this.onMessage('Find a little more room to dismount.');return;}
       this.transitionTo.x=clamp(this.transitionTo.x,-WORLD_LIMIT,WORLD_LIMIT);this.transitionTo.z=clamp(this.transitionTo.z,-WORLD_LIMIT,WORLD_LIMIT);
       this.transitionTo.y = this.world.heightAt(this.transitionTo.x, this.transitionTo.z);
       this.transition = 0.001; this.audio.play('dismount');
     } else if (canMount(this.foot.distanceTo(this.position), this.speed)) {
       this.mounting = true; this.transitionFrom.copy(this.foot);
+      const heading=this.horse.group.rotation.y;
+      this.mountSide=(this.foot.x-this.position.x)*Math.cos(heading)-(this.foot.z-this.position.z)*Math.sin(heading)>=0?1:-1;
       this.transitionTo.copy(this.position).add(new T.Vector3(0, 2.2, 0));
       this.transition = 0.001; this.audio.play('mount');
     } else this.onMessage('Walk closer to your horse, or press Q to call it.');
+    if(this.transition) {
+      const heading=this.horse.group.rotation.y;
+      this.mountStep.set(this.position.x+this.mountSide*.95*Math.cos(heading)+.2*Math.sin(heading),0,this.position.z-this.mountSide*.95*Math.sin(heading)+.2*Math.cos(heading));
+      this.mountStep.y=this.world.heightAt(this.mountStep.x,this.mountStep.z);
+    }
   }
 
   setPaused(value: boolean) {
@@ -302,20 +313,36 @@ export class RidingGame {
   }
 
   private animateMount(dt: number, saddle: T.Vector3) {
-    this.transition += dt / (this.mounting ? 1.8 : 1.25);
-    const t = clamp(this.transition, 0, 1), ease = t * t * (3 - 2 * t);
+    this.transition += dt / (this.mounting ? 2.6 : 2);
+    const t = clamp(this.transition, 0, 1);
+    const ease=(x:number)=>{const n=clamp(x,0,1);return n*n*(3-2*n);};
+    const root=this.rider.group.position;
     if (this.mounting) this.transitionTo.copy(saddle);
-    this.rider.group.position.lerpVectors(this.transitionFrom, this.transitionTo, ease);
-    this.rider.group.position.y += Math.sin(t * Math.PI) * (this.mounting ? 0.35 : 0.2);
+    if(this.mounting) {
+      if(t<.22)root.lerpVectors(this.transitionFrom,this.mountStep,ease(t/.22));
+      else if(t<.5){root.copy(this.mountStep);root.y+=ease((t-.22)/.28)*1.65;}
+      else if(t<.82){root.lerpVectors(this.mountStep,saddle,ease((t-.5)/.32));root.y=this.mountStep.y+1.65+(saddle.y+.18-this.mountStep.y-1.65)*ease((t-.5)/.32);}
+      else {root.copy(saddle);root.y+=.18*(1-ease((t-.82)/.18));}
+    } else {
+      if(t<.23){root.copy(this.transitionFrom);root.y+=.15*ease(t/.23);}
+      else if(t<.53){root.lerpVectors(this.transitionFrom,this.mountStep,ease((t-.23)/.3));root.y=this.transitionFrom.y+.15;}
+      else if(t<.86){root.copy(this.mountStep);root.y+=(this.transitionFrom.y+.15-this.mountStep.y)*(1-ease((t-.53)/.33));}
+      else root.lerpVectors(this.mountStep,this.transitionTo,ease((t-.86)/.14));
+    }
     this.rider.group.rotation.y = this.horse.group.rotation.y;
-    this.rider.arms.forEach(a => { a.rotation.x = Math.sin(t * Math.PI) * 1.2; });
-    const swing = this.mounting ? t : 1 - t;
-    this.rider.legs[0].rotation.x = -Math.sin(t * Math.PI) * 0.8;
-    this.rider.legs[1].rotation.z = Math.sin(swing * Math.PI) * 1.3;
+    const articulated=this.rider as Rider&{poseMount?:(progress:number,mounting:boolean,side:number)=>void};
+    if(articulated.poseMount)articulated.poseMount(t,this.mounting,this.mountSide);
+    else {
+      const phase=this.mounting?t:1-t;
+      this.rider.arms.forEach(a=>{a.rotation.x=Math.sin(phase*Math.PI)*1.2;});
+      const near=this.mountSide>0?1:0,far=1-near;
+      this.rider.legs[near].rotation.x=-Math.sin(phase*Math.PI)*1.1;
+      this.rider.legs[far].rotation.z=-this.mountSide*Math.sin(phase*Math.PI)*1.4;
+    }
     if (t >= 1) {
       this.transition = 0; this.mounted = this.mounting; this.speed = 0;
       if (this.mounted) { this.yaw = this.horse.group.rotation.y; this.orbit = 0.1; }
-      else this.foot.copy(this.transitionTo);
+      else {this.foot.copy(this.transitionTo);this.audio.play('land');}
     }
   }
 
@@ -355,7 +382,7 @@ export class RidingGame {
     this.frame = requestAnimationFrame(this.tick);
     const rawDt = this.clock.getDelta();
     if (this.paused) return;
-    const dt = Math.min(rawDt, 0.065);
+    const dt = Math.min(rawDt, 0.2);
     this.elapsed += dt;
     this.averageFrame += (Math.min(rawDt, 0.3) - this.averageFrame) * 0.025;
     this.qualityTimer += dt;
@@ -364,10 +391,10 @@ export class RidingGame {
       this.renderer.setPixelRatio(this.effectiveRatio); this.qualityTimer = 0;
       this.resize();
     }
-    this.advance(dt);
+    for(let remaining=dt;remaining>0;){const step=Math.min(remaining,.04);this.advance(step);remaining-=step;}
     if (this.jumpVelocity !== 0 || this.jump > 0) {
       this.jumpVelocity -= dt * 17; this.jump = Math.max(0, this.jump + this.jumpVelocity * dt);
-      if (!this.jump) this.jumpVelocity = 0;
+      if (!this.jump) {this.jumpVelocity = 0;this.audio.play('land');}
     }
     if (this.recalling && !this.mounted) {
       this.scratch.subVectors(this.foot, this.position); this.scratch.y = 0;
@@ -388,7 +415,11 @@ export class RidingGame {
     const front = this.world.heightAt(this.position.x - Math.sin(heading) * 1.15, this.position.z - Math.cos(heading) * 1.15);
     const back = this.world.heightAt(this.position.x + Math.sin(heading) * 1.15, this.position.z + Math.cos(heading) * 1.15);
     this.horse.group.rotation.x = T.MathUtils.lerp(this.horse.group.rotation.x, clamp(Math.atan2(front - back, 2.3), -0.32, 0.32), 1 - Math.exp(-dt * 5));
-    this.horse.update(this.elapsed, this.mounted ? this.speed : this.recalling ? 8 : 0);
+    const horseSpeed=this.mounted?this.speed:this.recalling?8:0;
+    this.audio.update(dt,{speed:Math.abs(this.speed),mounted:this.mounted,world:this.id,horseSpeed:Math.abs(horseSpeed),grounded:this.jump<.08});
+    const articulatedHorse=this.horse as Horse&{setGaitPhase?:(cycles:number)=>void};
+    articulatedHorse.setGaitPhase?.(this.audio.getGaitPhase());
+    this.horse.update(this.elapsed,horseSpeed);
     this.scratch.copy(this.horse.group.position).add(new T.Vector3(0, 2.2, 0));
     this.rider.update(this.elapsed, this.speed, this.mounted, 0, false, false);
     if (this.transition > 0) this.animateMount(dt, this.scratch);
@@ -431,7 +462,6 @@ export class RidingGame {
     this.sun.position.copy(active).add(new T.Vector3(-84, this.id === 'outlaw' ? 55 : 70, -98));
     this.sun.target.position.copy(active);
     this.updateParticles(dt, active);
-    this.audio.update(dt, { speed: Math.abs(this.speed), mounted: this.mounted, world: this.id });
     this.hudTimer += dt;
     if (this.hudTimer > 0.1) {
       this.hudTimer = 0;

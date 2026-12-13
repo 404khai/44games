@@ -11,5 +11,5 @@ export interface World {
   colliders?: { x: number; z: number; radius: number }[];
   dispose?: () => void;
 }
-export type SoundName = 'mount' | 'dismount' | 'shot' | 'sword' | 'lance' | 'hit' | 'complete' | 'ui' | 'jump';
-export interface AudioState { speed: number; mounted: boolean; world: WorldId; }
+export type SoundName = 'mount' | 'dismount' | 'shot' | 'sword' | 'lance' | 'hit' | 'complete' | 'ui' | 'jump' | 'land';
+export interface AudioState { speed: number; mounted: boolean; world: WorldId; horseSpeed?:number; grounded?:boolean; }

@@ -1,11 +1,5 @@
 import type { AudioState, SoundName } from './types';
-
-const GAITS = [
-  { minimum: 0.25, strideMetres: 2.2, minRate: 0.9, maxRate: 1.7, beats: [0, 0.25, 0.5, 0.75] },
-  { minimum: 5, strideMetres: 3.6, minRate: 1.3, maxRate: 2.2, beats: [0, 0.5] },
-  { minimum: 9, strideMetres: 5.5, minRate: 1.4, maxRate: 2.3, beats: [0, 0.19, 0.39] },
-  { minimum: 14, strideMetres: 7, minRate: 1.7, maxRate: 2.7, beats: [0, 0.13, 0.29, 0.43] },
-] as const;
+import {gaitAt,beatsBetween} from './gait';
 
 const MAX_VOICES = 24;
 const BED_VOICE_LIMIT = 16;
@@ -35,7 +29,12 @@ export class GameAudio {
   private elapsed = 0;
   private gait = -1;
   private stridePhase = 0;
-  private foot = 0;
+  private gaitRate = 0;
+  private phaseAt = 0;
+  private scheduledThrough = 0;
+  private hoofTimer?:ReturnType<typeof setInterval>;
+  private schedulingHoof=false;
+  private hoofVoices=new Map<AudioScheduledSourceNode,number>();
   private breathIn = 0.8;
   private wildlifeIn = 1.5;
   private backgroundIn = 3;
@@ -46,6 +45,8 @@ export class GameAudio {
       if (!this.context) {
         const context = new AudioContext();
         this.context = context;
+        this.phaseAt=context.currentTime;
+        this.hoofTimer=setInterval(()=>this.scheduleHooves(),25);
         this.master = context.createGain();
         this.master.gain.value = this.muted ? 0 : 0.72;
         const limiter = context.createDynamicsCompressor();
@@ -87,6 +88,7 @@ export class GameAudio {
       this.backgroundIn = 1.5;
     }
     const context = this.context;
+    this.syncGait(state.grounded===false?0:state.horseSpeed??(state.mounted?state.speed:0));
     if (context?.state !== 'running' || !this.wind || !this.surroundings) return;
     const step = Math.max(0, Math.min(dt, 0.1));
     if (!step) return;
@@ -105,7 +107,6 @@ export class GameAudio {
     this.surroundings.gain.gain.setTargetAtTime(0.09 + gust * 0.07, now, 0.18);
 
     if (state.mounted) {
-      this.updateHooves(step, speed, desert);
       this.breathIn -= step;
       if (this.breathIn <= 0) {
         this.horseBreath(0, rush);
@@ -113,7 +114,6 @@ export class GameAudio {
         this.breathIn = randomBetween(1.6, 2.8) - rush * 0.85;
       }
     } else {
-      this.gait = -1;
       this.breathIn = 0.8;
     }
 
@@ -140,7 +140,9 @@ export class GameAudio {
         break;
       case 'dismount':
         this.texture(0, 0.22, 760, 0.15);
-        this.hoof(0.18, this.world === 'outlaw', 0.68);
+        break;
+      case 'land':
+        this.hoof(0,this.world==='outlaw',.85);
         break;
       case 'jump':
         this.texture(0, 0.28, 920, 0.15, 'bandpass', 0.03, 310);
@@ -184,6 +186,7 @@ export class GameAudio {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    clearInterval(this.hoofTimer);
     for (const voice of this.voices) {
       voice.source.onended = null;
       voice.source.stop();
@@ -221,37 +224,36 @@ export class GameAudio {
     return { source, filter, gain };
   }
 
-  private updateHooves(dt: number, speed: number, desert: boolean): void {
-    let gait = GAITS.length - 1;
-    while (gait >= 0 && speed < GAITS[gait].minimum) gait--;
-    if (gait < 0) {
-      this.gait = -1;
-      return;
-    }
-    if (this.gait !== gait) {
-      this.stridePhase = 0;
-      this.foot = 0;
-      this.gait = gait;
-    }
+  /** Audio-clock phase also drives the visible horse, independent of render FPS. */
+  getGaitPhase():number {
+    return this.stridePhase+((this.context?.currentTime??this.phaseAt)-this.phaseAt)*this.gaitRate;
+  }
 
-    const { strideMetres, minRate, maxRate, beats } = GAITS[gait];
-    const rate = Math.max(minRate, Math.min(maxRate, speed / strideMetres));
-    const end = this.stridePhase + dt * rate;
-    let stride = 0;
-    while (stride + beats[this.foot] < end) {
-      const foot = this.foot;
-      const delay = Math.max(0, (stride + beats[foot] - this.stridePhase) / rate);
-      const weight = (0.67 + 0.11 * gait) * (foot === 0 ? 1 : 0.76);
-      this.hoof(delay, desert, weight, true);
-      if (!desert && (foot === 0 || gait === 3)) this.mail(delay + 0.027, weight, true);
-      if (foot === 0 && gait >= 1) {
-        this.texture(delay, 0.12 + 0.04 * gait, 680 + 150 * gait, 0.045 * gait,
-          'bandpass', 0.04, 380, true);
-      }
-      this.foot = (foot + 1) % beats.length;
-      if (this.foot === 0) stride++;
+  private syncGait(speed:number):void {
+    const next=gaitAt(speed),now=this.context?.currentTime??0;
+    this.stridePhase=this.getGaitPhase();this.phaseAt=now;this.gaitRate=next.rate;
+    if(next.index!==this.gait) {
+      for(const [source,at] of this.hoofVoices)if(at>now){try{source.stop();}catch{/* Already ended. */}}
+      this.hoofVoices.clear();
+      this.gait=next.index;this.stridePhase=0;this.scheduledThrough=0;
     }
-    this.stridePhase = end - stride;
+    this.scheduleHooves();
+  }
+
+  private scheduleHooves():void {
+    const context=this.context;
+    if(context?.state!=='running'||this.gait<0||!this.gaitRate||this.muted)return;
+    const phase=this.getGaitPhase(),end=phase+this.gaitRate*.3;
+    const gait=gaitAt(this.gait===0?1:this.gait===1?6:this.gait===2?10:18);
+    const desert=this.world==='outlaw';
+    this.schedulingHoof=true;
+    for(const event of beatsBetween(Math.max(phase,this.scheduledThrough),end,gait.beats)) {
+      const delay=(event.phase-phase)/this.gaitRate,weight=(.67+.11*this.gait)*(event.beat===0?1:.76);
+      this.hoof(delay,desert,weight,true);
+      if(!desert&&event.beat===0)this.mail(delay+.027,weight,true);
+    }
+    this.schedulingHoof=false;
+    this.scheduledThrough=Math.max(this.scheduledThrough,end);
   }
 
   private hoof(delay: number, desert: boolean, weight: number, ambient = false): void {
@@ -366,6 +368,7 @@ export class GameAudio {
     output.connect(gain).connect(this.master!);
     const voice = { source, nodes: [...nodes, gain] };
     this.voices.add(voice);
+    if(this.schedulingHoof)this.hoofVoices.set(source,at);
     source.onended = () => this.releaseVoice(voice);
   }
 
@@ -373,5 +376,6 @@ export class GameAudio {
     voice.source.disconnect();
     for (const node of voice.nodes) node.disconnect();
     this.voices.delete(voice);
+    this.hoofVoices.delete(voice.source);
   }
 }

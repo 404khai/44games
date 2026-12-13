@@ -1,0 +1,8 @@
+# Shared dependencies for parallel Graft workspaces.
+[[layer]]
+path = "node_modules"
+inputs = ["package.json", "package-lock.json"]
+build = "npm install --ignore-scripts"
+
+[integrate]
+test = "npm install --ignore-scripts && npm run check && npm test && npm run build"
