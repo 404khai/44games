@@ -239,13 +239,13 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       float wetBank=${sand ? '0.' : '(1.-smoothstep(7.,15.,abs(p.x-(57.+sin(p.y*.008)*28.+sin(p.y*.019)*5.))+(n-.5)*2.))*(1.-smoothstep(-.4,1.,vGround.y-(-1.6+p.y*.0015)))'};
       vec3 groundScan=groundSample.rgb;
       ${sand ? `
-        float roughness=gNoise(p*.66);
+        float screeNoise=gNoise(p*.66);
         float scree=smoothstep(.01,.17,slope+(n-.5)*.035);
-        float bankStone=smoothstep(.055,.50,slope+(roughness-.5)*.15);
+        float bankStone=smoothstep(.055,.50,slope+(screeNoise-.5)*.15);
         #ifdef USE_INSTANCING
           float cliffWeight=vRockCover*(.87+.13*bankStone);
         #else
-          float cliffWeight=max(bankStone,scree*smoothstep(.35,.93,roughness)*.3);
+          float cliffWeight=max(bankStone,scree*smoothstep(.35,.93,screeNoise)*.3);
         #endif
       ` : 'float cliffWeight=smoothstep(.07,.4,slope);'}
       vec4 cliffSample=vec4(.3,.3,.3,.5);
@@ -253,7 +253,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       vec3 cliffScan=cliffSample.rgb;
       ${high || sand ? `float surfaceRelief=mix(${high ? 'groundSample.a*.11' : '0.'},cliffSample.a*.3,cliffWeight);` : ''}
       ${sand ? `
-        vec3 ground=groundScan*vec3(.76,.59,.45)*mix(.84,1.12,n)*mix(1.,mix(.83,1.14,roughness),scree);
+        vec3 ground=groundScan*vec3(.76,.59,.45)*mix(.84,1.12,n)*mix(1.,mix(.83,1.14,screeNoise),scree);
         if(cliffWeight>.001){
           float grain=gNoise(p*.18+vec2(vGround.y*.039,0.));
           float bed=vGround.y+p.y*.013+(n-.5)*2.6+(grain-.5)*.9;
