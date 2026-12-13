@@ -9,7 +9,7 @@ import { createWorld } from './world';
 import { createHorse, createRider, type Horse, type Rider } from './models';
 import { GameAudio } from './audio';
 import { approach, canMount, circleBlocked, clamp, moveCircle, shortestAngle, WORLD_LIMIT } from './rules';
-import { groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount } from './rules';
+import { groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount, moveAtSpeed } from './rules';
 import { terrainAngles, supportHeight, saddlePosition, seatRider } from './grounding';
 import type { Quality, World, WorldId } from './types';
 
@@ -335,23 +335,21 @@ export class RidingGame {
     const right = this.keys.has('KeyD') || this.keys.has('ArrowRight');
     const gallop = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
     const topSpeed = this.mounted ? (gallop ? 21 : 9.5) : gallop ? 5 : 2.7;
-    this.speed = approach(this.speed, this.transition ? 0 : forward ? topSpeed : backward ? -topSpeed * 0.4 : 0, dt * (this.mounted ? 5 : 12));
-    if (this.transition > 0) return;
+    const target=forward?topSpeed:backward?-topSpeed*.4:0;
+    if (this.transition > 0) {this.speed=approach(this.speed,0,dt*12);return;}
     // A horse turns less tightly at a gallop, while remaining steerable at rest.
     this.yaw += (Number(left) - Number(right)) * dt * (this.mounted ? 1.45 - Math.abs(this.speed) * 0.022 : 2.1);
     const active = this.mounted ? this.position : this.foot;
     const oldX = active.x, oldZ = active.z;
-    const nextX = clamp(oldX - Math.sin(this.yaw) * this.speed * dt, -WORLD_LIMIT, WORLD_LIMIT);
-    const nextZ = clamp(oldZ - Math.cos(this.yaw) * this.speed * dt, -WORLD_LIMIT, WORLD_LIMIT);
     const radius = this.mounted ? 0.9 : 0.3;
     // Axis-separated collision permits sliding around trunks instead of sticky full stops.
-    const moved=moveCircle(oldX,oldZ,nextX-oldX,nextZ-oldZ,radius,this.world.colliders??[],
+    const moved=moveAtSpeed(oldX,oldZ,this.yaw,this.speed,target,this.mounted?5:12,dt,radius,this.world.colliders??[],
       (x,z)=>terrainGrade(x,z,this.world.heightAt)<=(this.mounted?MAX_RIDE_GRADE:1));
     active.x=moved.x;active.z=moved.z;
     active.y = this.world.heightAt(active.x, active.z);
-    this.speed=groundSpeed(this.speed,active.x-oldX,active.z-oldZ,dt);
+    this.speed=moved.speed;
     this.distance += Math.hypot(active.x - oldX, active.z - oldZ);
-    if ((Math.abs(nextX) === WORLD_LIMIT || Math.abs(nextZ) === WORLD_LIMIT) && this.elapsed-this.boundaryMessageAt>15) {
+    if ((Math.abs(active.x) >= WORLD_LIMIT-.01 || Math.abs(active.z) >= WORLD_LIMIT-.01) && this.elapsed-this.boundaryMessageAt>15) {
       this.boundaryMessageAt=this.elapsed;this.onMessage('The trail ends here. Turn back towards the wilds.');
     }
   }

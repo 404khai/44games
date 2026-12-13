@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { moveCircle, groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount } from './rules';
+import { moveCircle, groundSpeed, terrainGrade, MAX_RIDE_GRADE, safeDismount, moveAtSpeed, WORLD_LIMIT } from './rules';
 import { terrainAngles, supportHeight, seatRider } from './grounding';
 import { createHorse, createRider } from './models';
 
@@ -14,6 +14,17 @@ test('holding gallop into a boulder resolves to zero travel speed, including the
   }
   assert.ok(z>=3.9);assert.equal(speed,0);
   assert.equal(groundSpeed(-8,0,.16,.04),-4);
+});
+
+test('resolved acceleration sustains a gallop along the open world-edge axis, but a full obstruction still stops it',()=>{
+  let edge={x:WORLD_LIMIT,z:0,speed:0};
+  for(let i=0;i<200;i++)edge=moveAtSpeed(edge.x,edge.z,-Math.PI/4,edge.speed,21,5,.04,.9,[]);
+  assert.ok(edge.speed>14&&edge.z<-70,'Blocked-axis feedback must not reduce the free axis to a crawl');
+  let boulder={x:0,z:8,speed:0};
+  for(let i=0;i<200;i++)boulder=moveAtSpeed(boulder.x,boulder.z,0,boulder.speed,21,5,.04,.9,[{x:0,z:0,radius:3}]);
+  assert.ok(boulder.z>=3.9);assert.equal(boulder.speed,0);
+  const coast=moveAtSpeed(0,0,0,10,0,5,.04,.9,[]);
+  assert.ok(Math.abs(coast.speed-9.8)<1e-8,'Releasing forward should decelerate normally on open ground');
 });
 
 test('swept travel rejects a canyon wall but still permits rolling terrain',()=>{

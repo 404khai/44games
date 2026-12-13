@@ -16,6 +16,17 @@ export function moveCircle(x:number,z:number,dx:number,dz:number,radius:number,o
 }
 /** Gait, HUD and effects follow resolved travel, not the throttle held into a wall. */
 export const groundSpeed=(requested:number,dx:number,dz:number,dt:number)=>dt>0?Math.sign(requested)*Math.hypot(dx,dz)/dt:0;
+/** Accelerate along the available path, not repeatedly into the blocked component of a wall. */
+export function moveAtSpeed(x:number,z:number,yaw:number,speed:number,target:number,acceleration:number,dt:number,radius:number,obstacles:readonly {x:number;z:number;radius:number}[],canEnter:(x:number,z:number)=>boolean=()=>true) {
+  const desired=approach(speed,target,acceleration*dt);
+  const probeSpeed=Math.sign(desired)*Math.max(Math.abs(target),Math.abs(speed),Math.abs(desired));
+  const probe=moveCircle(x,z,-Math.sin(yaw)*probeSpeed*dt,-Math.cos(yaw)*probeSpeed*dt,radius,obstacles,canEnter);
+  const dx=probe.x-x,dz=probe.z-z,length=Math.hypot(dx,dz);
+  const fraction=length>0?Math.min(1,Math.abs(desired)*dt/length):0;
+  // Re-sweep the shortened path: a chord around a curved boulder is not always clear.
+  const moved=moveCircle(x,z,dx*fraction,dz*fraction,radius,obstacles,canEnter);
+  return {...moved,speed:groundSpeed(desired,moved.x-x,moved.z-z,dt)};
+}
 export const MAX_RIDE_GRADE=Math.tan(Math.PI/6);
 export function terrainGrade(x:number,z:number,heightAt:(x:number,z:number)=>number) {
   const span=1.2;
