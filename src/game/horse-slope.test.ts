@@ -5,6 +5,7 @@ import { gaitAt } from './gait';
 import { hoofGrounder } from './horse-grounding';
 import { groundHorse, hoofContactPoints, saddlePosition, supportHeight, terrainAngles } from './grounding';
 import { createHorse } from './models';
+import { MAX_RIDE_GRADE, moveAtSpeed, terrainGrade } from './rules';
 
 const xs=[33.99296569824219,48.03961944580078,63.728031158447266];
 const zs=[-99.5372314453125,-80.9278564453125,-63.728031158447266];
@@ -27,28 +28,29 @@ function terrainPatch(xs:number[],zs:number[],heights:number[][]) {
 }
 const heightAt=terrainPatch(xs,zs,heights);
 
-function traverse() {
+function traverse(sampleHeight=heightAt) {
   const horse=createHorse('outlaw'),contacts=hoofContactPoints(horse.group),position=new T.Vector3();
   let elapsed=0;
   return (x:number,z:number,yaw:number,pitch:number,roll:number,speed:number,phase:number,dt:number,pose=true)=>{
     elapsed+=dt;
     horse.group.rotation.set(pitch,yaw,roll,'YXZ');
-    position.set(x,supportHeight(x,z,horse.group.quaternion,heightAt,horse.group.scale.x),z);
+    position.set(x,supportHeight(x,z,horse.group.quaternion,sampleHeight,horse.group.scale.x),z);
     horse.group.position.copy(position);
     horse.group.position.y+=Math.abs(Math.sin(elapsed*14))*speed*.005;
     horse.setGaitPhase!(phase);horse.update(elapsed,speed);
     const authored=horse.legs[0].rotation.x;
-    if(pose)groundHorse(horse,position,contacts,heightAt,true);
+    if(pose)groundHorse(horse,position,contacts,sampleHeight,true);
+    const saddleY=saddlePosition(horse.group,new T.Vector3()).y;
     return contacts.map(({mesh,points},i)=>{
       mesh.updateWorldMatrix(true,false);
       const sole=new T.Vector3(),tip=Math.min(...points.map(p=>p.z));
       let gap=Infinity,toe=Infinity;
       for(const p of points) {
-        const v=p.clone().applyMatrix4(mesh.matrixWorld),free=v.y-heightAt(v.x,v.z);
+        const v=p.clone().applyMatrix4(mesh.matrixWorld),free=v.y-sampleHeight(v.x,v.z);
         sole.add(v);gap=Math.min(gap,free);if(p.z<=tip+.04)toe=Math.min(toe,free);
       }
       const lift=Math.cos(phase*2*Math.PI+[0,Math.PI,Math.PI*1.5,Math.PI*.5][i]+.55);
-      return {sole:sole.divideScalar(points.length),gap,toe,lift,hip:horse.legs[i].rotation.x,authored};
+      return {sole:sole.divideScalar(points.length),gap,toe,lift,loaded:speed<.75||lift<=.15,hip:horse.legs[i].rotation.x,authored,saddleY};
     });
   };
 }
@@ -179,9 +181,8 @@ test('loaded gallop hooves find ground within the moving settle budget',()=>{
   assert.ok(maxGap<.006,`Moving settle budget lifted a loaded gallop sole to ${maxGap}m`);
 });
 
-test('the recorded Redwater Canyon foreleg snap does not move the planted sole',t=>{
-  // slope-samples.json rows 3727–3733: [ms from start, x, z, pitch°, roll°, m/s, gait cycles].
-  const samples=[
+  // slope-samples.json rows 3727–3752: [ms from start, x, z, pitch°, roll°, m/s, gait cycles].
+const samples=[
     [0,46.3996393439,-82.5512657153,-6.1510766929,-14.4263286024,0,0],
     [162.4,46.3996393439,-82.5512657153,-5.7724837356,-14.6304272268,0,0],
     [277.5,46.3996393439,-82.5512657153,-5.6874461638,-14.6762707933,0,0],
@@ -189,12 +190,33 @@ test('the recorded Redwater Canyon foreleg snap does not move the planted sole',
     [600.4,46.640793874,-82.4149156788,-5.635265035,-14.7044015243,1.569,.1044897959],
     [746.6,46.8982953445,-82.2693229964,-5.6320872376,-14.7061146678,2.2985,.229877551],
     [796.9,47.0095162049,-82.2064381384,-5.6316069186,-14.7063736067,2.553,.2905264894],
-  ];
+    [842.6,47.119176141,-82.144435835,-5.631314277,-14.706531369,2.7815,0.344417893],
+    [892.2,47.222158304,-82.04154,-5.631098905,-14.706647476,3.027,0.403132715],
+    [944.1,47.257076903,-81.892716841,-5.63094609,-14.706729858,3.288,0.467029808],
+    [988.3,47.263190969,-81.824528247,-5.630857945,-14.706777377,1.596291737,0.536436364],
+    [1033.8,47.318129131,-81.793465921,-4.997056021,-14.719317353,1.369791737,0.578232282],
+    [1086.7,47.371453683,-81.76331594,-3.175117536,-14.738563784,1.104291737,0.63047718],
+    [1138.5,47.376430497,-81.738761559,-1.886409639,-14.75066881,0.484511616,0.672273098],
+    [1186,47.377742553,-81.728481016,-1.063260784,-14.758036202,0.200967501,0],
+    [1235.1,47.377742553,-81.728442316,-0.483892555,-14.763221695,0,0],
+    [1280.4,47.377742553,-81.728442316,-0.120058344,-14.766478104,0,0],
+    [1328,47.377742553,-81.728442316,0.144678701,-14.768847568,0,0],
+    [1372.5,47.377742553,-81.728442316,0.316850701,-14.770388552,0,0],
+    [1413.7,47.377742553,-81.728442316,0.428845073,-14.77139093,0,0],
+    [1460,47.377742553,-81.728442316,0.518467857,-14.772193077,0,0],
+    [1499.1,47.377742553,-81.728442316,0.571655395,-14.772669119,0,0],
+    [1542.6,47.377742553,-81.728442316,0.614639626,-14.773053838,0,0],
+    [1590.8,47.377742553,-81.728442316,0.647502533,-14.77334797,0,0],
+    [1631.8,47.377742553,-81.728442316,0.667074661,-14.773523145,0,0],
+    [1691.1,47.377742553,-81.728442316,0.685763921,-14.773690419,0,0],
+];
+
+test('the recorded Redwater Canyon foreleg snap does not move the planted sole',t=>{
   const frame=traverse(),yaw=-2.08539,eased=({x,z,pitch,roll,dt}:{x:number;z:number;pitch:number;roll:number;dt:number})=>{
     const slope=terrainAngles(x,z,yaw,heightAt,.75),ease=1-Math.exp(-dt*8);
     return [T.MathUtils.lerp(T.MathUtils.degToRad(pitch),slope.pitch,ease),T.MathUtils.lerp(T.MathUtils.degToRad(roll),slope.roll,ease)];
   };
-  const contacts=samples.map(([ms,x,z,pitch,roll,speed,phase],i)=>{
+  const contacts=samples.slice(0,7).map(([ms,x,z,pitch,roll,speed,phase],i)=>{
     const dt=i===0?.01:Math.min(.2,(ms-samples[i-1][0])/1000);
     const [p,r]=eased({x,z,pitch,roll,dt});
     return frame(x,z,yaw,p,r,speed,phase,dt)[0];
@@ -205,6 +227,71 @@ test('the recorded Redwater Canyon foreleg snap does not move the planted sole',
   t.diagnostic(JSON.stringify({angle,natural,slide,beforeGap:before.gap,afterGap:after.gap}));
   assert.ok(angle<6&&slide<.001,'The recorded fully loaded foreleg snapped or slid');
   assert.ok(Math.abs(before.gap-.005)<.001&&Math.abs(after.gap-.005)<.001,'The planted sole left the terrain');
+});
+
+function windowMetrics(rows:{time:number;feet:ReturnType<ReturnType<typeof traverse>>}[]) {
+  const metrics=Array.from({length:4},()=>({snap:0,drift:0,gap:0,toe:Infinity}));
+  let saddleStep=0;
+  for(const [i,row] of rows.entries()){
+    if(i)saddleStep=Math.max(saddleStep,Math.abs(row.feet[0].saddleY-rows[i-1].feet[0].saddleY));
+    row.feet.forEach((foot,k)=>{
+      const result=metrics[k];
+      if(!foot.loaded){if(foot.lift>=.65)result.toe=Math.min(result.toe,foot.toe);return;}
+      result.gap=Math.max(result.gap,Math.abs(foot.gap-.005));
+      for(let j=i-1;j>=0&&row.time-rows[j].time<=.060001;j--){
+        const prior=rows[j].feet[k];
+        if(!prior.loaded)break;
+        if(row.time-rows[j].time<.039999)continue;
+        result.snap=Math.max(result.snap,degrees(Math.abs(foot.hip-prior.hip)));
+        result.drift=Math.max(result.drift,drift(foot.sole,prior.sole));
+      }
+    });
+  }
+  return {metrics,saddleStep};
+}
+
+test('the full recorded approach retains loaded contacts through the stop',t=>{
+  const frame=traverse(),yaw=-2.08539;
+  const rows=samples.map(([ms,x,z,pitch,roll,speed,phase],i)=>{
+    const dt=i?Math.min(.2,(ms-samples[i-1][0])/1000):.01;
+    const slope=terrainAngles(x,z,yaw,heightAt,.75),ease=1-Math.exp(-dt*8);
+    return {time:ms/1000,feet:frame(x,z,yaw,T.MathUtils.lerp(T.MathUtils.degToRad(pitch),slope.pitch,ease),
+      T.MathUtils.lerp(T.MathUtils.degToRad(roll),slope.roll,ease),speed,phase,dt)};
+  });
+  const result=windowMetrics(rows);
+  t.diagnostic(JSON.stringify(result));
+  assert.ok(result.metrics.every(m=>m.drift<.01&&m.gap<.001&&m.toe>=.004));
+  assert.ok(result.metrics.slice(0,2).every(m=>m.snap<15)&&result.saddleStep<.19);
+});
+
+function movingApproach(x:number,z:number,yaw:number,sampleHeight:typeof heightAt,cruise:number,brake=false) {
+  const frame=traverse(sampleHeight),dt=.01;
+  let phase=0,speed=cruise,{pitch,roll}=terrainAngles(x,z,yaw,sampleHeight,.75);
+  return Array.from({length:351},(_,i)=>{
+    if(i){
+      ({x,z,speed}=moveAtSpeed(x,z,yaw,speed,brake&&i>=40?0:cruise,5,dt,.9,[],
+        (x,z)=>terrainGrade(x,z,sampleHeight)<=MAX_RIDE_GRADE));
+      phase+=gaitAt(speed).rate*dt;
+    }
+    const slope=terrainAngles(x,z,yaw,sampleHeight,.75),ease=1-Math.exp(-dt*8);
+    pitch=T.MathUtils.lerp(pitch,slope.pitch,ease);roll=T.MathUtils.lerp(roll,slope.roll,ease);
+    return {time:i*dt,feet:frame(x,z,yaw,pitch,roll,speed,phase,dt)};
+  });
+}
+
+test('the full grade-aware 6 km/h approach stops without a foreleg snap',t=>{
+  const result=windowMetrics(movingApproach(46.6,-82.4,-2.09,heightAt,6/3.6));
+  t.diagnostic(JSON.stringify(result));
+  assert.ok(result.metrics.every(m=>m.drift<.01&&m.gap<.001&&m.toe>=.004));
+  assert.ok(result.metrics.slice(0,2).every(m=>m.snap<15)&&result.saddleStep<.04);
+});
+
+test('a moving stop on the Redwater east bank retains 5 mm loaded sole clearance',t=>{
+  const bank=terrainPatch([61.26353454589844,65.81314849853516,70.61991882324219],[-570.121337890625,-546.4160766601562],
+    [[39.821044921875,41.31711959838867,47.54623794555664],[40.515079498291016,43.662601470947266,43.4024658203125]]);
+  const result=windowMetrics(movingApproach(67-Math.sin(1)*.49,-551+Math.cos(1)*.49,-1,bank,1,true));
+  t.diagnostic(JSON.stringify(result));
+  assert.ok(result.metrics.every(m=>m.gap<.001));
 });
 
 test('at a steady 6 km/h the approach keeps stance locked while the swing toe clears the slope',t=>{

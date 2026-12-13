@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { terrainGrade } from './rules';
 
 type HeightAt=(worldX:number,worldZ:number)=>number;
 /** Two-bone stance IK. All cached samples are sole vertices, not guessed feet.
@@ -54,11 +55,13 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
     const vertical=hipWorld.y-c.target.y;
     return Math.hypot(hipWorld.x-c.target.x,vertical-down,hipWorld.z-c.target.z)<=(c.a+c.b-.00001)*scale;
   };
-  const replant=(c:typeof chain[number],heightAt:HeightAt,scale:number)=>{
-    c.plant.copy(c.soleTarget);c.plantOrientation.copy(c.orientation);c.planted=true;
+  const replant=(c:typeof chain[number],heightAt:HeightAt,scale:number,keepContact:boolean)=>{
+    if(!keepContact){c.plant.copy(c.soleTarget);c.plantOrientation.copy(c.orientation);}
+    c.planted=true;
+    setTarget(c,heightAt,scale);
     if(reachable(c,scale,0))return;
     const {x,z}=c.plant;
-    probe.copy(c.sole).multiplyScalar(scale).applyQuaternion(c.orientation);
+    probe.copy(c.sole).multiplyScalar(scale).applyQuaternion(c.plantOrientation);
     const underX=hipWorld.x+probe.x,underZ=hipWorld.z+probe.z;
     c.plant.x=underX;c.plant.z=underZ;
     setTarget(c,heightAt,scale);
@@ -104,12 +107,13 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
     root.getWorldPosition(rootWorld);
     travel.copy(rootWorld).sub(previousRoot).setY(0);
     const moved=hasPreviousRoot?travel.length():0;
+    const slowTravel=swingTargets&&dt>0&&moved/dt<3.5&&terrainGrade(rootWorld.x,rootWorld.z,heightAt)>.15;
     const limitSettle=swingTargets&&hasPreviousRoot&&dt>0;
     const turned=hasPreviousRoot&&Math.abs(rootRotation.dot(previousRotation))<.995;
     if(!hasPreviousRoot||turned||moved>1e-5)previousRotation.copy(rootRotation);
     previousRoot.copy(rootWorld);hasPreviousRoot=true;
     const scale=scaleVector.y,swing=swingTargets?1-Math.min(...stance):0;
-    const maxSettle=swingTargets&&moved<=1e-5?scale:.45;
+    const maxSettle=swingTargets&&(moved<=1e-5||slowTravel)?scale:.45;
     let settle=0;
     for(let i=0;i<chain.length;i++) {
       const c=chain[i];c.support=stance[i]*weight;
@@ -135,7 +139,7 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
       if(swingTargets)c.ankle.getWorldQuaternion(c.gaitOrientation);
       if(touchingDown){c.plantOrientation.copy(c.groundOrientation);c.planted=true;}
       setTarget(c,heightAt,scale);
-      if(c.planted&&!reachable(c,scale,T.MathUtils.clamp(hipWorld.y-c.target.y,0,maxSettle))) {
+      if(c.planted&&!(slowTravel&&c.support===1)&&!reachable(c,scale,T.MathUtils.clamp(hipWorld.y-c.target.y,0,maxSettle))) {
         c.planted=false;
         setTarget(c,heightAt,scale);
       }
@@ -146,7 +150,7 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
       settle=Math.max(settle,swingTargets?required:required*c.support);
     }
     settle=Math.min(settle,maxSettle);
-    if(limitSettle)settle=T.MathUtils.clamp(settle,previousSettle-4*dt,previousSettle+4*dt);
+    if(limitSettle)settle=T.MathUtils.clamp(settle,previousSettle-(slowTravel?1:4)*dt,previousSettle+(slowTravel?3:4)*dt);
     previousSettle=settle;
     if(settle>0) {
       root.getWorldPosition(rootWorld);rootWorld.y-=settle;
@@ -156,11 +160,12 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
     for(const c of chain) {
       if(swingTargets) {
         c.hip.getWorldPosition(hipWorld);
+        const keepContact=c.planted&&slowTravel;
         if(c.planted&&!reachable(c,scale,0)) {
           c.planted=false;
           setTarget(c,heightAt,scale);
         }
-        if(!c.planted&&c.support===1&&!turned&&weight===1)replant(c,heightAt,scale);
+        if(!c.planted&&c.support===1&&!turned&&weight===1)replant(c,heightAt,scale,keepContact);
         solve(c,weight);continue;
       }
       let blend=c.support;
