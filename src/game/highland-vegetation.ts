@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const TAU = Math.PI * 2;
 type Point = {x: number; z: number};
 type Habitat = (x: number, z: number) => boolean;
-export type Plant = Point & {height: number; width: number; rotation: number; variant: number; tint: number};
+export type Plant = Point & {height: number; width: number; rotation: number; variant: number; tint: number; basal?: boolean};
 
 function sample(x: number, z: number, channel: number) {
   let n = Math.imul(x, 0x1f123bb5) ^ Math.imul(z, 0x5f356495) ^ Math.imul(channel, 0x6d2b79f5);
@@ -21,11 +22,15 @@ function field(x: number, z: number, channel: number) {
 }
 
 export const meadowBands = (high: boolean) => high
-  ? [{spacing: .47, inner: 0, fade: 27, outer: 42}, {spacing: 1.45, inner: 25, fade: 65, outer: 83}]
-  : [{spacing: .61, inner: 0, fade: 22, outer: 35}, {spacing: 1.62, inner: 21, fade: 49, outer: 65}];
+  ? [{spacing: .37, inner: 0, fade: 21, outer: 32}, {spacing: 1.07, inner: 20, fade: 61, outer: 83}]
+  : [{spacing: .44, inner: 0, fade: 16, outer: 26}, {spacing: 1.18, inner: 15, fade: 48, outer: 66}];
 type MeadowBand = ReturnType<typeof meadowBands>[number];
 export const MEADOW_REFRESH = 4;
-export const meadowCapacity = ({spacing, outer}: MeadowBand) => (Math.ceil(2 * (outer + MEADOW_REFRESH) / spacing) + 1) ** 2;
+export const MEADOW_SEED_STRIDE = 13;
+export const meadowCapacity = ({spacing, outer}: MeadowBand, stride = 1) => {
+  const cells=Math.ceil(2*(outer+MEADOW_REFRESH)/spacing)+1;
+  return cells*Math.ceil(cells/stride);
+};
 
 export function visitMeadowPlants(center: Point, band: MeadowBand, allowed: Habitat, visit: (plant: Plant) => void) {
   const {spacing, inner, outer} = band, reach = outer + MEADOW_REFRESH;
@@ -35,11 +40,13 @@ export function visitMeadowPlants(center: Point, band: MeadowBand, allowed: Habi
       const d2=(x-center.x)**2+(z-center.z)**2;
       if (d2>reach**2 || d2<Math.max(0,inner-MEADOW_REFRESH)**2) continue;
       const patch=field(x*.115,z*.115,3), tuft=field(x*.28,z*.28,4);
-      const cover=.12+.83*THREE.MathUtils.smoothstep(patch*.76+tuft*.24,.23,.65);
+      const mottled=THREE.MathUtils.smoothstep(patch*.76+tuft*.24,.18,.72);
+      const cover=inner ? .44+.5*mottled : .81+.19*mottled;
       if (sample(ix,iz,5)>cover || !allowed(x,z)) continue;
-      const height=(.35+patch*.48)*(.72+sample(ix,iz,6)*.55);
-      visit({x,z,height,width:(.76+sample(ix,iz,7)*.48)*(inner ? 1.65 : 1),
-        rotation:sample(ix,iz,8)*TAU,variant:0,tint:THREE.MathUtils.clamp(field(x*.07,z*.07,9)*.76+sample(ix,iz,10)*.24,0,1)});
+      const height=(.46+patch*.58)*(.69+sample(ix,iz,6)*.65);
+      const seed=!inner && (ix+3*iz)%MEADOW_SEED_STRIDE===0 && sample(ix,iz,62)>.28;
+      visit({x,z,height,width:(.9+sample(ix,iz,7)*.42)*(inner ? 1.57 : 1),
+        rotation:sample(ix,iz,8)*TAU,variant:Number(seed),tint:field(x*.07,z*.07,9)*.68+sample(ix,iz,10)*.32});
     }
   }
 }
@@ -72,8 +79,22 @@ export function planHighlandUnderstory(trees: readonly Point[], high: boolean, a
   }
   trees.forEach((tree,i) => {
     const seed = i+1;
+    const local = Math.hypot(tree.x,tree.z+45)<240;
+    const spin = sample(seed,0,63)*TAU;
+    const neighbors = local ? (high ? 8 : 6) : (high ? 4 : 3);
+    for (let j=0;j<neighbors;j++) {
+      const angle=spin+j*2.39996+(sample(seed,j,64)-.5)*.8;
+      const reach=1.9+sample(seed,j,65)*(local ? 5.4 : 3.8);
+      const x=tree.x+Math.cos(angle)*reach, z=tree.z+Math.sin(angle)*reach;
+      if(!allowed(x,z)) continue;
+      const shrub=j%3!==1 && tallAllowed(x,z);
+      const vigor=sample(seed,j,66);
+      const plant={x,z,height:shrub ? .86+vigor*.92 : .62+vigor*.62,width:1+sample(seed,j,67)*.81,
+        rotation:angle,variant:Math.floor(sample(seed,j,68)*4),tint:sample(seed,j,69),basal:local};
+      (shrub ? shrubs : ferns).push(plant);
+    }
     if (sample(seed,0,11)>(high ? .70 : .8)) return;
-    const angle=sample(seed,0,12)*TAU, reach=8+sample(seed,0,13)*27;
+    const angle=sample(seed,0,12)*TAU, reach=7+sample(seed,0,13)*(local ? 20 : 28);
     const x=tree.x+Math.cos(angle)*reach, z=tree.z+Math.sin(angle)*reach;
     const distance=canopyDistance(x,z);
     if (distance<5 || !allowed(x,z)) return;
@@ -88,16 +109,43 @@ export function planHighlandUnderstory(trees: readonly Point[], high: boolean, a
   return {shrubs,ferns,saplings};
 }
 
+export function createWoodlandShrub(variant: number, high: boolean) {
+  const shade=new THREE.Color(), dark=new THREE.Color('#2c4932');
+  const young=new THREE.Color(['#6b8248','#66783f','#777c48','#50754b'][variant]);
+  const lobes: THREE.BufferGeometry[]=[];
+  for(let i=0;i<(high ? 5 : 4);i++) {
+    const lobe=new THREE.IcosahedronGeometry(1), positions=lobe.attributes.position;
+    const colors: number[]=[];
+    const angle=i*2.39996+variant*.81;
+    const offset=i===0 ? 0 : .23+sample(i,variant,75)*.14;
+    const width=i===0 ? .42 : .24+sample(i,variant,76)*.13;
+    const height=i===0 ? .49 : .22+sample(i,variant,77)*.21;
+    for(let j=0;j<positions.count;j++) {
+      const x=positions.getX(j), y=positions.getY(j), z=positions.getZ(j);
+      const r=1+.14*Math.sin(x*7+y*8+z*5+i);
+      const top=(y+1)*.5;
+      positions.setXYZ(j,x*r*width+Math.cos(angle)*offset,height+height*y*r,z*r*width+Math.sin(angle)*offset);
+      shade.copy(dark).lerp(young,.18+.75*top).multiplyScalar(.84+Math.cos(x*6+z*8)*.13);
+      colors.push(shade.r,shade.g,shade.b);
+    }
+    lobe.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    lobe.computeVertexNormals();lobes.push(lobe);
+  }
+  const geometry=mergeGeometries(lobes)!;
+  for(const lobe of lobes) lobe.dispose();
+  return geometry;
+}
+
 export function createMeadowBlades(stems: number) {
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
-  const root = new THREE.Color('#4e572b'), middle = new THREE.Color('#75844c'), tip = new THREE.Color('#b2ae70');
+  const root = new THREE.Color('#626c38'), middle = new THREE.Color('#778b47'), tip = new THREE.Color('#9aa560');
   const color = new THREE.Color();
   for (let stem=0; stem<stems; stem++) {
     const angle=stem*2.39996, dx=Math.cos(angle), dz=Math.sin(angle);
-    const offset=.045+sample(stem,0,37)*.19, height=.63+sample(stem,0,38)*.47;
-    const lean=.09+sample(stem,0,39)*.31, width=.016+sample(stem,0,40)*.025;
+    const offset=.045+sample(stem,0,37)*.25, height=.58+sample(stem,0,38)*.56;
+    const lean=.15+sample(stem,0,39)*.35, width=.032+sample(stem,0,40)*.032;
     const vertex = (level: number, side: number) => {
-      const radius=offset+level*level*lean, edge=side*width*(1-.63*level);
+      const radius=offset+level*level*lean, edge=side*width*(1-.45*level);
       positions.push(dx*radius-dz*edge, level*height, dz*radius+dx*edge);
       color.copy(level===0 ? root : level===1 ? tip : middle).multiplyScalar(.76+sample(stem,0,41)*.37);
       colors.push(color.r,color.g,color.b);
@@ -114,24 +162,48 @@ export function createMeadowBlades(stems: number) {
   return geometry;
 }
 
+export function createMeadowSeedHeads() {
+  const positions: number[] = [], colors: number[] = [], indices: number[] = [];
+  const stemColor=new THREE.Color('#7a8648'), seedColor=new THREE.Color('#b6a474');
+  for(let side=0;side<2;side++) {
+    const n=positions.length/3, dx=1-side, dz=side;
+    for(const [x,y,reach,head] of [[-.011,0,.03,0],[.011,0,.03,0],[.025,.91,.1,0],[.043,.91,.1,0],
+      [.032,.8,.12,1],[-.004,.93,.12,1],[.069,.95,.12,1],[.046,1.16,.12,1]]) {
+      positions.push(reach+dx*x,y,.06+dz*x);
+      const color=head ? seedColor : stemColor;
+      colors.push(color.r,color.g,color.b);
+    }
+    indices.push(n,n+1,n+2,n+1,n+3,n+2,n+4,n+5,n+6,n+5,n+7,n+6);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  return geometry;
+}
+
 export function createPineCrown(variant: number, high: boolean) {
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
-  const tiers=high ? 8 : 6, sides=high ? 12 : 8;
-  const palette = ['#36452f','#586b44','#6e8050','#889662'].map(color=>new THREE.Color(color));
+  const tiers=high ? 8 : 6, sides=high ? 14 : 10;
+  const palette = ['#233126','#475c39','#657749','#536641'].map(color=>new THREE.Color(color));
   const color=new THREE.Color();
   for (let tier=0;tier<tiers;tier++) {
-    const t=tier/(tiers-1), base=.25+.57*t+(sample(tier,0,52+variant)-.5)*.026;
-    const width=(.24-.192*t)*[1,.76,1.17][variant]*(.82+sample(tier,0,55+variant)*.34);
-    const n=positions.length/3, flare=variant===1 ? .025 : .045, top=tier===tiers-1 ? 1.05 : base+.23;
+    const t=tier/(tiers-1), base=.28+.57*t+(sample(tier,0,52+variant)-.5)*.052;
+    const width=(.25-.199*t)*[1,.76,1.17][variant]*(.71+sample(tier,0,55+variant)*.54);
+    const n=positions.length/3, top=tier===tiers-1 ? 1.05 : base+.20;
+    const bearing=sample(tier,variant,70)*TAU;
+    const leanX=(variant-1)*base*base*.1+Math.cos(bearing)*width*.19;
+    const leanZ=Math.sin(bearing)*width*.22;
     for (let ring=0;ring<4;ring++) for (let i=0;i<sides;i++) {
-      const angle=i/sides*TAU+tier*1.19+variant*.63;
-      const jagged=(i%2 ? 1.14 : .66)*(.78+sample(i,tier,42+variant)*.45);
-      const dx=Math.cos(angle), dz=Math.sin(angle), lean=(variant-1)*base*base*.065;
-      const radius=width*[.13,1,.62,.065][ring]*(ring===1 || ring===2 ? jagged : 1);
-      const droop=(sample(i,tier,58+variant)-.5)*.052;
-      const y=[base-.047,base-(i%2 ? flare : 0)+droop,base+.067+droop*.6,top][ring];
-      positions.push(dx*radius+lean,y,dz*radius);
-      color.copy(palette[ring]).multiplyScalar(.79+sample(i,tier,47+variant)*.27+t*.12);
+      const angle=i/sides*TAU+tier*1.19+variant*.63+(sample(i,tier,71+variant)-.5)*.25;
+      const aspect=.63+.4*sample(i,tier,42+variant)+.32*Math.cos(angle-bearing);
+      const reach=(i%2 ? 1.37 : .62)*aspect;
+      const dx=Math.cos(angle), dz=Math.sin(angle);
+      const radius=width*[.11,reach,.42+.26*reach,.073][ring];
+      const droop=width*(.42*reach+(sample(i,tier,58+variant)-.5)*.47);
+      const y=[base-.048,base+.022-droop,base+.074-droop*.33,top][ring];
+      positions.push(dx*radius+leanX,y,dz*radius+leanZ);
+      color.copy(palette[ring]).multiplyScalar(.61+.34*sample(i,tier,47+variant)+.21*t+(ring===1 ? reach*.16 : 0));
       colors.push(color.r,color.g,color.b);
       if (ring<3) {
         const a=n+ring*sides+i,b=n+ring*sides+(i+1)%sides;

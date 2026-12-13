@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createHighlandLandmarks, HIGHLAND_SITES } from './highland-landmarks';
-import { createMeadowBlades, createPineCrown, meadowBands, meadowCapacity, MEADOW_REFRESH, planHighlandUnderstory, visitMeadowPlants } from './highland-vegetation';
+import { createMeadowBlades, createMeadowSeedHeads, createPineCrown, createWoodlandShrub, meadowBands, meadowCapacity, MEADOW_REFRESH, MEADOW_SEED_STRIDE, planHighlandUnderstory, visitMeadowPlants } from './highland-vegetation';
 import type { World, WorldId, Quality } from './types';
 
 type Collider = { x: number; z: number; radius: number };
@@ -218,7 +218,8 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       ` : `
         float meadowCover=smoothstep(.21,.79,gNoise(p*.068)*.72+gNoise(p*.19)*.28);
         vec3 ground=groundScan*mix(vec3(.45,.6,.37),vec3(.69,.77,.54),n);
-        ground=mix(ground,ground*vec3(.94,1.18,.91),meadowCover*.6);
+        vec3 turf=mix(vec3(.081,.102,.034),vec3(.139,.168,.065),meadowCover);
+        ground=mix(ground,mix(ground,turf,.61),1.-smoothstep(130.,165.,vGround.y));
         if(trail>.001||ford>.001||wetBank>.001){
           vec4 pathSample=texture2D(uTrailColor,p*.28);
           ground=mix(ground,pathSample.rgb*mix(vec3(.48,.43,.34),vec3(.67,.65,.53),ford)*(1.-wetBank*.18),max(trail,max(ford*.85,wetBank*.65)));
@@ -328,7 +329,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       `);
       shader.fragmentShader = 'varying float vTip;\n' + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>',
-        '#include <color_fragment>\ndiffuseColor.rgb*=mix(.62,1.08,vTip);');
+        `#include <color_fragment>\ndiffuseColor.rgb*=mix(${meadow ? '.82,1.02' : '.62,1.08'},vTip);`);
     };
     surface.customProgramCacheKey = () => `roaming-wind-${crown}-${meadow?.outer ?? 0}`;
     return surface;
@@ -355,28 +356,38 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
   },false,.3);
   else for(const band of meadowBands(high)) {
     const surface=windMaterial('#ffffff',false,true,band);
-    surface.vertexColors=true;surface.emissive.set('#687347').multiplyScalar(.1);
-    const mesh=new THREE.InstancedMesh(ownGeometry(createMeadowBlades(band.inner ? 3 : high ? 7 : 5)),surface,meadowCapacity(band));
+    surface.vertexColors=true;surface.emissive.set('#687347').multiplyScalar(.06);
+    const mesh=new THREE.InstancedMesh(ownGeometry(createMeadowBlades(band.inner ? 3 : high ? 7 : 6)),surface,meadowCapacity(band));
+    const seeds=band.inner ? undefined : new THREE.InstancedMesh(ownGeometry(createMeadowSeedHeads()),surface,meadowCapacity(band,MEADOW_SEED_STRIDE));
     mesh.name=band.inner ? 'Highland meadow distant blades' : 'Highland meadow near blades';
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.receiveShadow=true;
+    if(seeds) {
+      seeds.name='Highland meadow seed heads';seeds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      seeds.receiveShadow=true;batches.push(seeds);group.add(seeds);
+    }
     const last=new THREE.Vector2(Infinity,Infinity), color=new THREE.Color();
     const allowed=(x:number,z:number)=>Math.abs(x-pathX(z))>1.3+noise(x*.3,z*.2)*.48
       && Math.abs(x-brookX(z))>brookWidth(z)+.15 && !reserved(x,z,0);
     const refresh=(position:THREE.Vector3)=>{
       if ((position.x-last.x)**2+(position.z-last.y)**2<MEADOW_REFRESH**2) return;
       last.set(position.x,position.z);
-      let count=0;
+      let count=0,seedCount=0;
       visitMeadowPlants(position,band,allowed,plant=>{
         const {x,z,tint,width,height,rotation}=plant, y=heightAt(x,z);
         if (y>155 || Math.abs(heightAt(x+.7,z)-y)>.48 || Math.abs(heightAt(x,z+.7)-y)>.48) return;
         dummy.position.set(x,y-.035,z);dummy.rotation.set(0,rotation,0);dummy.scale.set(width,height,width);dummy.updateMatrix();
         mesh.setMatrixAt(count,dummy.matrix);
-        mesh.setColorAt(count++,color.setRGB(.63+tint*.34,.81+tint*.14,.56+tint*.43));
+        mesh.setColorAt(count++,color.setRGB(.68+tint*.32,.83+tint*.15,.65+tint*.31));
+        if(seeds && plant.variant) seeds.setMatrixAt(seedCount++,dummy.matrix);
       });
       mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
       mesh.computeBoundingSphere();
       mesh.boundingSphere!.radius+=1;
+      if(seeds) {
+        seeds.count=seedCount;seeds.instanceMatrix.needsUpdate=true;
+        seeds.computeBoundingSphere();seeds.boundingSphere!.radius+=1;
+      }
     };
     refresh(previousPlayer);sceneryUpdates.push(refresh);batches.push(mesh);group.add(mesh);
   }
@@ -516,8 +527,10 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     }
     const understoryHabitat=(x:number,z:number)=>!reserved(x,z,1.5) && Math.abs(x-brookX(z))>brookWidth(z)+1
       && Math.abs(x-pathX(z))>2.4 && heightAt(x,z)<137;
-    const {shrubs:bushes,ferns,saplings}=planHighlandUnderstory(trees,high,understoryHabitat,
+    const {shrubs,ferns,saplings}=planHighlandUnderstory(trees,high,understoryHabitat,
       (x,z)=>understoryHabitat(x,z) && !vista(x,z) && Math.hypot(x,z-8)>8);
+    const bushes=shrubs.filter(shrub=>!shrub.basal);
+    const basalShrubs=shrubs.filter(shrub=>shrub.basal);
     const pines=trees.filter(tree=>tree.pine),deciduous=trees.filter(tree=>!tree.pine);
     const conifers=[...pines.map((tree,i)=>({...tree,rotation:i*2.39996,tint:(i*.61803)%1})),
       ...saplings.map(plant=>({...plant,h:plant.height}))];
@@ -535,7 +548,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       object.scale.set(h*.009,direction.length(),h*.009);
     },high,.25);
     const needles=windMaterial('#ffffff',true);
-    needles.side=THREE.FrontSide;needles.vertexColors=true;needles.emissive.set('#4c633a').multiplyScalar(.1);
+    needles.side=THREE.FrontSide;needles.vertexColors=true;needles.emissive.set('#405537').multiplyScalar(.045);
     const needleTint=new THREE.Color();
     for(let variant=0;variant<3;variant++) {
       const subset=conifers.filter(t=>t.variant===variant);
@@ -606,10 +619,17 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       mesh.setColorAt(index,brushTint.setRGB(.62+tint*.32+variant*.045,.78+tint*.2,.63+(1-tint)*.27));
     }
     const brushCards:{bush:typeof bushes[number];mesh:THREE.InstancedMesh;index:number}[]=[];
+    const shrubLeaves=windMaterial('#ffffff',true);
+    shrubLeaves.vertexColors=true;shrubLeaves.side=THREE.FrontSide;
+    shrubLeaves.emissive.set('#47643b').multiplyScalar(.07);
     for(let variant=0;variant<4;variant++) {
+      const basal=basalShrubs.filter(shrub=>shrub.variant===variant);
+      const volumes=batch(ownGeometry(createWoodlandShrub(variant,high)),shrubLeaves,basal.length,(object,i)=>bushTransform(object,basal[i]));
+      volumes.name='Highland basal shrubs';
+      basal.forEach((bush,i)=>colorBush(volumes,i,bush));
       const subset=bushes.filter(bush=>bush.variant===variant),surface=windMaterial('#d1d9b7',true,true);
       surface.map=surfaceMap('bush-atlas','color');surface.alphaTest=.35;surface.alphaToCoverage=high;
-      const mesh=batch(atlasCard([1.25,1.05,1.35,1.16][variant],variant,high),surface,subset.length,(object,i)=>bushTransform(object,subset[i]));
+      const mesh=batch(atlasCard([1.34,1.15,1.45,1.24][variant],variant),surface,subset.length,(object,i)=>bushTransform(object,subset[i]));
       mesh.name='Highland shrub colonies';
       subset.forEach((bush,index)=>{brushCards.push({bush,mesh,index});colorBush(mesh,index,bush);});
     }
@@ -649,17 +669,27 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       const z=-65+(rand()-.5)*26,x=brookX(z)+(rand()-.5)*23,size=.16+rand()*.55;
       object.position.set(x,heightAt(x,z)+.015,z);object.rotation.set(0,rand()*TAU,0);object.scale.set(size,size*.23,size*(.65+rand()*.5));
     },false,.22);
-    // Fern-like fronds provide low undergrowth without transparent leaf overdraw.
-    const fern=new THREE.BufferGeometry(),fernVertices:number[]=[];
-    for(let i=0;i<7;i++) {
-      const a=i/7*TAU,dx=Math.cos(a),dz=Math.sin(a);
-      fernVertices.push(0,0,0,dx*.7,.25,dz*.7,dx*.42-dz*.18,.33,dz*.42+dx*.18);
-      fernVertices.push(0,0,0,dx*.42+dz*.18,.33,dz*.42-dx*.18,dx*.7,.25,dz*.7);
+    const fern=new THREE.BufferGeometry(),fernVertices:number[]=[],fernColors:number[]=[];
+    const leafletColor=new THREE.Color();
+    for(let i=0;i<6;i++) {
+      const a=i*2.39996,dx=Math.cos(a),dz=Math.sin(a),length=.66+Math.sin(i*2.9)*.14;
+      const point=(t:number,side:number)=>fernVertices.push(dx*t*length-dz*side,Math.sin(t*2.55)*(.32+i*.018),dz*t*length+dx*side);
+      for(let j=1;j<6;j++) {
+        const t=j/7;
+        for(const side of [-1,1]) {
+          point(t-.09,0);point(t+.085,side*Math.sin(t*Math.PI)*.17);point(t+.095,0);
+          leafletColor.setHSL(.22+i*.012,.31,.25+j*.021);
+          for(let k=0;k<3;k++) fernColors.push(leafletColor.r,leafletColor.g,leafletColor.b);
+        }
+      }
     }
-    fern.setAttribute('position',new THREE.Float32BufferAttribute(fernVertices,3));fern.computeVertexNormals();ownGeometry(fern);
-    batch(fern,windMaterial('#597047'),ferns.length,(object,i)=>{
+    fern.setAttribute('position',new THREE.Float32BufferAttribute(fernVertices,3));
+    fern.setAttribute('color',new THREE.Float32BufferAttribute(fernColors,3));fern.computeVertexNormals();ownGeometry(fern);
+    const fernSurface=windMaterial('#ffffff',false,true);fernSurface.vertexColors=true;
+    fernSurface.emissive.set('#6a844b').multiplyScalar(.055);
+    batch(fern,fernSurface,ferns.length,(object,i)=>{
       const {x,z,height,width,rotation}=ferns[i];
-      object.position.set(x,heightAt(x,z),z);object.rotation.y=rotation;object.scale.set(width*.67,height/.33,width*.67);
+      object.position.set(x,heightAt(x,z)-.12,z);object.rotation.y=rotation;object.scale.set(width*.88,height/.38,width*.88);
     },false,.22).name='Highland woodland-edge ferns';
   }
 
