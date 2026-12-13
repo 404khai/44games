@@ -238,7 +238,17 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     object.position.set(x, Math.min(...ground) - size * .08, z);
     object.rotation.set(rand() * .4, rand() * TAU, rand() * .3);
     object.scale.set(size * (1 + rand() * .6), size * (.6 + rand() * .45), size);
-    if (size > .85) collider(x, z, Math.max(object.scale.x, object.scale.z) * .82);
+    if (size > .85) {
+      // A low-resolution slope can cover the whole rock despite the footprint check.
+      object.updateMatrix();
+      const probe=new THREE.Vector3();let exposed=false;
+      for(let vertex=0;vertex<vertices.count;vertex++) {
+        probe.fromBufferAttribute(vertices,vertex).applyMatrix4(object.matrix);
+        if(probe.y>heightAt(probe.x,probe.z)+.12){exposed=true;break;}
+      }
+      if(exposed)collider(x,z,Math.max(object.scale.x,object.scale.z)*.82);
+      else object.scale.setScalar(0);
+    }
     }, high, .32);
   }
 
