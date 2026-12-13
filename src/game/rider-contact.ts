@@ -9,7 +9,7 @@ type HeightAt=(x:number,z:number)=>number;
 
 /** Uniform-scale hip/knee/ankle chains; the horse's tested sole solver also fits human stance. */
 export function createRiderFooting(pelvis:T.Group,hips:T.Group[],knees:T.Group[],ankles:T.Group[],soles:T.Mesh[],support:number[]) {
-  const ground=hoofGrounder(pelvis,hips,knees,ankles,soles,support);
+  const ground=hoofGrounder(pelvis,hips,knees,ankles,soles,support,{swingTargets:false});
   const chains=hips.map((hip,i)=>({hip,knee:knees[i],ankle:ankles[i],upper:knees[i].position.clone(),lower:ankles[i].position.clone(),sole:ankles[i].getObjectByName('Sole contact')!.position.clone()}));
   const target=new T.Vector3(),direction=new T.Vector3(),pole=new T.Vector3(),kneePoint=new T.Vector3(),lower=new T.Vector3(),probe=new T.Vector3();
   const hipRotation=new T.Quaternion(),kneeRotation=new T.Quaternion(),orientation=new T.Quaternion();

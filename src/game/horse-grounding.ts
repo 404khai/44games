@@ -5,7 +5,7 @@ type HeightAt=(worldX:number,worldZ:number)=>number;
  * Call after gait update, before copying the saddle transform to the rider.
  * Root Y may settle down to keep the legs reachable; geometry stays immutable.
  */
-export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:T.Group[],hooves:T.Mesh[],stance:number[]) {
+export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:T.Group[],hooves:T.Mesh[],stance:number[],{swingTargets=true}={}) {
   const chain=hips.map((hip,i)=>{
     const upper=knees[i].position.clone(),lower=ankles[i].position.clone(),points:T.Vector3[]=[],unique=new Set<string>();
     const hoof=hooves[i],vertices=hoof.geometry.attributes.position;
@@ -21,13 +21,13 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
   });
   const probe=new T.Vector3(),normal=new T.Vector3(),forward=new T.Vector3(),right=new T.Vector3(),back=new T.Vector3(),hipWorld=new T.Vector3(),rootWorld=new T.Vector3();
   const localTarget=new T.Vector3(),direction=new T.Vector3(),pole=new T.Vector3(),kneeTarget=new T.Vector3(),lowerTarget=new T.Vector3(),scaleVector=new T.Vector3();
-  const frame=new T.Matrix4(),rootRotation=new T.Quaternion(),upperRotation=new T.Quaternion(),kneeRotation=new T.Quaternion(),ankleRotation=new T.Quaternion();
+  const frame=new T.Matrix4(),rootRotation=new T.Quaternion(),upperRotation=new T.Quaternion(),kneeRotation=new T.Quaternion(),ankleRotation=new T.Quaternion(),soleRotation=new T.Quaternion();
   const clear=(c:typeof chain[number],heightAt:HeightAt)=>{
     let minimum=Infinity;c.ankle.updateWorldMatrix(true,false);
     for(const p of c.points){probe.copy(p).applyMatrix4(c.ankle.matrixWorld);minimum=Math.min(minimum,probe.y-heightAt(probe.x,probe.z));}
     return minimum;
   };
-  const solve=(c:typeof chain[number],blend:number)=>{
+  const solve=(c:typeof chain[number],weight:number)=>{
     localTarget.copy(c.target);root.worldToLocal(localTarget);localTarget.sub(c.hip.position);
     const distance=T.MathUtils.clamp(localTarget.length(),Math.abs(c.a-c.b)+.001,c.a+c.b-.00001);
     direction.copy(localTarget).normalize();
@@ -39,33 +39,39 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
     upperRotation.setFromUnitVectors(probe.copy(c.upper).normalize(),direction.copy(kneeTarget).normalize());
     lowerTarget.copy(localTarget).setLength(distance).sub(kneeTarget).applyQuaternion(kneeRotation.copy(upperRotation).invert());
     kneeRotation.setFromUnitVectors(probe.copy(c.lower).normalize(),lowerTarget.normalize());
-    c.hip.quaternion.slerp(upperRotation,blend);c.knee.quaternion.slerp(kneeRotation,blend);c.knee.updateWorldMatrix(true,false);
+    c.hip.quaternion.slerp(upperRotation,weight);c.knee.quaternion.slerp(kneeRotation,weight);c.knee.updateWorldMatrix(true,false);
     c.knee.getWorldQuaternion(ankleRotation).invert().multiply(c.orientation);
-    c.ankle.quaternion.slerp(ankleRotation,blend);c.ankle.updateWorldMatrix(true,true);
+    c.ankle.quaternion.slerp(ankleRotation,weight);
   };
   return (heightAt:HeightAt,weight:number)=>{
     weight=T.MathUtils.clamp(weight,0,1);if(weight===0)return;
     root.updateWorldMatrix(true,true);root.getWorldScale(scaleVector);root.getWorldQuaternion(rootRotation);
-    const scale=scaleVector.y;
+    const scale=scaleVector.y,swing=swingTargets?1-Math.min(...stance):0;
     let settle=0;
     for(let i=0;i<chain.length;i++) {
       const c=chain[i];c.support=stance[i]*weight;
       c.soleTarget.copy(c.sole).applyMatrix4(c.ankle.matrixWorld);
-      const x=c.soleTarget.x,z=c.soleTarget.z,epsilon=.06;
+      const x=c.soleTarget.x,z=c.soleTarget.z,epsilon=T.MathUtils.lerp(.06,.16,swing);
       normal.set(-(heightAt(x+epsilon,z)-heightAt(x-epsilon,z))/(2*epsilon),1,-(heightAt(x,z+epsilon)-heightAt(x,z-epsilon))/(2*epsilon)).normalize();
       forward.set(0,0,-1).applyQuaternion(rootRotation).addScaledVector(normal,-forward.dot(normal)).normalize();
       right.crossVectors(forward,normal).normalize();back.copy(forward).negate();frame.makeBasis(right,normal,back);c.orientation.setFromRotationMatrix(frame);
+      if(swingTargets) {
+        c.ankle.getWorldQuaternion(soleRotation);
+        c.orientation.slerp(soleRotation,1-c.support);
+      }
       let soleY=-Infinity;
       for(const p of c.points) {
         probe.copy(p).sub(c.sole).multiplyScalar(scale).applyQuaternion(c.orientation);
         soleY=Math.max(soleY,heightAt(x+probe.x,z+probe.z)-probe.y);
       }
-      c.soleTarget.y=soleY+.005;
+      const contactY=soleY+.005;
+      c.soleTarget.y=swingTargets?Math.max(contactY,T.MathUtils.lerp(c.soleTarget.y,contactY,c.support)):contactY;
       c.target.copy(c.soleTarget).sub(probe.copy(c.sole).multiplyScalar(scale).applyQuaternion(c.orientation));
       c.hip.getWorldPosition(hipWorld);
-      const horizontal=(hipWorld.x-c.target.x)**2+(hipWorld.z-c.target.z)**2,reach=(c.a+c.b)*scale*.995;
+      const reachMargin=swingTargets?T.MathUtils.lerp(.005,.035,swing)*c.support:.005;
+      const horizontal=(hipWorld.x-c.target.x)**2+(hipWorld.z-c.target.z)**2,reach=(c.a+c.b)*scale*(1-reachMargin);
       const required=hipWorld.y-c.target.y-Math.sqrt(Math.max(0,reach*reach-horizontal));
-      settle=Math.max(settle,required*c.support);
+      settle=Math.max(settle,swingTargets?required:required*c.support);
     }
     if(settle>0) {
       root.getWorldPosition(rootWorld);rootWorld.y-=Math.min(settle,.45);
@@ -73,10 +79,10 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
       root.position.copy(rootWorld);root.updateWorldMatrix(true,true);
     }
     for(const c of chain) {
+      if(swingTargets) {solve(c,weight);continue;}
       let blend=c.support;
       if(clear(c,heightAt)<.004)blend=Math.max(blend,weight);
       if(blend>0)solve(c,blend);
-      // Partial swing blending must never rotate a toe below the terrain.
       if(blend>0&&blend<.999&&clear(c,heightAt)<0)solve(c,weight);
     }
   };
