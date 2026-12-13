@@ -288,9 +288,10 @@ export class RidingGame {
     while (this.dustEmission >= 1) {
       this.dustEmission--; const i = this.dustIndex++ % 160;
       this.dustAges[i] = 0;
-      this.dustPositions[i * 3] = active.x + Math.cos(this.yaw) * (Math.random() - 0.5);
+      const spread=Math.random()-0.5;
+      this.dustPositions[i * 3] = active.x + Math.sin(this.yaw)*1.5 + Math.cos(this.yaw)*spread;
       this.dustPositions[i * 3 + 1] = active.y + 0.2;
-      this.dustPositions[i * 3 + 2] = active.z + Math.cos(this.yaw) * 1.5;
+      this.dustPositions[i * 3 + 2] = active.z + Math.cos(this.yaw)*1.5 - Math.sin(this.yaw)*spread;
     }
     for (let i = 0; i < 160; i++) {
       this.dustAges[i] += dt;
