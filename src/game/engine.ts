@@ -227,7 +227,10 @@ export class RidingGame {
   private resize = () => {
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-    if(this.softwareRenderer)this.effectiveRatio=Math.min(this.effectiveRatio,this.pixelRatio());
+    if(this.softwareRenderer) {
+      const previousSize=this.renderer.getSize(new T.Vector2());
+      this.effectiveRatio=previousSize.x!==w||previousSize.y!==h?this.pixelRatio():Math.min(this.effectiveRatio,this.pixelRatio());
+    }
     this.renderer.setPixelRatio(this.effectiveRatio);this.renderer.setSize(w, h);
     this.composer?.setPixelRatio(this.effectiveRatio);this.composer?.setSize(w,h);
     this.antialias?.uniforms.resolution.value.set(1/(w*this.effectiveRatio),1/(h*this.effectiveRatio));
@@ -401,7 +404,7 @@ export class RidingGame {
     this.elapsed += dt;
     this.averageFrame += (Math.min(rawDt, 0.3) - this.averageFrame) * 0.025;
     this.qualityTimer += dt;
-    const minimumRatio=this.softwareRenderer?.35:.8;
+    const minimumRatio=this.softwareRenderer?Math.min(.35,this.pixelRatio()*.65):.8;
     if (this.qualityTimer > (this.softwareRenderer?2:4) && this.averageFrame > 1 / 27 && this.effectiveRatio > minimumRatio) {
       this.effectiveRatio = Math.max(minimumRatio, this.effectiveRatio - 0.1);
       this.renderer.setPixelRatio(this.effectiveRatio); this.qualityTimer = 0;
