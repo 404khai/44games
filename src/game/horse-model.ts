@@ -131,10 +131,13 @@ export function createHorse(id: WorldId, enemy = false): Horse {
   batchRigid(group);
   const mergedHair=batchFabric(group);const visibleMane=[...new Set(mane.map(m=>mergedHair.get(m)||m))];
   group.scale.setScalar(HORSE_MODEL_SCALE);
-  const groundFeet=hoofGrounder(group,legs,knees,fetlocks,hooves,stance);
+  const solveFeet=hoofGrounder(group,legs,knees,fetlocks,hooves,stance);
+  let groundDt=0;
+  const groundFeet:NonNullable<Horse['groundFeet']>=(heightAt,weight)=>solveFeet(heightAt,weight,groundDt);
   let previousTime: number | undefined, externalPhase: number | undefined, cycle=0,reinsHeld=false;
   const stirrups=[new T.Vector3(-.79,1.85,-.23),new T.Vector3(.79,1.85,-.23)].map(p=>p.multiplyScalar(HORSE_MODEL_SCALE));
   return {group,legs,knees,neck,tail,mane:visibleMane,stirrups,groundFeet,setReinsHeld(held){reinsHeld=held;},setGaitPhase(cycles) { if(Number.isFinite(cycles))externalPhase=cycles*Math.PI*2; },update(time,speed) {
+    groundDt=Math.max(0,Math.min(time-(previousTime??time),.2));
     const stride=Math.min(Math.abs(speed)/5,1), trot=T.MathUtils.smoothstep(Math.abs(speed),4,7),gallop=T.MathUtils.smoothstep(Math.abs(speed),11,19);
     const rate=T.MathUtils.lerp(1.15+Math.abs(speed)*.07,2+Math.abs(speed)*.035,trot);
     cycle=externalPhase??cycle+Math.max(0,Math.min(time-(previousTime??time),.1))*rate*Math.PI*2;previousTime=time;externalPhase=undefined;

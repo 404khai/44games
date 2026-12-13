@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { gaitAt } from './gait';
-import { groundHorse, hoofContactPoints, supportHeight, terrainAngles } from './grounding';
+import { groundHorse, hoofContactPoints, saddlePosition, supportHeight, terrainAngles } from './grounding';
 import { createHorse } from './models';
 
 const xs=[33.99296569824219,48.03961944580078,63.728031158447266];
@@ -113,6 +113,24 @@ test('all four loaded soles reach the Redwater east bank at a standstill',t=>{
   });
   t.diagnostic(JSON.stringify(gaps));
   assert.ok(gaps.flat().every(gap=>Math.abs(gap-.005)<.001),'A stationary loaded sole left the terrain');
+});
+
+test('trailing anchors do not jolt the saddle during straight-line acceleration',t=>{
+  const horse=createHorse('outlaw'),points=hoofContactPoints(horse.group),position=new T.Vector3(),saddle=new T.Vector3();
+  let z=0,phase=0,previousY=0,maxStep=0,maxSettle=0;
+  const dt=.01;
+  for(let i=0;i<450;i++){
+    const speed=Math.min(21,i*dt*5);
+    z-=speed*dt;phase+=gaitAt(speed).rate*dt;
+    horse.setGaitPhase!(phase);horse.update(i*dt,speed);
+    position.set(0,0,z);horse.group.position.copy(position);
+    groundHorse(horse,position,points,()=>0,true);
+    const y=saddlePosition(horse.group,saddle).y;
+    if(i)maxStep=Math.max(maxStep,Math.abs(y-previousY));
+    previousY=y;maxSettle=Math.max(maxSettle,-position.y);
+  }
+  t.diagnostic(JSON.stringify({maxStep,maxSettle}));
+  assert.ok(maxStep<.05&&maxSettle<.55,'A trailing hoof dragged or jolted the saddle');
 });
 
 test('the recorded Redwater Canyon foreleg snap does not move the planted sole',t=>{

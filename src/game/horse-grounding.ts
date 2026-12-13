@@ -25,6 +25,7 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
   const frame=new T.Matrix4(),rootRotation=new T.Quaternion(),upperRotation=new T.Quaternion(),kneeRotation=new T.Quaternion(),ankleRotation=new T.Quaternion(),soleRotation=new T.Quaternion();
   const previousRoot=new T.Vector3(),previousRotation=new T.Quaternion(),travel=new T.Vector3();
   let hasPreviousRoot=false;
+  let previousSettle=0;
   const clear=(c:typeof chain[number],heightAt:HeightAt)=>{
     let minimum=Infinity;c.ankle.updateWorldMatrix(true,false);
     for(const p of c.points){probe.copy(p).applyMatrix4(c.ankle.matrixWorld);minimum=Math.min(minimum,probe.y-heightAt(probe.x,probe.z));}
@@ -46,7 +47,7 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
     c.knee.getWorldQuaternion(ankleRotation).invert().multiply(c.orientation);
     c.ankle.quaternion.slerp(ankleRotation,weight);
   };
-  return (heightAt:HeightAt,weight:number)=>{
+  return (heightAt:HeightAt,weight:number,dt=0)=>{
     weight=T.MathUtils.clamp(weight,0,1);
     if(weight===0) {
       hasPreviousRoot=false;
@@ -57,10 +58,12 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
     root.getWorldPosition(rootWorld);
     travel.copy(rootWorld).sub(previousRoot).setY(0);
     const moved=hasPreviousRoot?travel.length():0;
+    const limitSettle=swingTargets&&hasPreviousRoot&&dt>0;
     const turned=hasPreviousRoot&&Math.abs(rootRotation.dot(previousRotation))<.995;
     if(!hasPreviousRoot||turned||moved>1e-5)previousRotation.copy(rootRotation);
     previousRoot.copy(rootWorld);hasPreviousRoot=true;
-    const scale=scaleVector.y,swing=swingTargets?1-Math.min(...stance):0,maxSettle=swingTargets?scale:.45;
+    const scale=scaleVector.y,swing=swingTargets?1-Math.min(...stance):0;
+    const maxSettle=swingTargets&&moved<=1e-5?scale:.45;
     let settle=0;
     for(let i=0;i<chain.length;i++) {
       const c=chain[i];c.support=stance[i]*weight;
@@ -117,8 +120,11 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
       const required=hipWorld.y-c.target.y-Math.sqrt(Math.max(0,reach*reach-horizontal));
       settle=Math.max(settle,swingTargets?required:required*c.support);
     }
+    settle=Math.min(settle,maxSettle);
+    if(limitSettle)settle=T.MathUtils.clamp(settle,previousSettle-4*dt,previousSettle+4*dt);
+    previousSettle=settle;
     if(settle>0) {
-      root.getWorldPosition(rootWorld);rootWorld.y-=Math.min(settle,maxSettle);
+      root.getWorldPosition(rootWorld);rootWorld.y-=settle;
       if(root.parent)root.parent.worldToLocal(rootWorld);
       root.position.copy(rootWorld);root.updateWorldMatrix(true,true);
     }
