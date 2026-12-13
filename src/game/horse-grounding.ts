@@ -58,7 +58,8 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
     travel.copy(rootWorld).sub(previousRoot).setY(0);
     const moved=hasPreviousRoot?travel.length():0;
     const turned=hasPreviousRoot&&Math.abs(rootRotation.dot(previousRotation))<.995;
-    previousRoot.copy(rootWorld);previousRotation.copy(rootRotation);hasPreviousRoot=true;
+    if(!hasPreviousRoot||turned||moved>1e-5)previousRotation.copy(rootRotation);
+    previousRoot.copy(rootWorld);hasPreviousRoot=true;
     const scale=scaleVector.y,swing=swingTargets?1-Math.min(...stance):0;
     let settle=0;
     for(let i=0;i<chain.length;i++) {

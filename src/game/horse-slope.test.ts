@@ -46,6 +46,21 @@ function traverse() {
 const drift=(a:T.Vector3,b:T.Vector3)=>Math.hypot(a.x-b.x,a.z-b.z);
 const degrees=T.MathUtils.radToDeg;
 
+test('slow stationary steering replants hooves under the new heading',()=>{
+  const horse=createHorse('outlaw'),points=hoofContactPoints(horse.group),position=new T.Vector3();
+  const foot=()=>points[0].mesh.getWorldPosition(new T.Vector3());
+  const step=(yaw:number)=>{
+    position.set(0,0,0);horse.group.position.copy(position);
+    horse.group.rotation.set(0,yaw,0,'YXZ');horse.update(0,0);
+    groundHorse(horse,position,points,()=>0,true);
+    return foot();
+  };
+  const start=step(0);
+  let end=start;
+  for(let i=1;i<=40;i++)end=step(i*.02);
+  assert.ok(drift(start,end)>.4,`Stationary turn left the hoof at its original anchor: ${drift(start,end)}m`);
+});
+
 test('the recorded Redwater Canyon foreleg snap does not move the planted sole',t=>{
   // slope-samples.json rows 3727–3733: [ms from start, x, z, pitch°, roll°, m/s, gait cycles].
   const samples=[
