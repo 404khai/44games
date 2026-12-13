@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-export const DEFAULT_CAMERA_ZOOM=1.65;
+export const DEFAULT_CAMERA_ZOOM=1.9;
 export const DEFAULT_CAMERA_PITCH=.04;
 
 export function riderHeadHeight(rider:T.Object3D) {
@@ -14,7 +14,7 @@ export function riderHeadHeight(rider:T.Object3D) {
 export function cameraFraming(mounted:boolean,height:number,zoom=DEFAULT_CAMERA_ZOOM,pitch=DEFAULT_CAMERA_PITCH) {
   const distance=height*zoom*(mounted?1:1.3);
   return {distance,eye:height*(mounted?.89:1.06)+pitch*distance*.7,
-    focus:height*(mounted?.68:.63),ahead:height*(mounted?.6:.7)};
+    focus:height*(mounted?.54:.63),ahead:height*(mounted?.6:.7)};
 }
 
 /** Small, tileable cloud coverage texture; generated once, with no extra render pass. */
