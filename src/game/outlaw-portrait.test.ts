@@ -38,6 +38,27 @@ test('eye apertures face forward and remain recessed behind the brow',()=>{
   }
 });
 
+test('human-sized irises and pupils stay visible in front of the curved sclera',()=>{
+  const {group}=createOutlawPortrait();group.updateMatrixWorld(true);
+  const materialAt=(x:number,y:number)=>{
+    const hit=new T.Raycaster(new T.Vector3(x,y,-.4),new T.Vector3(0,0,1)).intersectObject(group,true)[0];
+    return ((hit?.object as T.Mesh)?.material as T.Material)?.name;
+  };
+  for(const x of [-.064,.064]){
+    assert.equal(materialAt(x,.154),'Pupil and limbal ring','Pupil must not sink behind the eye');
+    for(const dx of [-.006,.006])
+      assert.equal(materialAt(x+dx,.154),'Hazel radial iris','Visible iris must surround the pupil, not a pinpoint');
+  }
+});
+
+test('weathered skin pigment never wraps into green or blue texels',()=>{
+  const {group}=createOutlawPortrait();
+  const mesh=group.children.find(o=>o instanceof T.Mesh&&(o.material as T.Material).name.startsWith('Weathered skin')) as T.Mesh;
+  const data=((mesh.material as T.MeshStandardMaterial).map!.image.data as Uint8Array);
+  for(let i=0;i<data.length;i+=4)
+    assert.ok(data[i]>=data[i+1]&&data[i+1]>=data[i+2],`Non-skin pigment at texel ${i/4}`);
+});
+
 test('wind preserves buffers and has a matching custom depth shader on both tails',()=>{
   const portrait=createOutlawPortrait();
   const versions=portrait.fabrics.map(f=>{
