@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { gaitAt } from './gait';
+import { hoofGrounder } from './horse-grounding';
 import { groundHorse, hoofContactPoints, saddlePosition, supportHeight, terrainAngles } from './grounding';
 import { createHorse } from './models';
 
@@ -131,6 +132,20 @@ test('trailing anchors do not jolt the saddle during straight-line acceleration'
   }
   t.diagnostic(JSON.stringify({maxStep,maxSettle}));
   assert.ok(maxStep<.05&&maxSettle<.55,'A trailing hoof dragged or jolted the saddle');
+});
+
+test('an unloading hoof keeps the reachable blended contact target',()=>{
+  const root=new T.Group(),hip=new T.Group(),knee=new T.Group(),ankle=new T.Group();
+  const sole=new T.Mesh(new T.BoxGeometry(.2,.1,.2));
+  root.add(hip);hip.add(knee);knee.add(ankle);ankle.add(sole);
+  hip.position.y=1.7;knee.position.y=-1;ankle.position.y=-1;
+  const stance=[1],ground=hoofGrounder(root,[hip],[knee],[ankle],[sole],stance);
+  ground(()=>0,1);
+  root.position.set(0,0,-2.2);
+  hip.rotation.set(0,0,0);knee.rotation.set(0,0,0);ankle.rotation.set(0,0,0);
+  stance[0]=.5;ground(()=>0,1);
+  const z=sole.getWorldPosition(new T.Vector3()).z;
+  assert.ok(Math.abs(z+1.1)<.001,`Unloading snapped the sole to z=${z} instead of the reachable z=-1.1`);
 });
 
 test('the recorded Redwater Canyon foreleg snap does not move the planted sole',t=>{

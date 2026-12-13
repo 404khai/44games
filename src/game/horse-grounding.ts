@@ -69,17 +69,10 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
       const c=chain[i];c.support=stance[i]*weight;
       c.soleTarget.copy(c.sole).applyMatrix4(c.ankle.matrixWorld);
       c.hip.getWorldPosition(hipWorld);
-      if(c.planted) {
-        probe.copy(c.sole).multiplyScalar(scale).applyQuaternion(c.plantOrientation);
-        const horizontal=Math.hypot(hipWorld.x-c.plant.x+probe.x,hipWorld.z-c.plant.z+probe.z);
-        const reach=(c.a+c.b)*scale;
-        const vertical=hipWorld.y-heightAt(c.plant.x,c.plant.z)-.005+probe.y;
-        if(Math.hypot(horizontal,Math.max(0,vertical-maxSettle,-vertical))>reach)c.planted=false;
-      }
       const canPlant=swingTargets&&weight===1&&!turned;
       if(!canPlant||c.support===0)c.planted=false;
       const touchingDown=canPlant&&!c.planted&&c.support>0&&(c.support>c.previousSupport||c.support===1);
-      const x=c.soleTarget.x,z=c.soleTarget.z,epsilon=T.MathUtils.lerp(.06,.16,swing);
+      const {x,y,z}=c.soleTarget,epsilon=T.MathUtils.lerp(.06,.16,swing);
       if(touchingDown) {
         c.plant.copy(c.soleTarget);
         if(moved>1e-5&&c.support<1) {
@@ -93,28 +86,36 @@ export function hoofGrounder(root:T.Group,hips:T.Group[],knees:T.Group[],ankles:
       normal.set(-(heightAt(sampleX+epsilon,sampleZ)-heightAt(sampleX-epsilon,sampleZ))/(2*epsilon),1,-(heightAt(sampleX,sampleZ+epsilon)-heightAt(sampleX,sampleZ-epsilon))/(2*epsilon)).normalize();
       forward.set(0,0,-1).applyQuaternion(rootRotation).addScaledVector(normal,-forward.dot(normal)).normalize();
       right.crossVectors(forward,normal).normalize();back.copy(forward).negate();frame.makeBasis(right,normal,back);c.orientation.setFromRotationMatrix(frame);
-      if(swingTargets) {
-        c.ankle.getWorldQuaternion(soleRotation);
-        if(touchingDown) {
-          c.plantOrientation.copy(c.orientation);c.planted=true;
-        }
+      const groundOrientation=ankleRotation.copy(c.orientation);
+      if(swingTargets)c.ankle.getWorldQuaternion(soleRotation);
+      if(touchingDown){c.plantOrientation.copy(c.orientation);c.planted=true;}
+      const setTarget=()=>{
+        c.soleTarget.set(x,y,z);
+        c.orientation.copy(groundOrientation);
         if(c.planted) {
           c.soleTarget.x=T.MathUtils.lerp(x,c.plant.x,c.support);
           c.soleTarget.z=T.MathUtils.lerp(z,c.plant.z,c.support);
           c.orientation.copy(c.plantOrientation);
         }
-        c.orientation.slerp(soleRotation,1-c.support);
+        if(swingTargets)c.orientation.slerp(soleRotation,1-c.support);
+        const soleX=c.soleTarget.x,soleZ=c.soleTarget.z;
+        let soleY=-Infinity;
+        for(const p of c.points) {
+          probe.copy(p).sub(c.sole).multiplyScalar(scale).applyQuaternion(c.orientation);
+          soleY=Math.max(soleY,heightAt(soleX+probe.x,soleZ+probe.z)-probe.y);
+        }
+        const contactY=soleY+.005;
+        c.soleTarget.y=swingTargets?Math.max(contactY,T.MathUtils.lerp(y,contactY,c.support)):contactY;
+        c.target.copy(c.soleTarget).sub(probe.copy(c.sole).multiplyScalar(scale).applyQuaternion(c.orientation));
+      };
+      setTarget();
+      const vertical=hipWorld.y-c.target.y;
+      if(c.planted&&Math.hypot(hipWorld.x-c.target.x,Math.max(0,vertical-maxSettle,-vertical),hipWorld.z-c.target.z)>(c.a+c.b)*scale) {
+        c.planted=false;
+        if(c.support===1){c.plant.set(x,y,z);c.plantOrientation.copy(groundOrientation);c.planted=true;}
+        setTarget();
       }
       c.previousSupport=c.support;
-      const soleX=c.soleTarget.x,soleZ=c.soleTarget.z;
-      let soleY=-Infinity;
-      for(const p of c.points) {
-        probe.copy(p).sub(c.sole).multiplyScalar(scale).applyQuaternion(c.orientation);
-        soleY=Math.max(soleY,heightAt(soleX+probe.x,soleZ+probe.z)-probe.y);
-      }
-      const contactY=soleY+.005;
-      c.soleTarget.y=swingTargets?Math.max(contactY,T.MathUtils.lerp(c.soleTarget.y,contactY,c.support)):contactY;
-      c.target.copy(c.soleTarget).sub(probe.copy(c.sole).multiplyScalar(scale).applyQuaternion(c.orientation));
       const reachMargin=swingTargets?T.MathUtils.lerp(.005,.055,swing)*c.support:.005;
       const horizontal=(hipWorld.x-c.target.x)**2+(hipWorld.z-c.target.z)**2,reach=(c.a+c.b)*scale*(1-reachMargin);
       const required=hipWorld.y-c.target.y-Math.sqrt(Math.max(0,reach*reach-horizontal));
