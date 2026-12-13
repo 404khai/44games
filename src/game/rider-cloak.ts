@@ -73,7 +73,7 @@ function cloakGeometry(knight: boolean, base: T.Color): T.BufferGeometry {
   geometry.setIndex(indices);
   geometry.computeBoundingBox(); geometry.computeBoundingSphere();
   // Wind is shader-only; conservative bounds cover its maximum displacement.
-  geometry.boundingBox!.expandByScalar(1.3); geometry.boundingSphere!.radius += 1.3;
+  geometry.boundingBox!.expandByScalar(1.5); geometry.boundingSphere!.radius += 1.5;
   return geometry;
 }
 
@@ -86,6 +86,7 @@ uniform float uCloakWind;
 uniform float uCloakPhase;
 uniform float uCloakMounted;
 uniform float uCloakClearance;
+uniform float uCloakLift;
 vec3 cloakOffset(vec2 st) {
   float drop = 1.0 - st.y;
   float s = st.x * 2.0 - 1.0;
@@ -102,7 +103,7 @@ vec3 cloakOffset(vec2 st) {
   // A riding cloak rests OVER the cantle/bedroll, not through it. Keep the
   // neckline pinned and bend the lower cloth aft before it reaches the tack.
   // This is a pose, independent of wind strength, so idle riders clear it too.
-  vec3 riding = vec3(0.0, 0.18 * weight, uCloakClearance * weight);
+  vec3 riding = vec3(0.0, uCloakLift * weight, uCloakClearance * weight);
   return wind + riding * uCloakMounted;
 }
 `;
@@ -126,10 +127,11 @@ export function createRiderCloak(parent: T.Object3D, id: WorldId, source?: T.Mes
   const distance = new T.MeshDistanceMaterial({ side: T.DoubleSide });
   // Per-cloak uniforms: a nearby NPC cannot change the player's wind response.
   const time = { value: 0 }, wind = { value: .3 }, phase = { value: knight ? .2 : 1.7 };
-  const mounted = { value: 0 }, clearance = { value: knight ? .40 : .70 };
+  const mounted = { value: 0 }, clearance = { value: knight ? .40 : .84 }, lift = { value: knight ? .18 : .32 };
   const patch = (shader: Parameters<T.Material['onBeforeCompile']>[0], lighting: boolean) => {
     shader.uniforms.uCloakTime = time; shader.uniforms.uCloakWind = wind; shader.uniforms.uCloakPhase = phase;
     shader.uniforms.uCloakMounted = mounted; shader.uniforms.uCloakClearance = clearance;
+    shader.uniforms.uCloakLift = lift;
     shader.vertexShader = WIND + (lighting ? '\nattribute vec3 cloakTangentU;\nattribute vec3 cloakTangentV;\n' : '') + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
