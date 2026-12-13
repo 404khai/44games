@@ -35,6 +35,22 @@ const brookY = (z: number) => -1.6 + z * .0015;
 const brookWidth = (z: number) => 7.4+Math.sin(z*.031)*1.35+noise(z*.063,17)*1.1;
 const canyonX = (z: number) => Math.sin(z * .005) * 30 + Math.sin(z * .012) * 18;
 
+function canyonFoot(side: number, z: number) {
+  return 54 + noise(z * .023, side * 7) * 13 + noise(z * .076, side * 7 + 2) * 4;
+}
+
+export function redwaterRelief(x: number, z: number) {
+  const offset = x - canyonX(z), side = Math.sign(offset);
+  const foot = canyonFoot(side, z);
+  const distance = Math.abs(offset) - foot;
+  const height = 56 + noise(z * .012, side * 19) * 18;
+  const apron = smooth(-25, 10, distance) * (6 + noise(z * .04, side * 5) * 3);
+  const lower = smooth(3, 11, distance) * (.35 + noise(z * .029, side * 13) * .13);
+  const middle = smooth(17, 26, distance) * .34;
+  const cap = smooth(33, 45, distance) * (1 - lower - .34);
+  return apron + (lower + middle + cap) * height;
+}
+
 /** ±1,000m is the playable square; the extra 600m is horizon terrain. */
 export function createWorld(id: WorldId, quality: Quality = 'high'): World & { colliders: Collider[] } {
   const sand = id === 'outlaw', high = quality === 'high';
@@ -118,12 +134,8 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     if (sand) {
       const erosion = noise(x * .032, z * .025) * 13 + noise(x * .087, z * .062) * 3;
       const canyonDistance = Math.abs(x - canyonX(z)) + erosion;
-      const buttress=noise(z*.045,x*.008)*7+noise(z*.12,x*.022)*2;
-      const terraces = smooth(64, 76, canyonDistance+buttress) * .71 + smooth(88, 115, canyonDistance + noise(z * .03, 8) * 16) * .29;
-      const wall = terraces * (59 + noise(x * .009, z * .014) * 24 + noise(x * .027, z * .051) * 10);
-      const talus=smooth(36,65,canyonDistance)*(3+Math.abs(noise(x*.07,z*.09))*6);
       const mesas = smooth(330, 650, canyonDistance) * (22 + Math.abs(noise(x * .004, z * .004)) * 78);
-      h += path * (Math.sin(x * .019 + Math.sin(z * .008) * 2.2) * 3 + noise(x * .037, z * .025) * 1.3) + wall + mesas + talus;
+      h += path * (Math.sin(x * .019 + Math.sin(z * .008) * 2.2) * 3 + noise(x * .037, z * .025) * 1.3) + redwaterRelief(x,z) + mesas;
       const oasis = Math.hypot(x + 58, z + 285);
       h = THREE.MathUtils.lerp(h, -2.5 + oasis * oasis * .003, 1 - smooth(20, 44, oasis));
     } else {
@@ -142,27 +154,33 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     return h;
   }
 
-  // A nonuniform grid concentrates vertices around the roaming start/stream.
+  // A nonuniform grid concentrates vertices around the roaming start and canyon banks.
   // heightAt interpolates the SAME triangles, preventing floating feet on slopes.
-  const segments = high ? 320 : 96, row = segments + 1, gridPower = high ? 1.35 : 1.55;
+  const segments = high ? 320 : sand ? 144 : 96, row = segments + 1, gridPower = high ? 1.35 : 1.55;
   const coordinate = (i: number) => {
     const n = i / segments * 2 - 1;
     return Math.sign(n) * Math.pow(Math.abs(n), gridPower) * EXTENT;
   };
   const heights = new Float32Array(row * row), coords = new Float32Array(row);
-  for (let i = 0; i < row; i++) coords[i] = coordinate(i);
+  const canyonGridScale = EXTENT / Math.sinh(4.5);
+  const columns = sand ? new Float32Array(row) : coords;
+  for (let i = 0; i < row; i++) {
+    coords[i] = coordinate(i);
+    if (sand) columns[i] = canyonGridScale * Math.sinh((i / segments * 2 - 1) * 4.5);
+  }
   const terrainGeometry = ownGeometry(new THREE.PlaneGeometry(EXTENT * 2, EXTENT * 2, segments, segments));
   terrainGeometry.rotateX(-Math.PI / 2);
   const p = terrainGeometry.attributes.position;
   for (let z = 0; z < row; z++) for (let x = 0; x < row; x++) {
-    const i = z * row + x, y = rawHeight(coords[x], coords[z]);
-    heights[i] = y; p.setXYZ(i, coords[x], y, coords[z]);
+    const i = z * row + x, y = rawHeight(columns[x], coords[z]);
+    heights[i] = y; p.setXYZ(i, columns[x], y, coords[z]);
   }
   terrainGeometry.computeVertexNormals();
   const heightAt = (x: number, z: number) => {
     const index = (v: number) => (Math.sign(v) * Math.pow(Math.min(Math.abs(v) / EXTENT, 1), 1 / gridPower) + 1) * segments * .5;
-    const ix = Math.min(Math.floor(index(x)), segments - 1), iz = Math.min(Math.floor(index(z)), segments - 1);
-    const u = THREE.MathUtils.clamp((x - coords[ix]) / (coords[ix + 1] - coords[ix]), 0, 1);
+    const column = sand ? (THREE.MathUtils.clamp(Math.asinh(x / canyonGridScale) / 4.5, -1, 1) + 1) * segments * .5 : index(x);
+    const ix = Math.min(Math.floor(column), segments - 1), iz = Math.min(Math.floor(index(z)), segments - 1);
+    const u = THREE.MathUtils.clamp((x - columns[ix]) / (columns[ix + 1] - columns[ix]), 0, 1);
     const v = THREE.MathUtils.clamp((z - coords[iz]) / (coords[iz + 1] - coords[iz]), 0, 1);
     const a = heights[iz * row + ix], b = heights[iz * row + ix + 1];
     const c = heights[(iz + 1) * row + ix], d = heights[(iz + 1) * row + ix + 1];
@@ -197,23 +215,31 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       #include <color_fragment>
       vec2 p=vGround.xz;
       vec4 groundSample=texture2D(uGroundColor,p/${sand ? '4.' : '3.5'});
-      float n=${high ? 'gNoise(p*.035)' : 'groundSample.g'};
-      float slope=1.-clamp(vSlope.y,0.,1.);
+      float n=${high || sand ? 'gNoise(p*.035)' : 'groundSample.g'};
+      float slope=1.-clamp(${sand ? 'normalize(vSlope).y' : 'vSlope.y'},0.,1.);
       float trail=1.-smoothstep(.7,3.2,abs(p.x-(${sand ? 'sin(p.y*.007)*14.' : 'sin(p.y*.009)*19.+sin(p.y*.027)*7.'}))+(groundSample.a-.5)*2.2);
       ${sand ? '' : 'trail*=mix(.18,.85,n);'}
       float ford=${sand ? '0.' : '(1.-smoothstep(26.,50.,abs(p.y+65.)))*(1.-smoothstep(10.,15.,abs(p.x-(57.+sin(p.y*.008)*28.+sin(p.y*.019)*5.))))'};
       float wetBank=${sand ? '0.' : '(1.-smoothstep(7.,15.,abs(p.x-(57.+sin(p.y*.008)*28.+sin(p.y*.019)*5.))+(n-.5)*2.))*(1.-smoothstep(-.4,1.,vGround.y-(-1.6+p.y*.0015)))'};
       vec3 groundScan=groundSample.rgb;
-      float cliffWeight=smoothstep(.07,.4,slope);
+      float cliffWeight=${sand ? 'smoothstep(.035,.43,slope+(n-.5)*.055)' : 'smoothstep(.07,.4,slope)'};
       vec4 cliffSample=vec4(.3,.3,.3,.5);
-      if(cliffWeight>.001||vGround.y>135.) cliffSample=${high ? 'triplanar(uCliffColor,vGround*.17,normalize(vSlope))' : 'texture2D(uCliffColor,(abs(vSlope.x)>abs(vSlope.z) ? vGround.zy : vGround.xy)*.17)'};
+      if(cliffWeight>.001${sand ? '' : '||vGround.y>135.'}) cliffSample=${high || sand ? 'triplanar(uCliffColor,vGround*.17,normalize(vSlope))' : 'texture2D(uCliffColor,(abs(vSlope.x)>abs(vSlope.z) ? vGround.zy : vGround.xy)*.17)'};
       vec3 cliffScan=cliffSample.rgb;
-      ${high ? 'float surfaceRelief=mix(groundSample.a*.11,cliffSample.a*.3,cliffWeight);' : ''}
+      ${high || sand ? `float surfaceRelief=mix(${high ? 'groundSample.a*.11' : '0.'},cliffSample.a*.3,cliffWeight);` : ''}
       ${sand ? `
-        vec3 ground=groundScan*vec3(.78,.55,.34)*mix(.75,1.1,n);
-        float weathering=${high ? 'mix(n,cliffSample.a,.6)' : 'n'};
-        vec3 cliff=cliffScan*mix(vec3(.68,.43,.27),vec3(.93,.71,.48),weathering);
-        ground=mix(ground,cliff,cliffWeight);
+        vec3 ground=groundScan*vec3(.76,.59,.45)*mix(.84,1.12,n);
+        if(cliffWeight>.001){
+          float grain=gNoise(p*.18+vec2(vGround.y*.039,0.));
+          float bed=vGround.y+p.y*.013+(n-.5)*2.6+(grain-.5)*.9;
+          float strata=sin(bed*.61+sin(bed*.16)*1.4)*.5+.5;
+          float seam=smoothstep(.64,.95,strata)*mix(.18,.48,grain);
+          float bedding=smoothstep(.05,.92,sin(bed*.19+.7)*.5+.5);
+          vec3 stone=mix(vec3(.63,.37,.24),vec3(.88,.72,.57),bedding);
+          vec3 cliff=mix(cliffScan,vec3(.43,.34,.27),.16)*stone*(1.-seam)*mix(.83,1.14,grain);
+          ground=mix(ground,cliff,cliffWeight);
+          surfaceRelief+=cliffWeight*(.64*grain-.28*seam);
+        }
       ` : `
         vec3 ground=groundScan*mix(vec3(.45,.6,.37),vec3(.69,.77,.54),n);
         if(trail>.001||ford>.001||wetBank>.001){
@@ -227,7 +253,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
       `}
       diffuseColor.rgb=ground;
     `);
-    if (high) shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+    if (high || sand) shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       #include <normal_fragment_maps>
       vec2 heightGradient=vec2(dFdx(surfaceRelief),dFdy(surfaceRelief));
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
@@ -256,7 +282,7 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
     objects.instanceMatrix.needsUpdate = true; objects.castShadow = shadow;
     objects.receiveShadow = true; objects.computeBoundingSphere(); batches.push(objects); group.add(objects); return objects;
   }
-  const rockMaterial = material(sand ? '#ac7850' : '#9b9c88');
+  const rockMaterial = material(sand ? '#9e856d' : '#9b9c88');
   rockMaterial.map = cliffColor;
   if (high) { rockMaterial.bumpMap = cliffHeight; rockMaterial.bumpScale = .24; }
   for (let variant = 0; variant < 4; variant++) {
@@ -391,34 +417,13 @@ export function createWorld(id: WorldId, quality: Quality = 'high'): World & { c
   }
 
   if (sand) {
-    // Scanned, fractured wall sections sit partly inside the eroded heightfield.
-    // Low uses an 800-triangle derivative, rather than the full near mesh.
-    loadModel(`weathered-face-${quality}`,parts=>{
-      const face=material('#c9ab88');face.map=surfaceMap('rock-face','color');
-      if(face instanceof THREE.MeshStandardMaterial) {face.normalMap=surfaceMap('rock-face','normal');face.normalScale.set(.75,.75);}
-      for(const part of parts) batch(part.geometry,face,high ? 42 : 15,(object,i)=>{
-        const side=i%2 ? -1 : 1,z=-42-Math.floor(i/2)*(high ? 32 : 85)+(rand()-.5)*23;
-        const height=12+rand()*20,center=canyonX(z),floor=heightAt(center,z);
-        let shoulder=46;
-        for(let r=38;r<=96;r+=1.5) {shoulder=r;if(heightAt(center+side*r,z)>floor+6)break;}
-        const x=center+side*(shoulder-height*.12);
-        const bed=Math.min(heightAt(x,z),heightAt(x-4,z),heightAt(x+4,z),heightAt(x,z-5),heightAt(x,z+5));
-        object.position.set(x,bed-height*.16,z);object.rotation.set((rand()-.5)*.2,-side*Math.PI*.32+(rand()-.5)*.55,(rand()-.5)*.12);
-        object.scale.set(height*(.75+rand()*.45),height,height*(.65+rand()*.3));object.updateMatrix();
-        const vertex=part.geometry.attributes.position,probe=new THREE.Vector3();let exposed=false;
-        for(let j=0;j<vertex.count;j++) {
-          probe.fromBufferAttribute(vertex,j).applyMatrix4(object.matrix);
-          if(probe.y>heightAt(probe.x,probe.z)+.12) {exposed=true;break;}
-        }
-        if(exposed)collider(x,z,height*.38);else object.scale.setScalar(0);
-      },high,.17).name='Weathered canyon face';
-    });
     const talus=ownGeometry(new THREE.DodecahedronGeometry(1,0));
-    const talusMaterial=material('#ac9474');talusMaterial.map=cliffColor;
-    batch(talus,talusMaterial,high ? 400 : 70,object=>{
-      const side=rand()<.5 ? -1 : 1,z=-(rand()*880+12),x=canyonX(z)+side*(42+rand()*15),size=.3+Math.pow(rand(),2)*2.7;
+    batch(talus,rockMaterial,high ? 400 : 70,object=>{
+      const side=rand()<.5 ? -1 : 1,z=8-rand()*880;
+      const runout=rand(),x=canyonX(z)+side*(canyonFoot(side,z)-2-runout*23);
+      const size=.22+Math.pow(rand(),2)*2.6*(1-runout*.65);
       const bed=Math.min(heightAt(x,z),heightAt(x-size,z),heightAt(x+size,z),heightAt(x,z-size),heightAt(x,z+size));
-      object.position.set(x,bed+size*.23,z);object.rotation.set(rand()*.6,rand()*TAU,rand()*.4);object.scale.set(size,size*.52,size*(.65+rand()*.5));
+      object.position.set(x,bed+size*.10,z);object.rotation.set(rand()*.6,rand()*TAU,rand()*.4);object.scale.set(size,size*.52,size*(.65+rand()*.5));
       if(size>.85) {
         object.updateMatrix();const vertex=talus.attributes.position,probe=new THREE.Vector3();let exposed=false;
         for(let j=0;j<vertex.count;j++) {probe.fromBufferAttribute(vertex,j).applyMatrix4(object.matrix);if(probe.y>heightAt(probe.x,probe.z)+.12){exposed=true;break;}}
