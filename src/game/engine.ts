@@ -28,7 +28,7 @@ export class RidingGame {
   private scene = new T.Scene();
   private camera = new T.PerspectiveCamera(56, 1, 0.15, 3000);
   private sun: T.DirectionalLight;
-  private environment: T.WebGLRenderTarget;
+  private environment?: T.WebGLRenderTarget;
   private world: World;
   private horse: Horse;
   private rider: Rider;
@@ -130,12 +130,14 @@ export class RidingGame {
     const sunDirection = new T.Vector3(-0.6, desert ? 0.29 : 0.47, -0.7).normalize();
     sky.material.uniforms.sunPosition.value.copy(sunDirection);
     this.scene.add(sky);
-    const pmrem = new T.PMREMGenerator(this.renderer);
-    // The sky alone becomes a filtered outdoor reflection map for armor/leather/water.
-    this.environment = pmrem.fromScene(this.scene, 0.04, 0.1, 250000, { size: 128 });
-    this.scene.environment = this.environment.texture;
+    // PMREM also needs float render targets; retain direct/hemisphere lighting without them.
+    if(this.renderer.extensions.has('EXT_color_buffer_float')) {
+      const pmrem = new T.PMREMGenerator(this.renderer);
+      this.environment = pmrem.fromScene(this.scene, 0.04, 0.1, 250000, { size: 128 });
+      this.scene.environment = this.environment.texture;
+      pmrem.dispose();
+    }
     this.scene.environmentIntensity = 0.38;
-    pmrem.dispose();
 
     this.world = createWorld(id, this.softwareRenderer ? 'low' : settings.quality);
     this.scene.add(this.world.group);
@@ -176,7 +178,10 @@ export class RidingGame {
       mesh.frustumCulled=false;mesh.renderOrder=1;this.scene.add(mesh);return mesh;
     };
     this.horseShadow=shadow(3.2,5.4);this.footShadow=shadow(1.5,1.7);
-    this.composer=new EffectComposer(this.renderer);
+    // Half-float color attachments are optional on WebGL 2, including mobile GPUs.
+    const renderSize=this.renderer.getSize(new T.Vector2());
+    const renderTarget=new T.WebGLRenderTarget(renderSize.x,renderSize.y,{type:this.renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType});
+    this.composer=new EffectComposer(this.renderer,renderTarget);
     this.composer.addPass(new RenderPass(this.scene,this.camera));
     this.composer.addPass(new OutputPass());
     // FXAA consumes sRGB output, so it deliberately follows OutputPass.
@@ -493,6 +498,6 @@ export class RidingGame {
     });
     geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose());
     this.composer.passes.forEach(pass=>pass.dispose());this.composer.dispose();
-    this.environment.dispose(); this.renderer.dispose(); this.renderer.domElement.remove();
+    this.environment?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove();
   }
 }
