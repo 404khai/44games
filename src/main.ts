@@ -83,7 +83,7 @@ async function startGame(id:WorldId){
   app.innerHTML=`<main class="game-screen roam">
     <div id="game-canvas" tabindex="-1" role="region" aria-label="Free roam: ${s.place}" inert></div>
     <div class="game-vignette"></div>
-    <div class="roam-gesture roam-hud" aria-hidden="true" inert>
+    <div class="roam-gesture" aria-hidden="true" inert>
       <span class="roam-gesture-hint">Drag to move</span>
       <div class="roam-stick"><span></span></div>
     </div>
@@ -111,7 +111,7 @@ async function startGame(id:WorldId){
     <div class="roam-keyboard roam-panel roam-hud" aria-label="Keyboard shortcuts">
       <span><kbd>W A S D</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Space</kbd> Jump</span><span><kbd>E</kbd> Interact</span>
     </div>
-    <div class="roam-touch roam-hud" role="group" aria-label="Touch controls" inert>
+    <div class="roam-touch" role="group" aria-label="Touch controls" inert>
       <button data-touch="KeyQ"><span>Call horse</span></button><button data-touch="KeyE" hidden><span id="touch-interact">Mount</span></button>
       <button data-touch="Space" hidden><span>Jump</span></button><button data-touch="KeyV" aria-label="Camera distance"><span>View</span></button>
     </div>
@@ -174,7 +174,6 @@ function updateSoundButton(){
 function toggleHud(){
   const focusWasInHud=document.activeElement instanceof HTMLElement&&document.activeElement.closest('.roam-hud');
   const hidden=document.body.classList.toggle('hide-roam-hud');
-  if(hidden)releaseJoystick?.();
   const button=app.querySelector<HTMLButtonElement>('#toggle-hud');
   if(!button)return;
   if(hidden&&focusWasInHud)button.focus();
