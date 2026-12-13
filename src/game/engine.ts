@@ -150,6 +150,24 @@ export class RidingGame {
     this.rider = createRider(id);
     this.rider.group.position.copy(this.foot);
     this.scene.add(this.rider.group);
+    if(this.softwareRenderer||!this.renderer.extensions.has('EXT_color_buffer_float')) {
+      // Model reflection textures otherwise trigger Three's implicit float PMREM path.
+      const simplified=new Map<T.Material,T.Material>();
+      for(const root of [this.horse.group,this.rider.group])root.traverse(object=>{
+        if(!(object instanceof T.Mesh))return;
+        const simplify=(material:T.Material)=>{
+          if(!(material instanceof T.MeshStandardMaterial))return material;
+          if(!simplified.has(material)) {
+            const copy=material.clone();copy.envMap=null;copy.envMapIntensity=0;
+            copy.metalness=Math.min(copy.metalness,.25);copy.roughness=Math.max(copy.roughness,.7);
+            if(this.softwareRenderer){copy.normalMap=null;copy.bumpMap=null;}
+            simplified.set(material,copy);
+          }
+          return simplified.get(material)!;
+        };
+        object.material=Array.isArray(object.material)?object.material.map(simplify):simplify(object.material);
+      });
+    }
     this.currentLocation = desert ? 'The Ashen Expanse' : 'The Verdant March';
     this.camera.position.copy(this.foot).add(new T.Vector3(5, 4.2, 9));
     this.camera.lookAt(this.foot.x, this.foot.y + 1.5, this.foot.z);
