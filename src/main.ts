@@ -1,11 +1,12 @@
 import './style.css';
-import { createIcons, ArrowUpRight, ArrowRight, ArrowLeft, Volume2, VolumeX, Settings2, X, Compass, Wind, Play, Check, Pause, CircleHelp, Mountain, Sun, Bookmark, Eye, EyeOff } from 'lucide';
+import { createIcons, ArrowUpRight, ArrowRight, ArrowLeft, Volume2, VolumeX, Settings2, X, Wind, Play, Check, Pause, CircleHelp, Mountain, Sun, Bookmark, Eye, EyeOff } from 'lucide';
 import type { RidingGame, GameSettings, HudState } from './game/engine';
 import type { WorldId } from './game/types';
+import { gaitAt } from './game/gait';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const icon = (name:string, cls='') => `<i data-lucide="${name}" class="${cls}"></i>`;
-const icons = () => createIcons({icons:{ArrowUpRight,ArrowRight,ArrowLeft,Volume2,VolumeX,Settings2,X,Compass,Wind,Play,Check,Pause,CircleHelp,Mountain,Sun,Bookmark,Eye,EyeOff}});
+const icons = () => createIcons({icons:{ArrowUpRight,ArrowRight,ArrowLeft,Volume2,VolumeX,Settings2,X,Wind,Play,Check,Pause,CircleHelp,Mountain,Sun,Bookmark,Eye,EyeOff}});
 function readStore<T>(key:string,fallback:T):T {try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}}
 function save(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value));}catch{/* Private browser storage is optional. */}}
 let settings:GameSettings = {...{muted:false,quality:'high',sensitivity:1},...readStore<Partial<GameSettings>>('44-settings',{})};
@@ -13,6 +14,9 @@ let game:RidingGame|null=null, currentWorld:WorldId='outlaw', heroWorld:WorldId=
 const touchInput = matchMedia('(pointer: coarse)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const worldIds:WorldId[] = ['outlaw','knight'];
+const cardinals=['N','NW','W','SW','S','SE','E','NE'];
+const turn=2*Math.PI;
+const compassArc=Math.PI*0.4;
 let toastTimer:ReturnType<typeof setTimeout>;
 const stories = {
   outlaw:{name:'The Outlaw',place:'The Ashen Expanse',chip:'Desert',short:'Ride across open sands and through the desert canyons.',number:'01',tag:'DESERT FRONTIER'},
@@ -36,6 +40,7 @@ function reveal(selector:string){
 }
 function logo(){return `<a class="brand" href="#" aria-label="44games home"><span class="brand-mark">44<span>↗</span></span><span class="brand-word">games<span>GOOD WORLDS. GREAT ESCAPES.</span></span></a>`;}
 function renderMenu(){
+  resetRideCues();
   releaseJoystick?.();releaseJoystick=null;
   game?.dispose();game=null;gameScreen=null;document.body.classList.remove('playing','hide-roam-hud');
   clearToast();
@@ -67,6 +72,10 @@ function renderMenu(){
   icons();
 }
 let gameScreen:HTMLElement|null=null;
+let latestHud:HudState|null=null;
+let locationTimer:ReturnType<typeof setTimeout>;
+let gaitTimer:ReturnType<typeof setTimeout>;
+const compassPips=new Map<string,HTMLElement>();
 let releaseJoystick:(()=>void)|null=null;
 let diagnostics=readStore('44-diagnostics',false);
 let activeDialog:{el:HTMLElement; dismiss:()=>void}|null=null;
@@ -74,6 +83,7 @@ let previousFocus:HTMLElement|null=null;
 
 async function startGame(id:WorldId){
   closeDialog(false);clearToast();
+  resetRideCues();
   releaseJoystick?.();releaseJoystick=null;
   currentWorld=id;game?.dispose();game=null;
   save('44-played',true);
@@ -88,29 +98,27 @@ async function startGame(id:WorldId){
       <div class="roam-stick"><span></span></div>
     </div>
     <header class="roam-header" aria-label="Free roam tools" inert>
-      <div class="roam-compass roam-hud" aria-label="Compass">${icon('compass')} <strong id="heading">N</strong></div>
+      <div class="roam-compass roam-hud" role="img" aria-label="Compass: N">
+        <div class="compass-track" aria-hidden="true">
+          ${Array.from({length:32},(_,i)=>`<span class="compass-tick">${i%4===0?cardinals[i/4]:''}</span>`).join('')}
+        </div>
+      </div>
       <div class="roam-toolbar">
-        <button class="roam-tool roam-hud" id="game-sound" aria-label="World sounds" aria-pressed="${!settings.muted}">${icon(settings.muted?'volume-x':'volume-2')}</button>
-        <button class="roam-tool roam-hud" id="help-button" aria-label="Controls">${icon('circle-help')}<span>Controls</span></button>
-        <button class="roam-tool roam-hud" id="game-pause" aria-label="Pause">${icon('pause')}<span>Pause</span></button>
-        <button class="roam-tool roam-hud-toggle" id="toggle-hud" aria-label="Hide HUD" aria-keyshortcuts="H">${icon('eye-off')}</button>
+        <button class="roam-tool roam-hud" id="game-sound" title="World sounds" aria-label="World sounds" aria-pressed="${!settings.muted}">${icon(settings.muted?'volume-x':'volume-2')}</button>
+        <button class="roam-tool" id="help-button" title="Controls" aria-label="Controls">${icon('circle-help')}</button>
+        <button class="roam-tool" id="game-pause" title="Pause" aria-label="Pause">${icon('pause')}</button>
+        <button class="roam-tool" id="toggle-hud" title="Hide HUD" aria-label="Hide HUD" aria-keyshortcuts="H">${icon('eye-off')}</button>
       </div>
     </header>
-    <section class="roam-location roam-panel roam-hud" aria-label="Location">
-      <div class="roam-label">FREE ROAM · ${s.chip}</div>
-      <h2 id="roam-location">${s.place}</h2>
-      <p id="roam-discovered" hidden></p>
-      <details id="roam-landmark-panel" hidden><summary>Landmarks</summary><p id="roam-landmarks"></p></details>
-      <p id="roam-diagnostics" aria-label="Performance details" hidden></p>
+    <section class="roam-location roam-panel roam-hud roam-cue" aria-label="Location" aria-live="polite">
+      <div class="roam-label" id="roam-location-label">${s.chip}</div>
+      <h2 id="roam-location"></h2>
     </section>
-    <div class="roam-status roam-panel roam-hud" aria-label="Ride status">
+    <div class="roam-status roam-panel roam-hud roam-cue" aria-label="Ride status">
       <div><strong id="gait">On foot</strong><span><strong id="speed">0</strong> km/h</span></div>
-      <p id="travel-distance">0 m travelled</p>
     </div>
+    <p class="roam-diagnostics roam-panel roam-hud" id="roam-diagnostics" aria-label="Performance details" hidden></p>
     <p class="roam-onboarding roam-panel roam-hud" id="interaction" role="status"></p>
-    <div class="roam-keyboard roam-panel roam-hud" aria-label="Keyboard shortcuts">
-      <span><kbd>W A S D</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Space</kbd> Jump</span><span><kbd>E</kbd> Interact</span>
-    </div>
     <div class="roam-touch" role="group" aria-label="Touch controls" inert>
       <button data-touch="KeyQ"><span>Call horse</span></button><button data-touch="KeyE" hidden><span id="touch-interact">Mount</span></button>
       <button data-touch="Space" hidden><span>Jump</span></button><button data-touch="KeyV" aria-label="Camera distance"><span>View</span></button>
@@ -126,6 +134,7 @@ async function startGame(id:WorldId){
     const {RidingGame}=await import('./game/engine');
     game=new RidingGame(surface,id,settings,updateHud,openPause,onGameMessage,openComplete);
     app.querySelector('#loading')?.remove();
+    showLocation(s.place,s.chip);
   } catch(error){
     console.error(error);
     const loading=app.querySelector('#loading')!;
@@ -150,6 +159,11 @@ async function startGame(id:WorldId){
   bindTouchActions();
 }
 function onGameMessage(message:string){
+  const discovery='Discovered · ';
+  if(message.startsWith(discovery)){
+    showLocation(message.slice(discovery.length),'Landmark discovered');
+    return;
+  }
   const roamMessages=[
     'Your companion is on the way.',
     'Your horse needs a clear path. Move into the open and call again.',
@@ -159,7 +173,7 @@ function onGameMessage(message:string){
     'The trail ends here. Turn back towards the wilds.',
     'Graphics context interrupted. Return to the menu to reload the world.'
   ];
-  if(roamMessages.includes(message)||message.startsWith('Discovered · ')){
+  if(roamMessages.includes(message)){
     toast(touchInput.matches?message.replace('press Q','tap Call horse'):message);
   }
 }
@@ -177,8 +191,9 @@ function toggleHud(){
   const button=app.querySelector<HTMLButtonElement>('#toggle-hud');
   if(!button)return;
   if(hidden&&focusWasInHud)button.focus();
-  button.setAttribute('aria-label',hidden?'Show HUD':'Hide HUD');
-  button.innerHTML=hidden?`${icon('eye')} <span>Show HUD</span>`:icon('eye-off');
+  button.title=hidden?'Show HUD':'Hide HUD';
+  button.setAttribute('aria-label',button.title);
+  button.innerHTML=icon(hidden?'eye':'eye-off');
   icons();
 }
 function pulseInput(code:string){
@@ -238,6 +253,47 @@ function setHudText(id:string,text:string){
   const el=gameScreen?.querySelector<HTMLElement>(`#${id}`);
   if(el&&el.textContent!==text)el.textContent=text;
 }
+function resetRideCues(){
+  clearTimeout(locationTimer);clearTimeout(gaitTimer);
+  latestHud=null;
+  compassPips.clear();
+}
+function showLocation(name:string,label:string){
+  const cue=gameScreen?.querySelector('.roam-location');
+  if(!cue)return;
+  setHudText('roam-location-label',label);
+  setHudText('roam-location',name);
+  cue.classList.add('visible');clearTimeout(locationTimer);
+  locationTimer=setTimeout(()=>cue.classList.remove('visible'),3600);
+}
+function updateCompass(h:HudState){
+  const compass=gameScreen?.querySelector('.roam-compass');
+  const track=compass?.querySelector('.compass-track');
+  if(!track)return;
+  const bearingOffset=(bearing:number)=>((h.yaw-bearing+Math.PI)%turn+turn)%turn-Math.PI;
+  const position=(mark:HTMLElement,bearing:number)=>{
+    const offset=bearingOffset(bearing);
+    mark.hidden=Math.abs(offset)>compassArc*(mark.textContent?.trim()?0.76:1);
+    if(!mark.hidden)mark.style.left=`${50+offset/compassArc*50}%`;
+  };
+  track.querySelectorAll<HTMLElement>('.compass-tick').forEach((mark,i)=>position(mark,i*turn/32));
+  const landmarks=h.landmarks??[];
+  const labels=new Set(landmarks.map(l=>l.label));
+  for(const [label,pip] of compassPips)if(!labels.has(label)){pip.remove();compassPips.delete(label);}
+  for(const l of landmarks){
+    let pip=compassPips.get(l.label);
+    if(!pip){
+      pip=document.createElement('span');pip.className='compass-pip';
+      track.appendChild(pip);compassPips.set(l.label,pip);
+    }
+    pip.classList.toggle('discovered',l.discovered);
+    const dx=l.x-h.x,dz=l.z-h.z;
+    position(pip,Math.atan2(-dx,-dz));
+    if(Math.hypot(dx,dz)<4)pip.hidden=true;
+  }
+  const heading=cardinals[((Math.round(h.yaw/turn*8)%8)+8)%8];
+  compass?.setAttribute('aria-label',`Compass: ${heading}`);
+}
 function updateOnboarding(mounted:boolean,mounting:boolean,nearHorse:boolean,speed:number){
   const touch=touchInput.matches;
   const deck=gameScreen?.querySelector('.roam-touch');
@@ -249,31 +305,30 @@ function updateOnboarding(mounted:boolean,mounting:boolean,nearHorse:boolean,spe
   show('KeyE',!mounting&&(mounted?speed<=1.8:nearHorse));
   show('Space',mounted&&!mounting);
   setHudText('touch-interact',mounted?'Dismount':'Mount');
-  setHudText('interaction',mounting?(mounted?'Dismounting…':'Mounting…'):mounted?(speed<=1.8?(touch?'Tap Dismount to get down.':'Press E to dismount.'):'Come to a stop to dismount.'):nearHorse
+  setHudText('interaction',mounting?(mounted?'Dismounting…':'Mounting…'):mounted?'':nearHorse
     ?touch?'Tap Mount to ride.':'Press E to mount.'
     :touch?'Walk to your horse or tap Call horse.':'Walk to your horse or press Q to call it.');
 }
 function rideGait(h:HudState){
   if(h.mounting)return h.mounted?'Dismounting':'Mounting';
   if(!h.mounted)return 'On foot';
-  // Match the speed bands used by GameAudio for hoof cadence.
-  return h.speed>=14?'Galloping':h.speed>=9?'Cantering':h.speed>=5?'Trotting':h.speed>=0.25?'Walking':'In the saddle';
+  return gaitAt(h.speed).name;
 }
 function updateHud(h:HudState){
+  const gait=rideGait(h);
+  const status=gameScreen?.querySelector('.roam-status');
+  if(!h.mounted||h.mounting)status?.classList.remove('visible');
+  else if(status&&(!latestHud||gait!==rideGait(latestHud))){
+    status.classList.add('visible');clearTimeout(gaitTimer);
+    gaitTimer=setTimeout(()=>status.classList.remove('visible'),1900);
+  }
+  latestHud=h;
   setHudText('speed',String(Math.round(h.speed*3.6)));
-  setHudText('gait',rideGait(h));
-  setHudText('travel-distance',`${Math.round(h.distance).toLocaleString()} m travelled`);
-  setHudText('heading',['N','NW','W','SW','S','SE','E','NE'][Math.round(((h.yaw%(Math.PI*2)+Math.PI*2)%(Math.PI*2))/(Math.PI/4))%8]);
+  setHudText('gait',gait);
+  updateCompass(h);
   updateOnboarding(h.mounted,h.mounting,h.nearHorse,h.speed);
-  setHudText('roam-location',h.location||stories[currentWorld].place);
-  const count=h.discovered;
-  showHudLine('roam-discovered',count===undefined?'':`${count} ${count===1?'landmark':'landmarks'} discovered`);
-  const landmarks=h.landmarks?.map(l=>l.label).join(' · ')??'';
-  const panel=gameScreen?.querySelector<HTMLElement>('#roam-landmark-panel');
-  if(panel)panel.hidden=!landmarks;
-  setHudText('roam-landmarks',landmarks);
   const performance=[typeof h.fps==='number'?`${Math.round(h.fps)} FPS`:'',h.renderer].filter(Boolean).join(' · ');
-  showHudLine('roam-diagnostics',diagnostics?performance:h.renderer?.includes('Software rendering')?h.renderer:'');
+  showHudLine('roam-diagnostics',diagnostics?performance:'');
 }
 function showHudLine(id:string,text:string){
   const el=gameScreen?.querySelector<HTMLElement>(`#${id}`);
@@ -296,7 +351,7 @@ function modal(content:string,onBack?:()=>void){
   }
   const el=document.createElement('div');
   const dismiss=onBack??(()=>closeDialog());
-  el.className='modal-backdrop';
+  el.className=game?'modal-backdrop ride-overlay':'modal-backdrop';
   el.innerHTML=`<section class="modal roam-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1">
     <button class="modal-close icon-button" aria-label="${onBack?'Back':'Close dialog'}">${icon(onBack?'arrow-left':'x')}</button>${content}
   </section>`;
@@ -344,14 +399,28 @@ function openPause(){
   renderPause();
 }
 function renderPause(){
-  const el=modal(`<div class="overline muted">SADDLEBOUND · FREE ROAM</div><h2 id="dialog-title">Ride paused</h2>
-    <p>Exploring ${stories[currentWorld].place}.</p>
+  const el=modal(`<div class="overline muted">SADDLEBOUND · EXPLORATION</div><h2 id="dialog-title">Ride paused</h2>
+    <p id="pause-location"></p>
+    <p id="pause-progress" hidden></p>
+    <p id="pause-landmarks" hidden></p>
+    <p id="pause-renderer" hidden></p>
     <div class="pause-buttons">
       <button class="button primary" id="resume">${icon('play')} Resume ride</button>
       <button class="button secondary" id="pause-settings">${icon('settings-2')} Settings</button>
       <button class="button secondary" id="pause-controls">${icon('circle-help')} Controls</button>
       <button class="button secondary" id="pause-worlds">${icon('arrow-left')} Choose a world</button>
     </div>`);
+  const rideLine=(id:string,values:(string|undefined)[])=>{
+    const line=el.querySelector<HTMLElement>(`#${id}`)!;
+    line.textContent=values.filter(Boolean).join(' · ');line.hidden=!line.textContent;
+  };
+  rideLine('pause-location',[latestHud?.location||stories[currentWorld].place]);
+  if(latestHud){
+    const {distance,discovered,landmarks,renderer}=latestHud;
+    rideLine('pause-progress',[`${Math.round(distance).toLocaleString()} m travelled`,discovered===undefined?undefined:`${discovered} ${discovered===1?'landmark':'landmarks'} discovered`]);
+    rideLine('pause-landmarks',landmarks?.filter(l=>l.discovered).map(l=>l.label)??[]);
+    if(renderer?.includes('Software rendering'))rideLine('pause-renderer',[renderer]);
+  }
   el.querySelector('#resume')!.addEventListener('click',()=>closeDialog());
   el.querySelector('#pause-settings')!.addEventListener('click',()=>openSettings(renderPause));
   el.querySelector('#pause-controls')!.addEventListener('click',()=>openControls(renderPause));
@@ -390,6 +459,7 @@ function openControls(onBack?:()=>void){
     :[['W A S D','Move and steer'],['Shift','Hold to sprint'],['Space','Jump'],['E','Interact / mount / dismount'],['Q','Call your horse'],['Drag / scroll wheel','Orbit / zoom the camera'],['C','Reset the camera'],['V','Switch the camera distance'],['H','Hide or show the HUD'],['Esc','Pause or resume']];
   const el=modal(`<div class="overline muted">SADDLEBOUND · FREE ROAM</div><h2 id="dialog-title">${touchInput.matches?'Touch controls':'Keyboard & mouse controls'}</h2>
     <div class="control-table">${controls.map(([key,desc])=>`<div><kbd>${key}</kbd><span>${desc}</span></div>`).join('')}</div>
+    <p>Diamonds on the compass mark landmarks. Discovered landmarks are filled in.</p>
     ${touchInput.matches?'<button class="button secondary full" id="reset-view">Reset camera and resume</button>':''}`,onBack);
   el.querySelector('#reset-view')?.addEventListener('click',()=>{closeDialog();pulseInput('KeyC');});
 }
