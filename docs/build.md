@@ -1,14 +1,15 @@
 # Building Sector 44
 
 The playable artifact is a macOS app bundle, `Sector 44.app`, exported from the preset
-`macOS` in `game/export_presets.cfg`: universal architecture (arm64 + x86_64), console
-wrapper off, and codesigning left to the packager so the bundle can be ad-hoc signed
-after the export. Godot 4.7.2 is the only engine that can open the project, and the
-export templates must match it exactly.
+`macOS` in `game/export_presets.cfg`: universal architecture (arm64 + x86_64), and
+codesigning left to the packager so the bundle can be ad-hoc signed after the export.
+(The console wrapper is a Windows-only build option in 4.7.2; a macOS bundle has none.)
+Godot 4.7.2 is the only engine that can open the project, and the export templates must
+match it exactly.
 
 Two hosts can produce the same bundle:
 
-- **macOS** — the Godot editor (`File > Export > macOS`) or `scripts/build_macos.sh`.
+- **macOS** — the Godot editor (`File > Export > macOS`) with the same `macOS` preset.
 - **Linux, headless** — `scripts/build_macos_cloud.sh`. A macOS bundle is a directory
   tree plus a Mach-O binary, and Godot cross-exports it from Linux; this is how the
   downloadable build in `sector44-macos.zip` was produced, on a machine that cannot
