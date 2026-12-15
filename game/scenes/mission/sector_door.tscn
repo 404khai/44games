@@ -1,0 +1,102 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/sector_door.gd" id="1_door"]
+[ext_resource type="Script" path="res://scripts/mission/interactable.gd" id="2_reader"]
+[ext_resource type="Material" path="res://materials/gb_hull_white.tres" id="3_white"]
+[ext_resource type="Material" path="res://materials/gb_graphite.tres" id="4_graphite"]
+[ext_resource type="Material" path="res://materials/gb_hazard.tres" id="5_hazard"]
+[ext_resource type="Material" path="res://materials/gb_signal_acid.tres" id="6_acid"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/SpaceMono-Bold.ttf" id="7_mono"]
+
+[sub_resource type="BoxMesh" id="LeafMesh"]
+size = Vector3(1.32, 3.0, 0.14)
+
+[sub_resource type="BoxShape3D" id="LeafShape"]
+size = Vector3(1.32, 3.0, 0.14)
+
+[sub_resource type="BoxMesh" id="PostMesh"]
+size = Vector3(0.24, 3.4, 0.34)
+
+[sub_resource type="BoxMesh" id="LintelMesh"]
+size = Vector3(3.3, 0.3, 0.34)
+
+[sub_resource type="BoxMesh" id="LampMesh"]
+size = Vector3(0.26, 0.34, 0.05)
+
+[sub_resource type="SphereShape3D" id="ReaderShape"]
+radius = 0.45
+
+[sub_resource type="BoxMesh" id="BandMesh"]
+size = Vector3(1.32, 0.1, 0.16)
+
+[node name="SectorDoor" type="Node3D"]
+script = ExtResource("1_door")
+
+[node name="LeftLeaf" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.67, 1.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="LeftLeaf"]
+mesh = SubResource("LeafMesh")
+material_override = ExtResource("3_white")
+
+[node name="Band" type="MeshInstance3D" parent="LeftLeaf"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.7, 0)
+mesh = SubResource("BandMesh")
+material_override = ExtResource("5_hazard")
+
+[node name="Collision" type="CollisionShape3D" parent="LeftLeaf"]
+shape = SubResource("LeafShape")
+
+[node name="RightLeaf" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.67, 1.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="RightLeaf"]
+mesh = SubResource("LeafMesh")
+material_override = ExtResource("3_white")
+
+[node name="Band" type="MeshInstance3D" parent="RightLeaf"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.7, 0)
+mesh = SubResource("BandMesh")
+material_override = ExtResource("5_hazard")
+
+[node name="Collision" type="CollisionShape3D" parent="RightLeaf"]
+shape = SubResource("LeafShape")
+
+[node name="PostLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.44, 1.7, 0)
+mesh = SubResource("PostMesh")
+material_override = ExtResource("4_graphite")
+
+[node name="PostRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.44, 1.7, 0)
+mesh = SubResource("PostMesh")
+material_override = ExtResource("4_graphite")
+
+[node name="Lintel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.28, 0)
+mesh = SubResource("LintelMesh")
+material_override = ExtResource("4_graphite")
+
+[node name="Reader" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 1.25, 0.24)
+script = ExtResource("2_reader")
+prompt = "READ // T2 // SEC-02"
+
+[node name="Shape" type="CollisionShape3D" parent="Reader"]
+shape = SubResource("ReaderShape")
+
+[node name="Lamp" type="MeshInstance3D" parent="Reader"]
+mesh = SubResource("LampMesh")
+material_override = ExtResource("4_graphite")
+
+[node name="Label" type="Label3D" parent="Reader"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+pixel_size = 0.0032
+billboard = 1
+text = "T2 // SEC-02
+HOLD CHIP"
+font = ExtResource("7_mono")
+font_size = 44
+outline_size = 12
+modulate = Color(0.784314, 1, 0.117647, 1)
+outline_modulate = Color(0.0392157, 0.0431373, 0.0509804, 1)

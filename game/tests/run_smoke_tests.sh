@@ -30,5 +30,7 @@ step import no-gate --import
 step editor --editor --quit
 step smoke res://tests/smoke_test.tscn
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
+step mission res://tests/mission_test.tscn
+grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"
 exit $status
