@@ -1,13 +1,13 @@
 [gd_resource type="AnimationNodeBlendTree" format=3]
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jwhkv"]
-animation = &"KS_Pistol_Idle_Low"
+animation = &"stance/KS_Pistol_Idle_Low"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_l8bti"]
-animation = &"KS_Pistol_Idle_High"
+animation = &"stance/KS_Pistol_Idle_High"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_tyfrq"]
-animation = &"KS_Pistol_Aim"
+animation = &"stance/KS_Pistol_Aim"
 
 [sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_wng11"]
 min_space = 0.0
@@ -22,13 +22,13 @@ blend_point_2/pos = 0.5
 blend_point_2/name = &"2"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_41f00"]
-animation = &"KS_Rifle_Idle_Low"
+animation = &"stance/KS_Rifle_Idle_Low"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3mwr4"]
-animation = &"KS_Rifle_Idle_High"
+animation = &"stance/KS_Rifle_Idle_High"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_gpc3e"]
-animation = &"KS_Rifle_Aim"
+animation = &"stance/KS_Rifle_Aim"
 
 [sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_wgcx4"]
 min_space = 0.0
@@ -45,15 +45,15 @@ blend_point_2/name = &"2"
 [sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_5u0p7"]
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_wjwal"]
-animation = &"KS_Trav_Airborne"
+animation = &"stance/KS_Trav_Airborne"
 
 [sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_uko4e"]
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hhfvl"]
-animation = &"KS_Loco_Crouch_Idle"
+animation = &"stance/KS_Loco_Crouch_Idle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ihrrw"]
-animation = &"KS_Loco_Crouch_Walk"
+animation = &"stance/KS_Loco_Crouch_Walk"
 
 [sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_cv751"]
 min_space = 0.0
@@ -65,19 +65,19 @@ blend_point_1/pos = 0.25
 blend_point_1/name = &"1"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_i1mnw"]
-animation = &"KS_Loco_Idle"
+animation = &"stance/KS_Loco_Idle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rq8j7"]
-animation = &"KS_Loco_Walk_Pistol"
+animation = &"stance/KS_Loco_Walk_Pistol"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0smyk"]
-animation = &"KS_Loco_Jog_Pistol"
+animation = &"stance/KS_Loco_Jog_Pistol"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rb2jh"]
-animation = &"KS_Loco_Run_Pistol"
+animation = &"stance/KS_Loco_Run_Pistol"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_v5s72"]
-animation = &"KS_Loco_Sprint_Pistol"
+animation = &"stance/KS_Loco_Sprint_Pistol"
 
 [sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_6tgc2"]
 min_space = 0.0
@@ -98,19 +98,19 @@ blend_point_4/pos = 1.0
 blend_point_4/name = &"4"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_bcv5u"]
-animation = &"KS_Loco_Idle"
+animation = &"stance/KS_Loco_Idle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u2ysy"]
-animation = &"KS_Loco_Walk"
+animation = &"stance/KS_Loco_Walk"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_n1q5p"]
-animation = &"KS_Loco_Jog"
+animation = &"stance/KS_Loco_Jog"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_22i3k"]
-animation = &"KS_Loco_Run"
+animation = &"stance/KS_Loco_Run"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1b4bh"]
-animation = &"KS_Loco_Sprint"
+animation = &"stance/KS_Loco_Sprint"
 
 [sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_fmcu3"]
 min_space = 0.0
@@ -133,7 +133,7 @@ blend_point_4/name = &"4"
 [sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_tpqhh"]
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_stjtr"]
-animation = &"KS_Trav_Vault"
+animation = &"stance/KS_Trav_Vault"
 
 [sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_26st8"]
 

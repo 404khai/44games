@@ -354,7 +354,10 @@ func _runner_models() -> void:
 			_check(clip_player != null, "%s animation tree is wired to a player" % id)
 			var clips: Array[StringName] = []
 			_collect_animations(tree.tree_root, clips)
-			_check(clips.size() > 40, "%s state machine names its clips (%d)" % [id, clips.size()])
+			# Killshot's own blend tree legitimately names a stance set (pistol/rifle hold, aim and
+			# loco, ~20 nodes) where the retargeted Sentinel machine named 40+; the invariant that
+			# matters is that every named clip resolves in the library, checked next.
+			_check(clips.size() >= 12, "%s state machine names its clips (%d)" % [id, clips.size()])
 			if clip_player:
 				var missing: Array[String] = []
 				for clip in clips:

@@ -105,6 +105,10 @@ func _ready() -> void:
 	# The hack bus belongs to this level: a fresh bus per run keeps a second drop from inheriting the
 	# first run's compromised readers, traces and dark sectors, and the node leaves with the level.
 	Hacknet.attach(self)
+	# The hacking layer registers its own actions at runtime; the level polls the tablet key on every
+	# unhandled input whether or not the runner carries the deck, so register them once here. Without
+	# it a gunner's run logs "InputMap action tablet doesn't exist" on every key event.
+	HackInput.ensure()
 	_build_world()
 	# The graphics tab has to reach the mission, not only the menu stages: the chosen lighting preset
 	# is what loads, and the fog/glow/quality toggles land on the environments the level swaps between.
