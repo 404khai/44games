@@ -1,7 +1,7 @@
 """Build every archetype + weapon, save .blend sources and export runtime GLBs."""
 import bpy, os, sys
 
-D = "/Users/admin/Library/Application Support/graft/roots/6ada5cd5d934485c84816ba422ee0e06/mounts/enemies"
+D = open("/Users/admin/.capy/work/pp1/CURRENT_GRAFT").read().strip()
 SCR = os.path.join(D, "art", "scripts", "enemies")
 BLENDS = os.path.join(D, "art", "blender", "enemies")
 os.makedirs(BLENDS, exist_ok=True)
