@@ -138,6 +138,33 @@ func run(check: Callable) -> void:
 	check.call(model.current_state() == &"dagger_block",
 			"conditions/block lands in the block state (got %s)" % model.current_state())
 
+	# a one-shot must hand control back, and the held states must never wedge the model
+	model.play(&"land_soft")
+	check.call(model.is_busy(), "a one-shot takes the model busy")
+	for i in 90:
+		await tree.physics_frame
+		if not model.is_busy():
+			break
+	check.call(not model.is_busy(), "a one-shot hands control back when it finishes")
+	model.play(&"slide")
+	for i in 4:
+		await tree.physics_frame
+	check.call(not model.is_busy(), "the sprint slide is a held state, not a busy one-shot")
+	model.block()
+	for i in 4:
+		await tree.physics_frame
+	check.call(not model.is_busy() and model.current_state() == &"dagger_block",
+			"the dagger block holds without wedging the model")
+	model.decked = true
+	for i in 4:
+		await tree.physics_frame
+	check.call(model.current_state() == &"deck",
+			"the deck still comes up after a held state (got %s)" % model.current_state())
+	model.decked = false
+	model.lower_guard()
+	for i in 4:
+		await tree.physics_frame
+
 	model.queue_free()
 	await tree.process_frame
 

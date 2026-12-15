@@ -40,11 +40,13 @@ const ONE_SHOTS: Array[StringName] = [
 	&"deck_deploy", &"deck_stow", &"deck_flinch", &"tablet_open", &"tablet_close",
 	&"sight_activate", &"sight_cast", &"sight_release", &"sight_lower",
 	&"cloak_activate", &"cloak_break", &"cloak_stun",
-	&"dagger_draw", &"melee", &"dagger_block_impact", &"dagger_stow_hip",
-	&"dagger_stow_forearm",
+	&"dagger_draw", &"dagger_block_impact", &"dagger_stow_hip", &"dagger_stow_forearm",
 	&"hit_front", &"hit_back", &"stagger", &"knockdown", &"get_up", &"death_front",
 	&"death_back",
 ]
+## States that hold rather than finish: a looping clip never emits `animation_finished`, so they are
+## travelled to like a base state and left by whatever turns them off, never `_busy`.
+const LOOPING_STATES: Array[StringName] = [&"slide", &"hang", &"dagger_block"]
 ## Blade reactions authored around a drawn dagger: playing them unarmed snaps the hand into a grip
 ## around nothing, so they are refused until the blade is out.
 const ARMED_ONLY: Array[StringName] = [&"hit_front", &"hit_back", &"stagger", &"knockdown"]
@@ -86,6 +88,8 @@ var tablet_out := false
 var sight_on := false
 var cloaked := false
 var dagger_drawn := false
+## Held guard: the blade is up and waiting, which is a state rather than a swing.
+var blocking := false
 var freefall_speed := 0.0
 var _combo_step := 0
 var _variant_index := 0
@@ -130,7 +134,8 @@ func _ready() -> void:
 		controller.thruster_fired.connect(_on_thruster)
 		controller.climbed.connect(func(_kind: StringName) -> void: play(&"climb"))
 	_apply_devices()
-	_travel(&"locomotion")
+	if _playback != null:
+		_playback.start("locomotion", true)
 
 
 func _find_controller() -> ThirdPersonCharacter:
@@ -164,19 +169,22 @@ func _physics_process(_delta: float) -> void:
 	if ledge_hanging:
 		_travel(&"hang")
 		return
+	# the controller's own traversal wins over any kit stance
 	var c := controller
-	if c == null:
+	if c != null:
+		if c.is_vaulting:
+			_travel(&"mantle" if c.state == &"mantle" else &"vault")
+			return
+		if _busy != &"":
+			return
+		if not c.is_on_floor():
+			_set_param(AIR_BLEND_PATH, clampf(c.velocity.y / maxf(c.jump_velocity, 0.1), 0.0, 1.0))
+			_travel(&"air")
+			return
+		_update_direction(c)
+	elif _busy != &"":
 		return
-	if c.is_vaulting:
-		_travel(&"mantle" if c.state == &"mantle" else &"vault")
-		return
-	if _busy != &"":
-		return
-	if not c.is_on_floor():
-		_set_param(AIR_BLEND_PATH, clampf(c.velocity.y / maxf(c.jump_velocity, 0.1), 0.0, 1.0))
-		_travel(&"air")
-		return
-	_update_direction(c)
+	# kit stances: held states that keep the model honest even with no controller attached
 	if decked:
 		_travel(&"deck")
 		return
@@ -189,10 +197,13 @@ func _physics_process(_delta: float) -> void:
 	if cloaked:
 		_travel(&"cloak")
 		return
+	if blocking:
+		_travel(&"dagger_block")
+		return
 	if dagger_drawn:
 		_travel(&"dagger_move")
 		return
-	if c.is_crouching:
+	if c != null and c.is_crouching:
 		_travel(&"crouch")
 		return
 	_travel(&"locomotion")
@@ -278,6 +289,10 @@ func play(state: StringName) -> bool:
 		return false
 	if state in ARMED_ONLY and not dagger_drawn:
 		return false
+	if state in LOOPING_STATES:
+		_travel(state)
+		state_changed.emit(state)
+		return true
 	_busy = state
 	_playback.travel(String(state))
 	state_changed.emit(state)
@@ -346,6 +361,8 @@ func _base_state() -> StringName:
 		return &"sight"
 	if cloaked:
 		return &"cloak"
+	if blocking:
+		return &"dagger_block"
 	if dagger_drawn:
 		return &"dagger_move"
 	if controller and controller.is_crouching:
@@ -395,16 +412,16 @@ func melee(variant := -1) -> void:
 	if not dagger_drawn:
 		draw_dagger()
 		return
+	blocking = false
 	var cut := variant if variant >= 0 else _next_cut()
 	_set_variant(cut)
-	if _busy == &"melee" or current_state() == &"melee":
-		# a second press inside the window restarts the cut from the top, cleanly
-		_busy = &"melee"
-		_playback.start("melee", true)
-		state_changed.emit(&"melee")
-		return
+	# the melee state is a one-shot chapter: it reports back through animation_finished, and a
+	# second press inside the window restarts the cut
 	_busy = &"melee"
-	_playback.travel("melee")
+	if current_state() == &"melee":
+		_playback.start("melee", true)
+	else:
+		_playback.travel("melee")
 	state_changed.emit(&"melee")
 
 
@@ -415,7 +432,10 @@ func backstab() -> void:
 		return
 	_set_variant(VARIANT_BACKSTAB)
 	_busy = &"melee"
-	_playback.start("melee", true)
+	if current_state() == &"melee":
+		_playback.start("melee", true)
+	else:
+		_playback.travel("melee")
 	state_changed.emit(&"melee")
 
 
@@ -423,7 +443,13 @@ func block() -> void:
 	if not dagger_drawn:
 		dagger_drawn = true
 		device_changed.emit(decked, tablet_out, dagger_drawn)
+	blocking = true
 	play(&"dagger_block")
+
+
+## Drop the guard (a swing, a hack, or being hit does this).
+func lower_guard() -> void:
+	blocking = false
 
 
 func _next_cut() -> int:
