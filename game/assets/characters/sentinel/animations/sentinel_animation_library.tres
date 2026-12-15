@@ -5945,6 +5945,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.1760606, -0.012532711, -0.0777317, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.4),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_102a6"]
 resource_name = "Sentinel_Combat_Jog_F"
@@ -6433,6 +6461,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606056, -0.012532703, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.36666667),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_3cqyh"]
 resource_name = "Sentinel_Combat_Jog_L"
@@ -6921,6 +6977,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606053, -0.0125327045, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_virjk"]
 resource_name = "Sentinel_Combat_Jog_R"
@@ -7409,6 +7493,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606053, -0.012532707, -0.07773173, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_fjv0b"]
 resource_name = "Sentinel_Combat_Run_B"
@@ -7897,6 +8009,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606053, -0.012532719, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_0hqgc"]
 resource_name = "Sentinel_Combat_Run_F"
@@ -8385,6 +8525,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606053, -0.012532722, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_3gjw4"]
 resource_name = "Sentinel_Combat_Run_L"
@@ -8873,6 +9041,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606054, -0.01253269, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.3),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_blaog"]
 resource_name = "Sentinel_Combat_Run_R"
@@ -9361,6 +9557,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606053, -0.012532709, -0.07773171, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.3),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_iix10"]
 resource_name = "Sentinel_Combat_Walk_B"
@@ -9849,6 +10073,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.1760606, -0.012532702, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_r3vhr"]
 resource_name = "Sentinel_Combat_Walk_F"
@@ -10337,6 +10589,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606062, -0.012532693, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_xqykn"]
 resource_name = "Sentinel_Combat_Walk_L"
@@ -10825,6 +11105,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606056, -0.012532726, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.23333333),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_0utum"]
 resource_name = "Sentinel_Combat_Walk_R"
@@ -11313,6 +11621,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606054, -0.012532697, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.23333333),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_js2fj"]
 resource_name = "Sentinel_Crouch_B"
@@ -11801,10 +12137,39 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.059509512, -0.021582235, -0.07571986, 0.9951178)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_lk4cj"]
 resource_name = "Sentinel_Crouch_BL"
 length = 0.6666667
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -12288,10 +12653,39 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.059509546, -0.021582223, -0.07571985, 0.9951178)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_44k75"]
 resource_name = "Sentinel_Crouch_BR"
 length = 0.6666667
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -12775,10 +13169,39 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.059509546, -0.021582223, -0.07571985, 0.9951178)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_407su"]
 resource_name = "Sentinel_Crouch_Combat_B"
 length = 0.6666667
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -13262,10 +13685,39 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606053, -0.012532711, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_x6e45"]
 resource_name = "Sentinel_Crouch_Combat_F"
 length = 0.5
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -13749,10 +14201,39 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606053, -0.012532697, -0.07773173, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_ohula"]
 resource_name = "Sentinel_Crouch_Combat_Idle"
 length = 2.8
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -14240,6 +14721,7 @@ tracks/68/keys = PackedFloat32Array(0, 1, -0.17606062, -0.012532708, -0.07773171
 [sub_resource type="Animation" id="Animation_xfkv1"]
 resource_name = "Sentinel_Crouch_Combat_L"
 length = 0.53333336
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -14723,10 +15205,39 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.17606053, -0.012532709, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_vxifh"]
 resource_name = "Sentinel_Crouch_Combat_R"
 length = 0.53333336
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -15210,6 +15721,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.1760606, -0.012532695, -0.077731706, 0.9812255)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_6bv7h"]
 resource_name = "Sentinel_Crouch_F"
@@ -15698,10 +16237,39 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.059509516, -0.021582223, -0.07571984, 0.9951178)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_twakt"]
 resource_name = "Sentinel_Crouch_FL"
 length = 0.43333334
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -16185,10 +16753,39 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.059509516, -0.02158222, -0.07571986, 0.9951178)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.2),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_ncvup"]
 resource_name = "Sentinel_Crouch_FR"
 length = 0.43333334
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -16672,6 +17269,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.059509546, -0.021582209, -0.07571985, 0.9951178)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.2),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_fekm8"]
 resource_name = "Sentinel_Crouch_Idle"
@@ -17648,6 +18273,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.05950953, -0.021582216, -0.07571986, 0.9951178)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_p72j5"]
 resource_name = "Sentinel_Crouch_R"
@@ -18136,6 +18789,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.05950953, -0.02158222, -0.075719856, 0.9951178)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_ggsjm"]
 resource_name = "Sentinel_Crouch_To_Stand"
@@ -24061,7 +24742,7 @@ tracks/70/path = NodePath(".")
 tracks/70/interp = 1
 tracks/70/loop_wrap = true
 tracks/70/keys = {
-"times": PackedFloat32Array(0.26666668),
+"times": PackedFloat32Array(0.4),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -24556,6 +25237,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439968, -0.023556951, -0.07512898, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.4),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_efeqs"]
 resource_name = "Sentinel_Jog_BR"
@@ -25044,6 +25753,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.03343996, -0.02355695, -0.075128965, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.4),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_i84jf"]
 resource_name = "Sentinel_Jog_F"
@@ -25553,7 +26290,7 @@ tracks/70/path = NodePath(".")
 tracks/70/interp = 1
 tracks/70/loop_wrap = true
 tracks/70/keys = {
-"times": PackedFloat32Array(0.26666668),
+"times": PackedFloat32Array(0.36666667),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -26048,6 +26785,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439975, -0.02355694, -0.07512895, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_0bjr8"]
 resource_name = "Sentinel_Jog_FR"
@@ -26536,6 +27301,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439968, -0.023556946, -0.075128965, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_af820"]
 resource_name = "Sentinel_Jog_L"
@@ -27024,6 +27817,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439975, -0.023556948, -0.075128965, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_awca1"]
 resource_name = "Sentinel_Jog_R"
@@ -27512,6 +28333,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439953, -0.023556948, -0.07512898, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_vqimb"]
 resource_name = "Sentinel_Jump_Start"
@@ -31988,7 +32837,7 @@ tracks/70/path = NodePath(".")
 tracks/70/interp = 1
 tracks/70/loop_wrap = true
 tracks/70/keys = {
-"times": PackedFloat32Array(0.23333333),
+"times": PackedFloat32Array(0.33333334),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -32483,6 +33332,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439975, -0.023556944, -0.07512898, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_sb2p1"]
 resource_name = "Sentinel_Run_BR"
@@ -32971,6 +33848,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.03343996, -0.02355695, -0.07512898, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_ox1ri"]
 resource_name = "Sentinel_Run_F"
@@ -33480,7 +34385,7 @@ tracks/70/path = NodePath(".")
 tracks/70/interp = 1
 tracks/70/loop_wrap = true
 tracks/70/keys = {
-"times": PackedFloat32Array(0.23333333),
+"times": PackedFloat32Array(0.33333334),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -33975,6 +34880,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439968, -0.02355694, -0.07512897, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.23333333),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_m3526"]
 resource_name = "Sentinel_Run_FR"
@@ -34463,6 +35396,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439975, -0.02355695, -0.07512898, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.23333333),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_dn3bw"]
 resource_name = "Sentinel_Run_L"
@@ -34951,6 +35912,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.03343996, -0.023556955, -0.07512897, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.3),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_08hk6"]
 resource_name = "Sentinel_Run_R"
@@ -35439,6 +36428,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439968, -0.023556944, -0.07512898, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.3),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_sd7t5"]
 resource_name = "Sentinel_Sheathe"
@@ -36449,7 +37466,7 @@ tracks/70/path = NodePath(".")
 tracks/70/interp = 1
 tracks/70/loop_wrap = true
 tracks/70/keys = {
-"times": PackedFloat32Array(0.16666667),
+"times": PackedFloat32Array(0.26666668),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -36944,6 +37961,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.03343996, -0.02355695, -0.07512895, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_361dc"]
 resource_name = "Sentinel_Sprint_BR"
@@ -37432,6 +38477,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439968, -0.023556944, -0.075128965, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_cuho2"]
 resource_name = "Sentinel_Sprint_F"
@@ -37941,7 +39014,7 @@ tracks/70/path = NodePath(".")
 tracks/70/interp = 1
 tracks/70/loop_wrap = true
 tracks/70/keys = {
-"times": PackedFloat32Array(0.16666667),
+"times": PackedFloat32Array(0.26666668),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -38436,6 +39509,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439968, -0.023556951, -0.075128965, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.2),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_1jlm4"]
 resource_name = "Sentinel_Sprint_FR"
@@ -38924,6 +40025,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.03343996, -0.023556944, -0.07512897, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.2),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_ckx6o"]
 resource_name = "Sentinel_Sprint_L"
@@ -39412,6 +40541,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439975, -0.023556935, -0.07512896, 0.99633455)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.23333333),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_vqp7j"]
 resource_name = "Sentinel_Sprint_R"
@@ -39900,6 +41057,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439968, -0.023556948, -0.07512896, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.23333333),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_ntaik"]
 resource_name = "Sentinel_Sprint_Slide"
@@ -45836,7 +47021,7 @@ tracks/70/path = NodePath(".")
 tracks/70/interp = 1
 tracks/70/loop_wrap = true
 tracks/70/keys = {
-"times": PackedFloat32Array(0.33333334),
+"times": PackedFloat32Array(0.26666668),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -46331,6 +47516,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.03343996, -0.023556944, -0.07512896, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_wsuxe"]
 resource_name = "Sentinel_Walk_BR"
@@ -46819,6 +48032,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.03343996, -0.023556953, -0.07512895, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_c5c7q"]
 resource_name = "Sentinel_Walk_F"
@@ -47823,6 +49064,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.03343996, -0.023556944, -0.07512895, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.2),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_thgis"]
 resource_name = "Sentinel_Walk_FR"
@@ -48311,6 +49580,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.03343996, -0.023556951, -0.07512895, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.2),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_mibc7"]
 resource_name = "Sentinel_Walk_L"
@@ -48799,6 +50096,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.033439945, -0.023556951, -0.07512895, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.23333333),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_fri1q"]
 resource_name = "Sentinel_Walk_R"
@@ -49287,6 +50612,34 @@ tracks/68/path = NodePath("Model/Sentinel_Armature/Skeleton3D:RightThumbDistal")
 tracks/68/interp = 1
 tracks/68/loop_wrap = true
 tracks/68/keys = PackedFloat32Array(0, 1, -0.03343996, -0.023556953, -0.075128965, 0.9963346)
+tracks/69/type = "method"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath(".")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/70/type = "method"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath(".")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = {
+"times": PackedFloat32Array(0.23333333),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [resource]
 _data = {
