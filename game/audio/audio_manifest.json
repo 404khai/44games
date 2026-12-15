@@ -1,0 +1,2902 @@
+{
+ "version": 1,
+ "generator": "scripts/audio/build_audio.py",
+ "families": {
+  "weapons.shot": {
+   "peak_dbtp": -1.0,
+   "normalise": "peak",
+   "target": -1.0,
+   "lufs_window": [
+    -26.0,
+    -8.0
+   ],
+   "note": "the loudest transient in the mix; tail carries the space"
+  },
+  "weapons.foley": {
+   "peak_dbtp": -3.0,
+   "normalise": "peak",
+   "target": -3.0,
+   "lufs_window": [
+    -34.0,
+    -10.0
+   ],
+   "note": "reloads, bolts, dry fire, draw/holster"
+  },
+  "weapons.casing": {
+   "peak_dbtp": -5.0,
+   "normalise": "peak",
+   "target": -5.0,
+   "lufs_window": [
+    -46.0,
+    -16.0
+   ],
+   "note": "dropped brass, decorative layer on concrete/metal"
+  },
+  "impacts.bullet": {
+   "peak_dbtp": -2.0,
+   "normalise": "peak",
+   "target": -2.0,
+   "lufs_window": [
+    -34.0,
+    -8.0
+   ],
+   "note": ""
+  },
+  "impacts.ricochet": {
+   "peak_dbtp": -2.5,
+   "normalise": "peak",
+   "target": -2.5,
+   "lufs_window": [
+    -34.0,
+    -8.0
+   ],
+   "note": ""
+  },
+  "impacts.whizzby": {
+   "peak_dbtp": -2.0,
+   "normalise": "peak",
+   "target": -2.0,
+   "lufs_window": [
+    -34.0,
+    -8.0
+   ],
+   "note": "doppler drop past the ear"
+  },
+  "impacts.sword": {
+   "peak_dbtp": -2.0,
+   "normalise": "peak",
+   "target": -2.0,
+   "lufs_window": [
+    -32.0,
+    -6.0
+   ],
+   "note": "blade on armour, concrete, parry"
+  },
+  "footsteps.player": {
+   "peak_dbtp": -6.0,
+   "normalise": "peak",
+   "target": -6.0,
+   "lufs_window": [
+    -46.0,
+    -16.0
+   ],
+   "note": ""
+  },
+  "footsteps.enemy": {
+   "peak_dbtp": -8.0,
+   "normalise": "peak",
+   "target": -8.0,
+   "lufs_window": [
+    -50.0,
+    -18.0
+   ],
+   "note": "enemies sit under the player"
+  },
+  "movement": {
+   "peak_dbtp": -3.0,
+   "normalise": "peak",
+   "target": -3.0,
+   "lufs_window": [
+    -34.0,
+    -8.0
+   ],
+   "note": ""
+  },
+  "takedown": {
+   "peak_dbtp": -2.0,
+   "normalise": "peak",
+   "target": -2.0,
+   "lufs_window": [
+    -34.0,
+    -8.0
+   ],
+   "note": ""
+  },
+  "ambience.loop": {
+   "peak_dbtp": -6.0,
+   "normalise": "lufs",
+   "target": -28.0,
+   "lufs_window": null,
+   "note": "loop length is a multiple of the bed period"
+  },
+  "ambience.oneshot": {
+   "peak_dbtp": -6.0,
+   "normalise": "peak",
+   "target": -6.0,
+   "lufs_window": [
+    -50.0,
+    -12.0
+   ],
+   "note": ""
+  },
+  "ui": {
+   "peak_dbtp": -4.0,
+   "normalise": "peak",
+   "target": -4.0,
+   "lufs_window": [
+    -36.0,
+    -8.0
+   ],
+   "note": ""
+  },
+  "music": {
+   "peak_dbtp": -1.0,
+   "normalise": "lufs",
+   "target": -16.0,
+   "lufs_window": null,
+   "note": "stems cross-fade against each other, so they share a loudness"
+  }
+ },
+ "buses": {
+  "Master": {
+   "volume_db": 0.0,
+   "send": ""
+  },
+  "music": {
+   "volume_db": -2.0,
+   "send": "Master"
+  },
+  "sfx": {
+   "volume_db": -1.0,
+   "send": "Master"
+  },
+  "ui": {
+   "volume_db": -3.0,
+   "send": "Master"
+  },
+  "ambience": {
+   "volume_db": -6.0,
+   "send": "Master"
+  },
+  "voice": {
+   "volume_db": 0.0,
+   "send": "Master"
+  },
+  "sfx_occluded_1": {
+   "volume_db": -2.0,
+   "send": "sfx"
+  },
+  "sfx_occluded_2": {
+   "volume_db": -5.0,
+   "send": "sfx"
+  },
+  "sfx_occluded_3": {
+   "volume_db": -8.0,
+   "send": "sfx"
+  },
+  "sfx_room": {
+   "volume_db": -6.0,
+   "send": "Master"
+  },
+  "sfx_hall": {
+   "volume_db": -6.0,
+   "send": "Master"
+  },
+  "ambience_room": {
+   "volume_db": -8.0,
+   "send": "Master"
+  }
+ },
+ "events": {
+  "weapon.pistol.fire": {
+   "family": "weapons.shot",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.96,
+    1.04
+   ],
+   "spatial": true,
+   "max_distance": 90.0,
+   "unit_size": 6.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/pistol_fire_01.wav",
+    "res://assets/audio/weapons/pistol_fire_02.wav",
+    "res://assets/audio/weapons/pistol_fire_03.wav"
+   ],
+   "seconds": [
+    0.8,
+    0.8,
+    0.8
+   ]
+  },
+  "weapon.pistol.fire_distant": {
+   "family": "weapons.shot",
+   "bus": "sfx",
+   "gain_db": -7.0,
+   "pitch": [
+    0.95,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 260.0,
+   "unit_size": 14.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/pistol_fire_distant.wav"
+   ],
+   "seconds": [
+    3.149
+   ]
+  },
+  "weapon.pistol.mag_out": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/pistol_mag_out.wav"
+   ],
+   "seconds": [
+    0.55
+   ]
+  },
+  "weapon.pistol.mag_in": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/pistol_mag_in.wav"
+   ],
+   "seconds": [
+    0.532
+   ]
+  },
+  "weapon.pistol.bolt": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/pistol_bolt_01.wav",
+    "res://assets/audio/weapons/pistol_bolt_02.wav"
+   ],
+   "seconds": [
+    0.433,
+    0.424
+   ]
+  },
+  "weapon.pistol.dry": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/pistol_dry.wav"
+   ],
+   "seconds": [
+    0.199
+   ]
+  },
+  "weapon.pistol.draw": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/pistol_draw.wav"
+   ],
+   "seconds": [
+    0.53
+   ]
+  },
+  "weapon.pistol.holster": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/pistol_holster.wav"
+   ],
+   "seconds": [
+    0.362
+   ]
+  },
+  "weapon.pistol.shell": {
+   "family": "weapons.casing",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 14.0,
+   "unit_size": 1.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/pistol_shell_01.wav",
+    "res://assets/audio/weapons/pistol_shell_02.wav"
+   ],
+   "seconds": [
+    0.679,
+    0.564
+   ]
+  },
+  "weapon.rifle.fire": {
+   "family": "weapons.shot",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.96,
+    1.04
+   ],
+   "spatial": true,
+   "max_distance": 130.0,
+   "unit_size": 8.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/rifle_fire_01.wav",
+    "res://assets/audio/weapons/rifle_fire_02.wav",
+    "res://assets/audio/weapons/rifle_fire_03.wav"
+   ],
+   "seconds": [
+    1.3,
+    1.3,
+    1.3
+   ]
+  },
+  "weapon.rifle.fire_distant": {
+   "family": "weapons.shot",
+   "bus": "sfx",
+   "gain_db": -7.0,
+   "pitch": [
+    0.95,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 260.0,
+   "unit_size": 14.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/rifle_fire_distant.wav"
+   ],
+   "seconds": [
+    5.35
+   ]
+  },
+  "weapon.rifle.mag_out": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/rifle_mag_out.wav"
+   ],
+   "seconds": [
+    0.537
+   ]
+  },
+  "weapon.rifle.mag_in": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/rifle_mag_in.wav"
+   ],
+   "seconds": [
+    0.504
+   ]
+  },
+  "weapon.rifle.bolt": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/rifle_bolt_01.wav",
+    "res://assets/audio/weapons/rifle_bolt_02.wav"
+   ],
+   "seconds": [
+    0.406,
+    0.413
+   ]
+  },
+  "weapon.rifle.dry": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/rifle_dry.wav"
+   ],
+   "seconds": [
+    0.195
+   ]
+  },
+  "weapon.rifle.draw": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/rifle_draw.wav"
+   ],
+   "seconds": [
+    0.512
+   ]
+  },
+  "weapon.rifle.holster": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/rifle_holster.wav"
+   ],
+   "seconds": [
+    0.367
+   ]
+  },
+  "weapon.rifle.shell": {
+   "family": "weapons.casing",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 14.0,
+   "unit_size": 1.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/rifle_shell_01.wav",
+    "res://assets/audio/weapons/rifle_shell_02.wav"
+   ],
+   "seconds": [
+    0.599,
+    0.731
+   ]
+  },
+  "weapon.enemy_rifle.fire": {
+   "family": "weapons.shot",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.96,
+    1.04
+   ],
+   "spatial": true,
+   "max_distance": 110.0,
+   "unit_size": 7.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_rifle_fire_01.wav",
+    "res://assets/audio/weapons/enemy_rifle_fire_02.wav"
+   ],
+   "seconds": [
+    1.0,
+    1.0
+   ]
+  },
+  "weapon.enemy_rifle.fire_distant": {
+   "family": "weapons.shot",
+   "bus": "sfx",
+   "gain_db": -7.0,
+   "pitch": [
+    0.95,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 260.0,
+   "unit_size": 14.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_rifle_fire_distant.wav"
+   ],
+   "seconds": [
+    3.916
+   ]
+  },
+  "weapon.enemy_rifle.mag_out": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_rifle_mag_out.wav"
+   ],
+   "seconds": [
+    0.53
+   ]
+  },
+  "weapon.enemy_rifle.mag_in": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_rifle_mag_in.wav"
+   ],
+   "seconds": [
+    0.503
+   ]
+  },
+  "weapon.enemy_rifle.bolt": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_rifle_bolt_01.wav",
+    "res://assets/audio/weapons/enemy_rifle_bolt_02.wav"
+   ],
+   "seconds": [
+    0.399,
+    0.442
+   ]
+  },
+  "weapon.enemy_rifle.dry": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_rifle_dry.wav"
+   ],
+   "seconds": [
+    0.195
+   ]
+  },
+  "weapon.enemy_rifle.draw": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_rifle_draw.wav"
+   ],
+   "seconds": [
+    0.537
+   ]
+  },
+  "weapon.enemy_rifle.holster": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_rifle_holster.wav"
+   ],
+   "seconds": [
+    0.366
+   ]
+  },
+  "weapon.enemy_rifle.shell": {
+   "family": "weapons.casing",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 14.0,
+   "unit_size": 1.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_rifle_shell_01.wav",
+    "res://assets/audio/weapons/enemy_rifle_shell_02.wav"
+   ],
+   "seconds": [
+    0.532,
+    0.602
+   ]
+  },
+  "weapon.enemy_heavy.fire": {
+   "family": "weapons.shot",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.96,
+    1.04
+   ],
+   "spatial": true,
+   "max_distance": 120.0,
+   "unit_size": 8.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_heavy_fire_01.wav",
+    "res://assets/audio/weapons/enemy_heavy_fire_02.wav"
+   ],
+   "seconds": [
+    1.55,
+    1.55
+   ]
+  },
+  "weapon.enemy_heavy.fire_distant": {
+   "family": "weapons.shot",
+   "bus": "sfx",
+   "gain_db": -7.0,
+   "pitch": [
+    0.95,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 260.0,
+   "unit_size": 14.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_heavy_fire_distant.wav"
+   ],
+   "seconds": [
+    6.734
+   ]
+  },
+  "weapon.enemy_heavy.mag_out": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_heavy_mag_out.wav"
+   ],
+   "seconds": [
+    0.524
+   ]
+  },
+  "weapon.enemy_heavy.mag_in": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_heavy_mag_in.wav"
+   ],
+   "seconds": [
+    0.541
+   ]
+  },
+  "weapon.enemy_heavy.bolt": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_heavy_bolt_01.wav",
+    "res://assets/audio/weapons/enemy_heavy_bolt_02.wav"
+   ],
+   "seconds": [
+    0.411,
+    0.405
+   ]
+  },
+  "weapon.enemy_heavy.dry": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_heavy_dry.wav"
+   ],
+   "seconds": [
+    0.198
+   ]
+  },
+  "weapon.enemy_heavy.draw": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_heavy_draw.wav"
+   ],
+   "seconds": [
+    0.538
+   ]
+  },
+  "weapon.enemy_heavy.holster": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_heavy_holster.wav"
+   ],
+   "seconds": [
+    0.361
+   ]
+  },
+  "weapon.enemy_heavy.shell": {
+   "family": "weapons.casing",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 14.0,
+   "unit_size": 1.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_heavy_shell_01.wav",
+    "res://assets/audio/weapons/enemy_heavy_shell_02.wav"
+   ],
+   "seconds": [
+    0.61,
+    0.553
+   ]
+  },
+  "weapon.enemy_marksman.fire": {
+   "family": "weapons.shot",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.96,
+    1.04
+   ],
+   "spatial": true,
+   "max_distance": 160.0,
+   "unit_size": 9.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_marksman_fire_01.wav",
+    "res://assets/audio/weapons/enemy_marksman_fire_02.wav"
+   ],
+   "seconds": [
+    1.7,
+    1.7
+   ]
+  },
+  "weapon.enemy_marksman.fire_distant": {
+   "family": "weapons.shot",
+   "bus": "sfx",
+   "gain_db": -7.0,
+   "pitch": [
+    0.95,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 260.0,
+   "unit_size": 14.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_marksman_fire_distant.wav"
+   ],
+   "seconds": [
+    7.64
+   ]
+  },
+  "weapon.enemy_marksman.mag_out": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_marksman_mag_out.wav"
+   ],
+   "seconds": [
+    0.533
+   ]
+  },
+  "weapon.enemy_marksman.mag_in": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_marksman_mag_in.wav"
+   ],
+   "seconds": [
+    0.518
+   ]
+  },
+  "weapon.enemy_marksman.bolt": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_marksman_bolt_01.wav",
+    "res://assets/audio/weapons/enemy_marksman_bolt_02.wav"
+   ],
+   "seconds": [
+    0.417,
+    0.426
+   ]
+  },
+  "weapon.enemy_marksman.dry": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_marksman_dry.wav"
+   ],
+   "seconds": [
+    0.2
+   ]
+  },
+  "weapon.enemy_marksman.draw": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_marksman_draw.wav"
+   ],
+   "seconds": [
+    0.526
+   ]
+  },
+  "weapon.enemy_marksman.holster": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_marksman_holster.wav"
+   ],
+   "seconds": [
+    0.353
+   ]
+  },
+  "weapon.enemy_marksman.shell": {
+   "family": "weapons.casing",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 14.0,
+   "unit_size": 1.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/enemy_marksman_shell_01.wav",
+    "res://assets/audio/weapons/enemy_marksman_shell_02.wav"
+   ],
+   "seconds": [
+    0.492,
+    0.551
+   ]
+  },
+  "weapon.sword.draw": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/sword_draw_01.wav",
+    "res://assets/audio/weapons/sword_draw_02.wav"
+   ],
+   "seconds": [
+    1.065,
+    1.065
+   ]
+  },
+  "weapon.sword.sheathe": {
+   "family": "weapons.foley",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/sword_sheathe.wav"
+   ],
+   "seconds": [
+    0.865
+   ]
+  },
+  "weapon.sword.swoosh": {
+   "family": "impacts.sword",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 26.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/sword_swoosh_01.wav",
+    "res://assets/audio/weapons/sword_swoosh_02.wav",
+    "res://assets/audio/weapons/sword_swoosh_03.wav"
+   ],
+   "seconds": [
+    0.26,
+    0.26,
+    0.26
+   ]
+  },
+  "weapon.sword.loop_guard": {
+   "family": "impacts.sword",
+   "bus": "sfx",
+   "gain_db": -6.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": true,
+   "max_distance": 8.0,
+   "unit_size": 1.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/weapons/sword_guard.wav"
+   ],
+   "seconds": [
+    1.0
+   ]
+  },
+  "impact.metal": {
+   "family": "impacts.bullet",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 45.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/impact_metal_01.wav",
+    "res://assets/audio/impacts/impact_metal_02.wav",
+    "res://assets/audio/impacts/impact_metal_03.wav"
+   ],
+   "seconds": [
+    0.768,
+    0.809,
+    0.793
+   ]
+  },
+  "impact.concrete": {
+   "family": "impacts.bullet",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 45.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/impact_concrete_01.wav",
+    "res://assets/audio/impacts/impact_concrete_02.wav",
+    "res://assets/audio/impacts/impact_concrete_03.wav"
+   ],
+   "seconds": [
+    0.528,
+    0.529,
+    0.525
+   ]
+  },
+  "impact.glass": {
+   "family": "impacts.bullet",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 45.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/impact_glass_01.wav",
+    "res://assets/audio/impacts/impact_glass_02.wav",
+    "res://assets/audio/impacts/impact_glass_03.wav"
+   ],
+   "seconds": [
+    0.927,
+    0.908,
+    0.912
+   ]
+  },
+  "impact.water": {
+   "family": "impacts.bullet",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 45.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/impact_water_01.wav",
+    "res://assets/audio/impacts/impact_water_02.wav"
+   ],
+   "seconds": [
+    0.758,
+    0.746
+   ]
+  },
+  "impact.foliage": {
+   "family": "impacts.bullet",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 45.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/impact_foliage_01.wav",
+    "res://assets/audio/impacts/impact_foliage_02.wav"
+   ],
+   "seconds": [
+    0.522,
+    0.517
+   ]
+  },
+  "impact.body": {
+   "family": "impacts.bullet",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 45.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/impact_body_01.wav",
+    "res://assets/audio/impacts/impact_body_02.wav",
+    "res://assets/audio/impacts/impact_body_03.wav"
+   ],
+   "seconds": [
+    0.704,
+    0.717,
+    0.718
+   ]
+  },
+  "impact.ricochet": {
+   "family": "impacts.ricochet",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.9,
+    1.12
+   ],
+   "spatial": true,
+   "max_distance": 55.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/ricochet_01.wav",
+    "res://assets/audio/impacts/ricochet_02.wav",
+    "res://assets/audio/impacts/ricochet_03.wav"
+   ],
+   "seconds": [
+    1.024,
+    1.004,
+    1.028
+   ]
+  },
+  "impact.whizzby": {
+   "family": "impacts.whizzby",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 30.0,
+   "unit_size": 2.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/whizzby_01.wav",
+    "res://assets/audio/impacts/whizzby_02.wav",
+    "res://assets/audio/impacts/whizzby_03.wav"
+   ],
+   "seconds": [
+    0.459,
+    0.462,
+    0.462
+   ]
+  },
+  "sword.armour": {
+   "family": "impacts.sword",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.95,
+    1.05
+   ],
+   "spatial": true,
+   "max_distance": 35.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/sword_armour_01.wav",
+    "res://assets/audio/impacts/sword_armour_02.wav"
+   ],
+   "seconds": [
+    1.483,
+    1.52
+   ]
+  },
+  "sword.concrete": {
+   "family": "impacts.sword",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.95,
+    1.05
+   ],
+   "spatial": true,
+   "max_distance": 35.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/sword_concrete_01.wav",
+    "res://assets/audio/impacts/sword_concrete_02.wav"
+   ],
+   "seconds": [
+    0.752,
+    0.68
+   ]
+  },
+  "sword.parry": {
+   "family": "impacts.sword",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.97,
+    1.03
+   ],
+   "spatial": true,
+   "max_distance": 45.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/impacts/sword_parry_01.wav",
+    "res://assets/audio/impacts/sword_parry_02.wav"
+   ],
+   "seconds": [
+    1.851,
+    1.805
+   ]
+  },
+  "footstep.killshot.concrete": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/killshot_concrete_01.wav",
+    "res://assets/audio/footsteps/killshot_concrete_02.wav",
+    "res://assets/audio/footsteps/killshot_concrete_03.wav"
+   ],
+   "seconds": [
+    0.372,
+    0.394,
+    0.39
+   ]
+  },
+  "footstep.killshot.metal": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/killshot_metal_01.wav",
+    "res://assets/audio/footsteps/killshot_metal_02.wav",
+    "res://assets/audio/footsteps/killshot_metal_03.wav"
+   ],
+   "seconds": [
+    0.462,
+    0.477,
+    0.486
+   ]
+  },
+  "footstep.killshot.soil": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/killshot_soil_01.wav",
+    "res://assets/audio/footsteps/killshot_soil_02.wav",
+    "res://assets/audio/footsteps/killshot_soil_03.wav"
+   ],
+   "seconds": [
+    0.372,
+    0.376,
+    0.375
+   ]
+  },
+  "footstep.sentinel.concrete": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/sentinel_concrete_01.wav",
+    "res://assets/audio/footsteps/sentinel_concrete_02.wav",
+    "res://assets/audio/footsteps/sentinel_concrete_03.wav"
+   ],
+   "seconds": [
+    0.36,
+    0.358,
+    0.358
+   ]
+  },
+  "footstep.sentinel.metal": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/sentinel_metal_01.wav",
+    "res://assets/audio/footsteps/sentinel_metal_02.wav",
+    "res://assets/audio/footsteps/sentinel_metal_03.wav"
+   ],
+   "seconds": [
+    0.482,
+    0.469,
+    0.454
+   ]
+  },
+  "footstep.sentinel.soil": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/sentinel_soil_01.wav",
+    "res://assets/audio/footsteps/sentinel_soil_02.wav",
+    "res://assets/audio/footsteps/sentinel_soil_03.wav"
+   ],
+   "seconds": [
+    0.36,
+    0.356,
+    0.368
+   ]
+  },
+  "footstep.scout.concrete": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_scout_concrete_01.wav",
+    "res://assets/audio/footsteps/enemy_scout_concrete_02.wav"
+   ],
+   "seconds": [
+    0.34,
+    0.357
+   ]
+  },
+  "footstep.scout.metal": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_scout_metal_01.wav",
+    "res://assets/audio/footsteps/enemy_scout_metal_02.wav"
+   ],
+   "seconds": [
+    0.479,
+    0.464
+   ]
+  },
+  "footstep.gunner.concrete": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_gunner_concrete_01.wav",
+    "res://assets/audio/footsteps/enemy_gunner_concrete_02.wav"
+   ],
+   "seconds": [
+    0.34,
+    0.352
+   ]
+  },
+  "footstep.gunner.metal": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_gunner_metal_01.wav",
+    "res://assets/audio/footsteps/enemy_gunner_metal_02.wav"
+   ],
+   "seconds": [
+    0.442,
+    0.461
+   ]
+  },
+  "footstep.marksman.concrete": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_marksman_concrete_01.wav",
+    "res://assets/audio/footsteps/enemy_marksman_concrete_02.wav"
+   ],
+   "seconds": [
+    0.348,
+    0.373
+   ]
+  },
+  "footstep.marksman.metal": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_marksman_metal_01.wav",
+    "res://assets/audio/footsteps/enemy_marksman_metal_02.wav"
+   ],
+   "seconds": [
+    0.484,
+    0.467
+   ]
+  },
+  "footstep.officer.concrete": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_officer_concrete_01.wav",
+    "res://assets/audio/footsteps/enemy_officer_concrete_02.wav"
+   ],
+   "seconds": [
+    0.35,
+    0.377
+   ]
+  },
+  "footstep.officer.metal": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_officer_metal_01.wav",
+    "res://assets/audio/footsteps/enemy_officer_metal_02.wav"
+   ],
+   "seconds": [
+    0.476,
+    0.473
+   ]
+  },
+  "movement.killshot.jump": {
+   "family": "movement",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.96,
+    1.04
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/movement/killshot_jump.wav"
+   ],
+   "seconds": [
+    0.42
+   ]
+  },
+  "movement.killshot.land": {
+   "family": "movement",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 24.0,
+   "unit_size": 2.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/movement/killshot_land_01.wav",
+    "res://assets/audio/movement/killshot_land_02.wav"
+   ],
+   "seconds": [
+    0.462,
+    0.46
+   ]
+  },
+  "movement.sentinel.jump": {
+   "family": "movement",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.96,
+    1.04
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/movement/sentinel_jump.wav"
+   ],
+   "seconds": [
+    0.479
+   ]
+  },
+  "movement.sentinel.land": {
+   "family": "movement",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 24.0,
+   "unit_size": 2.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/movement/sentinel_land_01.wav",
+    "res://assets/audio/movement/sentinel_land_02.wav"
+   ],
+   "seconds": [
+    0.484,
+    0.464
+   ]
+  },
+  "movement.player.land_hard": {
+   "family": "movement",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.92,
+    1.05
+   ],
+   "spatial": true,
+   "max_distance": 30.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/movement/player_land_hard_01.wav",
+    "res://assets/audio/movement/player_land_hard_02.wav"
+   ],
+   "seconds": [
+    0.529,
+    0.559
+   ]
+  },
+  "movement.scout.land": {
+   "family": "movement",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 24.0,
+   "unit_size": 2.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/movement/enemy_scout_land.wav"
+   ],
+   "seconds": [
+    0.462
+   ]
+  },
+  "movement.gunner.land": {
+   "family": "movement",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 24.0,
+   "unit_size": 2.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/movement/enemy_gunner_land.wav"
+   ],
+   "seconds": [
+    0.481
+   ]
+  },
+  "movement.marksman.land": {
+   "family": "movement",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 24.0,
+   "unit_size": 2.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/movement/enemy_marksman_land.wav"
+   ],
+   "seconds": [
+    0.489
+   ]
+  },
+  "movement.officer.land": {
+   "family": "movement",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 24.0,
+   "unit_size": 2.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/movement/enemy_officer_land.wav"
+   ],
+   "seconds": [
+    0.479
+   ]
+  },
+  "takedown.drop": {
+   "family": "takedown",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 30.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/takedown/body_drop_01.wav",
+    "res://assets/audio/takedown/body_drop_02.wav"
+   ],
+   "seconds": [
+    1.356,
+    1.346
+   ]
+  },
+  "takedown.impact": {
+   "family": "takedown",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 26.0,
+   "unit_size": 2.5,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/takedown/takedown_impact_01.wav",
+    "res://assets/audio/takedown/takedown_impact_02.wav"
+   ],
+   "seconds": [
+    0.79,
+    0.771
+   ]
+  },
+  "ambience.island.wind": {
+   "family": "ambience.loop",
+   "bus": "ambience",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/ambience/island_wind_loop.ogg"
+   ],
+   "seconds": [
+    60.0
+   ]
+  },
+  "ambience.island.surf": {
+   "family": "ambience.loop",
+   "bus": "ambience",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/ambience/island_surf_loop.ogg"
+   ],
+   "seconds": [
+    48.0
+   ]
+  },
+  "ambience.island.rain": {
+   "family": "ambience.loop",
+   "bus": "ambience",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/ambience/island_rain_loop.ogg"
+   ],
+   "seconds": [
+    36.0
+   ]
+  },
+  "ambience.facility.hvac": {
+   "family": "ambience.loop",
+   "bus": "ambience",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/ambience/facility_hvac_loop.ogg"
+   ],
+   "seconds": [
+    30.0
+   ]
+  },
+  "ambience.facility.buzz": {
+   "family": "ambience.loop",
+   "bus": "ambience",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/ambience/facility_buzz_loop.ogg"
+   ],
+   "seconds": [
+    24.0
+   ]
+  },
+  "ambience.facility.machinery": {
+   "family": "ambience.loop",
+   "bus": "ambience",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/ambience/facility_machinery_loop.ogg"
+   ],
+   "seconds": [
+    36.0
+   ]
+  },
+  "ambience.dropship.engine": {
+   "family": "ambience.loop",
+   "bus": "ambience",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/ambience/dropship_engine_loop.ogg"
+   ],
+   "seconds": [
+    12.0
+   ]
+  },
+  "ambience.freefall.wind": {
+   "family": "ambience.loop",
+   "bus": "ambience",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/ambience/freefall_wind_loop.ogg"
+   ],
+   "seconds": [
+    12.0
+   ]
+  },
+  "ambience.island.rustle_1": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -5.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 26.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/island_rustle_01.wav"
+   ],
+   "seconds": [
+    0.73
+   ]
+  },
+  "ambience.island.rustle_2": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -5.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 26.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/island_rustle_02.wav"
+   ],
+   "seconds": [
+    1.121
+   ]
+  },
+  "ambience.island.rustle_3": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -5.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 26.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/island_rustle_03.wav"
+   ],
+   "seconds": [
+    0.88
+   ]
+  },
+  "ambience.island.rustle_4": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -5.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 26.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/island_rustle_04.wav"
+   ],
+   "seconds": [
+    1.135
+   ]
+  },
+  "ambience.island.gust_1": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -6.0,
+   "pitch": [
+    0.95,
+    1.05
+   ],
+   "spatial": true,
+   "max_distance": 60.0,
+   "unit_size": 10.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/island_gust_01.wav"
+   ],
+   "seconds": [
+    4.029
+   ]
+  },
+  "ambience.island.gust_2": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -6.0,
+   "pitch": [
+    0.95,
+    1.05
+   ],
+   "spatial": true,
+   "max_distance": 60.0,
+   "unit_size": 10.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/island_gust_02.wav"
+   ],
+   "seconds": [
+    3.946
+   ]
+  },
+  "ambience.island.gust_3": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -6.0,
+   "pitch": [
+    0.95,
+    1.05
+   ],
+   "spatial": true,
+   "max_distance": 60.0,
+   "unit_size": 10.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/island_gust_03.wav"
+   ],
+   "seconds": [
+    3.366
+   ]
+  },
+  "ambience.island.rain_hit_1": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -12.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/island_rain_hit_01.wav"
+   ],
+   "seconds": [
+    0.225
+   ]
+  },
+  "ambience.island.rain_hit_2": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -12.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/island_rain_hit_02.wav"
+   ],
+   "seconds": [
+    0.223
+   ]
+  },
+  "ambience.facility.drip_1": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 30.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/facility_drip_01.wav"
+   ],
+   "seconds": [
+    2.167
+   ]
+  },
+  "ambience.facility.drip_2": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 30.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/facility_drip_02.wav"
+   ],
+   "seconds": [
+    2.168
+   ]
+  },
+  "ambience.facility.drip_3": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 30.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/facility_drip_03.wav"
+   ],
+   "seconds": [
+    2.168
+   ]
+  },
+  "ambience.facility.drip_4": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 30.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/facility_drip_04.wav"
+   ],
+   "seconds": [
+    2.181
+   ]
+  },
+  "ambience.facility.moan_1": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -6.0,
+   "pitch": [
+    0.95,
+    1.05
+   ],
+   "spatial": true,
+   "max_distance": 48.0,
+   "unit_size": 6.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/facility_moan_01.wav"
+   ],
+   "seconds": [
+    4.318
+   ]
+  },
+  "ambience.facility.moan_2": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -6.0,
+   "pitch": [
+    0.95,
+    1.05
+   ],
+   "spatial": true,
+   "max_distance": 48.0,
+   "unit_size": 6.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/facility_moan_02.wav"
+   ],
+   "seconds": [
+    4.425
+   ]
+  },
+  "ambience.facility.moan_3": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -6.0,
+   "pitch": [
+    0.95,
+    1.05
+   ],
+   "spatial": true,
+   "max_distance": 48.0,
+   "unit_size": 6.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/facility_moan_03.wav"
+   ],
+   "seconds": [
+    3.642
+   ]
+  },
+  "ambience.facility.rumble_1": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -8.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 70.0,
+   "unit_size": 12.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/facility_rumble_01.wav"
+   ],
+   "seconds": [
+    4.686
+   ]
+  },
+  "ambience.facility.rumble_2": {
+   "family": "ambience.oneshot",
+   "bus": "ambience",
+   "gain_db": -8.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 70.0,
+   "unit_size": 12.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ambience/facility_rumble_02.wav"
+   ],
+   "seconds": [
+    4.496
+   ]
+  },
+  "ui.move": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": -6.0,
+   "pitch": [
+    0.98,
+    1.02
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_move_01.wav",
+    "res://assets/audio/ui/ui_move_02.wav"
+   ],
+   "seconds": [
+    0.09,
+    0.09
+   ]
+  },
+  "ui.back": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": -4.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_back.wav"
+   ],
+   "seconds": [
+    0.205
+   ]
+  },
+  "ui.confirm": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": -3.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_confirm.wav"
+   ],
+   "seconds": [
+    0.353
+   ]
+  },
+  "ui.objective": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": -2.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_objective.wav"
+   ],
+   "seconds": [
+    1.028
+   ]
+  },
+  "ui.pickup": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": -3.0,
+   "pitch": [
+    0.99,
+    1.01
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_pickup.wav"
+   ],
+   "seconds": [
+    0.414
+   ]
+  },
+  "ui.chip": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": -1.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_chip.wav"
+   ],
+   "seconds": [
+    1.924
+   ]
+  },
+  "ui.clearance_granted": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_clearance_granted.wav"
+   ],
+   "seconds": [
+    2.182
+   ]
+  },
+  "ui.clearance_denied": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_clearance_denied.wav"
+   ],
+   "seconds": [
+    0.609
+   ]
+  },
+  "ui.checkpoint": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": -2.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_checkpoint.wav"
+   ],
+   "seconds": [
+    1.395
+   ]
+  },
+  "ui.damage": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": -2.0,
+   "pitch": [
+    0.96,
+    1.04
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_damage_01.wav",
+    "res://assets/audio/ui/ui_damage_02.wav"
+   ],
+   "seconds": [
+    0.506,
+    0.475
+   ]
+  },
+  "ui.extraction_tick": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": -4.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_extraction_tick.wav"
+   ],
+   "seconds": [
+    0.08
+   ]
+  },
+  "ui.countdown": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": -1.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_countdown.wav"
+   ],
+   "seconds": [
+    0.414
+   ]
+  },
+  "ui.mission_complete": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_mission_complete.wav"
+   ],
+   "seconds": [
+    4.626
+   ]
+  },
+  "ui.mission_fail": {
+   "family": "ui",
+   "bus": "ui",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/ui/ui_mission_fail.wav"
+   ],
+   "seconds": [
+    4.865
+   ]
+  },
+  "ui.heartbeat": {
+   "family": "ui",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/ui/ui_heartbeat_loop.wav"
+   ],
+   "seconds": [
+    1.2
+   ]
+  },
+  "music.menu": {
+   "family": "music",
+   "bus": "music",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/music/music_menu.ogg"
+   ],
+   "seconds": [
+    53.333
+   ]
+  },
+  "music.explore": {
+   "family": "music",
+   "bus": "music",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/music/music_explore_bed.ogg"
+   ],
+   "seconds": [
+    45.714
+   ]
+  },
+  "music.combat": {
+   "family": "music",
+   "bus": "music",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": false,
+   "max_distance": 60.0,
+   "unit_size": 4.0,
+   "loop": true,
+   "variants": [
+    "res://assets/audio/music/music_combat_layer.ogg"
+   ],
+   "seconds": [
+    45.714
+   ]
+  }
+ },
+ "music": {
+  "menu": {
+   "path": "res://assets/audio/music/music_menu.ogg",
+   "bpm": 72.0,
+   "bars": 16,
+   "seconds": 53.333,
+   "note": "menu theme: slow harmonic pad, FM bell motif, sub pulse"
+  },
+  "explore": {
+   "path": "res://assets/audio/music/music_explore_bed.ogg",
+   "bpm": 84.0,
+   "bars": 16,
+   "seconds": 45.714,
+   "note": "exploration bed: industrial percussion, drone bass, sparse motif"
+  },
+  "combat": {
+   "path": "res://assets/audio/music/music_combat_layer.ogg",
+   "bpm": 84.0,
+   "bars": 16,
+   "seconds": 45.714,
+   "note": "combat layer: same grid as the bed, 16th pulse and dissonant stabs"
+  }
+ },
+ "ambience": {
+  "island": {
+   "beds": [
+    "ambience.island.wind",
+    "ambience.island.surf"
+   ],
+   "oneshots": [
+    "ambience.island.rustle_1",
+    "ambience.island.rustle_2",
+    "ambience.island.rustle_3",
+    "ambience.island.rustle_4",
+    "ambience.island.gust_1",
+    "ambience.island.gust_2",
+    "ambience.island.gust_3",
+    "ambience.island.rain_hit_1",
+    "ambience.island.rain_hit_2"
+   ],
+   "density_per_second": 0.55
+  },
+  "island_rain": {
+   "beds": [
+    "ambience.island.wind",
+    "ambience.island.rain",
+    "ambience.island.surf"
+   ],
+   "oneshots": [
+    "ambience.island.rustle_1",
+    "ambience.island.rustle_2",
+    "ambience.island.rustle_3",
+    "ambience.island.rustle_4",
+    "ambience.island.gust_1",
+    "ambience.island.gust_2",
+    "ambience.island.gust_3",
+    "ambience.island.rain_hit_1",
+    "ambience.island.rain_hit_2"
+   ],
+   "density_per_second": 0.8
+  },
+  "facility": {
+   "beds": [
+    "ambience.facility.hvac",
+    "ambience.facility.buzz",
+    "ambience.facility.machinery"
+   ],
+   "oneshots": [
+    "ambience.facility.drip_1",
+    "ambience.facility.drip_2",
+    "ambience.facility.drip_3",
+    "ambience.facility.drip_4",
+    "ambience.facility.moan_1",
+    "ambience.facility.moan_2",
+    "ambience.facility.moan_3",
+    "ambience.facility.rumble_1",
+    "ambience.facility.rumble_2"
+   ],
+   "density_per_second": 0.35
+  },
+  "dropship": {
+   "beds": [
+    "ambience.dropship.engine"
+   ],
+   "oneshots": [],
+   "density_per_second": 0.0
+  },
+  "freefall": {
+   "beds": [
+    "ambience.freefall.wind"
+   ],
+   "oneshots": [],
+   "density_per_second": 0.0
+  }
+ },
+ "weapons": [
+  "pistol",
+  "rifle",
+  "enemy_rifle",
+  "enemy_heavy",
+  "enemy_marksman"
+ ],
+ "enemy_archetypes": [
+  "scout",
+  "gunner",
+  "marksman",
+  "officer"
+ ],
+ "player_runners": [
+  "killshot",
+  "sentinel"
+ ],
+ "footstep_surfaces": [
+  "concrete",
+  "metal",
+  "soil"
+ ],
+ "disk": {
+  "files": 193,
+  "bytes": 24289262
+ }
+}

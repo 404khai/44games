@@ -1,0 +1,265 @@
+## Gameplay bridge (autoload "AudioBridge"): turns the game's existing signals into sound.
+##
+## It connects itself to whatever appears in the scene tree, so gameplay threads do not have to
+## touch it and it never becomes a dependency of gameplay code:
+##
+##   ThirdPersonCharacter.action_triggered(action)   fire, reload, weapon_swap, melee, heal
+##   ThirdPersonCharacter.landed(fall_speed)        landing weight, soft or hard
+##   ThirdPersonCharacter.vaulted(height)            vault scuff plus a footfall
+##   ThirdPersonCharacter.locomotion_state_changed   gait, for the footstep cadence
+##   SliceDirector.objective_activated/completed     objective and checkpoint cues
+##   SliceDirector.clearance_granted                 the clearance sting
+##   SliceDirector.gate_opened                       a groan from the gate that moved
+##   PauseMenu.resumed                               a UI back tick
+##
+## Hooks the combat, AI, VFX and mission threads call directly (documented in docs/audio-guide.md):
+##
+##   Audio.play_weapon_fire(&"rifle", muzzle_position, true)     enemy or distant shooter
+##   Audio.play_impact(&"metal", hit_position)                    bullet impact by surface
+##   Audio.play_sword(&"parry", blade_position)                   sword contact
+##   Audio.play_footstep(&"officer", &"metal", feet_position)     enemy footfalls
+##   Audio.play(&"impact.whizzby", near_miss_position)            round passing the camera
+##   Audio.play_ui(&"ui.damage") / Audio.set_low_health(true)     damage and low-health heartbeat
+##   Audio.music.set_state(&"combat")                             combat music layer in/out
+##   Audio.ambience.play_set(&"facility")                         entering the facility
+##   Audio.duck("music", -8.0, 0.6)                               dialogue or cinematic
+extends Node
+
+const STRIDE := 1.05          # metres between footfalls at a run
+const STRIDE_CROUCH := 0.72
+
+var player: ThirdPersonCharacter
+var director: SliceDirector
+
+var _stride_accum := 0.0
+var _state: StringName = &"idle"
+var _weapon_index := 0
+var _reload_token := 0
+var _enabled := true
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	get_tree().node_added.connect(_on_node_added)
+	_scan()
+
+
+func _exit_tree() -> void:
+	_enabled = false
+
+
+func _scan() -> void:
+	for node in get_tree().root.find_children("*", "", true, false):
+		_on_node_added(node)
+
+
+func _on_node_added(node: Node) -> void:
+	if node is ThirdPersonCharacter and player == null:
+		_bind_player(node as ThirdPersonCharacter)
+	elif node is SliceDirector and director == null:
+		_bind_director(node as SliceDirector)
+
+
+func _bind_player(new_player: ThirdPersonCharacter) -> void:
+	player = new_player
+	player.add_to_group(&"player")
+	player.action_triggered.connect(_on_action)
+	player.locomotion_state_changed.connect(_on_state_changed)
+	player.landed.connect(_on_landed)
+	player.vaulted.connect(_on_vaulted)
+	Audio.ambience.play_set(&"island")
+
+
+func _bind_director(new_director: SliceDirector) -> void:
+	director = new_director
+	director.objective_activated.connect(_on_objective_activated)
+	director.objective_completed.connect(_on_objective_completed)
+	director.clearance_granted.connect(_on_clearance_granted)
+	director.gate_opened.connect(_on_gate_opened)
+
+
+# ---------------------------------------------------------------------------------------------
+# weapons
+# ---------------------------------------------------------------------------------------------
+
+func current_weapon() -> StringName:
+	var definition: CharacterDefinition = Game.selected
+	if definition == null:
+		return &"pistol"
+	if String(definition.id) == "sentinel":
+		return &"sword"
+	return &"rifle" if _weapon_index == 1 else &"pistol"
+
+
+func _on_action(action: StringName) -> void:
+	if not _enabled or player == null:
+		return
+	var weapon := current_weapon()
+	var position := player.global_position + Vector3.UP * 1.2
+	match action:
+		&"fire":
+			if weapon == &"sword":
+				Audio.play_sword(&"swoosh", position)
+			else:
+				Audio.play_weapon_fire(weapon, position + player.get_facing() * 0.6)
+		&"reload":
+			if weapon != &"sword":
+				_play_reload(weapon, position)
+		&"weapon_swap":
+			_play_swap(weapon, position)
+		&"melee":
+			if weapon == &"sword":
+				Audio.play_sword(&"swoosh", position)
+			else:
+				Audio.play_weapon_foley(weapon, &"bolt", position)
+		&"heal":
+			Audio.play_ui(&"ui.pickup")
+		&"interact":
+			Audio.play_ui(&"ui.confirm")
+
+
+func _play_reload(weapon: StringName, position: Vector3) -> void:
+	_reload_token += 1
+	var token := _reload_token
+	Audio.play_weapon_foley(weapon, &"mag_out", position)
+	await get_tree().create_timer(0.42).timeout
+	if token != _reload_token:
+		return
+	Audio.play_weapon_foley(weapon, &"mag_in", position)
+	await get_tree().create_timer(0.55).timeout
+	if token != _reload_token:
+		return
+	Audio.play_weapon_foley(weapon, &"bolt", position)
+
+
+func _play_swap(previous: StringName, position: Vector3) -> void:
+	if previous == &"sword":
+		Audio.play_2d(&"weapon.sword.sheathe", {"bus": "sfx"})
+	else:
+		Audio.play_weapon_foley(previous, &"holster", position)
+	_weapon_index = 0 if _weapon_index == 1 else 1
+	var next := current_weapon()
+	if next == &"sword":
+		Audio.play_2d(&"weapon.sword.draw", {"bus": "sfx"})
+	else:
+		Audio.play_weapon_foley(next, &"draw", position)
+
+
+# ---------------------------------------------------------------------------------------------
+# movement
+# ---------------------------------------------------------------------------------------------
+
+func _on_state_changed(state: StringName) -> void:
+	_state = state
+	if state == &"jump" or state == &"fall":
+		_stride_accum = 0.0
+		Audio.play_footstep(_runner_id(), _surface_under(player.global_position), player.global_position)
+		Audio.play(_jump_event(), player.global_position)
+	elif state == &"vault" or state == &"mantle":
+		_stride_accum = 0.0
+
+
+func _on_landed(fall_speed: float) -> void:
+	if player == null:
+		return
+	var position := player.global_position
+	if fall_speed > 8.0:
+		Audio.play(&"movement.player.land_hard", position)
+	else:
+		Audio.play(StringName("movement.%s.land" % _runner_id()), position)
+	Audio.play(_surface_step_event(_surface_under(position)), position, {"volume_db": -6.0})
+
+
+func _on_vaulted(_height: float) -> void:
+	if player == null:
+		return
+	Audio.play_footstep(_runner_id(), _surface_under(player.global_position), player.global_position)
+
+
+func _runner_id() -> StringName:
+	var definition: CharacterDefinition = Game.selected
+	var id := String(definition.id) if definition != null else "killshot"
+	return StringName(id if ["killshot", "sentinel"].has(id) else "killshot")
+
+
+func _jump_event() -> StringName:
+	return StringName("movement.%s.jump" % _runner_id())
+
+
+func _physics_process(delta: float) -> void:
+	if player == null or not is_instance_valid(player) or not _enabled:
+		return
+	if not player.is_on_floor():
+		return
+	var speed := player.get_horizontal_speed()
+	if speed < 0.35:
+		_stride_accum = 0.0
+		return
+	var stride := STRIDE_CROUCH if player.is_crouching else STRIDE
+	if player.is_sprinting:
+		stride *= 1.25
+	_stride_accum += speed * delta
+	if _stride_accum >= stride:
+		_stride_accum -= stride
+		Audio.play_footstep(_runner_id(), _surface_under(player.global_position),
+			player.global_position)
+
+
+## What the player is standing on. Levels can label any collider with
+## `node.set_meta("surface", "metal")`; otherwise the node's name decides.
+func _surface_under(position: Vector3) -> StringName:
+	var space := player.get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(position + Vector3.UP * 0.3,
+		position + Vector3.DOWN * 0.7)
+	query.exclude = [player.get_rid()]
+	query.collide_with_areas = false
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return &"concrete"
+	var collider: Object = hit.get("collider")
+	if collider is Node:
+		var node := collider as Node
+		if node.has_meta(&"surface"):
+			return StringName(str(node.get_meta(&"surface")))
+		var cursor := node
+		for _depth in 4:
+			if cursor == null:
+				break
+			var label := String(cursor.name).to_lower()
+			if label.contains("metal") or label.contains("steel") or label.contains("grate"):
+				return &"metal"
+			if label.contains("soil") or label.contains("terrain") or label.contains("grass") \
+					or label.contains("island") or label.contains("dirt"):
+				return &"soil"
+			cursor = cursor.get_parent()
+	return &"concrete"
+
+
+func _surface_step_event(_surface: StringName) -> StringName:
+	return &"impact.concrete"
+
+
+# ---------------------------------------------------------------------------------------------
+# mission
+# ---------------------------------------------------------------------------------------------
+
+func _on_objective_activated(_objective: LevelObjective) -> void:
+	Audio.play_ui(&"ui.objective")
+
+
+func _on_objective_completed(_objective: LevelObjective) -> void:
+	Audio.play_ui(&"ui.checkpoint")
+
+
+func _on_clearance_granted(_clearance: StringName) -> void:
+	Audio.play_ui(&"ui.clearance_granted")
+
+
+func _on_gate_opened(gate_id: StringName) -> void:
+	var gate: Variant = director.gates.get(gate_id) if director != null else null
+	var at := Vector3.ZERO
+	if gate is Node3D:
+		at = (gate as Node3D).global_position
+	elif player != null:
+		at = player.global_position
+	Audio.play(&"ambience.facility.moan_1", at)
