@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/fx/sword_trail.gd" id="1_8ph80"]
+
+[node name="SwordTrail" type="Node3D" unique_id=1590784155]
+script = ExtResource("1_8ph80")

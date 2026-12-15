@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/fx/bomb_glow.gd" id="1_6efiq"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_bomb_glow.gdshader" id="2_5e0nt"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ob7ks"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_5e0nt")
+shader_parameter/tint = Color(0.24705882, 0.7607843, 0.92156863, 1)
+shader_parameter/intensity = 1.2
+shader_parameter/pulse_speed = 3.2
+shader_parameter/pulse_depth = 0.45
+shader_parameter/falloff = 2.2
+shader_parameter/ring = 0.35
+
+[sub_resource type="QuadMesh" id="QuadMesh_0425k"]
+size = Vector2(1.5, 1.5)
+
+[node name="BombGlow" type="Node3D" unique_id=1623306859]
+script = ExtResource("1_6efiq")
+
+[node name="Halo" type="MeshInstance3D" parent="." unique_id=146785314]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+material_override = SubResource("ShaderMaterial_ob7ks")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_0425k")
+
+[node name="Light" type="OmniLight3D" parent="." unique_id=885924552]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+visible = false
+light_color = Color(0.24705882, 0.7607843, 0.92156863, 1)
+light_energy = 1.5
+omni_range = 4.0

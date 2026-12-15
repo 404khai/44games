@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/fx/muzzle_flash.gd" id="1_4p5it"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_star.gdshader" id="2_2rem6"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_cone.gdshader" id="3_x16xh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8v3mb"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_2rem6")
+shader_parameter/tint = Color(0.78431374, 1, 0.11764706, 1)
+shader_parameter/intensity = 5.2
+shader_parameter/spikes = 4.0
+shader_parameter/spike_sharpness = 2.4
+shader_parameter/core_radius = 0.3
+shader_parameter/reach = 0.95
+shader_parameter/stretch = Vector2(1, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_pv5po"]
+size = Vector2(0.34, 0.34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_l54dv"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_2rem6")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/intensity = 3.2
+shader_parameter/spikes = 4.0
+shader_parameter/spike_sharpness = 3.5
+shader_parameter/core_radius = 0.22
+shader_parameter/reach = 0.85
+shader_parameter/stretch = Vector2(0.55, 1.6)
+
+[sub_resource type="QuadMesh" id="QuadMesh_sg82n"]
+size = Vector2(0.255, 0.255)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bgmy5"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("3_x16xh")
+shader_parameter/tint = Color(0.78431374, 1, 0.11764706, 1)
+shader_parameter/intensity = 1.7
+shader_parameter/falloff = 2.4
+shader_parameter/rim = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ikyvy"]
+top_radius = 0.075
+bottom_radius = 0.012
+height = 0.1736
+radial_segments = 10
+rings = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_leq4k"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_2rem6")
+shader_parameter/tint = Color(0.78431374, 1, 0.11764706, 1)
+shader_parameter/intensity = 5.0
+shader_parameter/spikes = 4.0
+shader_parameter/spike_sharpness = null
+shader_parameter/core_radius = 0.28
+shader_parameter/reach = 0.9
+shader_parameter/stretch = null
+
+[sub_resource type="Gradient" id="Gradient_228dy"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_8ai51"]
+gradient = SubResource("Gradient_228dy")
+width = 128
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_5wkoc"]
+emission_shape = 1
+emission_sphere_radius = 0.01
+angle_max = 180.0
+direction = Vector3(0, 1, 0)
+gravity = Vector3(0, 0, 0)
+scale_min = 0.55
+scale_max = 0.8
+color_ramp = SubResource("GradientTexture1D_8ai51")
+turbulence_noise_strength = 0.0
+turbulence_noise_scale = 2.0
+turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_t2rn3"]
+size = Vector2(0.238, 0.238)
+
+[node name="muzzle_flash_pistol" type="Node3D" unique_id=1005010836]
+script = ExtResource("1_4p5it")
+duration = 0.07
+
+[node name="Flash" type="Node3D" parent="." unique_id=2096683828]
+
+[node name="Core" type="MeshInstance3D" parent="Flash" unique_id=989806858]
+material_override = SubResource("ShaderMaterial_8v3mb")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_pv5po")
+
+[node name="Cross" type="MeshInstance3D" parent="Flash" unique_id=2086078639]
+transform = Transform3D(0.7073882, -0.7068252, 0, 0.7068252, 0.7073882, 0, 0, 0, 1, 0, 0, 0.01)
+material_override = SubResource("ShaderMaterial_l54dv")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_sg82n")
+
+[node name="Cone" type="MeshInstance3D" parent="Flash" unique_id=336542200]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0868, 0)
+material_override = SubResource("ShaderMaterial_bgmy5")
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_ikyvy")
+
+[node name="Flicker" type="GPUParticles3D" parent="." unique_id=1244880898]
+material_override = SubResource("ShaderMaterial_leq4k")
+cast_shadow = 0
+emitting = false
+amount = 3
+lifetime = 0.055
+one_shot = true
+explosiveness = 1.0
+randomness = 1.0
+visibility_aabb = AABB(-8, -8, -8, 16, 16, 16)
+draw_order = 3
+process_material = SubResource("ParticleProcessMaterial_5wkoc")
+draw_pass_1 = SubResource("QuadMesh_t2rn3")
+
+[node name="Light" type="OmniLight3D" parent="." unique_id=309368166]
+visible = false
+light_color = Color(0.78431374, 1, 0.11764706, 1)
+light_energy = 4.0
+omni_range = 4.0
