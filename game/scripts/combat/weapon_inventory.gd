@@ -62,6 +62,43 @@ func reserve_for(ammo_type: StringName) -> int:
 	return int(reserve.get(ammo_type, 0))
 
 
+## The definition that feeds this reserve, so a magazine pickup knows what a full pouch is.
+func definition_for(ammo_type: StringName) -> WeaponDefinition:
+	for instance in weapons:
+		if instance.definition and instance.definition.ammo_type == ammo_type:
+			return instance.definition
+	return null
+
+
+## The reserve ceiling the loadout's own weapon declares; 0 when nothing in the kit eats it.
+func cap_for(ammo_type: StringName) -> int:
+	var definition := definition_for(ammo_type)
+	return definition.reserve_max if definition else 0
+
+
+func is_full(ammo_type: StringName) -> bool:
+	var cap := cap_for(ammo_type)
+	return cap > 0 and reserve_for(ammo_type) >= cap
+
+
+## Puts rounds in the pouch and reports what actually fit, so a pickup can be refused instead of
+## silently eating itself when the runner is already topped up.
+func add_reserve(ammo_type: StringName, amount: int) -> int:
+	if amount <= 0:
+		return 0
+	var cap := cap_for(ammo_type)
+	if cap <= 0:
+		return 0
+	var taken := mini(reserve_for(ammo_type) + amount, cap) - reserve_for(ammo_type)
+	if taken <= 0:
+		return 0
+	reserve[ammo_type] = reserve_for(ammo_type) + taken
+	var held := current()
+	if held and held.definition and held.definition.ammo_type == ammo_type:
+		ammo_changed.emit(held.mag_ammo, reserve_for(ammo_type))
+	return taken
+
+
 func take_reserve(ammo_type: StringName, amount: int) -> int:
 	var available := reserve_for(ammo_type)
 	var taken := mini(available, amount)

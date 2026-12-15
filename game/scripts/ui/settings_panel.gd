@@ -230,11 +230,13 @@ func _set_preset(index: int) -> void:
 	DropSettings.graphics_preset = index
 	_stage.set_preset(index)
 	_refresh_preview()
+	_apply_and_save()
 	_show_tab(0)
 
 
 func _set_render_preset(index: int) -> void:
 	DropSettings.set_render_preset(index)
+	_apply_and_save()
 	_show_tab(0)
 
 

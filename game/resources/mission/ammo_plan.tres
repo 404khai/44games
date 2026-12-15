@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="AmmoPlan" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/ammo_plan.gd" id="1_plan"]
+[ext_resource type="Script" path="res://scripts/mission/ammo_placement.gd" id="2_place"]
+
+[sub_resource type="Resource" id="Place_drop"]
+script = ExtResource("2_place")
+loadout = 0
+rounds = 30
+anchor = &"drop"
+offset = Vector3(2.2, 0.35, -2.4)
+
+[sub_resource type="Resource" id="Place_gate"]
+script = ExtResource("2_place")
+loadout = 1
+rounds = 12
+anchor = &"compound_gate"
+offset = Vector3(-3.0, 0.35, 2.4)
+
+[sub_resource type="Resource" id="Place_atrium"]
+script = ExtResource("2_place")
+loadout = 0
+rounds = 30
+anchor = &"entrance"
+offset = Vector3(3.0, 0.45, 2.4)
+
+[sub_resource type="Resource" id="Place_sec02"]
+script = ExtResource("2_place")
+loadout = 1
+rounds = 12
+anchor = &"sector_b"
+offset = Vector3(-2.4, 0.45, 2.0)
+
+[sub_resource type="Resource" id="Place_industrial"]
+script = ExtResource("2_place")
+loadout = 0
+rounds = 30
+anchor = &"industrial"
+offset = Vector3(2.0, 0.5, 2.0)
+
+[sub_resource type="Resource" id="Place_service"]
+script = ExtResource("2_place")
+loadout = 1
+rounds = 12
+anchor = &"deep_service"
+offset = Vector3(-2.0, 0.45, 1.4)
+
+[sub_resource type="Resource" id="Place_chamber"]
+script = ExtResource("2_place")
+loadout = 0
+rounds = 30
+anchor = &"chamber"
+offset = Vector3(2.0, 0.45, 1.4)
+
+[sub_resource type="Resource" id="Place_extraction"]
+script = ExtResource("2_place")
+loadout = 0
+rounds = 30
+anchor = &"extraction"
+offset = Vector3(-3.0, 0.4, 1.5)
+
+[resource]
+script = ExtResource("1_plan")
+entries = Array[Resource]([SubResource("Place_drop"), SubResource("Place_gate"), SubResource("Place_atrium"), SubResource("Place_sec02"), SubResource("Place_industrial"), SubResource("Place_service"), SubResource("Place_chamber"), SubResource("Place_extraction")])

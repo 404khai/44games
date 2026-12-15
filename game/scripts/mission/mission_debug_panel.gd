@@ -10,7 +10,16 @@ const STATES := [
 	{"label": "F", "state": MissionState.State.FAILED},
 ]
 
+const ARCHETYPES := [
+	"res://combat/archetypes/scout.tres",
+	"res://combat/archetypes/gunner.tres",
+	"res://combat/archetypes/marksman.tres",
+	"res://combat/archetypes/id_officer.tres",
+]
+
 var director: MissionDirector
+
+var _ammo_label: Label
 
 @onready var _rows: VBoxContainer = %Rows
 
@@ -25,6 +34,8 @@ func _process(_delta: float) -> void:
 		var found := MissionDirector.find(self)
 		if found and found.is_node_ready():
 			director = found
+	if visible and is_instance_valid(_ammo_label):
+		_ammo_label.text = _ammo_text()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -60,6 +71,13 @@ func _rebuild() -> void:
 		if child != _header():
 			child.queue_free()
 	_rows.add_child(_spacer())
+	_rows.add_child(_section("AMMO ECONOMY"))
+	_ammo_label = Label.new()
+	_ammo_label.theme_type_variation = &"Micro"
+	_ammo_label.add_theme_color_override(&"font_color", Color("#c8ff1e"))
+	_ammo_label.text = _ammo_text()
+	_rows.add_child(_ammo_label)
+	_rows.add_child(_spacer())
 	_rows.add_child(_section("OBJECTIVES  -  SET STATE"))
 	for one in director.mission.objectives:
 		_rows.add_child(_objective_row(one))
@@ -87,6 +105,35 @@ func _rebuild() -> void:
 		_action("CLEAR SAVE", func() -> void: MissionSave.clear_progress()),
 		_action("TELEPORT NEXT", func() -> void: _teleport_focus()),
 	]))
+
+
+## The gunner's whole economy on one line per reserve: what is loaded, the pouch, the pouch's cap,
+## and what is still lying about to be picked up.
+func _ammo_text() -> String:
+	if director == null:
+		return "NO DIRECTOR"
+	var snapshot := director.ammo_snapshot()
+	var lines := PackedStringArray()
+	for entry in snapshot.get(&"types", []):
+		lines.append("%s  %02d + %03d/%03d" % [entry[&"name"], entry[&"loaded"], entry[&"reserve"],
+				entry[&"cap"]])
+	if lines.is_empty():
+		lines.append("NO AMMUNITION RESERVE")
+	lines.append("DROPS %d  PLACED %d" % [snapshot.get(&"drops", 0), snapshot.get(&"placed", 0)])
+	lines.append(_drop_rates())
+	return "\n".join(lines)
+
+
+## The drop table itself, read from the archetypes so the readout cannot drift from the game.
+func _drop_rates() -> String:
+	var parts := PackedStringArray()
+	for path in ARCHETYPES:
+		var archetype := load(path) as EnemyArchetype
+		if archetype == null or archetype.ammo_drop_type == &"":
+			continue
+		parts.append("%s %d%%/%d" % [String(archetype.id).to_upper(),
+				roundi(archetype.ammo_drop_chance * 100.0), archetype.ammo_drop_rounds])
+	return "DROP  " + "  ".join(parts)
 
 
 func _objective_row(one: ObjectiveDefinition) -> Control:

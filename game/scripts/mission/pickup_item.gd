@@ -5,11 +5,13 @@ extends Interactable
 
 signal collected(pickup: PickupItem)
 
-enum Kind { MEDKIT, CHIP, SHARD, GENERIC }
+enum Kind { MEDKIT, CHIP, SHARD, GENERIC, MAGAZINE }
 
 @export var kind: Kind = Kind.MEDKIT
 @export var item_id: StringName = &""
 @export var shard_id: StringName = &""
+## Rounds a magazine carries; `count` is the generic item count.
+@export var ammo_type: StringName = &"heavy"
 @export var count := 1
 ## Objective this pickup reports when collected.
 @export var objective_id: StringName = &""
@@ -45,6 +47,8 @@ func can_interact(by: Node3D) -> bool:
 		return true
 	if kind == Kind.MEDKIT and director.belt.medkits >= director.belt.medkit_cap:
 		return false
+	if kind == Kind.MAGAZINE and not director.can_take_ammo(ammo_type):
+		return false
 	return true
 
 
@@ -56,11 +60,17 @@ func interaction_text(_by: Node3D) -> String:
 			return "RETRIEVE // %s" % caption
 		Kind.SHARD:
 			return "READ // %s" % caption
+		Kind.MAGAZINE:
+			return "TAKE // %s  -  %d RDS" % [caption, count]
 		_:
 			return prompt
 
 
 func interact(by: Node3D) -> bool:
+	# A face that was focused before the last press can still be on screen for a frame; the item
+	# checks itself too, so one kit can never pay out twice.
+	if not can_interact(by):
+		return false
 	var director := MissionDirector.find(self)
 	if director == null:
 		return false

@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/magazine_pickup.gd" id="1_mag"]
+
+[sub_resource type="SphereShape3D" id="PickShape"]
+radius = 0.34
+
+[node name="MagazinePickup" type="Area3D"]
+script = ExtResource("1_mag")
+kind = 4
+ammo_type = &"heavy"
+count = 30
+caption = "QDC MAG 30"
+glint_color = Color(1, 0.415686, 0.101961, 1)
+spin_speed = 0.9
+
+[node name="Model" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+shape = SubResource("PickShape")

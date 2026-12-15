@@ -178,7 +178,7 @@ func _build_stairwell(cell: Vector2i, from_level: String, to_level: String, gate
 		asm.place_at("rail_4m", Vector3(cell.x * 4.0 + 4.0, y_top + 0.02, zz), 0.0)
 	asm.place("floor_4x4_hazard", asm.cell_xform(Vector2i(cell.x, cell.y + 1), y_top - 8.0))
 	asm.place("floor_4x4_hazard", asm.cell_xform(Vector2i(cell.x + 1, cell.y + 1), y_top - 8.0))
-	asm.light(Vector3(cell.x * 4.0 + 4.0, y_top + 3.4, z0 + 4.0), Color("22E0D6"), 2.6, 10.0, false)
+	asm.light(Vector3(cell.x * 4.0 + 4.0, y_top + 3.4, z0 + 4.0), Color("22E0D6"), 4.0, 11.0, false)
 	# Signage.
 	asm.sign("DN %s" % to_level, Vector3(cell.x * 4.0 + 2.4, y_top + 2.6, z0 + 0.06), 0.0, 110,
 			Color("C8FF1E"), true)
@@ -221,7 +221,7 @@ func _build_shaft() -> void:
 	asm.place_at("catwalk_4m", Vector3(x0 + 3.6, top - 0.02, z0 + 6.4), 0.0)
 	var climb_y := bottom + 1.4
 	while climb_y < top:
-		asm.light(Vector3(x0 + 4.0, climb_y + 1.2, z0 + 4.0), Color("C8FF1E"), 1.8, 8.0, false)
+		asm.light(Vector3(x0 + 4.0, climb_y + 1.2, z0 + 4.0), Color("C8FF1E"), 2.6, 9.0, false)
 		climb_y += 4.0
 	asm.sign("UP // EXIT", Vector3(x0 + 0.06, bottom + 2.4, z0 + 4.0), -PI * 0.5, 96,
 			Color("C8FF1E"), true)
@@ -262,8 +262,8 @@ func _build_l0() -> void:
 	# Lighting: one hard down-light per bay over the entry, cool white, plus a cobalt wash on the
 	# feature wall so the hall reads in the interior preset's fog.
 	for bx in [7.0, 21.0]:
-		asm.light(Vector3(bx, y + 3.6, 5.0), Color("E4ECF0"), 2.0, 10.0, true)
-	asm.light(Vector3(12.0, y + 3.0, 15.4), Color("3D5BFF"), 0.9, 7.0)
+		asm.light(Vector3(bx, y + 3.6, 5.0), Color("E4ECF0"), 4.2, 12.0, true)
+	asm.light(Vector3(12.0, y + 3.0, 15.4), Color("3D5BFF"), 1.4, 8.0)
 	asm.prop("terminal_console", Vector3(3.0, y, 6.0), PI)
 	asm.prop("crate_1_2", Vector3(18.0, y, 5.0), 0.2)
 	asm.prop("crate_1_2", Vector3(19.3, y, 5.1), 0.5)
@@ -287,7 +287,7 @@ func _build_l0() -> void:
 			Vector3(9, 1, 0.5))
 	asm.sign("SERVICE", Vector3(27.86, y + 3.0, 6.0), -PI * 0.5, 110, Color("E6E8E3"), true)
 	for bx in [8.0, 22.0]:
-		asm.light(Vector3(bx, y + 3.6, 24.0), Color("D6E2E8"), 1.9, 11.0, true)
+		asm.light(Vector3(bx, y + 3.6, 24.0), Color("D6E2E8"), 3.0, 12.0, true)
 	# Storage: the first parkour course. Crates and a collapsed mezzanine make a readable route up.
 	asm.prop("crate_1_2", Vector3(4.0, y, 20.0), 0.0)
 	asm.prop("crate_1_2", Vector3(4.0, y + 1.2, 20.0), 0.3)
@@ -301,8 +301,8 @@ func _build_l0() -> void:
 	asm.prop("barrel", Vector3(20.6, y, 19.3), 0.0)
 	asm.prop("rack_industrial", Vector3(24.0, y, 22.0), PI * 0.5)
 	for bx in [8.0, 22.0]:
-		asm.light(Vector3(bx, y + 3.6, 24.0), Color("DCE6EA"), 1.9, 11.0, false)
-	asm.light(Vector3(15.0, y + 3.2, 29.0), Color("FF6A1A"), 1.5, 8.0)
+		asm.light(Vector3(bx, y + 3.6, 24.0), Color("DCE6EA"), 3.8, 13.0, false)
+	asm.light(Vector3(15.0, y + 3.2, 29.0), Color("FF6A1A"), 2.4, 9.0)
 	# The maintenance barrier: 1.6 m high cover that has to be mantled, not jumped.
 	asm.prop("cover_high", Vector3(14.0, y, 24.0), 0.0)
 	asm.prop("cover_low", Vector3(18.0, y, 20.0), PI * 0.5)
@@ -332,7 +332,7 @@ func _build_l1() -> void:
 	_door_z(7, 3, y)
 	hooks["gate_door"] = asm.grid_origin + Vector3(28.0, y + 1.0, 14.0)
 	for bx in [4.0, 12.0]:
-		asm.light(Vector3(bx, y + 3.5, 4.0), Color("BFE9F2"), 1.7, 9.0, true)
+		asm.light(Vector3(bx, y + 3.5, 4.0), Color("BFE9F2"), 2.8, 10.0, true)
 	# Admin: the clearance carrier's post. A desk, a chair block, cover, and the ID drum.
 	asm.prop("terminal_console", Vector3(4.0, y, 3.0), 0.0)
 	asm.prop("crate_1_2", Vector3(9.0, y, 2.0), 0.4)
@@ -345,7 +345,7 @@ func _build_l1() -> void:
 	asm.sign("02", Vector3(15.86, y + 2.4, 4.0), -PI * 0.5, 300, Color("D9DCD6"))
 	hooks["carrier"] = asm.grid_origin + Vector3(6.0, y + 0.1, 4.0)
 	# Server room: rack rows with an aisle between them.
-	asm.light(Vector3(20.0, y + 3.4, 4.0), Color("22E0D6"), 2.4, 12.0, false)
+	asm.light(Vector3(20.0, y + 3.4, 4.0), Color("22E0D6"), 3.6, 13.0, false)
 	for i in 3:
 		asm.prop("rack_industrial", Vector3(17.5 + i * 1.3, y, 2.2), 0.0)
 		asm.prop("rack_industrial", Vector3(17.5 + i * 1.3, y, 6.2), PI)
@@ -353,7 +353,7 @@ func _build_l1() -> void:
 	asm.sign("SECTOR B // CLEARANCE REQUIRED", Vector3(27.86, y + 3.2, 13.0), -PI * 0.5, 72,
 			Color("FF2A3D"), true)
 	for bx in [6.0, 14.0, 22.0]:
-		asm.light(Vector3(bx, y + 3.6, 12.0), Color("E8EEF2"), 1.6, 8.0, true)
+		asm.light(Vector3(bx, y + 3.6, 12.0), Color("E8EEF2"), 3.4, 10.0, true)
 	# Corridor: hazard edges, sign bands, and cover at the junction.
 	asm.prop("crate_1_2", Vector3(20.0, y, 10.0), 0.0)
 	asm.prop("barrel", Vector3(24.0, y, 12.0), 0.0)
@@ -389,7 +389,7 @@ func _build_l2() -> void:
 	_door_z(7, 3, y)
 	_door_z(7, 4, y)
 	for bx in [8.0, 22.0]:
-		asm.light(Vector3(bx, y + 3.6, 8.0), Color("35D5D1"), 1.9, 11.0, true)
+		asm.light(Vector3(bx, y + 3.6, 8.0), Color("35D5D1"), 3.0, 12.0, true)
 	# Industrial hall: a pipe gantry across the room, a catwalk run, and a jump gap between two
 	# pipe runs. Cover blocks sit where enemies would hold the gantry.
 	for i in 3:
@@ -411,8 +411,8 @@ func _build_l2() -> void:
 	asm.sign("SECTOR C // AUX POWER", Vector3(27.86, y + 3.0, 12.0), -PI * 0.5, 72,
 			Color("E6E8E3"), true)
 	for bx in [6.0, 20.0]:
-		asm.light(Vector3(bx, y + 3.6, 24.0), Color("BFE9F2"), 1.8, 11.0, true)
-	asm.light(Vector3(30.0, y + 3.0, 20.0), Color("C8FF1E"), 1.5, 7.0)
+		asm.light(Vector3(bx, y + 3.6, 24.0), Color("BFE9F2"), 2.8, 12.0, true)
+	asm.light(Vector3(30.0, y + 3.0, 20.0), Color("C8FF1E"), 2.4, 8.0)
 	# Server hall: aisle of racks plus the shaft door on the east wall.
 	for i in 4:
 		asm.prop("rack_industrial", Vector3(4.0 + i * 5.0, y, 20.0), PI)
@@ -446,8 +446,8 @@ func _build_l3() -> void:
 	# Chamber lighting: hard down-lights over the cradle and an amber wash on the catwalk ring.
 	asm.spot(Vector3(14.0, y + 7.0, 16.0), Color("FFE7C4"), 6.0, 20.0, 42.0)
 	for bx in [5.0, 23.0]:
-		asm.light(Vector3(bx, y + 5.0, 12.0), Color("FF2A3D"), 1.2, 12.0, true)
-		asm.light(Vector3(bx, y + 5.0, 22.0), Color("FF6A1A"), 1.0, 11.0, false)
+		asm.light(Vector3(bx, y + 5.0, 12.0), Color("FF2A3D"), 1.9, 13.0, true)
+		asm.light(Vector3(bx, y + 5.0, 22.0), Color("FF6A1A"), 1.6, 12.0, false)
 	# The bomb cradle: a raised plinth with hazard banding.
 	asm.prop("floor_4x4_hazard", Vector3(14.0, y + 0.3, 16.0), 0.0)
 	asm.prop("crate_1_2", Vector3(12.6, y, 14.6), 0.0)

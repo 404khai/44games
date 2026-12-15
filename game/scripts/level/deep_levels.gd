@@ -102,7 +102,9 @@ func _side_cells(rect: Rect2i, side: int) -> Array[Vector2i]:
 
 
 ## Walk-in threshold at a landing: a hazard floor patch and a depth stencil in acid. The stencils
-## are the level's map: every landing says how far down you are.
+## are the level's map: every landing says how far down you are. `at` is facility-local and on the
+## deck (the builder adds the grid origin); it used to take a world point from `_cell_point()`, which
+## put both main-deck stencils 100 m east, 122 m south and up in the yard.
 func _landing(at: Vector3, depth: String, zone: String, colour := Color("C8FF1E")) -> void:
 	asm.decal("res://materials/textures/decal_hazard.png", at + Vector3(0.0, 0.06, 0.0), 0.0,
 			Vector3(4.0, 1.0, 2.0))
@@ -278,12 +280,12 @@ func _u1() -> void:
 	# door is cut in the wall the gallery builds, so the lobby only paints and lights.
 
 	# The lobby: a plant board, a fire point, cable trays overhead, the depth stencil on the wall.
-	_landing(_cell_point(lobby, 0, 0), "-32 m", "U1 // SERVICE", Color("22E0D6"))
+	_landing(_local(38.0, U1, 26.0), "-32 m", "U1 // SERVICE", Color("22E0D6"))
 	for i in 3:
 		asm.prop("cable_tray_4m", _local(37.0 + i * 4.0, U1 + 2.7, 27.0), 0.0)
 	asm.prop("terminal_console", _local(37.2, U1, 26.0), PI * 0.5)
 	asm.prop("cover_low", _local(42.0, U1, 30.0), PI * 0.5)
-	asm.light(_local(40.0, U1 + 2.7, 28.0), Color("22E0D6"), 2.6, 9.0, true)
+	asm.light(_local(40.0, U1 + 2.7, 28.0), Color("22E0D6"), 4.2, 9.0, true)
 	asm.sign("SERVICE DECK // U1", _local(43.9, U1 + 2.2, 28.0), -PI * 0.5, 84,
 			Color("22E0D6"), true)
 
@@ -295,11 +297,11 @@ func _u1() -> void:
 	for i in 2:
 		asm.prop("pipe_bundle_4m", _local(41.0, U1 + 1.4 + i * 0.9, 17.6), 0.0)
 	asm.prop("pipe_bundle_4m", _local(37.0, U1 + 2.3, 22.0), PI * 0.5)
-	asm.light(_local(40.0, U1 + 2.7, 18.0), Color("35D5D1"), 2.2, 10.0, true)
-	asm.light(_local(41.0, U1 + 2.7, 23.0), Color("BFE9F2"), 1.4, 8.0, false)
+	asm.light(_local(40.0, U1 + 2.7, 18.0), Color("35D5D1"), 4.6, 10.0, true)
+	asm.light(_local(41.0, U1 + 2.7, 23.0), Color("BFE9F2"), 1.6, 8.0, false)
 	# Sparks on the pump terminal boxes: the deck is wet and the power is old.
 	for at in [[44.4, 16.8], [50.4, 21.8]]:
-		sparks.spawn("junction", Transform3D(Basis(), _local(at[0], U1 + 0.75, at[1])))
+		sparks.spawn("junction", Transform3D(Basis(), _world(at[0], U1 + 0.75, at[1])))
 	_drips(Vector3(38.0, U1 + LOW - 0.1, 19.0), 5.0)
 	_drips(Vector3(42.0, U1 + LOW - 0.1, 23.0), 4.0)
 	# The service drop lands here: the parkour route from the core deck and the shaft length.
@@ -307,7 +309,8 @@ func _u1() -> void:
 	hooks["sump"] = asm.grid_origin + Vector3(40.0, U1 + 0.1, 20.0)
 
 	# The gallery: 16 m of 4 m wide corridor with the cable trays, the ducts and a pair of
-	# junction boxes, the tightest space in the level.
+	# junction boxes, the tightest space in the level. Its lamps are the deck's teal, so the corridor
+	# is a line of coloured pools under the trays rather than an evenly lit tube.
 	for i in 4:
 		asm.place_at("cable_tray_4m", _local(46.0 + i * 4.0, U1 + 2.7, 25.4), 0.0)
 		asm.place_at("duct_4m", _local(46.0 + i * 4.0, U1 + 2.35, 26.6), 0.0)
@@ -315,8 +318,8 @@ func _u1() -> void:
 	asm.prop("cover_low", _local(56.0, U1, 25.2), PI * 0.5)
 	asm.prop("crate_1_2", _local(58.0, U1, 27.0), 0.2)
 	for i in 3:
-		asm.light(_local(46.0 + i * 5.0, U1 + 2.7, 26.0), Color("E8EEF2"), 2.0, 8.0, true)
-	sparks.spawn("conduit", Transform3D(Basis(), _local(54.0, U1 + 2.4, 24.6)))
+		asm.light(_local(46.0 + i * 5.0, U1 + 2.7, 26.0), Color("35D5D1"), 4.0, 9.0, true)
+	sparks.spawn("conduit", Transform3D(Basis(), _world(54.0, U1 + 2.4, 24.6)))
 	_drips(Vector3(52.0, U1 + LOW - 0.1, 26.0), 3.5)
 
 	# The pump hall: the big plant. Two skids, pressure vessels, valves and the wet floor.
@@ -327,9 +330,9 @@ func _u1() -> void:
 	for i in 3:
 		asm.place_at("pipe_bundle_4m", _local(45.2, U1 + 1.2 + i * 0.95, 20.0), PI * 0.5)
 	asm.prop("rack_industrial", _local(51.0, U1, 22.6), PI)
-	asm.light(_local(48.0, U1 + 2.7, 20.0), Color("35D5D1"), 2.4, 10.0, true)
+	asm.light(_local(48.0, U1 + 2.7, 20.0), Color("35D5D1"), 4.6, 10.0, true)
 	asm.sign("PUMPS // 01", _local(45.9, U1 + 2.2, 21.0), PI * 0.5, 70, Color("E6E8E3"), true)
-	sparks.spawn("transformer", Transform3D(Basis(), _local(51.6, U1 + 0.4, 17.2)))
+	sparks.spawn("transformer", Transform3D(Basis(), _world(51.6, U1 + 0.4, 17.2)))
 	hooks["pump_hall"] = asm.grid_origin + Vector3(48.0, U1 + 0.1, 20.0)
 
 	# The power room: switchgear, the transformer bank and the board the sparks come off.
@@ -337,10 +340,10 @@ func _u1() -> void:
 		asm.place_at("cable_tray_4m", _local(53.0 + i * 2.6, U1 + 2.4, 17.0), PI * 0.5)
 		asm.prop("rack_industrial", _local(54.0 + i * 2.0, U1, 18.0), PI)
 	asm.prop("terminal_console", _local(58.0, U1, 22.0), -PI * 0.5)
-	asm.light(_local(56.0, U1 + 2.7, 20.0), Color("FF6A1A"), 2.2, 9.0, true)
+	asm.light(_local(56.0, U1 + 2.7, 20.0), Color("FF6A1A"), 4.4, 9.0, true)
 	asm.sign("POWER // 11 kV", _local(55.0, U1 + 2.2, 22.8), 0.0, 72, Color("FF2A3D"), true)
 	for at in [[56.0, 21.4], [52.4, 19.0]]:
-		sparks.spawn("ceiling", Transform3D(Basis(), _local(at[0], U1 + LOW - 0.2, at[1])))
+		sparks.spawn("ceiling", Transform3D(Basis(), _world(at[0], U1 + LOW - 0.2, at[1])))
 	_drips(Vector3(56.0, U1 + LOW - 0.1, 20.0), 3.0)
 	hooks["power_room"] = asm.grid_origin + Vector3(56.0, U1 + 0.1, 20.0)
 
@@ -363,11 +366,15 @@ func _u2() -> void:
 
 	# The anteroom: the lock. A poured vault frame with its disc standing open behind the sector
 	# door, hazard floor, the depth stencil and the board that explains what is behind it.
-	_landing(_cell_point(anteroom, 0, 0), "-40 m", "U2 // SECURE", Color("FF2A3D"))
+	_landing(_local(38.0, U2, 26.0), "-40 m", "U2 // SECURE", Color("FF2A3D"))
 	asm.place_at("vault_door", _local(44.0, U2, 26.0), -PI * 0.5)
 	asm.prop("cover_high", _local(41.0, U2, 24.6), 0.0)
 	asm.prop("cover_low", _local(38.0, U2, 29.0), PI * 0.5)
-	asm.light(_local(40.0, U2 + 2.7, 28.0), Color("FF2A3D"), 1.6, 8.0, false)
+	# Red is the lock's warning, not the lock's light: at 4.8 the anteroom measured 49% red-dominant
+	# pixels against a guide that spends at most 5% of a frame on signal colour, so the red spot is
+	# the accent over a cool key.
+	asm.light(_local(40.0, U2 + 2.7, 28.0), Color("FF2A3D"), 2.6, 9.0, true)
+	asm.light(_local(40.0, U2 + 2.7, 25.0), Color("BFE9F2"), 3.4, 9.0, true)
 	asm.sign("VAULT 02 // SECURE", _local(43.9, U2 + 2.2, 29.0), -PI * 0.5, 66, Color("FF2A3D"),
 			true)
 	asm.sign("T2 CLEARANCE", _local(43.9, U2 + 1.3, 29.0), -PI * 0.5, 44, Color("FFD21F"), true)
@@ -378,7 +385,7 @@ func _u2() -> void:
 		asm.prop("rack_industrial", _local(38.0 + i * 1.4, U2, 17.2), 0.0)
 	asm.prop("terminal_console", _local(41.4, U2, 21.0), PI)
 	asm.prop("crate_1_2", _local(37.2, U2, 22.4), 0.3)
-	asm.light(_local(40.0, U2 + 2.7, 20.0), Color("E8EEF2"), 1.6, 8.0, true)
+	asm.light(_local(40.0, U2 + 2.7, 20.0), Color("22E0D6"), 3.8, 8.0, true)
 	asm.sign("RECORDS // U2", _local(40.0, U2 + 2.2, 23.9), 0.0, 62, Color("E6E8E3"), true)
 
 	# Containment: six cells down the north wall, lit red, with the walk lane between them and the
@@ -392,7 +399,7 @@ func _u2() -> void:
 	asm.prop("cover_low", _local(54.0, U2, 24.0), PI * 0.5)
 	asm.prop("crate_1_2", _local(45.0, U2, 30.0), 0.2)
 	for i in 3:
-		asm.light(_local(46.0 + i * 5.0, U2 + 2.7, 24.0), Color("FF2A3D"), 1.4, 8.0, true)
+		asm.light(_local(46.0 + i * 5.0, U2 + 2.7, 24.0), Color("FF2A3D"), 3.4, 8.0, true)
 	asm.sign("CONTAINMENT", _local(44.1, U2 + 2.2, 30.4), PI * 0.5, 68, Color("FF2A3D"), true)
 	asm.decal("res://materials/textures/decal_hazard.png", _local(56.0, U2 + 0.06, 22.0), 0.0,
 			Vector3(8.0, 1.0, 6.0))
@@ -415,27 +422,35 @@ func _u2() -> void:
 	asm.prop("terminal_console", _local(58.0, U2, 24.0), PI * 0.5)
 	asm.prop("terminal_console", _local(66.0, U2, 24.0), -PI * 0.5)
 	asm.prop("cover_high", _local(58.4, U2, 28.6), PI * 0.5)
-	asm.spot(_local(62.0, U2 + CHAMBER_H - 0.3, 26.0), Color("FFE7C4"), 5.8, 16.0, 46.0)
+	asm.spot(_local(62.0, U2 + CHAMBER_H - 0.3, 26.0), Color("FFE7C4"), 6.0, 16.0, 62.0)
+	# The chamber's own wash, so the three bays off the cradle are not black behind their pools.
+	asm.omni(_local(62.0, U2 + 2.9, 26.0), Color("FFD9A8"), 3.4, 12.0)
+	asm.omni(_local(65.0, U2 + 2.2, 28.5), Color("FFD9A8"), 1.8, 8.0)
+	asm.omni(_local(66.0, U2 + 1.5, 23.0), Color("FFD9A8"), 1.6, 7.0)
 	for bx in [58.5, 65.5]:
-		asm.light(_local(bx, U2 + 3.0, 30.0), Color("FF2A3D"), 1.2, 9.0, true)
+		asm.light(_local(bx, U2 + 3.0, 30.0), Color("FF2A3D"), 2.6, 9.0, true)
 	asm.sign("ORDNANCE // CORE 02", _local(62.0, U2 + 2.9, 31.9), 0.0, 84, Color("FFD21F"), true)
 	asm.sign("DO NOT SEAL", _local(62.0, U2 + 2.2, 31.9), 0.0, 54, Color("FF2A3D"), true)
 	asm.decal("res://materials/textures/decal_hazard.png", _local(62.0, U2 + 0.06, 26.0), 0.0,
 			Vector3(12.0, 1.0, 8.0))
-	sparks.spawn("ceiling", Transform3D(Basis(), _local(60.0, U2 + CHAMBER_H - 0.2, 23.0)))
+	sparks.spawn("ceiling", Transform3D(Basis(), _world(60.0, U2 + CHAMBER_H - 0.2, 23.0)))
 	hooks["bomb"] = asm.grid_origin + Vector3(62.0, U2 + 0.78, 26.0)
 	hooks["chamber"] = asm.grid_origin + Vector3(62.0, U2 + 0.1, 29.0)
 
 
 # --- dressing helpers ----------------------------------------------------------------------------
 
+## Facility-local metres. `RoomBuilder` adds `grid_origin` itself when it places a piece, a light, a
+## sign or a decal, so handing it a world position put every prop, every practical and every stencil
+## on both sub-levels a whole facility origin (100 m east, 122 m south) away from the rooms they
+## belong to -- the decks were built, lit by nothing but their own emissive ceilings and the sky above.
 func _local(x: float, y: float, z: float) -> Vector3:
+	return Vector3(x, y, z)
+
+
+## World metres, for the nodes this file adds itself instead of through the builder.
+func _world(x: float, y: float, z: float) -> Vector3:
 	return asm.grid_origin + Vector3(x, y, z)
-
-
-func _cell_point(rect: Rect2i, i: int, j: int) -> Vector3:
-	return asm.grid_origin + Vector3((rect.position.x + i + 0.5) * M, 0.0,
-			(rect.position.y + j + 0.5) * M)
 
 
 ## A shallow standing pool: the marsh water shader at close range, 6 cm deep, no collision. The
@@ -447,7 +462,7 @@ func _water(at: Vector3, size: float) -> void:
 	mat.shader = load("res://levels/island/water.gdshader")
 	var node := MeshInstance3D.new()
 	node.mesh = plane
-	node.position = at
+	node.position = asm.grid_origin + at
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -482,7 +497,7 @@ func _drips(at: Vector3, spread: float) -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mesh.material = mat
 	particles.draw_pass_1 = mesh
-	particles.position = at
+	particles.position = asm.grid_origin + at
 	particles.visibility_aabb = AABB(Vector3(-spread, -3.0, -spread),
 			Vector3(spread * 2.0, 3.5, spread * 2.0))
 	asm.parent.add_child(particles)

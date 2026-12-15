@@ -81,7 +81,16 @@ func configure(
 	inventory = new_inventory
 	animator = new_animator
 	rng.seed = seed
-	instance = WeaponInstance.new(definition)
+	# The loadout's own WeaponInstance is the live magazine: a swap re-binds the gun to it instead of
+	# minting a full one, so holstering a weapon cannot refill it for free.
+	instance = null
+	if new_inventory:
+		for held in new_inventory.weapons:
+			if held.definition == definition:
+				instance = held
+				break
+	if instance == null:
+		instance = WeaponInstance.new(definition)
 	shots_fired = 0
 	state = STATE_IDLE
 	_cooldown = 0.0

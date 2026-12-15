@@ -37,6 +37,7 @@ const CLIPS := {
 	&"takedown_front": {"length": 1.65, "hit": 0.98, "locks": true},
 	&"takedown_behind": {"length": 1.65, "hit": 0.92, "locks": true},
 	&"finisher": {"length": 1.1, "hit": 0.5, "locks": true},
+	&"melee_butt": {"length": 0.83, "hit": 0.34, "locks": true},
 	&"hit_react": {"length": 0.32, "hit": 0.05, "locks": false},
 	&"peek": {"length": 0.6, "hit": -1.0, "locks": false},
 	&"death": {"length": 0.9, "hit": 0.25, "locks": true},
@@ -45,6 +46,9 @@ const CLIPS := {
 var skeleton: Skeleton3D
 var animation_tree: AnimationTree
 var pose: CombatPose
+## Optional authored clip per action, played on the model's own AnimationPlayer while the tree is
+## held. Killshot's butt-strokes live there: the shared state machine does not name them.
+var visual_clips: Dictionary = {}
 var uses_real_clips := false
 var aim_blend := 0.0
 var speed_blend := 0.0
@@ -62,6 +66,8 @@ var _action_hit := -1.0
 var _action_locks := false
 var _hit_done := false
 var _params := {}
+var _clip_player: AnimationPlayer
+var _visual: StringName = &""
 
 
 func attach(model: Node3D) -> void:
@@ -69,6 +75,7 @@ func attach(model: Node3D) -> void:
 		return
 	skeleton = _find_skeleton(model)
 	animation_tree = model.find_child("AnimationTree", true, false) as AnimationTree
+	_clip_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	uses_real_clips = animation_tree != null and _tree_has_combat_params(animation_tree)
 	# A character with a real animation graph (the WARDEN cast) is driven by its own model script:
 	# the placeholder pose would fight every clip on the skeleton.
@@ -111,6 +118,9 @@ func play(action: StringName) -> bool:
 		return false
 	if is_locked() and CLIPS[action]["locks"]:
 		return false
+	# A new one-shot always ends the previous authored clip: an interrupted strike must hand the
+	# skeleton back to the tree, or the character is left frozen mid-swing with no locomotion.
+	_release_visual()
 	_action = action
 	_action_time = 0.0
 	_action_length = CLIPS[action]["length"]
@@ -121,6 +131,7 @@ func play(action: StringName) -> bool:
 		_set_trigger(action)
 	if pose:
 		pose.start_action(action, _action_length)
+	_play_visual(action)
 	return true
 
 
@@ -154,12 +165,39 @@ func _process(delta: float) -> void:
 			_action_locks = false
 			if pose:
 				pose.end_action()
+			_release_visual()
 			finished.emit(done)
 		elif pose:
 			pose.set_action_time(_action_time, _action_length, _action_hit)
 	if pose:
 		pose.set_context(aim_blend, speed_blend, crouching, guarding, staggered, dead, weapon_kind)
 	_push_params()
+
+
+## Authored clip support: when a character carries a clip the state machine does not name (Killshot's
+## rifle and pistol butt-strokes), the clip plays on the model's own AnimationPlayer while the tree is
+## held, then the tree resumes. Miss it and the action is still timed, just not drawn.
+func _play_visual(action: StringName) -> void:
+	_release_visual()
+	if _clip_player == null or not visual_clips.has(action):
+		return
+	var clip: StringName = visual_clips[action]
+	if clip == &"" or not _clip_player.has_animation(clip):
+		return
+	_visual = action
+	if animation_tree:
+		animation_tree.active = false
+	_clip_player.play(clip, 0.08)
+
+
+func _release_visual() -> void:
+	if _visual == &"":
+		return
+	_visual = &""
+	if _clip_player:
+		_clip_player.stop()
+	if animation_tree:
+		animation_tree.active = true
 
 
 func _emit_hit() -> void:

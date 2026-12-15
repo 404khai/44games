@@ -34,6 +34,8 @@ func play() -> void:
 		# controls are positioned by their anchors too: sliding those moved the crosshair off screen.
 		var slidable := control.get_parent() is not Container and _is_top_left_anchored(control)
 		control.set_meta(&"boot_offset", from if slidable else 0.0)
+		# Where the control belongs, so a skip can put it back instead of leaving the slide undone.
+		control.set_meta(&"boot_home", control.position.y)
 		if slidable:
 			control.position.y += from
 		var tween := create_tween()
@@ -73,6 +75,8 @@ func skip() -> void:
 	for entry in _stages:
 		var control: Control = entry.control
 		control.modulate.a = 1.0
+		if control.has_meta(&"boot_home"):
+			control.position.y = float(control.get_meta(&"boot_home"))
 	for entry in _typing:
 		var label: Label = entry.label
 		label.text = entry.text

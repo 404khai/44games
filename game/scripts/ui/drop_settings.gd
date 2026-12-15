@@ -75,9 +75,14 @@ const RENDER_PRESETS: Array[Dictionary] = [
 	},
 ]
 
-const HUD_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.3]
+## UI scales. MINIMAL exists because the shipped HUD read too large on a 1080p screen: a player who
+## wants the interface out of the way can now take it to three quarters.
+const HUD_SCALES: Array[float] = [0.75, 0.85, 1.0, 1.15, 1.3]
 const TEXT_SCALES: Array[float] = [0.9, 1.0, 1.15, 1.3]
-const HUD_SCALE_NAMES := ["COMPACT", "STANDARD", "LARGE", "MAXIMUM"]
+const HUD_SCALE_NAMES := ["MINIMAL", "COMPACT", "STANDARD", "LARGE", "MAXIMUM"]
+## The HUD scale list gained a step at the front; a profile written before that has its index moved
+## up one so the player keeps the size they chose.
+const SCALE_VERSION := 2
 const TEXT_SCALE_NAMES := ["SMALL", "STANDARD", "LARGE", "MAXIMUM"]
 
 ## Rebindable actions, grouped for the Controls tab. Each action carries a keyboard/mouse slot and a
@@ -104,6 +109,8 @@ const BIND_GROUPS: Array[Dictionary] = [
 	{"name": "SYSTEM", "actions": [
 		{"action": "interact", "label": "INTERACT"},
 		{"action": "pause", "label": "PAUSE"},
+		{"action": "facility_map", "label": "FACILITY MAP"},
+		{"action": "objective_log", "label": "OBJECTIVE LOG"},
 	]},
 ]
 
@@ -137,7 +144,7 @@ static var ambience_volume := 0.6
 static var voice_volume := 0.8
 
 # Accessibility.
-static var hud_scale_index := 1
+static var hud_scale_index := 2
 static var text_scale_index := 1
 static var colourblind_markers := true
 static var marker_labels := true
@@ -188,6 +195,8 @@ static func ensure_loaded() -> void:
 	particle_index = clampi(int(config.get_value("graphics", "particles", particle_index)), 0, PARTICLE_LEVELS.size() - 1)
 	motion_blur = bool(config.get_value("graphics", "motion_blur", motion_blur))
 	hud_scale_index = clampi(int(config.get_value("accessibility", "hud_scale", hud_scale_index)), 0, HUD_SCALES.size() - 1)
+	if int(config.get_value("accessibility", "scale_version", 1)) < SCALE_VERSION:
+		hud_scale_index = clampi(hud_scale_index + 1, 0, HUD_SCALES.size() - 1)
 	text_scale_index = clampi(int(config.get_value("accessibility", "text_scale", text_scale_index)), 0, TEXT_SCALES.size() - 1)
 	colourblind_markers = bool(config.get_value("accessibility", "colourblind_markers", colourblind_markers))
 	marker_labels = bool(config.get_value("accessibility", "marker_labels", marker_labels))
@@ -235,6 +244,7 @@ static func save() -> void:
 	config.set_value("display", "vsync", vsync)
 	config.set_value("display", "fps_cap", fps_cap_index)
 	config.set_value("accessibility", "hud_scale", hud_scale_index)
+	config.set_value("accessibility", "scale_version", SCALE_VERSION)
 	config.set_value("accessibility", "text_scale", text_scale_index)
 	config.set_value("accessibility", "colourblind_markers", colourblind_markers)
 	config.set_value("accessibility", "marker_labels", marker_labels)
@@ -294,7 +304,7 @@ static func reset() -> void:
 	glow = true
 	particle_index = 0
 	motion_blur = false
-	hud_scale_index = 1
+	hud_scale_index = 2
 	text_scale_index = 1
 	colourblind_markers = true
 	marker_labels = true
@@ -310,9 +320,10 @@ static func reset() -> void:
 	ui_volume = 0.8
 	ambience_volume = 0.6
 	voice_volume = 0.8
-	binds.clear()
-	_apply_binds()
+	_restore_default_binds()
 	_apply_volumes()
+	apply_graphics()
+	notify()
 
 
 static func hud_scale() -> float:
@@ -346,12 +357,14 @@ static func environment_for_preset(index: int) -> Environment:
 static func apply_to_environment(env: Environment) -> void:
 	if env == null:
 		return
+	# The authored density is remembered once: this runs again every time a screen or a level applies
+	# its settings, and multiplying the live value in place made the fog thicken with each visit.
+	if not env.has_meta(&"drop_base_fog"):
+		env.set_meta(&"drop_base_fog", env.volumetric_fog_density)
 	env.volumetric_fog_enabled = volumetric_fog
 	env.glow_enabled = glow
 	env.ssao_enabled = quality_index >= 1
 	env.ssil_enabled = false
-	if not env.has_meta(&"drop_base_fog"):
-		env.set_meta(&"drop_base_fog", env.volumetric_fog_density)
 	env.volumetric_fog_density = float(env.get_meta(&"drop_base_fog")) * (1.0 if quality_index >= 2 else 1.35)
 
 
@@ -642,6 +655,14 @@ static func _apply_binds() -> void:
 
 
 static func restore_defaults() -> void:
+	_restore_default_binds()
+	save()
+	notify()
+
+
+## Puts the shipped bindings back on every action in the table. Shared by RESTORE DEFAULT BINDS and
+## by RESET DEFAULTS, so a full reset cannot leave a custom key live in the session.
+static func _restore_default_binds() -> void:
 	binds.clear()
 	for action: String in _defaults:
 		var action_name := StringName(action)
@@ -650,8 +671,6 @@ static func restore_defaults() -> void:
 				InputMap.action_erase_event(action_name, event)
 		for event: InputEvent in _defaults[action]:
 			InputMap.action_add_event(action_name, event)
-	save()
-	notify()
 
 
 static func bind_text(action: StringName) -> String:
