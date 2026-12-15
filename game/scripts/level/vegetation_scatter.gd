@@ -145,7 +145,7 @@ func _make_material(species: String, src: Material) -> ShaderMaterial:
 func _scatter_chunked() -> void:
 	var half := IslandTerrain.EXTENT * 0.5
 	var per_chunk := {}
-	var steps := int(IslandTerrain.EXTENT / CHUNK)
+	var steps := int(ceil(IslandTerrain.EXTENT / CHUNK))
 	for cz in steps:
 		for cx in steps:
 			var key := Vector2i(cx, cz)

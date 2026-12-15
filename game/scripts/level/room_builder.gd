@@ -79,6 +79,26 @@ func place(piece: String, xform: Transform3D, collide := true) -> void:
 			_colliders.append([shape, xform * Transform3D(Basis.IDENTITY, centre)])
 
 
+func _trimesh_shape(xform: Transform3D) -> ConcavePolygonShape3D:
+	var mesh: Mesh = FacilityKit.meshes().get("stair_flight")
+	var faces := PackedVector3Array()
+	if mesh:
+		for surf in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(surf)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var indices = arrays[Mesh.ARRAY_INDEX]
+			if indices == null or (indices as PackedInt32Array).is_empty():
+				for v in verts:
+					faces.append(xform * v)
+			else:
+				for i in indices:
+					faces.append(xform * verts[i])
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	return shape
+
+
 func _box_shape(size: Vector3) -> BoxShape3D:
 	var key := "%.3f_%.3f_%.3f" % [size.x, size.y, size.z]
 	var shape: BoxShape3D = _shape_cache.get(key)
@@ -174,18 +194,20 @@ func doorway(cell: Vector2i, side: int, y: float, closed := false) -> void:
 		place("door_leaf", Transform3D(xf.basis, xf.origin + offset))
 
 
-## One stair flight of 16 x 0.25 m steps running along +Z from the given cell.
+## One stair flight of 16 x 0.25 m steps, placed by cell centre.
 func stair_flight(cell: Vector2i, y: float, yaw := 0.0) -> void:
-	var xf := Transform3D(Basis(Vector3.UP, yaw), grid_origin + Vector3((cell.x + 0.5) * M, y, (cell.y + 0.5) * M))
+	stair_at(Vector3((cell.x + 0.5) * M, y, (cell.y + 0.5) * M), yaw)
+
+
+## A flight at an explicit world position. The exported module sits with its run centred between
+## local z = -4.4 and z = +2.0, so the mesh is shifted to start at the placement point and climb
+## toward local -Z. Collision is the exact stair mesh: a box approximation kept leaving treads
+## unsupported, and the player has to be able to walk every stair in the facility.
+func stair_at(pos: Vector3, yaw := 0.0) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, yaw), grid_origin + pos) * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -0.4))
 	place("stair_flight", xf, false)
-	# Ramp collider: the flight rises 4 m over 6.4 m, so a tilted slab is the cleanest walkable shape.
-	var length := FacilityKit.STAIR_STEPS * FacilityKit.STAIR_RUN
-	var height := FacilityKit.STAIR_STEPS * FacilityKit.STAIR_RISE
-	var slope := atan2(height, length)
-	var centre_local := Vector3(0, height * 0.5 - 0.1, length * 0.5)
-	var ramp := _box_shape(Vector3(FacilityKit.STAIR_WIDTH, 0.25, sqrt(length * length + height * height)))
-	var local := Transform3D(Basis(Vector3.RIGHT, slope), centre_local + Vector3(0, length * sin(slope) * 0.5, 0))
-	_colliders.append([ramp, xf * local])
+	var shape := _trimesh_shape(xf)
+	_colliders.append([shape, Transform3D(Basis.IDENTITY, Vector3.ZERO)])
 
 
 func prop(piece: String, at: Vector3, yaw := 0.0, collide := true) -> void:
@@ -288,11 +310,3 @@ func commit() -> void:
 		body.add_child(cs)
 	_colliders.clear()
 
-
-## Triangle count of the geometry staged so far, for the perf report.
-func triangle_count() -> int:
-	var total := 0
-	for mat in _tools:
-		var st: SurfaceTool = _tools[mat]
-		total += 0
-	return total
