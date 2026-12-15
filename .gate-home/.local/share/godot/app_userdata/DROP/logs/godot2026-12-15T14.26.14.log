@@ -1,0 +1,75 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  pass  load scene res://levels/island/island_exterior.tscn
+  pass  scene runs clean: res://levels/island/island_exterior.tscn
+  pass  load scene res://levels/facility/facility_interior.tscn
+  pass  scene runs clean: res://levels/facility/facility_interior.tscn
+  pass  load scene res://levels/island/island_slice.tscn
+  pass  scene runs clean: res://levels/island/island_slice.tscn
+  pass  route profile matches terrain (worst 0.30 m)
+  pass  ridge pass is walkable (9.4 deg)
+  pass  terrain meshed in 68 chunks
+  pass  terrain has collision
+  pass  exterior hook drop
+  pass  exterior hook marsh
+  pass  exterior hook approach
+  pass  exterior hook extraction
+  pass  exterior hook entrance
+  pass  planted pine_a (165)
+  pass  planted pine_c (161)
+  pass  planted grass_a (2108)
+  pass  planted reed_a (360)
+  pass  planted shrub_a (654)
+  pass  planted rock_a (91)
+  pass  vegetation built
+  pass  kit loaded (27 pieces)
+  pass  kit piece floor_4x4
+  pass  kit piece floor_4x4_hazard
+  pass  kit piece wall_4x4
+  pass  kit piece wall_4x4_concrete
+  pass  kit piece wall_door_4x4
+  pass  kit piece door_leaf
+  pass  kit piece ceiling_4x4
+  pass  kit piece stair_flight
+  pass  kit piece catwalk_4m
+  pass  kit piece rail_4m
+  pass  kit piece column_4m
+  pass  kit piece shaft_wall_4x4
+  pass  kit piece rack_industrial
+  pass  kit piece pipe_bundle_4m
+  pass  kit piece crate_1_2
+  pass  kit piece barrel
+  pass  kit piece emplacement
+  pass  kit piece spur_rusted
+  pass  kit piece terminal_console
+  pass  kit piece beam_4m
+  pass  facility hook bomb
+  pass  facility hook carrier
+  pass  facility hook gate_door
+  pass  facility hook shaft_door
+  pass  facility hook chamber
+  pass  facility hook entrance
+  pass  facility merged into 15 meshes
+  pass  slice spawns the player on the ground
+  pass  director exists
+  pass  objective chain order [&"drop", &"traverse", &"entry", &"carrier", &"sector_gate", &"bomb", &"extract"]
+  pass  spawn completes the drop objective and arms the traverse (traverse)
+  pass  clearance gate registered
+  pass  clearance gate starts closed
+  pass  closed leaf blocks the doorway
+  pass  clearance token opens the gate
+  pass  open doorway is passable
+  pass  shaft pressure lock starts closed
+  pass  bomb objective refuses to complete early
+  pass  carrier objective grants the ID clearance
+  pass  bomb clearance withheld before retrieval
+  pass  vault 1.6 m over the placed crate ([1.59902191162109])
+  pass  reads as mantle (mantle)
+  pass  vault 0.9 m over the placed crate ([0.88277816772461])
+  pass  reads as vault (vault)
+  pass  stair flight carries the player (y 15.98, floor true)
+  pass  bomb chamber stairwell door is open (<null>)
+  pass  bomb retrieval releases the shaft pressure lock
+
+checks: 70  failures: 0  errors: 0  warnings: 0
+LEVEL SMOKE PASSED

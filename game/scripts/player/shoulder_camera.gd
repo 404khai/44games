@@ -39,6 +39,7 @@ var input_enabled := true
 var _yaw := 0.0
 var _pitch := -0.12
 var _height := 0.0
+var _follow_snap := false
 
 @onready var _yaw_node: Node3D = $Yaw
 @onready var _pitch_node: Node3D = $Yaw/Pitch
@@ -92,7 +93,11 @@ func _process(delta: float) -> void:
 	_height = lerpf(_height, pivot_height - crouch_drop, frame_t)
 	if target:
 		var goal := _target_origin() + Vector3.UP * _height
-		global_position = global_position.lerp(goal, 1.0 - exp(-follow_sharpness * delta))
+		if _follow_snap:
+			_follow_snap = false
+			global_position = goal
+		else:
+			global_position = global_position.lerp(goal, 1.0 - exp(-follow_sharpness * delta))
 
 	_shoulder_arm.spring_length = lerpf(_shoulder_arm.spring_length, aim_shoulder_offset if aiming else shoulder_offset, frame_t)
 	_boom_arm.spring_length = lerpf(_boom_arm.spring_length, aim_distance if aiming else distance, frame_t)
@@ -125,6 +130,13 @@ func snap_to(yaw: float, pitch: float = -0.12) -> void:
 		global_position = _target_origin() + Vector3.UP * _height
 
 
+## Put the rig on the target on the next follow frame instead of gliding to it. For a cut or a
+## teleport (the intro's handoff), where the target's interpolated transform is still a physics
+## step behind and the rig would otherwise chase the position the runner left.
+func snap_follow() -> void:
+	_follow_snap = true
+
+
 ## Point under the screen centre, for aiming weapons from the character.
 func get_aim_point(max_range := 200.0) -> Vector3:
 	var from := camera.global_position
@@ -143,5 +155,9 @@ func _apply_rotation() -> void:
 	_pitch_node.rotation = Vector3(_pitch, 0.0, 0.0)
 
 
+## A teleport leaves the interpolated transform a physics step behind, so the first follow frame
+## after a snap reads the real origin instead of chasing it across the map.
 func _target_origin() -> Vector3:
+	if _follow_snap:
+		return target.global_position
 	return target.get_global_transform_interpolated().origin

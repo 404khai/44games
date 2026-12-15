@@ -239,12 +239,21 @@ func _cinematic_runs_through() -> void:
 	_check(Game.spawn_transform.origin.distance_to(intro.island.spawn_transform().origin) < 0.5,
 			"spawn point sits on the island landing zone")
 	_check(Game.intro_progress == 3, "intro progress reaches landed")
+	# The handoff frame is meant to be a continuation of the drop, so the rig has to arrive on the
+	# runner with the beat flip instead of flying in from the fall's altitude afterwards.
+	await get_tree().process_frame
+	var handoff_local := player.global_transform.affine_inverse() * player.camera_rig.camera.global_position
+	_check(handoff_local.length() < 5.0, "handoff camera arrives on the runner's shoulder (%s)" % handoff_local)
 	await _physics(24)
 	_check(player.is_on_floor(), "runner stands on the island after the drop")
 	# The rig is top-level, so let it settle a few frames before reading its framing.
-	var camera_local := player.global_transform.affine_inverse() * player.camera_rig.camera.global_position
-	_check(camera_local.z > 2.0 and camera_local.y > 1.0 and camera_local.y < 3.4,
-			"handoff camera sits behind the runner (%s)" % camera_local)
+	var rig_camera := player.camera_rig.camera
+	var camera_local := player.global_transform.affine_inverse() * rig_camera.global_position
+	var chest := player.global_position + Vector3(0.0, 1.1, 0.0)
+	var facing := (-rig_camera.global_basis.z).dot((chest - rig_camera.global_position).normalized())
+	_check(camera_local.z > 2.0 and camera_local.y > 1.0 and camera_local.y < 3.4
+			and camera_local.length() > 2.4 and camera_local.length() < 5.0 and facing > 0.6,
+			"handoff camera sits behind the runner (%s, facing %.2f)" % [camera_local, facing])
 	intro.queue_free()
 	await get_tree().process_frame
 

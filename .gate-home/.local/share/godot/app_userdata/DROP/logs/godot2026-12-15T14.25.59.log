@@ -1,0 +1,106 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  pass  load the hacking lab
+  pass  lab spawns the runner and the rig
+  pass  runner stands on the lab floor
+  pass  lab scene runs clean
+  pass  level owns a HackNetwork
+  pass  network registers every hackable (9)
+  pass  network covers sectors A and B
+  pass  network meshes its nodes (36 links)
+  pass  signal falls off with distance (1.00, 0.76, 0.00)
+  pass  full signal reads four bars
+  pass  both hall cameras exist
+  pass  Faraday cage blocks its camera
+  pass  open hall camera is not Faraday blocked
+  pass  lab places a CCTV node
+  pass  lab places a SATELLITE UPLINK node
+  pass  lab places a POWER GRID node
+  pass  lab places a DOOR node
+  pass  lab places a BLAST DOOR node
+  pass  lab places a TURRET node
+  pass  lab places a DRONE node
+  pass  cyber sight holds
+  pass  bandwidth drains while the sight is up (93.9)
+  pass  sight locks an enemy (Warden1)
+  pass  lock resolves (scan 1.00)
+  pass  lock-on builds a geometry wireframe on the target
+  pass  wireframe has geometry
+  pass  looking away drops the lock
+  pass  bandwidth recharges with the sight stowed (76.6 -> 91.1)
+  pass  empty pool stows the sight (BANDWIDTH DEPLETED)
+  pass  lab spawns the three WARDENs
+  pass  short circuit is the first quickhack
+  pass  sight resolves the WARDEN
+  pass  short circuit starts a cast
+  pass  cast spends bandwidth up front (71.2)
+  pass  short circuit damages the enemy (120 -> 55)
+  pass  short circuit stuns the enemy
+  pass  short circuit goes on cooldown
+  pass  a traced hack writes counter-intrusion trace
+  pass  no target reports NO TARGET
+  pass  sensor blind blinds the enemy
+  pass  contagion spreads to a nearby WARDEN
+  pass  deck deploys
+  pass  deck lists reachable nodes (4)
+  pass  deck refuses an empty graph
+  pass  CCTV hack compromises the camera
+  pass  camera reports its feed ready
+  pass  camera hack opens the CCTV feed
+  pass  door hack opens the door
+  pass  blast door hack opens the blast door
+  pass  turret hack powers the turret down
+  pass  satellite hack jams the uplink
+  pass  dish reads jammed in the world
+  pass  a jammed uplink holds the alarm
+  pass  the held alarm step is queued (1)
+  pass  the WARDEN tries to call reinforcements
+  pass  jammed uplink blocks the reinforcement call
+  pass  grid hack cuts sector B
+  pass  powered nodes in the dark sector go offline
+  pass  the room's lights go dark
+  pass  drone hack grounds the drone
+  pass  the drone actually falls
+  pass  deck stows and the feed closes
+  pass  the jam window closes
+  pass  the held alarm step lands when the uplink returns
+  pass  feed opens
+  pass  feed viewport hosts a camera
+  pass  feed sees a contact (1)
+  pass  feed tags a contact
+  pass  tagging files intel with the tablet
+  pass  feed pans
+  pass  feed exits
+  pass  feed camera stays on its housing
+  pass  tablet opens
+  pass  tablet pages switch
+  pass  tablet drops a waypoint
+  pass  tablet closes
+  pass  the runner keeps moving with the tablet up
+  pass  debug draw toggles on
+  pass  debug draw labels every node (9)
+  pass  debug draw toggles off
+  pass  rig owns the cloak and the dagger
+  pass  cloak raises
+  pass  cloak is active
+  pass  cloak dresses the runner's own meshes
+  pass  cloak thins the model (0.62)
+  pass  cloak drains the shared bandwidth pool (100.0 -> 99.9)
+  pass  cloak resolves closer in (0.32 at 0 m, 0.29 at 16 m)
+  pass  moving through the cloak shows more (0.79)
+  pass  raising the cyber sight drops the cloak
+  pass  a cloaked runner barely raises suspicion (0.14)
+  pass  the same runner in the open is noticed faster (1.00)
+  pass  attacking breaks the cloak
+  pass  a broken cloak has a cooldown
+  pass  the cloak cannot be raised while cooling down
+  pass  dagger starts stowed
+  pass  first swing draws the dagger
+  pass  the dagger slashes a target in front (slash)
+  pass  the dagger damages through the combat contract (120 -> 96)
+  pass  from behind an unaware WARDEN the dagger is a takedown (takedown)
+  pass  the takedown drops the WARDEN
+  pass  the dagger stows
+
+checks: 101  failures: 0
+HACKING SMOKE PASSED

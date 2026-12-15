@@ -1,0 +1,126 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  pass  oil kit has a collider table
+  pass  oil grid is real scale (4.0 m module, 3.6 m level)
+  pass  derelict kit has a collider table
+  pass  derelict grid is real scale (6.0 m module, 3.6 m level)
+  pass  facility kit has a collider table
+  pass  facility grid is real scale (6.0 m module, 4.5 m level)
+  pass  future kit has a collider table
+  pass  future grid is real scale (8.0 m module, 4.5 m level)
+  pass  electric kit has a collider table
+  pass  electric grid is real scale (2.0 m module, 3.0 m level)
+  pass  oil kit has 30 static pieces
+  pass  oil kit ships 1 door leaves
+  pass  oil kit ships 3 luminaire pieces
+  pass  derelict kit has 27 static pieces
+  pass  derelict kit ships 1 door leaves
+  pass  derelict kit ships 3 luminaire pieces
+  pass  facility kit has 29 static pieces
+  pass  facility kit ships 1 door leaves
+  pass  facility kit ships 3 luminaire pieces
+  pass  future kit has 21 static pieces
+  pass  future kit ships 1 door leaves
+  pass  future kit ships 3 luminaire pieces
+  pass  oil kit exported 35 pieces (>= 30)
+  pass  oil collider table names only real pieces []
+  pass  oil every static piece has a collider []
+  pass  structure decals on disk: 15
+  pass  derelict kit exported 31 pieces (>= 26)
+  pass  derelict collider table names only real pieces []
+  pass  derelict every static piece has a collider []
+  pass  structure decals on disk: 15
+  pass  facility kit exported 34 pieces (>= 30)
+  pass  facility collider table names only real pieces []
+  pass  facility every static piece has a collider []
+  pass  structure decals on disk: 15
+  pass  future kit exported 26 pieces (>= 22)
+  pass  future collider table names only real pieces []
+  pass  future every static piece has a collider []
+  pass  structure decals on disk: 15
+  pass  electric kit exported 6 pieces (>= 6)
+  pass  electric collider table names only real pieces []
+  pass  electric every static piece has a collider []
+  pass  structure decals on disk: 15
+  pass  load showcase res://levels/structures/oil_platform.tscn
+  pass  oil showcase runs clean
+  pass  oil showcase built a structure
+  pass  oil geometry merged into 22 chunks
+  pass  oil merges to 22 surfaces (draw calls)
+  pass  oil geometry is 75064 triangles
+  pass  oil collision has 196 shapes
+  pass  oil has 2 door pivots
+  pass  oil door pivot holds a leaf mesh
+  pass  oil door pivot holds a leaf mesh
+  pass  oil every door pivot has its logic (2/2)
+  pass  oil door swings open
+  pass  oil has 9 driven luminaires
+  pass  oil every luminaire has a lit lamp (9/9)
+  pass  oil places 5 spark props
+  pass  oil spark prop draws 4 arcs on a burst
+  pass  oil spark prop has a spark particle system
+  pass  oil runner stands at spawn (y 1.92, spawn 1.00)
+  pass  oil runner walks on the deck (3.9 m in 1 s)
+  pass  oil runner stays on the deck while walking (y 1.68)
+  pass  load showcase res://levels/structures/derelict_tower.tscn
+  pass  derelict showcase runs clean
+  pass  derelict showcase built a structure
+  pass  derelict geometry merged into 19 chunks
+  pass  derelict merges to 19 surfaces (draw calls)
+  pass  derelict geometry is 43845 triangles
+  pass  derelict collision has 202 shapes
+  pass  derelict has 1 door pivots
+  pass  derelict door pivot holds a leaf mesh
+  pass  derelict every door pivot has its logic (1/1)
+  pass  derelict door swings open
+  pass  derelict has 10 driven luminaires
+  pass  derelict every luminaire has a lit lamp (10/10)
+  pass  derelict places 6 spark props
+  pass  derelict spark prop draws 7 arcs on a burst
+  pass  derelict spark prop has a spark particle system
+  pass  derelict runner stands at spawn (y 0.00, spawn 1.00)
+  pass  derelict runner walks on the deck (2.5 m in 1 s)
+  pass  derelict runner stays on the deck while walking (y 0.00)
+  pass  load showcase res://levels/structures/facility_tower.tscn
+  pass  facility showcase runs clean
+  pass  facility showcase built a structure
+  pass  facility geometry merged into 26 chunks
+  pass  facility merges to 26 surfaces (draw calls)
+  pass  facility geometry is 23398 triangles
+  pass  facility collision has 142 shapes
+  pass  facility has 2 door pivots
+  pass  facility door pivot holds a leaf mesh
+  pass  facility door pivot holds a leaf mesh
+  pass  facility every door pivot has its logic (2/2)
+  pass  facility door swings open
+  pass  facility has 14 driven luminaires
+  pass  facility every luminaire has a lit lamp (14/14)
+  pass  facility places 7 spark props
+  pass  facility spark prop draws 2 arcs on a burst
+  pass  facility spark prop has a spark particle system
+  pass  facility runner stands at spawn (y 1.50, spawn 1.00)
+  pass  facility runner walks on the deck (2.5 m in 1 s)
+  pass  facility runner stays on the deck while walking (y 1.29)
+  pass  load showcase res://levels/structures/future_structures.tscn
+  pass  future showcase runs clean
+  pass  future showcase built a structure
+  pass  future geometry merged into 19 chunks
+  pass  future merges to 19 surfaces (draw calls)
+  pass  future geometry is 23382 triangles
+  pass  future collision has 75 shapes
+  pass  future has 1 door pivots
+  pass  future door pivot holds a leaf mesh
+  pass  future every door pivot has its logic (1/1)
+  pass  future door swings open
+  pass  future has 9 driven luminaires
+  pass  future every luminaire has a lit lamp (9/9)
+  pass  future places 5 spark props
+  pass  future spark prop draws 2 arcs on a burst
+  pass  future spark prop has a spark particle system
+  pass  future runner stands at spawn (y 0.00, spawn 1.00)
+  pass  future runner walks on the deck (3.7 m in 1 s)
+  pass  future runner stays on the deck while walking (y 0.00)
+  pass  spark scene exists: res://scenes/vfx/spark_junction.tscn
+
+checks: 121  failures: 0  errors: 0  warnings: 0
+STRUCTURES SMOKE PASSED
