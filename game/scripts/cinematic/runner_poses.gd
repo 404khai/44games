@@ -18,11 +18,14 @@ static func idle() -> Array:
 
 
 ## Weight forward on the front foot at the open bay door, shoulders hunched into the slipstream.
+## The arms are held straight and close to the flanks: an elbow bend here reads as a raised
+## forearm, because every entry is composed in the rest frame, not in the rotated arm's frame.
 static func braced() -> Array:
-	return _stance(6.0, 8.0, 26.0, 40.0) + [
-		["Spine", X, 5.0], ["Chest", X, 4.0], ["Neck", X, -7.0], ["Head", X, -6.0],
-		["LeftUpperArm", Z, 6.0, X, 12.0],
-		["RightUpperArm", Z, -4.0, X, 16.0],
+	return _stance(7.0, 8.0, 30.0, 0.0) + [
+		["Spine", X, 5.0], ["Chest", X, 4.0], ["Neck", X, -8.0], ["Head", X, -6.0],
+		["LeftUpperArm", Z, 8.0, X, 18.0],
+		["RightUpperArm", Z, -6.0, X, 22.0],
+		["LeftHand", X, -8.0], ["RightHand", X, -8.0],
 	]
 
 
@@ -78,6 +81,57 @@ static func leap() -> Array:
 		["LeftUpperLeg", Z, 6.0, X, -46.0], ["RightUpperLeg", Z, -6.0, X, 22.0],
 		["LeftLowerLeg", X, 62.0], ["RightLowerLeg", X, 14.0],
 		["LeftFoot", X, 30.0], ["RightFoot", X, 38.0],
+	]
+
+
+## Head-down freefall. The body is authored upright — the sequence turns the whole model over — so
+## this table is the dive pose in the runner's own frame: back arched, arms swept back along the
+## flanks, legs together and trailing, head up to look down the fall line. `buffet` is the
+## airspeed rumble in degrees, and `phase` drives it.
+static func dive(phase := 0.0, buffet := 0.0) -> Array:
+	var snap := sin(phase * 7.4) * buffet
+	var roll := sin(phase * 5.1 + 1.3) * buffet * 0.6
+	return [
+		["Hips", X, 9.0],
+		["Spine", X, -13.0], ["Chest", X, -9.0], ["Neck", X, -19.0], ["Head", X, 9.0],
+		["LeftShoulder", Z, -9.0], ["RightShoulder", Z, 9.0],
+		["LeftUpperArm", Z, -56.0 + roll, X, -44.0 + snap],
+		["RightUpperArm", Z, 56.0 - roll, X, -44.0 - snap],
+		["LeftLowerArm", Y, -36.0 - snap * 1.4], ["RightLowerArm", Y, 36.0 + snap * 1.4],
+		["LeftHand", Y, -12.0], ["RightHand", Y, 12.0],
+		["LeftUpperLeg", Z, 5.0 + roll * 0.5, X, -7.0], ["RightUpperLeg", Z, -5.0 + roll * 0.5, X, -5.0],
+		["LeftLowerLeg", X, 15.0 + snap * 0.5], ["RightLowerLeg", X, 11.0 - snap * 0.5],
+		["LeftFoot", X, 28.0], ["RightFoot", X, 26.0],
+		["LeftToes", X, -6.0], ["RightToes", X, -6.0],
+	]
+
+
+## The air-brake flare: everything opens at once — arms wide, legs spread, chest driven up into
+## the airflow so the suit stops like a parachute halfway out.
+static func flare_brake() -> Array:
+	return [
+		["Hips", X, -6.0],
+		["Spine", X, -20.0], ["Chest", X, -10.0], ["Neck", X, -12.0], ["Head", X, 4.0],
+		["LeftShoulder", Z, -14.0], ["RightShoulder", Z, 14.0],
+		["LeftUpperArm", Z, -16.0, X, -10.0], ["RightUpperArm", Z, 16.0, X, -10.0],
+		["LeftLowerArm", Y, -24.0], ["RightLowerArm", Y, 24.0],
+		["LeftUpperLeg", Z, 22.0, X, -16.0], ["RightUpperLeg", Z, -22.0, X, -16.0],
+		["LeftLowerLeg", X, 48.0], ["RightLowerLeg", X, 44.0],
+		["LeftFoot", X, 20.0], ["RightFoot", X, 18.0],
+	]
+
+
+## A hard landing: down on one knee, one hand driven into the ground, head coming up.
+static func kneel() -> Array:
+	return [
+		["Hips", X, 8.0],
+		["Spine", X, 28.0], ["Chest", X, 12.0], ["Neck", X, -26.0], ["Head", X, -14.0],
+		["LeftUpperArm", Z, -34.0, X, 64.0], ["RightUpperArm", Z, 44.0, X, 22.0],
+		["LeftLowerArm", Y, -26.0], ["RightLowerArm", Y, 52.0],
+		["LeftUpperLeg", Z, 10.0, X, -84.0], ["RightUpperLeg", Z, -14.0, X, 26.0],
+		["LeftLowerLeg", X, 98.0], ["RightLowerLeg", X, 74.0],
+		["LeftFoot", X, 14.0], ["RightFoot", X, 2.0],
+		["LeftToes", X, -12.0], ["RightToes", X, -10.0],
 	]
 
 

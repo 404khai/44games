@@ -251,9 +251,13 @@ func _spawn_anchor() -> Vector3:
 
 
 func _spawn_position() -> Vector3:
-	var at := _spawn_anchor()
-	Game.take_drop_spawn()
-	return at + Vector3(0.0, 1.1, 0.0)
+	# A run that came through the opening lands where the player actually brought the runner down:
+	# the cinematic hands over the touchdown transform, not just "the drop zone". A debug entry or a
+	# checkpoint has no cinematic spawn and uses the level's own anchors.
+	var from_drop := Game.take_drop_spawn() and Game.spawn_set
+	if from_drop:
+		return Game.spawn_transform.origin + Vector3(0.0, 0.35, 0.0)
+	return _spawn_anchor() + Vector3(0.0, 1.1, 0.0)
 
 
 ## Face the facility from the drop zone; face the way the level runs from anywhere else.

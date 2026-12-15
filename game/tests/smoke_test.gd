@@ -252,49 +252,128 @@ const INTRO_SCENE := "res://scenes/cinematic/intro_cinematic.tscn"
 
 
 func _cinematic_suite() -> void:
-	await _cinematic_runs_through()
+	await _cinematic_bay_hands_over()
+	await _cinematic_dives_and_flares()
 	await _cinematic_skips()
 	await _cinematic_resumes()
 	await _cinematic_runners()
 
 
-## The whole sequence, stepped on its own clock: beats in order, then control back at the landing.
-func _cinematic_runs_through() -> void:
+## Beat one: the bay intro ends with the player in control on the shoulder rig, standing at the
+## open ramp — not at the landing.
+func _cinematic_bay_hands_over() -> void:
 	Game.reset_intro()
 	var intro: IntroCinematic = await _spawn_intro(false)
-	var started_in_bay := intro.beat == IntroCinematic.Beat.INTAKE
-	var beats: Array[int] = []
-	var on_beat := func(b: int) -> void: beats.append(b)
-	intro.beat_changed.connect(on_beat)
+	_check(intro.beat == IntroCinematic.Beat.BAY, "intro opens in the bay (%s)" % intro.state())
+	_check(not intro.player.input_enabled, "the bay intro starts without player control")
+	_check(intro.cam.current and not intro.player.camera_rig.camera.current,
+			"the bay intro opens on the cinematic camera")
 	var guard := 0
+	while intro.beat == IntroCinematic.Beat.BAY and guard < 1200:
+		intro.advance(1.0 / 60.0)
+		guard += 1
+	_check(intro.beat == IntroCinematic.Beat.EDGE, "the bay intro hands over at the ramp (%s)" % intro.state())
+	var player := intro.player
+	_check(player.input_enabled, "hand control returns to the player in the bay")
+	_check(not intro.cam.current and player.camera_rig.camera.current,
+			"handoff hands the camera to the shoulder rig")
+	_check(intro.is_at_bay_edge(), "the runner stands at the ramp edge (%s)" % intro.bay.lip_distance(player.global_position))
+	_check(not intro.handed_off, "the run is not handed to the level yet")
+	# The player really can walk: one second of forward input moves them at the lip.
+	var start := player.global_position
+	_press(&"move_forward")
+	await _physics(12)
+	_release(&"move_forward")
+	_check(player.is_on_floor() and player.global_position.distance_to(start) > 0.2,
+			"the player walks on the bay deck (%.2f m)" % player.global_position.distance_to(start))
+	intro.queue_free()
+	await get_tree().process_frame
+
+
+## Beats two and three: the player's own jump turns into the head-down dive, the fall reaches its
+## terminal speed, the flare changes the landing velocity, and the handoff puts the player back in
+## control at the drop zone.
+func _cinematic_dives_and_flares() -> void:
+	Game.reset_intro()
+	var intro: IntroCinematic = await _spawn_intro(false)
+	while intro.beat == IntroCinematic.Beat.BAY:
+		intro.advance(1.0 / 60.0)
+	var events: Array[StringName] = []
+	intro.jumped.connect(func() -> void: events.append(&"jump"))
+	intro.trigger_jump()
+	intro.advance(1.0 / 60.0)
+	_check(events.has(&"jump") and intro.beat == IntroCinematic.Beat.DIVE,
+			"the player's jump turns into the dive (%s)" % intro.state())
+	_check(not intro.player.input_enabled, "the dive drives the runner, not the controller")
+	_check(not intro.player.is_physics_processing(), "the controller is parked during the dive")
+	# The body is head-down: the model's head axis points down the fall line.
+	var head := intro.player.model_root.global_basis.y
+	_check(head.y < -0.5, "the runner dives head first (head axis %s)" % head)
+	# The camera is above and behind the back, looking down the fall line.
+	var to_cam := intro.cam.global_position - intro.player.global_position
+	_check(to_cam.y > 1.0 and to_cam.dot(intro.dive.direction()) < 0.0,
+			"the dive camera sits above and behind (%s)" % to_cam)
+	var terminal_reached := false
+	var frames := 0
+	while intro.beat != IntroCinematic.Beat.LANDED and frames < 4000:
+		intro.advance(1.0 / 60.0)
+		frames += 1
+		if intro.dive.speed >= intro.dive.target_speed() - 0.5:
+			terminal_reached = true
+			break
+	_check(terminal_reached, "the fall reaches its terminal speed (%.1f m/s)" % intro.dive.speed)
+	_check(intro.dive.speed <= intro.dive.target_speed() + 0.01,
+			"terminal speed is the ceiling (%.1f of %.1f)" % [intro.dive.speed, intro.dive.target_speed()])
+	# The flare is offered low, so the fall runs on to the offer height first.
+	while intro.dive_altitude() > intro.flare_min_height and frames < 4000:
+		intro.advance(1.0 / 60.0)
+		frames += 1
+	# The flare: what the fall would have done untouched, against what the flare lands at.
+	var unflared := intro.impact_estimate(false)
+	intro.trigger_flare()
+	intro.advance(1.0 / 60.0)
+	_check(intro.beat == IntroCinematic.Beat.FLARE, "the flare opens on the player's call (%s)" % intro.state())
+	var guard := 0
+	while intro.beat != IntroCinematic.Beat.LANDED and guard < 4000:
+		intro.advance(1.0 / 60.0)
+		guard += 1
+	_check(intro.beat == IntroCinematic.Beat.LANDED, "the dive reaches the ground (%s)" % intro.state())
+	_check(intro.impact_speed < unflared * 0.6,
+			"the flare changes the landing velocity (%.1f vs %.1f m/s)" % [intro.impact_speed, unflared])
+	# Handoff: the player owns the runner on the drop zone, facing the facility.
 	while not intro.handed_off and guard < 4000:
 		intro.advance(1.0 / 60.0)
 		guard += 1
-	_check(intro.handed_off, "intro hands control back (%d frames)" % guard)
-	_check(started_in_bay and beats == [1, 2, 3], "intro runs intake, pan, drop, landed (%s)" % [beats])
+	_check(intro.handed_off, "the landing hands control back")
 	var player := intro.player
-	_check(player.input_enabled, "intro handoff enables the controller")
-	_check(is_equal_approx(player.capsule_radius, player.definition.capsule_radius), "handoff keeps the runner capsule")
-	_check(not intro.cam.current and player.camera_rig.camera.current, "handoff hands the camera to the shoulder rig")
-	_check(Game.spawn_set, "handoff records a spawn point")
-	_check(Game.spawn_transform.origin.distance_to(intro.island.spawn_transform().origin) < 0.5,
-			"spawn point sits on the island landing zone")
-	_check(Game.intro_progress == 3, "intro progress reaches landed")
-	# The handoff frame is meant to be a continuation of the drop, so the rig has to arrive on the
-	# runner with the beat flip instead of flying in from the fall's altitude afterwards.
+	_check(player.input_enabled, "the handoff gives the player the runner")
+	_check(not intro.cam.current and player.camera_rig.camera.current,
+			"the handoff hands the camera to the shoulder rig")
+	_check(Game.spawn_set and Game.spawn_transform.origin.distance_to(intro.landing_point) < 0.05,
+			"the spawn point is the landing point")
+	_check(player.global_position.distance_to(intro.landing_point) < 0.05,
+			"the runner stands on the landing point")
+	_check(Game.intro_progress == 4, "intro progress reaches landed")
 	await get_tree().process_frame
 	var handoff_local := player.global_transform.affine_inverse() * player.camera_rig.camera.global_position
 	_check(handoff_local.length() < 5.0, "handoff camera arrives on the runner's shoulder (%s)" % handoff_local)
 	await _physics(24)
-	_check(player.is_on_floor(), "runner stands on the island after the drop")
-	# The rig is top-level, so let it settle a few frames before reading its framing.
+	_check(player.is_on_floor(), "runner stands on the ground after the drop")
 	var rig_camera := player.camera_rig.camera
-	var camera_local := player.global_transform.affine_inverse() * rig_camera.global_position
+	# Measured in the rig's own yaw frame: the body stays unrotated (the campaign level rotates the
+	# model and lets the rig own the yaw), so player-local space is not the frame the framing is in.
+	var rig_space := Basis(Vector3.UP, player.camera_rig.get_yaw()).inverse()
+	var camera_local := rig_space * (rig_camera.global_position - player.global_position)
 	var chest := player.global_position + Vector3(0.0, 1.1, 0.0)
 	var facing := (-rig_camera.global_basis.z).dot((chest - rig_camera.global_position).normalized())
 	_check(camera_local.z > 2.0 and camera_local.y > 1.0 and camera_local.y < 3.4
 			and camera_local.length() > 2.4 and camera_local.length() < 5.0 and facing > 0.6,
 			"handoff camera sits behind the runner (%s, facing %.2f)" % [camera_local, facing])
+	# A straight dive from the bay has to come down close enough to the marked zone to be the same
+	# insertion point the mission uses.
+	var off := Vector2(player.global_position.x - intro.zone_point.x,
+			player.global_position.z - intro.zone_point.z).length()
+	_check(off < 26.0, "a straight dive lands on the marked zone (%.1f m off)" % off)
 	intro.queue_free()
 	await get_tree().process_frame
 
@@ -305,7 +384,7 @@ func _cinematic_skips() -> void:
 	var intro: IntroCinematic = await _spawn_intro(false)
 	for i in 30:
 		intro.advance(1.0 / 60.0)
-	_check(intro.state() == &"intake", "intro starts in the bay (%s)" % intro.state())
+	_check(intro.state() == &"bay", "intro starts in the bay (%s)" % intro.state())
 	intro.skip()
 	_check(intro.handed_off and intro.state() == &"landed", "skip lands the runner (%s)" % intro.state())
 	_check(intro.player.input_enabled, "skip hands over control")
@@ -313,7 +392,7 @@ func _cinematic_skips() -> void:
 	_check(intro.handed_off, "skipping twice is a no-op")
 	intro.advance(1.0 / 60.0)
 	await _physics(4)
-	_check(intro.player.is_on_floor(), "skipped runner stands on the island")
+	_check(intro.player.is_on_floor(), "skipped runner stands on the drop zone")
 	intro.queue_free()
 	await get_tree().process_frame
 
@@ -321,12 +400,13 @@ func _cinematic_skips() -> void:
 ## A quit mid-sequence resumes at the beat it stopped on instead of replaying the bay.
 func _cinematic_resumes() -> void:
 	Game.reset_intro()
-	Game.intro_progress = 2
+	Game.intro_progress = 1
 	var intro: IntroCinematic = await _spawn_intro(false, &"", false)
-	_check(intro.state() == &"drop", "resumes at the drop (%s)" % intro.state())
-	for i in 120:
+	_check(intro.state() == &"edge", "resumes at the bay edge with control (%s)" % intro.state())
+	_check(intro.player.input_enabled, "a resumed run hands control straight back")
+	for i in 60:
 		intro.advance(1.0 / 60.0)
-	_check(intro.state() == &"drop" and intro.altitude < 200.0, "resumed drop is falling (alt %.1f)" % intro.altitude)
+	_check(intro.state() == &"edge", "the resumed run waits for the player's jump")
 	intro.queue_free()
 	await get_tree().process_frame
 	Game.reset_intro()
@@ -339,6 +419,11 @@ func _cinematic_runners() -> void:
 		var intro: IntroCinematic = await _spawn_intro(true, id)
 		_check(intro.hud.skin == id, "HUD skin follows the runner (%s)" % id)
 		_check(intro.player.definition.id == id, "sequence loads the %s model" % id)
+		while intro.beat == IntroCinematic.Beat.BAY:
+			intro.advance(1.0 / 60.0)
+		intro.trigger_jump()
+		intro.advance(1.0 / 60.0)
+		_check(intro.beat == IntroCinematic.Beat.DIVE, "%s jumps from the ramp" % id)
 		var guard := 0
 		while not intro.handed_off and guard < 4000:
 			intro.advance(1.0 / 60.0)

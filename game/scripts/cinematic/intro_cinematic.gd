@@ -1,93 +1,143 @@
-## The opening sequence: a runner's-eye view inside the drop bay, a cinematic pull out to third
-## person, then the freefall and the handoff to the player at touchdown.
+## The opening: the bay, the player's own jump, and the dive.
 ##
-## The whole sequence runs off `advance(delta)` rather than _process, so the smoke suite can step
-## it deterministically, and every beat has a well-defined t = 0 state, which is what makes
-## skipping, re-running and resuming mid-sequence safe.
+## Three beats, in the order the player experiences them:
+##
+## 1. **Bay.** The camera starts where the runner's eyes are, inside the drop bay with the ramp open
+##    ahead, and pulls back to the shoulder rig over a few seconds. It ends with control handed to
+##    the player standing at the ramp — not at the landing. The runner walks the last stride on
+##    their own, or gets shoved up to the lip by the squad.
+## 2. **Dive.** Jumping at the lip turns the runner over into a head-down dive. The camera swings
+##    above and behind the body, so the player is looking at the runner's back with the island
+##    dropping away below. After one second of framing the player steers: the fall's heading and
+##    its steepness, tracking the marked landing zone.
+## 3. **Landing.** The flare is the player's to spend, and the impact is whatever speed they
+##    arrive at. Then control hands over for good at the drop zone.
+##
+## The sequence runs off `advance(delta)` rather than `_process`, so the smoke suite can step it
+## deterministically, and it builds the level's own world (`LevelParts`) rather than a stand-in, so
+## the island below is the island the mission plays on.
 class_name IntroCinematic
 extends Node3D
 
 signal beat_changed(beat: int)
 signal finished(skipped: bool)
+signal jumped()
+signal flared(speed_before: float)
+signal touched_down(impact_speed: float)
 
-enum Beat { INTAKE, PAN, DROP, LANDED }
+enum Beat { BAY, EDGE, DIVE, FLARE, LANDED }
 
+const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const MODELS := {
 	&"killshot": "res://scenes/cinematic/runner_killshot.tscn",
 	&"sentinel": "res://scenes/cinematic/runner_sentinel.tscn",
 	&"neuromancer": "res://scenes/cinematic/runner_neuromancer.tscn",
 }
-const PRESETS := [
-	{"name": "Drop Storm", "scene": "res://environments/preset_drop_storm.tscn"},
+const PRESETS: Array[Dictionary] = [
 	{"name": "Exterior Haze", "scene": "res://environments/preset_exterior_haze.tscn"},
+	{"name": "Drop Storm", "scene": "res://environments/preset_drop_storm.tscn"},
 	{"name": "Interior Facility", "scene": "res://environments/preset_interior_facility.tscn"},
 ]
-const SKIN_FALL_SPEED := 52.0
-const SKIN_ACCEL := 19.0
-const FLARE_HEIGHT := 26.0
 
 @export_group("Timing")
-@export var intake_seconds := 8.5
-@export var pan_seconds := 7.6
-@export var leap_hold := 0.85
-@export var drop_height := 210.0
-@export var ship_speed := 34.0
+## The short camera move inside the bay, from the runner's eyes back to the shoulder rig.
+@export var bay_intro_seconds := 6.5
+## Framing the dive before the player's stick starts steering it.
+@export var dive_framing_seconds := 1.0
+## How long the runner stands in control on the drop zone before the level takes over.
+@export var link_seconds := 1.4
+## The squad shoves an idle runner toward the ramp after this long in the bay.
+@export var nudge_after := 9.0
+@export var nudge_repeat := 6.5
+@export_group("Drop")
+## Altitude of the bay above the landing zone.
+@export var drop_height := 440.0
+## How far upwind of the landing zone the bay sits, so the dive carries onto the marker.
+@export var approach_distance := 240.0
+## Below this height the flare is offered; below `flare_prompt_height` the visor insists.
+@export var flare_min_height := 110.0
+@export var flare_prompt_height := 80.0
+@export var landing_hold := 0.55
 @export_group("Setup")
 @export var preset_index := 0
 @export var forced_runner: StringName = &""
 ## Showcase scenes replay from the top even when the game has already played the intro. The game
 ## flow leaves it false so a quit mid-sequence resumes at the beat it stopped on.
 @export var replay := false
-## How long the runner stands in control on the drop zone before the level takes over. The loop's
-## handoff is cinematic -> level; the showcase holds here instead of leaving.
-@export var link_seconds := 1.4
 ## Showcase: hold a slow orbit on the runner after touchdown instead of leaving the scene.
 @export var hold_after_landing := false
 
-var beat: Beat = Beat.INTAKE
+var beat: Beat = Beat.BAY
 var handed_off := false
 var clock := 0.0
 var beat_time := 0.0
-var pan_progress := 0.0
-var drop_progress := 0.0
 var player: ThirdPersonCharacter
 var bay: DropBay
-var island: DropIsland
+var terrain: IslandTerrain
 var hud: VisorHud
 var cam: Camera3D
 var wind: WindFx
 var pose: ProceduralPose
 var definition: CharacterDefinition
-var fall_speed := 0.0
-var altitude := 0.0
+var dive := FallSim.new()
+var zone: LandingZone
+## Where the marker stands: the fall's target, not a magnet.
+var zone_point := Vector3.ZERO
+## Where the runner actually touched down.
+var landing_point := Vector3.ZERO
+var impact_speed := 0.0
+var flared_at := -1.0
 
+var _world: Node3D
 var _model: Node3D
-var _camera_yaw := 0.0
-var _camera_pitch := 0.0
+var _hooks: Dictionary = {}
+var _squad: Array[Node3D] = []
+var _squad_poses: Array[ProceduralPose] = []
+var _squad_phase := 0.0
+var _door_dir := Vector3.FORWARD
+var _door_yaw := 0.0
 var _look_yaw := 0.0
 var _look_pitch := 0.0
-var _fall_origin := Vector3.ZERO
-var _door_dir := Vector3.FORWARD
-var _fall_offset := Vector3.ZERO
-var _drift := FastNoiseLite.new()
-var _pose_target: Array = []
-var _pose_origin: Array = []
-var _pose_blend := 1.0
-var _handoff_fade := 0.0
+var _mouse_steer := Vector2.ZERO
+var _steer := Vector2.ZERO
+var _jump_requested := false
+var _flare_requested := false
+var _nudged_at := -1.0
+var _nudge_cool := 0.0
+var _nudging := false
+var _nudge_from := Vector3.ZERO
+var _nudge_target := Vector3.ZERO
+var _nudge_clock := 0.0
+var _landing_clock := 0.0
+var _impact_pose := RunnerPoses.dive()
+var _impact_flash := 0.0
+var _prompt_restore := 0.0
+var _jump_fov := 70.0
+var _handoff_done := false
 var _finished_emitted := false
 var _departed := false
 var _link_left := 0.0
 var _preset: Node3D
 var _env: Environment
+var _puff: GPUParticles3D
+var _shake := FastNoiseLite.new()
+var _shake_clock := 0.0
+var _flare_boost := 0.0
+var _fall_offset := Vector3.ZERO
+var _altitude := 0.0
+var _zone_screen := Vector2.ZERO
+var _zone_on_screen := false
 
 
 func _ready() -> void:
-	_drift.seed = 8123
-	_drift.frequency = 0.35
+	_shake.seed = 4471
+	_shake.frequency = 0.6
 	_build_world()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var resume := 0 if replay else int(Game.intro_progress)
-	_enter_beat(clampi(resume, 0, int(Beat.LANDED)) as Beat, true)
+	if resume >= int(Beat.DIVE):
+		resume = int(Beat.LANDED)
+	_enter_beat(resume as Beat, true)
 
 
 func _process(delta: float) -> void:
@@ -103,14 +153,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"debug_cycle_environment"):
 		apply_preset((preset_index + 1) % PRESETS.size())
 		return
-	if beat == Beat.INTAKE:
-		if event.is_action_pressed(&"jump") or event.is_action_pressed(&"interact"):
-			_enter_beat(Beat.PAN)
-			return
+	if beat == Beat.BAY:
 		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			var motion := (event as InputEventMouseMotion).screen_relative
-			_look_yaw = clampf(_look_yaw - motion.x * 0.0016, deg_to_rad(-58.0), deg_to_rad(58.0))
-			_look_pitch = clampf(_look_pitch + motion.y * 0.0016, deg_to_rad(-26.0), deg_to_rad(58.0))
+			_look_yaw = clampf(_look_yaw - motion.x * 0.0016, deg_to_rad(-52.0), deg_to_rad(52.0))
+			_look_pitch = clampf(_look_pitch + motion.y * 0.0016, deg_to_rad(-22.0), deg_to_rad(46.0))
+		return
+	if beat == Beat.EDGE:
+		if event.is_action_pressed(&"jump"):
+			_jump_requested = true
+		elif event.is_action_pressed(&"crouch"):
+			# Crouch at the lip is "get down", not "leap": it just walks the runner back a step.
+			player.velocity += _door_dir * -1.2
+		return
+	if beat == Beat.DIVE:
+		if event.is_action_pressed(&"jump") or event.is_action_pressed(&"crouch"):
+			_flare_requested = true
+		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			var motion := (event as InputEventMouseMotion).screen_relative
+			_mouse_steer += Vector2(motion.x, motion.y) * 0.006
+			_mouse_steer = _mouse_steer.clamp(Vector2(-1.0, -1.0), Vector2(1.0, 1.0))
 
 
 # --- Public API -------------------------------------------------------------
@@ -131,12 +193,14 @@ func advance(delta: float) -> void:
 		_showcase_orbit(delta)
 		return
 	match beat:
-		Beat.INTAKE:
-			_step_intake(delta)
-		Beat.PAN:
-			_step_pan(delta)
-		Beat.DROP:
-			_step_drop(delta)
+		Beat.BAY:
+			_step_bay(delta)
+		Beat.EDGE:
+			_step_edge(delta)
+		Beat.DIVE:
+			_step_dive(delta)
+		Beat.FLARE:
+			_step_dive(delta)
 		Beat.LANDED:
 			_step_landed(delta)
 	if _departed:
@@ -145,36 +209,116 @@ func advance(delta: float) -> void:
 
 
 func total_seconds() -> float:
-	return intake_seconds + pan_seconds + leap_hold + _fall_duration()
+	return bay_intro_seconds + 2.0 + 12.0
 
 
 func state() -> StringName:
-	return [&"intake", &"pan", &"drop", &"landed"][int(beat)]
+	return [&"bay", &"edge", &"dive", &"flare", &"landed"][int(beat)]
+
+
+## What the smoke suite and the capture rig drive instead of a keyboard.
+func trigger_jump() -> void:
+	_jump_requested = true
+
+
+func trigger_flare() -> void:
+	_flare_requested = true
+
+
+## Speed the fall would land at from here, with or without a flare. The suite uses this to prove
+## the flare is what changes the landing.
+func impact_estimate(with_flare: bool) -> float:
+	return dive.predict_impact(_ground_under(dive.position.x, dive.position.z), with_flare)
+
+
+func dive_altitude() -> float:
+	return _ground_altitude(dive.position)
+
+
+func is_at_bay_edge() -> bool:
+	return bay != null and bay.is_at_edge(player.global_position)
+
+
+func landing_transform() -> Transform3D:
+	var yaw := _facility_yaw()
+	return Transform3D(Basis(Vector3.UP, yaw), landing_point)
 
 
 # --- World ------------------------------------------------------------------
 
 func _build_world() -> void:
-	var environment: Dictionary = PRESETS[preset_index]
 	_set_preset(preset_index)
+	_world = Node3D.new()
+	_world.name = "World"
+	add_child(_world)
+	# The intro plays on the level's own island: same terrain, same exterior dressing, same
+	# planting and the same facility shell the mission uses, so the fall is a view of the real map
+	# and the landing is a real place rather than a set the level then contradicts.
+	terrain = LevelParts.make_terrain(_world)
+	_merge(LevelParts.make_exterior(_world, terrain))
+	_merge(LevelParts.make_facility(_world))
+	LevelParts.make_vegetation(_world, terrain)
+	LevelParts.tune_environment(_world)
+	_update_fog()
 
-	island = DropIsland.new()
-	island.name = "Island"
-	add_child(island)
+	zone_point = _choose_landing_point()
+	landing_point = zone_point
+	zone = LandingZone.new()
+	zone.name = "LandingZone"
+	add_child(zone)
+	zone.place(zone_point, _ground_under(zone_point.x, zone_point.z))
 
+	_build_bay()
+	_build_runner()
+	_build_camera()
+	_build_hud()
+	_build_squad()
+
+
+func _merge(part: Dictionary) -> void:
+	for key in part:
+		_hooks[key] = part[key]
+
+
+## The landing zone: the mission's own drop plate, pushed a stride toward the facility so the
+## runner comes down on the lip of the compound's apron looking straight at it.
+func _choose_landing_point() -> Vector3:
+	var drop: Variant = _hooks.get("drop")
+	var base: Vector3 = drop if drop is Vector3 else Vector3(-96.0, 50.0, -208.0)
+	var toward := Vector3(LevelParts.FACILITY_ORIGIN.x - base.x, 0.0, LevelParts.FACILITY_ORIGIN.z - base.z)
+	toward = toward.normalized()
+	var at := base + toward * 11.0
+	at.y = _ground_under(at.x, at.z)
+	return at
+
+
+## The cinematic runner scenes bake the exporter's half turn into the rig (their toes lead +Z), so
+## the model's front is +Z while the shoulder rig looks along its own -Z. One direction therefore
+## needs two yaws, and the body one is the opposite of the camera one.
+func _model_yaw(dir: Vector3) -> float:
+	return atan2(dir.x, dir.z)
+
+
+func _view_yaw(dir: Vector3) -> float:
+	return atan2(-dir.x, -dir.z)
+
+
+func _build_bay() -> void:
 	bay = DropBay.new()
 	bay.name = "Bay"
-	bay.position = Vector3(0.0, drop_height, 0.0)
-	# The bay's ramp faces bay-local +Z, so turn the ship module to face world -Z: the runner's
-	# model forward (the controller's convention) then lines up with the door.
-	# The ship is in a descent: nose down and rolled a few degrees, which also tips the open ramp
-	# down over the island instead of at the horizon.
-	var bay_yaw := Basis(Vector3.UP, PI + deg_to_rad(-12.0))
-	var bay_tilt := Basis(Vector3.RIGHT, deg_to_rad(9.0)) * Basis(Vector3.BACK, deg_to_rad(4.0))
+	# Upwind of the drop, so the dive runs down the island toward the facility and the player's
+	# heading and the landing zone agree from the first frame of the fall.
+	var back := Vector3(sin(_facility_yaw() + PI), 0.0, cos(_facility_yaw() + PI))
+	bay.position = zone_point + back * approach_distance + Vector3.UP * drop_height
+	var bay_yaw := Basis(Vector3.UP, _facility_yaw())
+	var bay_tilt := Basis(Vector3.RIGHT, deg_to_rad(19.0)) * Basis(Vector3.BACK, deg_to_rad(3.0))
 	bay.basis = bay_yaw * bay_tilt
 	add_child(bay)
 	_door_dir = (bay.to_global(Vector3(0.0, 0.0, 1.0)) - bay.global_position).normalized()
+	_door_yaw = _model_yaw(_door_dir)
 
+
+func _build_runner() -> void:
 	var runner_id: StringName = forced_runner
 	definition = Game.selected
 	if runner_id != &"":
@@ -186,34 +330,41 @@ func _build_world() -> void:
 	var model_scene: PackedScene = load(MODELS.get(runner_id, MODELS[&"killshot"]))
 	var custom := definition.duplicate() as CharacterDefinition
 	custom.model_scene = model_scene
-	player = (preload("res://scenes/player/player.tscn") as PackedScene).instantiate() as ThirdPersonCharacter
+	player = PLAYER_SCENE.instantiate() as ThirdPersonCharacter
 	player.name = "Runner"
 	player.definition = custom
-	player.input_enabled = false
 	add_child(player)
-	# The sequence drives the runner by transform, so the controller must not integrate gravity.
-	player.set_physics_process(false)
-	player.velocity = Vector3.ZERO
+	player.global_position = bay.edge_mark()
+	player.model_root.transform.basis = Basis(Vector3.UP, _door_yaw)
+	player.reset_physics_interpolation()
+	player.input_enabled = false
 	_model = player.model
 	if _model:
 		var skeleton := _model.find_child("Skeleton3D", true, false) as Skeleton3D
 		if skeleton:
 			pose = ProceduralPose.new(skeleton)
+	_update_pose(RunnerPoses.braced(), 1.0)
 
+
+func _build_camera() -> void:
+	player.camera_rig.snap_to(_view_yaw(_door_dir), deg_to_rad(-7.0))
+	player.camera_rig.snap_follow()
 	cam = Camera3D.new()
 	cam.name = "CinematicCamera"
-	cam.fov = 46.0
+	cam.fov = 56.0
 	cam.near = 0.05
-	cam.far = 1400.0
+	cam.far = 2400.0
 	cam.attributes = CameraAttributesPractical.new()
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(cam)
 	cam.current = true
-
+	player.camera_rig.camera.current = false
 	wind = WindFx.new()
 	wind.name = "Wind"
 	cam.add_child(wind)
 
+
+func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "UI"
 	add_child(layer)
@@ -221,7 +372,31 @@ func _build_world() -> void:
 	hud.name = "VisorHud"
 	layer.add_child(hud)
 	hud.setup(definition)
-	hud.set_glass(0.0)
+	hud.set_glass(1.0)
+
+
+## Two squad mates on the benches: the bay reads as a full stick, and one of them is the runner who
+## shoves a dawdling player up to the ramp.
+func _build_squad() -> void:
+	var others: Array[StringName] = []
+	for id in MODELS:
+		if definition == null or id != definition.id:
+			others.append(id)
+	for i in mini(others.size(), 2):
+		var scene: PackedScene = load(MODELS[others[i]])
+		if scene == null:
+			continue
+		var mate := scene.instantiate() as Node3D
+		mate.name = "Squad%d" % i
+		add_child(mate)
+		mate.global_position = bay.squad_mark(-1.0 if i == 0 else 1.0)
+		mate.global_basis = Basis(Vector3.UP, _door_yaw)
+		var skel := mate.find_child("Skeleton3D", true, false) as Skeleton3D
+		if skel:
+			var squad_pose := ProceduralPose.new(skel)
+			squad_pose.apply(RunnerPoses.braced(), 1.0)
+			_squad_poses.append(squad_pose)
+		_squad.append(mate)
 
 
 func _set_preset(index: int) -> void:
@@ -236,18 +411,10 @@ func _set_preset(index: int) -> void:
 	var world_env := _preset.find_child("WorldEnvironment", true, false) as WorldEnvironment
 	_env = world_env.environment.duplicate() as Environment if world_env and world_env.environment else null
 	if _env:
-		if _env.sky and _env.sky.sky_material is ProceduralSkyMaterial:
-			var sky := (_env.sky.sky_material as ProceduralSkyMaterial).duplicate() as ProceduralSkyMaterial
-			sky.sun_angle_max = 9.0
-			sky.sun_curve = 0.45
-			var tamed_sky := Sky.new()
-			tamed_sky.sky_material = sky
-			_env.sky = tamed_sky
-		_env.glow_intensity = minf(_env.glow_intensity, 0.6)
 		world_env.environment = _env
 
 
-## Swap the lighting preset at runtime (the graybox level cycles these on F2; captures pass one in).
+## Swap the lighting preset at runtime (captures pass one in; F2 cycles it live).
 func apply_preset(index: int) -> void:
 	_set_preset(index)
 	_update_fog()
@@ -258,169 +425,299 @@ func apply_preset(index: int) -> void:
 func _enter_beat(next: Beat, restoring := false) -> void:
 	beat = next
 	beat_time = 0.0
-	pan_progress = 0.0
 	hud.set_phase(state())
 	Game.intro_progress = int(next)
 	match next:
-		Beat.INTAKE:
-			_place_runner_at_door()
+		Beat.BAY:
+			_place_runner_at_ramp()
 			_model.visible = false
 			hud.set_glass(1.0)
 			_look_yaw = 0.0
-			_look_pitch = deg_to_rad(14.0)
-			_place_visor_camera()
-			wind.set_speed(9.0)
+			_look_pitch = deg_to_rad(10.0)
+			cam.current = true
+			player.camera_rig.camera.current = false
+			wind.set_speed(11.0)
+			bay.set_wind(11.0)
 			_update_pose(RunnerPoses.braced(), 1.0)
-		Beat.PAN:
-			_place_runner_at_door()
-			_model.visible = false
-			hud.set_glass(1.0)
-			pan_progress = 0.0
-			_place_pan_camera(0.0)
-			wind.set_speed(12.0)
-			_update_pose(RunnerPoses.braced(), 1.0)
-		Beat.DROP:
-			# A live hand-over keeps the runner where the pan left them; a resume puts them back
-			# on the stand mark first, so both start the leap from the same place.
-			_place_runner_at_door()
-			_begin_drop()
+		Beat.EDGE:
+			_hand_over_at_ramp()
+		Beat.DIVE, Beat.FLARE:
+			_begin_dive()
 		Beat.LANDED:
-			_handoff()
+			if restoring:
+				_land(true)
+			else:
+				_touch_down()
 	beat_changed.emit(int(next))
-	if restoring:
-		_handoff_fade = 0.0
+	if restoring and next != Beat.LANDED:
+		_look_yaw = 0.0
 
 
-func _step_intake(delta: float) -> void:
-	_place_visor_camera()
+func _place_runner_at_ramp() -> void:
+	player.set_physics_process(true)
+	player.velocity = Vector3.ZERO
+	player.input_enabled = false
+	player.global_position = bay.edge_mark()
+	player.model_root.transform.basis = Basis(Vector3.UP, _door_yaw)
+	player.reset_physics_interpolation()
+	player.camera_rig.snap_to(_view_yaw(_door_dir), deg_to_rad(-7.0))
+	player.camera_rig.snap_follow()
+
+
+func _step_bay(delta: float) -> void:
+	var t := clampf(beat_time / maxf(bay_intro_seconds, 0.1), 0.0, 1.0)
+	_place_bay_camera(t)
+	_model.visible = cam.global_position.distance_to(player.global_position) > 0.62
+	hud.set_glass(1.0 - smoothstep(0.18, 0.78, t) * 0.34)
+	hud.set_readout(bay.global_position.y - IslandTerrain.SEA_LEVEL, 11.0, "JUMPMASTER  HOLD")
 	_update_pose(RunnerPoses.braced(), 1.0)
-	wind.set_speed(9.0)
-	hud.set_readout(altitude, 46.0, "JUMPMASTER  HOLD")
-	if beat_time >= intake_seconds:
-		_enter_beat(Beat.PAN)
+	bay.set_wind(11.0)
+	wind.set_speed(11.0)
+	if t >= 1.0:
+		_enter_beat(Beat.EDGE)
 
 
-func _step_pan(delta: float) -> void:
-	pan_progress = clampf(beat_time / pan_seconds, 0.0, 1.0)
-	_place_pan_camera(pan_progress)
-	_update_pose(RunnerPoses.braced(), 1.0)
-	var distance := cam.global_position.distance_to(player.global_position)
-	_model.visible = distance > 0.55
-	hud.set_glass(clampf(1.0 - smoothstep(0.12, 0.62, pan_progress), 0.0, 1.0))
-	hud.set_readout(altitude, 46.0)
-	if pan_progress >= 1.0 and beat_time >= pan_seconds + 0.6:
-		_enter_beat(Beat.DROP)
-
-
-func _begin_drop() -> void:
-	beat_time = 0.0
-	fall_speed = 0.0
+## Hand control over standing at the ramp, on the shoulder rig, with the bay still open in front.
+func _hand_over_at_ramp() -> void:
 	_model.visible = true
-	# The leap starts from where the runner was standing, so the pull-out and the jump share a
-	# position instead of teleporting the body between beats.
-	_fall_origin = player.global_position
-	player.model_root.transform.basis = Basis(Vector3.UP, _door_yaw())
-	player.reset_physics_interpolation()
-	hud.set_phase(&"drop")
-	hud.set_glass(0.0)
-	_update_pose(RunnerPoses.leap(), 1.0)
-	_look_yaw = 0.0
-	_fall_offset = cam.global_position - player.global_position
+	player.input_enabled = true
+	player.set_physics_process(true)
+	player.camera_rig.input_enabled = true
+	cam.current = false
+	player.camera_rig.camera.current = true
+	player.camera_rig.snap_to(_view_yaw(_door_dir), deg_to_rad(-8.0))
+	player.camera_rig.snap_follow()
+	player.camera_rig.reset_physics_interpolation()
+	player.camera_rig.global_position = player.global_position + Vector3.UP * player.camera_rig.pivot_height
+	hud.set_glass(0.5)
+	hud.set_phase(&"edge")
+	hud.set_prompt("WALK TO THE RAMP  //  JUMP TO DEPLOY")
+	wind.set_speed(13.0)
+	bay.set_wind(13.0)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _step_drop(delta: float) -> void:
-	var ground_y: float = island.global_position.y + 0.02
-	var remaining := player.global_position.y - ground_y
-	# Leap out of the ramp, then fall: accelerate to terminal, flare in the last stretch.
-	var launch := clampf(beat_time / leap_hold, 0.0, 1.0)
-	var outward := 2.6 * (1.0 - smoothstep(0.0, 1.0, launch))
-	if beat_time < leap_hold:
-		player.global_position += Vector3(0.0, 0.4 * delta, 0.0) + _door_dir * outward * delta
-		fall_speed = 0.0
-		altitude = remaining
-		_update_pose(RunnerPoses.leap(), 1.0)
-		_place_leap_camera()
-		wind.set_speed(8.0)
-		hud.set_readout(altitude, 8.0, "LINK  NOMINAL")
+func _step_edge(delta: float) -> void:
+	var at_edge := is_at_bay_edge()
+	bay.jumpmaster_clear = at_edge
+	if at_edge and not _jump_requested:
+		hud.set_prompt("JUMP  //  GO")
+	hud.set_readout(0.0, player.get_horizontal_speed(), "SEAL  02  OPEN")
+	_squad_step(delta)
+	if _jump_requested:
+		_jump_requested = false
+		if at_edge or bay.lip_distance(player.global_position) < 3.2:
+			_begin_dive()
+			return
+	if bay.is_past_lip(player.global_position):
+		# Stepped out of the ship without jumping: the fall starts from there.
+		_begin_dive()
 		return
+	# A runner who idles in the bay gets moved along by the stick behind them.
+	_nudge_cool = maxf(_nudge_cool - delta, 0.0)
+	if beat_time > nudge_after and _nudge_cool <= 0.0 and not at_edge:
+		_start_nudge()
 
-	fall_speed = minf(fall_speed + SKIN_ACCEL * delta, SKIN_FALL_SPEED)
-	if remaining < FLARE_HEIGHT:
-		var target := lerpf(12.0, SKIN_FALL_SPEED, clampf(remaining / FLARE_HEIGHT, 0.0, 1.0))
-		fall_speed = minf(fall_speed, maxf(target, 11.0))
-	var step := fall_speed * delta
-	player.global_position.y -= step
-	player.global_position += _door_dir * outward * delta * 0.4
+
+func _begin_dive() -> void:
+	if beat == Beat.DIVE or beat == Beat.FLARE:
+		return
+	beat = Beat.DIVE
+	beat_time = 0.0
+	Game.intro_progress = int(Beat.DIVE)
+	hud.set_phase(&"dive")
+	# The visor readouts stay, the lens stays clear: the glass tint at this strength would eat the
+	# contrast the fall is supposed to have.
+	hud.set_glass(0.3)
+	cam.fov = _jump_fov
+	player.set_physics_process(false)
+	player.input_enabled = false
+	player.camera_rig.input_enabled = false
+	cam.current = true
+	player.camera_rig.camera.current = false
+	player.velocity = Vector3.ZERO
+	dive.reset(player.global_position, _door_yaw_as_heading(), 62.0)
+	# The leap carries the runner clear of the ramp before the dive takes over.
+	dive.speed = 9.0
+	_model.visible = true
+	player.model_root.transform.basis = _dive_basis()
+	_update_pose(RunnerPoses.leap(), 1.0)
+	# Start the dive camera where the shoulder rig was, so the jump swings the view instead of
+	# cutting to it, and carry the rig's fov into the dive curve.
+	_fall_offset = player.camera_rig.camera.global_position - player.global_position
+	_jump_fov = player.camera_rig.camera.fov
+	_place_dive_camera(1.0, true)
+	wind.set_speed(12.0)
+	bay.jumpmaster_clear = false
+	jumped.emit()
+	beat_changed.emit(int(Beat.DIVE))
+
+
+## The fall's heading in FallSim's convention: +Z at yaw 0, so it is the negated door yaw.
+func _door_yaw_as_heading() -> float:
+	return atan2(_door_dir.x, _door_dir.z)
+
+
+func _step_dive(delta: float) -> void:
+	var steer := Vector2.ZERO
+	if beat_time > dive_framing_seconds:
+		steer = _steer_intent()
+	dive.step(delta, steer)
+	player.global_position = dive.position
+	player.model_root.transform.basis = _dive_basis()
 	player.reset_physics_interpolation()
-	altitude = maxf(player.global_position.y - ground_y, 0.0)
-	drop_progress = clampf(1.0 - altitude / drop_height, 0.0, 1.0)
-	wind.set_speed(fall_speed)
-	hud.set_readout(altitude, fall_speed)
-	_update_drop_pose(remaining)
-	_place_drop_camera(remaining, delta)
-	if altitude <= 0.02:
-		_land(false)
+	_altitude = dive_altitude()
+	_update_fall_pose()
+	_place_dive_camera(delta, false)
+	wind.set_speed(dive.speed)
+	_zone_tick(delta)
+	if _prompt_restore > 0.0:
+		_prompt_restore -= delta
+		if _prompt_restore <= 0.0:
+			hud.set_phase(&"dive")
+	if _flare_requested:
+		_flare_requested = false
+		if _try_flare():
+			return
+	if _altitude <= 0.35:
+		_touch_down()
+
+
+func _try_flare() -> bool:
+	if beat == Beat.FLARE:
+		return false
+	if _altitude > flare_min_height:
+		hud.set_prompt("AIR BRAKE  //  TOO  HIGH")
+		_prompt_restore = 1.2
+		return false
+	var before := dive.speed
+	if not dive.flare():
+		return false
+	flared_at = _altitude
+	beat = Beat.FLARE
+	beat_time = 0.0
+	Game.intro_progress = int(Beat.FLARE)
+	_flare_boost = 1.0
+	hud.set_phase(&"flare")
+	hud.set_flare(false, true)
+	wind.set_speed(before)
+	flared.emit(before)
+	return true
+
+
+func _steer_intent() -> Vector2:
+	var axis := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	var look := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
+	var intent := Vector2(axis.x, -axis.y) + Vector2(look.x, -look.y) * 0.85 + _mouse_steer
+	_mouse_steer = _mouse_steer * exp(-6.0 * maxf(get_process_delta_time(), 1.0 / 240.0))
+	_steer = intent.clamp(Vector2(-1.0, -1.0), Vector2(1.0, 1.0))
+	return _steer
+
+
+# --- Landing ----------------------------------------------------------------
+
+func _touch_down() -> void:
+	if beat == Beat.LANDED:
+		return
+	impact_speed = maxf(dive.fall_speed(), 0.0)
+	beat = Beat.LANDED
+	beat_time = 0.0
+	Game.intro_progress = int(Beat.LANDED)
+	# The runner lands where they steered to, not on the marker: that is what makes the steering
+	# and the flare mean something. A straight dive from the bay lands inside the plate.
+	landing_point = Vector3(dive.position.x, _ground_under(dive.position.x, dive.position.z), dive.position.z)
+	_place_runner_on_ground()
+	var heavy := clampf((impact_speed - 12.0) / 48.0, 0.0, 1.0)
+	_impact_pose = RunnerPoses.land_absorb() if heavy < 0.45 else RunnerPoses.kneel()
+	_update_pose(_impact_pose, 1.0)
+	hud.set_phase(&"landed")
+	_impact_flash = 0.35 + 0.65 * heavy
+	hud.set_impact(_impact_flash)
+	hud.set_glass(0.0)
+	wind.set_speed(0.0)
+	_puff_impact(heavy)
+	_place_landed_camera(heavy)
+	touched_down.emit(impact_speed)
+	_landing_clock = 0.0
+	if hold_after_landing:
+		# The showcase holds on the body: nothing will step this sequence again, so the runner
+		# has to be in control from the landing frame.
+		_handoff(false)
 
 
 func _step_landed(delta: float) -> void:
-	if not hold_after_landing and not _departed:
+	_landing_clock += delta
+	# The visor shakes off the impact, then the player owns the runner.
+	hud.set_impact(_impact_flash * maxf(0.0, 1.0 - _landing_clock * 1.6))
+	if not _handoff_done:
+		var hold := landing_hold * (1.0 + clampf((impact_speed - 12.0) / 48.0, 0.0, 1.0) * 1.4)
+		if _landing_clock >= hold:
+			_handoff()
+	if _handoff_done and not hold_after_landing and not _departed:
 		_link_left -= delta
 		if _link_left <= 0.0:
 			_depart()
 			return
-	# Cosmetics only: the player owns the runner from the landing frame on.
-	if _handoff_fade >= 1.0 or pose == null:
+	if not _handoff_done:
 		return
-	_handoff_fade = minf(_handoff_fade + delta * 1.8, 1.0)
-	if _handoff_fade >= 1.0:
-		pose.apply(RunnerPoses.stand_up())
-	else:
-		pose.apply_blend(RunnerPoses.land_absorb(), RunnerPoses.stand_up(), _handoff_fade)
+	if pose != null and _landing_clock < 1.6:
+		var rise := clampf((_landing_clock - landing_hold) / 0.9, 0.0, 1.0)
+		pose.apply_blend(_impact_pose, RunnerPoses.stand_up(), rise)
 
 
-func _land(skipped: bool) -> void:
-	if beat == Beat.LANDED:
+func _place_runner_on_ground() -> void:
+	var at := landing_point
+	at.y = _ground_under(at.x, at.z)
+	landing_point = at
+	player.global_position = at
+	player.velocity = Vector3.ZERO
+	player.model_root.transform.basis = Basis(Vector3.UP, _model_yaw(_facility_dir()))
+	player.reset_physics_interpolation()
+	bay.visible = false
+
+
+func _place_landed_camera(heavy: float) -> void:
+	# Behind and above the runner, with the facility in front of them: the shot the handoff then
+	# continues from, and far enough out that the marker's own geometry is not in the lens.
+	var back := -_facility_dir()
+	cam.global_position = landing_point + back * 4.6 + Vector3(0.0, 2.4, 0.0)
+	_look_at(landing_point + Vector3(0.0, 1.0, 0.0) - back * 2.0, 0.0)
+	cam.fov = 58.0 + 6.0 * heavy
+	_apply_shake(0.2 + 0.8 * heavy)
+	# The marker has done its job the moment the feet are down.
+	if zone:
+		zone.visible = false
+
+
+## The handoff: the player owns the runner at the drop zone, on the shoulder rig, looking at the
+## facility.
+func _handoff(skipped := false) -> void:
+	if _handoff_done:
 		return
-	beat = Beat.LANDED
-	beat_time = 0.0
+	_handoff_done = true
+	handed_off = true
+	player.input_enabled = true
+	player.set_physics_process(true)
+	player.camera_rig.input_enabled = true
+	player.camera_rig.snap_to(_view_yaw(_facility_dir()), deg_to_rad(-8.0))
+	player.camera_rig.snap_follow()
+	player.camera_rig.reset_physics_interpolation()
+	player.camera_rig.global_position = player.global_position + Vector3.UP * player.camera_rig.pivot_height
+	player.camera_rig.camera.current = true
+	cam.current = false
+	player.camera_rig.impact(clampf((impact_speed - 10.0) / 55.0, 0.0, 1.0))
+	hud.set_glass(0.0)
+	hud.set_impact(0.0)
+	hud.set_flare(false, false)
+	hud.bind_player(player)
+	hud.set_prompt("SIGNAL  LOCKED  //  LINKING TO GROUND TEAM")
+	Game.set_spawn(landing_transform())
 	Game.intro_progress = int(Beat.LANDED)
-	hud.set_phase(&"landed")
-	_handoff(skipped)
+	_link_left = link_seconds
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not _finished_emitted:
 		_finished_emitted = true
 		finished.emit(skipped)
-
-
-func _handoff(skipped := false) -> void:
-	handed_off = true
-	var spawn := island.spawn_transform()
-	player.global_position = spawn.origin
-	player.velocity = Vector3.ZERO
-	player.model_root.transform.basis = Basis(Vector3.UP, spawn.basis.get_euler().y)
-	player.reset_physics_interpolation()
-	player.input_enabled = true
-	player.set_physics_process(true)
-	player.camera_rig.reset_physics_interpolation()
-	player.camera_rig.snap_to(spawn.basis.get_euler().y, deg_to_rad(-8.0))
-	player.camera_rig.global_position = spawn.origin + Vector3.UP * player.camera_rig.pivot_height
-	# The teleport above leaves the runner's interpolated transform up at the drop's start for one
-	# physics step, so hold the rig on the landed body instead of letting it chase that.
-	player.camera_rig.snap_follow()
-	player.camera_rig.camera.current = true
-	cam.current = false
-	wind.set_speed(0.0)
-	Game.set_spawn(spawn)
-	_link_left = link_seconds
-	hud.set_glass(0.0)
-	hud.set_phase(&"landed")
-	hud.bind_player(player)
-	hud.set_prompt("SIGNAL  LOCKED  //  LINKING TO GROUND TEAM")
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if not skipped:
-		_update_pose(RunnerPoses.land_absorb(), 1.0)
-	else:
-		_update_pose(RunnerPoses.stand_up(), 1.0)
-	beat_changed.emit(int(Beat.LANDED))
 
 
 ## The drop is done: the campaign level owns the run from here, with the same runner and the
@@ -432,91 +729,122 @@ func _depart() -> void:
 	Game.enter_level()
 
 
+func _land(skipped: bool) -> void:
+	# A skip is the same landing the player would have made with a flare at the last moment.
+	if beat == Beat.LANDED and _handoff_done:
+		return
+	beat = Beat.LANDED
+	beat_time = 0.0
+	Game.intro_progress = int(Beat.LANDED)
+	impact_speed = 14.0
+	_place_runner_on_ground()
+	_impact_pose = RunnerPoses.land_absorb()
+	_update_pose(_impact_pose, 1.0)
+	hud.set_phase(&"landed")
+	hud.set_glass(0.0)
+	hud.set_impact(0.0)
+	wind.set_speed(0.0)
+	_handoff(true)
+
+
+# --- Squad ------------------------------------------------------------------
+
+func _squad_step(delta: float) -> void:
+	_squad_phase += delta
+	for i in _squad_poses.size():
+		_squad_poses[i].tick(delta, 9.0, 0.6, 0.4)
+	if not _nudging:
+		return
+	_nudge_clock += delta
+	var t := clampf(_nudge_clock / 1.1, 0.0, 1.0)
+	var mate := _squad[0]
+	mate.global_position = _nudge_from.lerp(_nudge_target, smoothstep(0.0, 1.0, t))
+	var to_player := (player.global_position - mate.global_position)
+	to_player.y = 0.0
+	if to_player.length() > 0.05:
+		mate.global_basis = Basis(Vector3.UP, _model_yaw(to_player))
+	if t >= 1.0:
+		_nudging = false
+		_nudge_cool = nudge_repeat
+		# The shove itself: enough to put the runner a step closer to the ramp.
+		player.velocity += _door_dir * 2.6
+		hud.set_prompt("SQUAD  //  MOVE UP")
+		mate.global_position = _nudge_from
+
+
+func _start_nudge() -> void:
+	if _squad.is_empty():
+		return
+	_nudging = true
+	_nudge_clock = 0.0
+	var mate := _squad[0]
+	_nudge_from = mate.global_position
+	var behind := player.global_position - _door_dir * 1.4
+	behind.y = bay.to_global(Vector3(0.0, 0.02, 0.0)).y
+	_nudge_target = behind
+	hud.set_prompt("SQUAD  //  GO,  WE'RE  CLEARED")
+
+
 # --- Camera -----------------------------------------------------------------
 
-func _place_visor_camera() -> void:
-	var eye := bay.eye_point()
+## The bay's opening move: start where the runner's eyes are, with the visor glass reading, then
+## ease back to exactly where the shoulder rig sits so the handoff is a continuation, not a cut.
+func _place_bay_camera(t: float) -> void:
+	var visor := _visor_transform()
+	var rig := player.camera_rig.camera.global_transform
+	var eased := smoothstep(0.0, 1.0, t)
+	# Look out of the ramp through the first third, then find the runner's back.
+	var blended := Transform3D(visor.basis.slerp(rig.basis, eased).orthonormalized(),
+			visor.origin.lerp(rig.origin, eased))
+	cam.global_transform = blended
+	cam.fov = lerpf(56.0, player.camera_rig.fov, eased) + 2.0 * sin(t * PI)
+
+
+## The runner's own eyes, inside the helmet, looking out through the ramp.
+func _visor_transform() -> Transform3D:
 	var basis := bay.global_transform.basis
-	var look := basis * Basis.from_euler(Vector3(_look_pitch, _look_yaw, 0.0))
-	var forward := look.z
-	cam.global_position = eye + basis * Vector3(0.0, 0.05, -0.95)
-	_look_at(cam.global_position + forward * 40.0, 0.55)
-	cam.fov = 54.0
-	_set_focus(1.6, 0.0, 0.03)
+	var eye := bay.eye_point() + basis * Vector3(0.0, 0.04, -0.9)
+	# The bay's local +Z is the open ramp, so the visor looks along it.
+	var forward := (basis * Basis.from_euler(Vector3(_look_pitch, _look_yaw, 0.0)) * Vector3(0.0, 0.0, 1.0)).normalized()
+	var yaw := atan2(-forward.x, -forward.z)
+	var pitch := asin(clampf(forward.y, -1.0, 1.0))
+	return Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), eye)
 
 
-func _place_pan_camera(t: float) -> void:
-	var basis := bay.global_transform.basis
-	var points := [
-		bay.eye_point() + basis * Vector3(0.0, 0.0, 0.05),
-		bay.to_global(Vector3(0.3, 1.78, 0.25)),
-		bay.to_global(Vector3(0.95, 2.05, 2.0)),
-		bay.to_global(Vector3(1.05, 2.1, 4.3)),
-		bay.to_global(Vector3(1.3, 2.6, 6.3)),
-	]
-	# The move settles by ~86% of the beat and holds on the door frame after that.
-	var eased := smootherstep(0.0, 1.0, clampf(t / 0.86, 0.0, 1.0))
-	var position := _spline_weighted(points, eased)
-	# Hold on the island first, then find the runner: the reveal beats the cut.
-	var horizon := bay.eye_point() + basis * Vector3(0.0, 0.4, 120.0)
-	var chest := player.global_position + Vector3(0.0, 1.25, 0.0)
-	var look := horizon.lerp(chest, smoothstep(0.1, 0.72, t))
-	look = look.lerp(player.global_position + Vector3(0.0, 1.15, 0.0), smoothstep(0.55, 1.0, t) * 0.6)
-	cam.global_position = position
-	_look_at(look, 0.3 + 1.0 * eased)
-	cam.fov = lerpf(54.0, 38.0, eased)
-	# Focus what the shot is looking at, not the runner we have not framed yet.
-	_set_focus(cam.global_position.distance_to(look), 0.12, 0.05)
-	hud.set_glass(clampf(1.0 - smoothstep(0.1, 0.55, t), 0.0, 1.0))
+func _place_dive_camera(delta: float, snap: bool) -> void:
+	var fwd := dive.direction().normalized()
+	var basis := player.model_root.transform.basis
+	var back := -basis.z.normalized()
+	var side := basis.x.normalized()
+	# Above and behind the back, swung a quarter on: dead astern of a head-down body is a
+	# silhouette with no read, so the camera sits off the shoulder and the dive pose is legible
+	# while the runner's back still fills the lower third.
+	var wanted := dive.position - fwd * 2.05 + back * 3.0 + side * 1.15 + Vector3(0.0, 0.3, 0.0)
+	var focus := dive.position + fwd * 8.0 + back * 0.5 - side * 0.55
+	# Damp the *offset*, never the world position: at 68 m/s a damped world position leaves the
+	# camera metres behind the runner and turns the shot into a distant top-down.
+	if snap:
+		_fall_offset = wanted - dive.position
+	else:
+		_fall_offset = _fall_offset.lerp(wanted - dive.position, 1.0 - exp(-9.0 * delta))
+	cam.global_position = dive.position + _fall_offset
+	if cam.global_position.distance_to(focus) > 0.4:
+		_look_at(focus, 0.35 * clampf(dive.speed / 40.0, 0.0, 1.0))
+	var ratio := clampf(dive.speed / FallSim.TERMINAL_STEEP, 0.0, 1.0)
+	_flare_boost = maxf(_flare_boost - delta * 1.4, 0.0)
+	var dive_fov := 62.0 + 18.0 * ratio * ratio + 5.0 * _flare_boost
+	cam.fov = lerpf(_jump_fov, dive_fov, clampf(beat_time / 0.9, 0.0, 1.0))
+	_apply_shake((0.35 + 0.65 * ratio) * ratio + 0.5 * _flare_boost, delta)
+	if _env:
+		_update_fog()
 
 
-func _place_leap_camera() -> void:
-	# Hold the pan's final framing while the runner leaves the ramp, then tip down after them.
-	var basis := bay.global_transform.basis
-	var anchor := bay.to_global(Vector3(4.05, 2.15, 6.1))
-	var settle := clampf(beat_time / leap_hold, 0.0, 1.0)
-	cam.global_position = anchor + basis * Vector3(0.0, 0.35 * settle, 0.5 * settle)
-	var look := player.global_position + Vector3(0.0, 1.0, 0.0)
-	_look_at(look, 0.45)
-	cam.fov = lerpf(38.0, 40.0, settle)
-	_set_focus(cam.global_position.distance_to(look), 0.16, 0.05)
-
-
-func _place_drop_camera(remaining: float, delta: float) -> void:
-	var swing := clampf(1.0 - remaining / drop_height, 0.0, 1.0)
-	var t := smootherstep(0.0, 1.0, clampf((swing - 0.02) / 0.92, 0.0, 1.0))
-	var yaw := player.model_root.rotation.y
-	var basis := Basis(Vector3.UP, yaw)
-	var azimuth := lerpf(deg_to_rad(26.0), deg_to_rad(0.0), t)
-	# Ends exactly on the shoulder rig's framing, so the handoff frame is a continuation.
-	var elevation := lerpf(deg_to_rad(54.0), deg_to_rad(2.0), t)
-	var distance := lerpf(4.4, 3.4, t)
-	var focus := player.global_position + Vector3(0.0, 1.1, 0.0)
-	var target_offset := basis * Vector3(
-		sin(azimuth) * cos(elevation) * distance + 0.6 * t,
-		sin(elevation) * distance + lerpf(0.15, 0.5, t),
-		-cos(azimuth) * cos(elevation) * distance)
-	# Damp the offset, never the camera: a world-space lerp against a 52 m/s fall would park the
-	# camera 10 m above the runner and turn the crane into a top-down shot.
-	_fall_offset = _fall_offset.lerp(target_offset, 1.0 - exp(-4.5 * delta))
-	cam.global_position = player.global_position + _fall_offset
-	_look_at(focus, lerpf(1.0, 0.25, t))
-	cam.fov = lerpf(40.0, 70.0, smoothstep(0.35, 1.0, swing))
-	_set_focus(cam.global_position.distance_to(focus), lerpf(0.18, 0.0, t), 0.05)
-	# The lens clears as the fog bank breaks: the suit HUD comes back for the landing.
-	hud.set_glass(smoothstep(150.0, 40.0, remaining) * 0.55)
-
-
-func _showcase_orbit(delta: float) -> void:
-	var focus := player.global_position + Vector3(0.0, 1.15, 0.0)
-	var angle := clock * 0.22
-	var offset := Vector3(cos(angle) * 4.2, 1.75, sin(angle) * 4.2)
-	cam.global_position = focus + offset
-	cam.current = true
-	player.camera_rig.camera.current = false
-	_look_at(focus, 0.3)
-	cam.fov = 44.0
-	_set_focus(4.4, 0.18, 0.05)
+func _apply_shake(amount: float, delta := 1.0 / 60.0) -> void:
+	_shake_clock += delta * 34.0 + amount * 0.01
+	var amp := amount * deg_to_rad(0.9)
+	var yaw := cam.global_rotation.y + _shake.get_noise_2d(_shake_clock * 34.0, 0.0) * amp
+	var pitch := cam.global_rotation.x + _shake.get_noise_2d(_shake_clock * 34.0, 91.0) * amp
+	cam.global_rotation = Vector3(pitch, yaw, 0.0)
 
 
 func _look_at(target: Vector3, drift: float) -> void:
@@ -527,132 +855,165 @@ func _look_at(target: Vector3, drift: float) -> void:
 	var yaw := atan2(-direction.x, -direction.z)
 	var pitch := asin(clampf(direction.y, -1.0, 1.0))
 	if drift > 0.0:
-		var time := clock * 0.6
-		yaw += _drift.get_noise_2d(time, 0.0) * deg_to_rad(0.55) * drift
-		pitch += _drift.get_noise_2d(time, 41.0) * deg_to_rad(0.4) * drift
-		var sway := Vector3(_drift.get_noise_2d(time, 77.0), _drift.get_noise_2d(time, 111.0), 0.0)
-		cam.global_position = position + sway * 0.05 * drift
+		var time := clock * 0.9
+		yaw += _shake.get_noise_2d(time, 11.0) * deg_to_rad(0.35) * drift
+		pitch += _shake.get_noise_2d(time, 41.0) * deg_to_rad(0.3) * drift
 	cam.global_rotation = Vector3(pitch, yaw, 0.0)
 
 
-func _set_focus(distance: float, amount: float, near_amount: float) -> void:
-	var attributes := cam.attributes as CameraAttributesPractical
-	if attributes == null:
-		return
-	attributes.dof_blur_far_enabled = amount > 0.001
-	attributes.dof_blur_far_distance = maxf(distance + 3.0, 4.0)
-	attributes.dof_blur_far_transition = 9.0
-	attributes.dof_blur_near_enabled = near_amount > 0.001
-	attributes.dof_blur_near_distance = 0.35
-	attributes.dof_blur_near_transition = 0.5
-	attributes.dof_blur_amount = amount
+func _showcase_orbit(delta: float) -> void:
+	var focus := player.global_position + Vector3(0.0, 1.15, 0.0)
+	var angle := clock * 0.22
+	var offset := Vector3(cos(angle) * 4.2, 1.75, sin(angle) * 4.2)
+	player.camera_rig.camera.current = false
+	cam.global_position = focus + offset
+	cam.current = true
+	_look_at(focus, 0.3)
+	cam.fov = 44.0
 
 
-## Re-parameterises the spline by segment length so the camera covers each leg of the arc at a
-## steady rate instead of accelerating through the short ones.
-func _spline_weighted(points: Array, t: float) -> Vector3:
-	var lengths: Array[float] = [0.0]
-	var total := 0.0
-	for i in range(1, points.size()):
-		total += (points[i] as Vector3).distance_to(points[i - 1])
-		lengths.append(total)
-	if total < 0.001:
-		return points[0]
-	var want := clampf(t, 0.0, 1.0) * total
-	for i in range(1, lengths.size()):
-		if want <= lengths[i]:
-			var span: float = lengths[i] - lengths[i - 1]
-			var local: float = 0.0 if span < 0.0001 else (want - lengths[i - 1]) / span
-			var index := i - 1
-			var seg_t := (float(index) + local) / float(points.size() - 1)
-			return _spline(points, seg_t)
-	return points[points.size() - 1]
-
-
-func _spline(points: Array, t: float) -> Vector3:
-	var count := points.size() - 1
-	var scaled := clampf(t, 0.0, 0.9999) * float(count)
-	var index := int(scaled)
-	var local := scaled - float(index)
-	var p0: Vector3 = points[maxi(index - 1, 0)]
-	var p1: Vector3 = points[index]
-	var p2: Vector3 = points[mini(index + 1, count)]
-	var p3: Vector3 = points[mini(index + 2, count)]
-	return _catmull(p0, p1, p2, p3, local)
-
-
-func _catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: float) -> Vector3:
-	var t2 := t * t
-	var t3 := t2 * t
-	return 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
-			+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
-
-
-# --- Runner -----------------------------------------------------------------
-
-func _place_runner_at_door() -> void:
-	player.set_physics_process(false)
-	player.velocity = Vector3.ZERO
-	player.global_position = bay.stand_mark()
-	player.model_root.transform.basis = bay.global_transform.basis
-	player.reset_physics_interpolation()
-
-
-## Yaw that points the runner's model forward (controller convention: -Z) out of the ramp.
-func _door_yaw() -> float:
-	return atan2(-_door_dir.x, -_door_dir.z)
-
+# --- Pose -------------------------------------------------------------------
 
 func _update_pose(target: Array, weight: float) -> void:
 	if pose == null:
 		return
 	pose.apply(target, clampf(weight, 0.0, 1.0))
-	var flow := 9.0 if beat == Beat.INTAKE else fall_speed
-	pose.tick(get_process_delta_time(), flow if flow > 1.0 else 9.0, 1.4, 0.6)
+	var flow := 9.0 if beat == Beat.BAY or beat == Beat.EDGE else dive.speed
+	pose.tick(get_process_delta_time() if is_processing() else 1.0 / 60.0, flow, 1.4, 0.6)
 
 
-func _update_drop_pose(remaining: float) -> void:
-	var tuck := 1.0 - smoothstep(0.0, FLARE_HEIGHT * 1.8, remaining)
-	var flow := fall_speed
-	pose.apply_blend(RunnerPoses.fall_spread(), RunnerPoses.tuck(), tuck, 1.0)
-	pose.tick(get_process_delta_time(), flow, 2.0, 0.8)
-	if remaining < 1.2:
-		pose.apply(RunnerPoses.land_absorb(), 1.0)
+## Head-down freefall: the back arched, the arms swept back along the body, the legs trailing.
+## The faster the fall, the more the suit buffets, and the flare opens the body into a brake.
+func _update_fall_pose() -> void:
+	if pose == null:
+		return
+	var speed_ratio := clampf(dive.speed / FallSim.TERMINAL_STEEP, 0.0, 1.0)
+	var buffet := 1.2 + 3.2 * speed_ratio
+	if beat == Beat.FLARE:
+		pose.apply_blend(RunnerPoses.dive(0.0, buffet * 0.4), RunnerPoses.flare_brake(),
+				clampf(beat_time / 0.35, 0.0, 1.0))
+	else:
+		pose.apply(RunnerPoses.dive(clock, buffet), 1.0)
+	pose.tick(get_process_delta_time() if is_processing() else 1.0 / 60.0, dive.speed, 2.2, 0.8)
+
+
+## The body's orientation in the dive: head along the fall, back to the sky, so the camera behind
+## and above is looking at the runner's back and, past them, at the island.
+func _dive_basis() -> Basis:
+	var fwd := dive.direction().normalized()
+	# The chest faces the ground the runner is coming down onto; the back faces the sky, which is
+	# where the camera is.
+	var belly := Vector3.DOWN - fwd * fwd.dot(Vector3.DOWN)
+	if belly.length() < 0.2:
+		# A near-vertical dive flattens the projection. Its limit is the negated travel direction,
+		# not the travel direction: the other sign rolls the body and the camera over 180 degrees.
+		belly = Vector3(-sin(dive.yaw), 0.0, -cos(dive.yaw))
+		belly = belly - fwd * fwd.dot(belly)
+	belly = belly.normalized()
+	# The model's +Z is its chest, so the basis carries the belly directly: the back is -Z, and the
+	# dive camera sits off that side.
+	var z_axis := belly
+	var x_axis := fwd.cross(z_axis).normalized()
+	return Basis(x_axis, fwd, z_axis).orthonormalized()
+
+
+# --- Landing zone marker and visor ------------------------------------------
+
+func _zone_tick(delta: float) -> void:
+	if zone == null:
+		return
+	var distance := Vector2(dive.position.x - landing_point.x, dive.position.z - landing_point.z).length()
+	zone.tick(delta, 1.0)
+	_zone_screen = cam.unproject_position(zone.global_position + Vector3.UP * 1.5)
+	_zone_on_screen = not cam.is_position_behind(zone.global_position + Vector3.UP * 1.5)
+	hud.set_zone(distance, _zone_screen, _zone_on_screen)
+	hud.set_fall(dive.speed, dive.target_speed(), _altitude)
+	hud.set_flare(_altitude <= flare_min_height, beat == Beat.FLARE)
 
 
 # --- Ambience ---------------------------------------------------------------
 
 func _update_ambience(delta: float) -> void:
-	if not is_inside_tree():
-		return
-	if bay:
-		bay.update_lights(clock, 1.0 if beat != Beat.DROP else 0.35)
-	if beat == Beat.DROP and beat_time > leap_hold:
-		bay.position.z -= ship_speed * delta
-	_update_fog()
-	if hud:
-		altitude = player.global_position.y - island.global_position.y if player else altitude
+	if bay and bay.visible:
+		bay.update_lights(clock, 1.0 if beat in [Beat.BAY, Beat.EDGE] else 0.35)
+		bay.tick(delta)
 
 
 func _update_fog() -> void:
 	if _env == null:
 		return
-	var height := altitude
 	# Three bands: clear air above the weather, a dense cloud deck to punch through, then the
 	# marsh haze around the island. This is what makes the island resolve as the runner falls.
+	var height := _altitude
+	if bay != null and (beat == Beat.BAY or beat == Beat.EDGE):
+		height = bay.global_position.y - IslandTerrain.SEA_LEVEL
 	var band := smoothstep(30.0, 88.0, height) * (1.0 - smoothstep(112.0, 168.0, height))
-	_env.fog_density = lerpf(0.0042, 0.0011, smoothstep(30.0, 200.0, height)) + band * 0.02
-	_env.volumetric_fog_density = lerpf(0.011, 0.0035, smoothstep(20.0, 200.0, height)) + band * 0.04
-	_env.fog_height = lerpf(3.0, 1.2, smoothstep(0.0, 200.0, height))
-	_env.fog_aerial_perspective = lerpf(0.22, 0.34, smoothstep(30.0, 200.0, height))
-	_env.fog_sky_affect = lerpf(0.55, 0.45, smoothstep(30.0, 200.0, height))
+	_env.fog_density = lerpf(0.0016, 0.0011, smoothstep(30.0, 260.0, height)) + band * 0.02
+	_env.volumetric_fog_density = lerpf(0.008, 0.0035, smoothstep(20.0, 260.0, height)) + band * 0.04
+	_env.fog_height = lerpf(3.0, 1.4, smoothstep(0.0, 260.0, height))
+	_env.fog_aerial_perspective = lerpf(0.24, 0.34, smoothstep(30.0, 260.0, height))
+	_env.fog_sky_affect = lerpf(0.55, 0.45, smoothstep(30.0, 260.0, height))
 
 
-func _fall_duration() -> float:
-	var accel_time := SKIN_FALL_SPEED / SKIN_ACCEL
-	var accel_distance := 0.5 * SKIN_ACCEL * accel_time * accel_time
-	var coast := maxf(drop_height - accel_distance - FLARE_HEIGHT, 0.0) / SKIN_FALL_SPEED
-	return leap_hold + accel_time + coast + FLARE_HEIGHT / 32.0
+func _ground_under(x: float, z: float) -> float:
+	if terrain == null:
+		return 0.0
+	return terrain.height_at(x, z)
+
+
+func _ground_altitude(at: Vector3) -> float:
+	return maxf(at.y - _ground_under(at.x, at.z), 0.0)
+
+
+func _facility_dir() -> Vector3:
+	return Vector3(LevelParts.FACILITY_ORIGIN.x - landing_point.x, 0.0,
+			LevelParts.FACILITY_ORIGIN.z - landing_point.z).normalized()
+
+
+## Yaw that faces the runner's model at the facility (controller convention: forward is -Z).
+func _facility_yaw() -> float:
+	return _model_yaw(_facility_dir())
+
+
+func _puff_impact(heavy: float) -> void:
+	if _puff == null:
+		_puff = GPUParticles3D.new()
+		_puff.name = "ImpactPuff"
+		_puff.amount = 64
+		_puff.lifetime = 0.9
+		_puff.one_shot = true
+		_puff.explosiveness = 0.95
+		_puff.local_coords = false
+		_puff.visibility_aabb = AABB(Vector3(-8, -3, -8), Vector3(16, 8, 16))
+		_puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.5, 0.5)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.42, 0.40, 0.33, 0.55)
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		quad.material = mat
+		_puff.draw_pass_1 = quad
+		var process := ParticleProcessMaterial.new()
+		process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+		process.emission_ring_axis = Vector3.UP
+		process.emission_ring_radius = 0.8
+		process.emission_ring_inner_radius = 0.2
+		process.emission_ring_height = 0.1
+		process.direction = Vector3.UP
+		process.spread = 82.0
+		process.initial_velocity_min = 1.6
+		process.initial_velocity_max = 4.6
+		process.gravity = Vector3(0.0, -3.2, 0.0)
+		process.scale_min = 0.5
+		process.scale_max = 1.6
+		_puff.process_material = process
+		add_child(_puff)
+	_puff.global_position = landing_point + Vector3.UP * 0.25
+	_puff.amount_ratio = clampf(0.35 + heavy, 0.0, 1.0)
+	_puff.rotation.y = _facility_yaw()
+	_puff.emitting = true
 
 
 func smootherstep(edge0: float, edge1: float, x: float) -> float:
