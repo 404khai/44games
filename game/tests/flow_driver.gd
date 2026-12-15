@@ -60,6 +60,12 @@ func _finish() -> void:
 # --- Steps ---------------------------------------------------------------------------
 
 func _menu_step() -> bool:
+	# Seed the saved pick instead of trusting whatever the previous suite left in the profile: the menu
+	# restores the runner from user://drop_settings.cfg, so a stale runner from an earlier suite in the
+	# same harness run would fail this check while the same test passes on its own.
+	DropSettings.runner_id = String(RUNNER)
+	DropSettings.save()
+	Game.runner_chosen = false
 	Game.open_main_menu()
 	var scene := await _scene(&"MainMenu")
 	if not _check(scene != null, "the shell opens on the main menu"):

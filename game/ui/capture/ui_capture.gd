@@ -54,6 +54,10 @@ const HUD_SHOTS := [
 
 const PAUSE_SHOTS := ["pause", "pause_loadout", "pause_settings"]
 
+## The three runners as the level actually renders them: the real player scene, its own model, the
+## sidearm the level equips, on the same exterior ground as the HUD shots.
+const RUNNER_SHOTS := [&"killshot", &"sentinel", &"neuromancer"]
+
 var _dir := "/tmp/ui-shots"
 
 
@@ -69,6 +73,10 @@ func _ready() -> void:
 
 	if opts.has("record"):
 		await _record(String(opts.record), opts)
+	elif opts.has("runners"):
+		for id in RUNNER_SHOTS:
+			if wanted.is_empty() or wanted.has(String(id)):
+				await _capture_runner(id)
 	elif opts.has("hud_only"):
 		for shot in HUD_SHOTS:
 			if wanted.is_empty() or wanted.has(String(shot[0])):
@@ -168,6 +176,47 @@ func _capture_hud(shot: Array) -> void:
 	print("  shot %s" % shot[0])
 	world.queue_free()
 	hud.queue_free()
+	await get_tree().process_frame
+
+
+## The runner in the field, seen from behind at a three-quarter angle the way gameplay shows it: the
+## model, its palette and the sidearm the level equips. Aiming is left off, so this is the idle pose.
+func _capture_runner(id: StringName) -> void:
+	Game.select_character(id)
+	var world := Node3D.new()
+	add_child(world)
+	var preset := (load("res://environments/preset_exterior_haze.tscn") as PackedScene).instantiate()
+	world.add_child(preset)
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(60, 60)
+	ground.mesh = plane
+	world.add_child(ground)
+	var floor_body := StaticBody3D.new()
+	floor_body.collision_layer = 1
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60.0, 1.0, 60.0)
+	shape.shape = box
+	shape.position = Vector3(0.0, -0.5, 0.0)
+	floor_body.add_child(shape)
+	world.add_child(floor_body)
+
+	var player: ThirdPersonCharacter = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
+	world.add_child(player)
+	player.global_position = Vector3(0.0, 0.05, 0.0)
+	player.model_root.rotation.y = 0.0
+	for i in 45:
+		await get_tree().process_frame
+
+	var cam := Camera3D.new()
+	cam.fov = 46.0
+	world.add_child(cam)
+	cam.look_at_from_position(Vector3(2.35, 1.62, 2.9), Vector3(0.0, 1.02, 0.0), Vector3.UP)
+	await _settle(8)
+	await _save("%s/runner_%s.png" % [_dir, id])
+	print("  shot runner_%s" % id)
+	world.queue_free()
 	await get_tree().process_frame
 
 

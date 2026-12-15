@@ -53,6 +53,10 @@ func _run() -> void:
 	await _pause_overlay()
 	await _focus_loss()
 	await _review_regressions()
+	# Leave the profile at the shipped defaults: this suite changes every setting, rebinds keys and
+	# switches runners, and later suites in the same harness run must not inherit any of it.
+	DropSettings.reset()
+	DropSettings.save()
 	# Drain queued frees and let audio playbacks finish: one-shot UI sounds are still referenced for
 	# a frame or two, and a playback left alive at exit logs a leak warning.
 	for bridge_name in ["AudioBridge", "Audio"]:
@@ -301,6 +305,10 @@ func _runner_models() -> void:
 		var model: Node3D = player.get(&"model")
 		_check(model != null and model.scene_file_path == path,
 			"%s player loads %s (%s)" % [id, path, model.scene_file_path if model else "none"])
+		# The rigs are authored facing +Z; the controller moves along its own -Z, so the level has to
+		# mount them turned round or the runner runs backwards and fires over the wrong shoulder.
+		_check(model != null and is_equal_approx(fposmod(model.rotation_degrees.y, 360.0), 180.0),
+			"%s faces the controller's forward in the level (%.0f deg)" % [id, model.rotation_degrees.y if model else 0.0])
 		if model:
 			_check(_wears_own_palette(model, definition),
 				"%s player model wears its own palette" % id)
