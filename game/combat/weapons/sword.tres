@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/weapons/sword/sword.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"sword"
+display_name = "SENTINEL LONGSWORD"
+kind = 1
+fire_mode = 0
+model_scene = ExtResource("2_model")
+model_scale = 1.0
+damage = 30.0
+stagger = 24.0
+light_damage = 28.0
+heavy_damage = 52.0
+light_stagger = 26.0
+heavy_stagger = 46.0
+reach = 2.35
+cone_degrees = 80.0
+max_targets = 2
+parry_window = 0.22
+guard_absorb = 0.8
+finisher_damage = 999.0
+swap_time = 0.3
+ads_time = 0.12

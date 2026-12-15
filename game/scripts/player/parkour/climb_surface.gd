@@ -23,7 +23,7 @@ enum Kind {
 
 
 ## Layer 5, named "climb" in project.godot. The controller queries this layer for areas.
-const CLIMB_LAYER := 1 << 4
+const CLIMB_LAYER := 1 << 6
 
 
 func _ready() -> void:

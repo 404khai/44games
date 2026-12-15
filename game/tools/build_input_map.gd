@@ -29,6 +29,8 @@ func run() -> int:
 		"heal": [_key(KEY_Q), _button(JOY_BUTTON_DPAD_DOWN)],
 		"pause": [_key(KEY_ESCAPE), _button(JOY_BUTTON_START)],
 		"debug_cycle_environment": [_key(KEY_F2)],
+		"drop_item": [_key(KEY_G), _button(JOY_BUTTON_DPAD_UP)],
+		"mission_debug": [_key(KEY_F3)],
 	}
 	for action: String in actions:
 		ProjectSettings.set_setting("input/" + action, {"deadzone": DEADZONE, "events": actions[action]})

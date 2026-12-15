@@ -131,7 +131,7 @@ def board_sheet(renders: str, out_dir: str) -> None:
     rows = sorted(glob.glob(os.path.join(renders, "*_row*.png")))
     if not rows:
         return
-    thumbs = [Image.open(path) for path in rows]
+    thumbs = [(Image.open(path), os.path.basename(path)) for path in rows]
     cols = 2
     cell_w, cell_h = 900, 380
     height = 120 + ((len(thumbs) + cols - 1) // cols) * (cell_h + 34)
@@ -139,13 +139,12 @@ def board_sheet(renders: str, out_dir: str) -> None:
     draw = ImageDraw.Draw(sheet)
     draw.rectangle([0, 0, sheet.width, 8], fill=ACID)
     label(draw, 30, 34, "STRUCTURE KITS // PIECE CATALOGUE (CYCLES CPU)", 22, BONE)
-    for index, image in enumerate(thumbs):
+    for index, (image, name) in enumerate(thumbs):
         x = 30 + (index % cols) * cell_w
         y = 90 + (index // cols) * (cell_h + 34)
         thumb = cell(image, cell_w - 12, cell_h)
         sheet.paste(thumb, (x, y))
-        label(draw, x + 6, y + cell_h + 6, os.path.basename(image).replace(".png", "").upper(),
-              14, STEEL)
+        label(draw, x + 6, y + cell_h + 6, name.replace(".png", "").upper(), 14, STEEL)
     path = os.path.join(out_dir, "sheet_kit_catalogue.png")
     sheet.save(path)
     print("wrote " + path)
