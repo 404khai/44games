@@ -18,7 +18,7 @@ var _weapons_box: VBoxContainer
 var _stats_box: VBoxContainer
 var _swatch_box: HBoxContainer
 var _attach_box: VBoxContainer
-var _belt_row: HBoxContainer
+var _belt_row: Container
 var _header: Label
 var _weapons_title: Label
 var _role: Label
@@ -52,15 +52,29 @@ func _build() -> void:
 
 	_rule(column)
 	column.add_child(DropUi.mono_bold("BELT", 11, DropUi.STEEL))
-	_belt_row = HBoxContainer.new()
-	_belt_row.add_theme_constant_override(&"separation", 6)
+	if compact:
+		# The compact panel sits in a 400 px rail on character select: two columns keep the chips
+		# inside the card instead of pushing it off the right edge of the screen.
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override(&"h_separation", 6)
+		grid.add_theme_constant_override(&"v_separation", 6)
+		_belt_row = grid
+	else:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 6)
+		_belt_row = row
 	column.add_child(_belt_row)
 
-	_rule(column)
-	column.add_child(DropUi.mono_bold("PROFILE", 11, DropUi.STEEL))
+	# The compact panel is a summary: weapons and belt. The full profile belongs to the loadout screen,
+	# which has the room for it, so the card never grows into the field-notes panel below it.
+	if not compact:
+		_rule(column)
+		column.add_child(DropUi.mono_bold("PROFILE", 11, DropUi.STEEL))
 	_stats_box = VBoxContainer.new()
 	_stats_box.add_theme_constant_override(&"separation", 6)
-	column.add_child(_stats_box)
+	if not compact:
+		column.add_child(_stats_box)
 
 	if not compact:
 		_rule(column)
@@ -68,11 +82,13 @@ func _build() -> void:
 		_attach_box = VBoxContainer.new()
 		_attach_box.add_theme_constant_override(&"separation", 2)
 		column.add_child(_attach_box)
-		_rule(column)
-		column.add_child(DropUi.mono_bold("COLOURWAY", 11, DropUi.STEEL))
-		_swatch_box = HBoxContainer.new()
-		_swatch_box.add_theme_constant_override(&"separation", 6)
-		column.add_child(_swatch_box)
+	# The colourway is short enough to earn its place in the compact card too: three blocks carry a
+	# runner's palette faster than any line of text.
+	_rule(column)
+	column.add_child(DropUi.mono_bold("COLOURWAY", 11, DropUi.STEEL))
+	_swatch_box = HBoxContainer.new()
+	_swatch_box.add_theme_constant_override(&"separation", 6)
+	column.add_child(_swatch_box)
 
 
 func _rule(parent: VBoxContainer) -> void:
@@ -131,9 +147,10 @@ func show_runner(source: CharacterDefinition) -> void:
 
 	for child in _stats_box.get_children():
 		child.queue_free()
-	_stat("MOBILITY", definition.stat_mobility, definition.primary_color)
-	_stat("ARMOUR", definition.stat_armor, definition.primary_color)
-	_stat("RANGE", definition.stat_range, definition.primary_color)
+	if not compact:
+		_stat("MOBILITY", definition.stat_mobility, definition.primary_color)
+		_stat("ARMOUR", definition.stat_armor, definition.primary_color)
+		_stat("RANGE", definition.stat_range, definition.primary_color)
 
 	if _attach_box:
 		for child in _attach_box.get_children():

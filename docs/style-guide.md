@@ -1,6 +1,6 @@
-# DROP style guide: Marathon graphic realism
+# SECTOR 44 style guide: Marathon graphic realism
 
-This is the art direction contract for every DROP thread: characters, weapons, props, environment, VFX and UI. It is built from Bungie's *Marathon* (2025/26), the Antibody/Michael Rigley interface work on the [Behance MARATHON](https://www.behance.net/gallery/205038723/MARATHON) project, the ["Marathon Art Style Breakdown"](https://www.youtube.com/watch?v=JHApRRthYgQ) video, the gameplay reveal and launch trailers, and Dire Marsh gameplay footage. Stills I captured are in [style-refs/](style-refs/). Where an asset has a reference in `references/`, **the reference wins**: model its form, construction, colours, markings and lettering as shown, then finish it with the rules below. Never swap in an original design.
+This is the art direction contract for every SECTOR 44 thread: characters, weapons, props, environment, VFX and UI. It is built from Bungie's *Marathon* (2025/26), the Antibody/Michael Rigley interface work on the [Behance MARATHON](https://www.behance.net/gallery/205038723/MARATHON) project, the ["Marathon Art Style Breakdown"](https://www.youtube.com/watch?v=JHApRRthYgQ) video, the gameplay reveal and launch trailers, and Dire Marsh gameplay footage. Stills I captured are in [style-refs/](style-refs/). Where an asset has a reference in `references/`, **the reference wins**: model its form, construction, colours, markings and lettering as shown, then finish it with the rules below. Never swap in an original design.
 
 Godot values in this guide match the files in `game/` (lighting presets in `game/environments/`, UI theme in `game/ui/theme/drop_theme.tres`, graybox materials in `game/materials/`). If you change a value in one place, change the other to match.
 
@@ -12,7 +12,7 @@ Art director Joseph Cross defines it in two halves:
 
 > "On one side it's about a simplified/deconstructed universal design language, strong graphic design and color statements, and limited materials. The other side is about realistic proportions & scale, implied functional & detail, and a generally grounded world."
 
-Applied to DROP, that gives six rules:
+Applied to SECTOR 44, that gives six rules:
 
 1. **Real scale, real light.** Doors, crates, steps and weapons are built to real-world dimensions (see §8). Lighting is physically based (Forward+, AgX tonemapping, real shadows). Only colour and graphics are stylised.
 2. **Few materials, flat colour.** Each object is built from 2–4 materials from §4. Colour comes from large, flat, saturated blocks, never from grime or texture noise.
@@ -77,7 +77,7 @@ The palette bars at 1:54 in the breakdown (`style-refs/palette-accent-bars.jpg`)
 
 ### 2.5 HUD state colours (from references/effects.gif)
 
-| State | Line / glow | Fill | Meaning in DROP |
+| State | Line / glow | Fill | Meaning in SECTOR 44 |
 |---|---|---|---|
 | CONTAINED | amber `#EDDD5C` → `#F2B33D` | `#120F0A` @ 85% | nominal, systems stable |
 | UNLEASHED | red `#FF3B2F` → `#C8141E` | `#140A0B` @ 85% | danger, combat, low health |
@@ -293,7 +293,7 @@ Marathon's world is covered in functional graphics: big numbers, labels that nam
 
 ### 5.1 Typefaces
 
-| Role | Marathon uses | DROP uses (OFL, in `game/assets/ui/fonts/`) |
+| Role | Marathon uses | SECTOR 44 uses (OFL, in `game/assets/ui/fonts/`) |
 |---|---|---|
 | Display / wordmarks / big numbers | KH Interference (condensed, squared) | **Saira ExtraCondensed** Bold / SemiBold |
 | Second heading (wide) | custom Shapiro Wide 65 | Saira ExtraCondensed SemiBold, tracked +40 |
@@ -339,7 +339,28 @@ The source is the Antibody screen graphics, the lobby/shells menus and the in-ga
 - In-world text gets a 1 px void shadow, not a panel, so the world stays visible.
 - Objective and extraction markers use acid, threats use `signal_red` and allies use cyan.
 
-### 6.3 Motion
+### 6.3 The shell
+
+The shell is every screen around the mission: boot, first-run setup, main menu, character select,
+briefing, loadout, settings, controls, credits, the pause overlay and the mission report. They share
+one chassis — `DropUi.screen_header()` for the kicker / hero title / note / rule block,
+`DropUi.build_backdrop()` and `build_corner_marks()` for the frame, `BootSequence` for the staggered
+entrance, `DropUi.footer_build()` and `footer_hint()` for the build stamp and key hints. A screen never
+places its own header metrics: the helper derives the note and rule positions from the title size so a
+heading cannot grow into the next line.
+
+Rules:
+- **Every screen is escapable.** A `BACK` row bottom-left, `ESC`/pad B bound to the same action, and
+  focus on a real control when the screen opens (`DropUi.focus_first`).
+- **No dead buttons.** A row either opens a route from `scripts/ui/screen_nav.gd` or writes a setting.
+- **The same type scale.** Hero titles are 76–168 px Saira ExtraCondensed; body and labels are Space
+  Mono 11–15; nothing is set smaller than 10 px at 1080p.
+- **Settings show their own state.** A toggle writes ON/OFF in words as well as filling acid, a stepper
+  shows its value, and the audio rows read the mixer back rather than repeating the slider value.
+
+[docs/ui-shell.md](ui-shell.md) has the screen table, the navigation map and the settings checklist.
+
+### 6.4 Motion
 - **Glitch accents:** every 2.5–5 s, display type gets a 140 ms RGB split: magenta `#FF1E9E` and cyan `#18E6F0` ghosts, offset ±6–16 px. Use it on titles and state changes only, never on body text.
 - **State panels** follow effects.gif. Glowing sine waves sit inside chamfered frames, and an icon box sits on top of the main frame. Waves animate continuously (period ≈ 1.2 s). On a state change the panel flickers through 2–3 frames of horizontal displacement plus scan bars, then settles in the new hue.
 - **Transitions:** 120–200 ms cuts and slides, plus pixel dissolves (8–16 px blocks). No soft fades longer than 250 ms.

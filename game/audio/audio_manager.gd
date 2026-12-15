@@ -582,6 +582,15 @@ func unduck(bus_name: String, seconds := 0.4) -> void:
 	duck(bus_name, 0.0, seconds)
 
 
+## Re-bases a bus after the player moves a mixer slider in the shell. Ducking, recovery and the
+## occlusion envelope work from this value, so without it the next duck would snap the bus back to the
+## level it booted with and the player's slider would appear to undo itself.
+func set_base_volume(bus_name: String, linear: float) -> void:
+	if not _base_volume.has(bus_name):
+		return
+	_base_volume[bus_name] = linear_to_db(maxf(linear, 0.0001))
+
+
 func bus_volume(bus_name: String) -> float:
 	var index := AudioServer.get_bus_index(bus_name)
 	return AudioServer.get_bus_volume_db(index) if index >= 0 else 0.0

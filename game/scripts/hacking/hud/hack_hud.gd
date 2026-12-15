@@ -1,5 +1,5 @@
 ## The hacking HUD: the Neuromancer's quickhack overlay, the deck's network terminal, the CCTV
-## feed and the tablet, all in the DROP HUD language (docs/style-guide.md §6) with the Neuromancer's
+## feed and the tablet, all in the SECTOR 44 HUD language (docs/style-guide.md §6) with the Neuromancer's
 ## accent. One CanvasLayer, bound to a hacker rig; nothing here touches the world directly.
 ##
 ## Layout of the sight overlay (1920x1080 reference):

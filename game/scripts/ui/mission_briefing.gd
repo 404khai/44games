@@ -44,32 +44,21 @@ func _ready() -> void:
 	_build()
 	_apply()
 	_boot.play()
+	DropUi.focus_first.call_deferred(self)
 
 
 func _build() -> void:
 	DropUi.build_backdrop(self)
 	DropUi.build_corner_marks(self)
 
-	var kicker := DropUi.mono_bold("// MISSION BRIEFING  -  DROP-01  -  ISLAND SECTOR 07", 13, DropUi.ACID)
-	kicker.position = Vector2(DropUi.MENU_MARGIN, 84)
-	add_child(kicker)
-
-	var heading := DropUi.display("THE FACILITY UNDER THE MARSH", 76, DropUi.BONE)
-	heading.position = Vector2(DropUi.MENU_MARGIN - 4, 112)
-	add_child(heading)
-
-	var note := DropUi.mono("objective hooks, in order. the sector gate will not open without a captain's chip.", 15, DropUi.STEEL)
-	note.position = Vector2(DropUi.MENU_MARGIN, 206)
-	add_child(note)
-
-	var rule := ColorRect.new()
-	rule.color = Color(DropUi.ACID, 0.45)
-	rule.position = Vector2(DropUi.MENU_MARGIN, 238)
-	rule.size = Vector2(1080, 1)
-	add_child(rule)
+	var header := DropUi.screen_header(self,
+		"// MISSION BRIEFING  -  %s  -  ISLAND SECTOR 07" % DropUi.OPERATION,
+		"THE FACILITY UNDER THE MARSH",
+		"objective hooks, in order. the sector gate will not open without a captain's chip.",
+		76)
 
 	_hooks_box = VBoxContainer.new()
-	_hooks_box.position = Vector2(DropUi.MENU_MARGIN, 258)
+	_hooks_box.position = Vector2(DropUi.MENU_MARGIN, float(header.content_y))
 	_hooks_box.custom_minimum_size = Vector2(1060, 0)
 	_hooks_box.add_theme_constant_override(&"separation", 8)
 	add_child(_hooks_box)
@@ -83,7 +72,8 @@ func _build() -> void:
 		_hooks_box.add_child(row)
 		_boot.stage(row, 0.05 + i * 0.05)
 
-	_build_package()
+	_build_package(float(header.content_y))
+	_build_mission_band(float(header.content_y) + 524.0)
 	_build_footer()
 
 
@@ -124,10 +114,10 @@ func _hook_row(hook: Dictionary) -> PanelContainer:
 	return card
 
 
-func _build_package() -> void:
+func _build_package(content_y: float) -> void:
 	var package := PanelContainer.new()
-	package.position = Vector2(1240, 258)
-	package.custom_minimum_size = Vector2(552, 700)
+	package.position = Vector2(1240, content_y)
+	package.custom_minimum_size = Vector2(552, 0)
 	package.add_theme_stylebox_override(&"panel", DropUi.chamfer(Color(DropUi.PANEL, 0.92), DropUi.LINE_BRIGHT, 1, 22, Vector4(22, 18, 22, 18)))
 	add_child(package)
 	_boot.stage(package, 0.1)
@@ -150,8 +140,8 @@ func _build_package() -> void:
 	_stage.preview_width = 1040
 	_stage.preview_height = 720
 	_stage.spin_speed = 0.3
-	_stage.camera_distance = 3.6
-	_stage.camera_height = 1.05
+	_stage.camera_distance = 3.9
+	_stage.camera_height = 1.0
 	_stage.custom_minimum_size = Vector2(0, 356)
 	stage_holder.add_child(_stage)
 
@@ -163,18 +153,48 @@ func _build_package() -> void:
 	for entry in [
 		["ORBIT", "4 HOURS"],
 		["HOSTILES", "4 WARDEN CLASS + 1 OFFICER"],
+		["CLEARANCE", "CAPTAIN CHIP  -  GATED"],
+		["PRIMARY", "CYCLOPS DEVICE, ARMORY B2"],
 		["EXFIL", "PAD 02  -  ACID FLARE"],
+		["SECTOR", "07  //  ISLAND UNDER THE MARSH"],
 	]:
 		facts.add_child(DropUi.mono(String(entry[0]), 10, DropUi.STEEL))
 		facts.add_child(DropUi.mono_bold(String(entry[1]), 12, DropUi.BONE))
 
 	_preset_label = DropUi.mono("PRESET  P-01  //  EXTERIOR HAZE", 10, DropUi.ACID)
 	column.add_child(_preset_label)
+	var tail := Control.new()
+	tail.custom_minimum_size = Vector2(0, 6)
+	column.add_child(tail)
+
+
+## The band under the hooks: the three facts a runner checks before the hatch opens. It also fills
+## the column, so the briefing does not read as a list that ran out of content.
+func _build_mission_band(y: float) -> void:
+	var row := HBoxContainer.new()
+	row.position = Vector2(DropUi.MENU_MARGIN, y)
+	row.add_theme_constant_override(&"separation", 12)
+	add_child(row)
+	for entry in [
+		["AUTHORISED BY", "UESC CONTROL  //  CHANNEL 07"],
+		["WINDOW", "04:00 ORBIT  -  STORM FRONT PASSING"],
+		["PAYLOAD", "CYCLOPS DEVICE  -  118 KG  -  TWO HANDS"],
+	]:
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(344, 64)
+		card.add_theme_stylebox_override(&"panel", DropUi.chamfer(Color(DropUi.PANEL, 0.8), DropUi.LINE, 1, 12, Vector4(16, 10, 16, 10)))
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override(&"separation", -2)
+		card.add_child(stack)
+		stack.add_child(DropUi.mono(String(entry[0]), 10, DropUi.STEEL))
+		stack.add_child(DropUi.mono_bold(String(entry[1]), 11, DropUi.BONE))
+		row.add_child(card)
 
 
 func _build_footer() -> void:
 	var back := Button.new()
 	back.text = "◀  BACK"
+	back.name = "Back"
 	back.add_theme_font_size_override(&"font_size", 22)
 	back.custom_minimum_size = Vector2(200, 58)
 	back.position = Vector2(DropUi.MENU_MARGIN, 992)

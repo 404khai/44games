@@ -8,27 +8,39 @@
 extends Node
 
 const SCREENS := {
+	"boot": "res://scenes/ui/boot_screen.tscn",
+	"first_boot": "res://scenes/ui/first_boot.tscn",
 	"main_menu": "res://scenes/ui/main_menu.tscn",
 	"character_select": "res://scenes/ui/character_select.tscn",
 	"briefing": "res://scenes/ui/mission_briefing.tscn",
 	"settings": "res://scenes/ui/settings_screen.tscn",
+	"controls": "res://scenes/ui/controls_help.tscn",
+	"credits": "res://scenes/ui/credits.tscn",
 	"loadout": "res://scenes/ui/loadout_screen.tscn",
 	"results": "res://scenes/ui/mission_results.tscn",
 }
 
 ## name -> [screen, runner, setup]
 const SHOTS := [
-	["main_menu", "main_menu", &"killshot", ""],
-	["character_select_killshot", "character_select", &"killshot", ""],
-	["character_select_sentinel", "character_select", &"sentinel", ""],
-	["character_select_neuromancer", "character_select", &"neuromancer", ""],
-	["briefing_sentinel", "briefing", &"sentinel", ""],
-	["loadout_killshot", "loadout", &"killshot", ""],
-	["results", "results", &"killshot", ""],
-	["settings_graphics", "settings", &"killshot", "tab:0"],
-	["settings_audio", "settings", &"killshot", "tab:1"],
-	["settings_controls", "settings", &"killshot", "tab:2"],
-	["settings_accessibility", "settings", &"killshot", "tab:3"],
+	["01_boot", "boot", &"killshot", ""],
+	["02_first_boot_display", "first_boot", &"killshot", "step:0"],
+	["03_first_boot_audio", "first_boot", &"killshot", "step:1"],
+	["04_first_boot_confirm", "first_boot", &"killshot", "step:2"],
+	["05_main_menu", "main_menu", &"killshot", ""],
+	["06_character_select_killshot", "character_select", &"killshot", ""],
+	["07_character_select_sentinel", "character_select", &"sentinel", ""],
+	["08_character_select_neuromancer", "character_select", &"neuromancer", ""],
+	["09_briefing_killshot", "briefing", &"killshot", ""],
+	["10_briefing_sentinel", "briefing", &"sentinel", ""],
+	["11_loadout_killshot", "loadout", &"killshot", ""],
+	["12_loadout_neuromancer", "loadout", &"neuromancer", ""],
+	["13_settings_graphics", "settings", &"killshot", "tab:0"],
+	["14_settings_audio", "settings", &"killshot", "tab:1"],
+	["15_settings_controls", "settings", &"killshot", "tab:2"],
+	["16_settings_accessibility", "settings", &"killshot", "tab:3"],
+	["17_controls_help", "controls", &"killshot", ""],
+	["18_credits", "credits", &"killshot", ""],
+	["19_results", "results", &"killshot", ""],
 ]
 
 const HUD_SHOTS := [
@@ -91,6 +103,9 @@ func _capture_screen(shot: Array) -> void:
 	if setup.begins_with("tab:"):
 		var panel: SettingsPanel = screen.call(&"panel")
 		panel.call(&"_show_tab", int(setup.substr(4)))
+		await _settle(6)
+	elif setup.begins_with("step:"):
+		screen.call(&"_show_step", int(setup.substr(5)))
 		await _settle(6)
 	if name.ends_with("sentinel") and screen.has_method(&"_preview"):
 		screen.call(&"_preview", Game.characters[1], false)

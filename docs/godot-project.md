@@ -1,6 +1,12 @@
-# DROP Godot project (`game/`)
+# SECTOR 44 Godot project (`game/`)
 
-This is the Godot 4.7 Forward+ project for DROP. Open `game/project.godot` in `/Applications/Godot.app`. The main scene is the main menu. **PLAY** takes the runner chosen in **CHARACTER SELECT** through the briefing and the opening cinematic into the campaign level (island drop, facility, extraction, results); the graybox test range is still reachable from the debug entry. See "The playable loop (game flow)" below.
+This is the Godot 4.7 Forward+ project for SECTOR 44. Open `game/project.godot` in
+`/Applications/Godot.app`. The main scene is the boot screen, which hands a fresh profile to the
+first-run setup (display and the six audio buses) and a set-up profile to the main menu. **PLAY**
+takes the runner chosen in **CHARACTER SELECT** through the briefing and the opening cinematic into
+the campaign level (island drop, facility, extraction, results); the graybox test range is still
+reachable from the debug entry. The shell's screens, routes and settings are in
+[docs/ui-shell.md](ui-shell.md). See "The playable loop (game flow)" below.
 
 ## Layout
 

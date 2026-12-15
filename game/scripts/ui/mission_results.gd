@@ -1,6 +1,6 @@
-## Mission results: outcome, the stat table, the runner that earned it and a rank stamp in the
-## shell's display type. Reads ScreenNav.last_result, falling back to a seeded sample so the screen
-## is complete before the mission threads wire their stats in.
+## Mission results: outcome, the stat table, the extraction timeline, the rank stamp in the shell's
+## display type and the runner that earned it. Reads ScreenNav.last_result, falling back to a seeded
+## sample so the screen is complete before the mission threads wire their stats in.
 extends Control
 
 var _rank: GlitchLabel
@@ -15,40 +15,32 @@ func _ready() -> void:
 	_result = ScreenNav.sample_result()
 	_build()
 	_boot()
+	DropUi.focus_first.call_deferred(self)
 
 
 func _build() -> void:
 	DropUi.build_backdrop(self)
 	DropUi.build_corner_marks(self)
 
-	var kicker := DropUi.mono_bold("// MISSION REPORT  -  %s  -  %s" % [String(_result.mission), String(_result.outcome).to_upper()], 13, DropUi.ACID)
-	kicker.position = Vector2(DropUi.MENU_MARGIN, 84)
-	add_child(kicker)
-
-	var heading := DropUi.display(String(_result.get("outcome", "extraction complete")).to_upper(), 84, DropUi.BONE)
-	heading.position = Vector2(DropUi.MENU_MARGIN - 4, 112)
-	add_child(heading)
-
-	var note := DropUi.mono("the device is on the pad and the birds came in. debrief follows.", 15, DropUi.STEEL)
-	note.position = Vector2(DropUi.MENU_MARGIN, 210)
-	add_child(note)
-
-	var rule := ColorRect.new()
-	rule.color = Color(DropUi.ACID, 0.45)
-	rule.position = Vector2(DropUi.MENU_MARGIN, 240)
-	rule.size = Vector2(1080, 1)
-	add_child(rule)
+	# The heading is the mission's own outcome, so a failed run reads as a failure rather than a
+	# victory the screen assumed.
+	var header := DropUi.screen_header(self,
+		"// MISSION REPORT  -  %s  -  %s" % [String(_result.mission), String(_result.outcome).to_upper()],
+		String(_result.get("outcome", "extraction complete")).to_upper(),
+		"the device is on the pad and the birds came in. debrief follows.",
+		76)
+	var content_y := float(header.content_y)
 
 	_rows = VBoxContainer.new()
-	_rows.position = Vector2(DropUi.MENU_MARGIN, 258)
+	_rows.position = Vector2(DropUi.MENU_MARGIN, content_y)
 	_rows.custom_minimum_size = Vector2(980, 0)
 	_rows.add_theme_constant_override(&"separation", 2)
 	add_child(_rows)
 	_populate()
 
 	var stamp := Panel.new()
-	stamp.position = Vector2(1180, 250)
-	stamp.size = Vector2(620, 420)
+	stamp.position = Vector2(1180, content_y)
+	stamp.size = Vector2(620, 400)
 	stamp.add_theme_stylebox_override(&"panel", DropUi.chamfer(Color(DropUi.VOID, 0.6), DropUi.LINE_BRIGHT, 1, 26))
 	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(stamp)
@@ -58,22 +50,24 @@ func _build() -> void:
 	stamp_column.add_child(DropUi.mono_bold("RANK", 12, DropUi.STEEL))
 	_rank = GlitchLabel.new()
 	_rank.text = String(_result.rank)
-	_rank.font_size = 260
-	_rank.size = Vector2(300, 280)
+	_rank.font_size = 240
+	_rank.color = DropUi.ACID
+	_rank.size = Vector2(300, 268)
 	stamp_column.add_child(_rank)
 	_runner_line = DropUi.mono("", 13, DropUi.BONE)
 	stamp_column.add_child(_runner_line)
 
 	var notes := DropUi.mono("rank weighs extraction time, hostiles cleared and shots that connected.\nsector records stay on the ship.", 12, DropUi.STEEL)
-	notes.position = Vector2(1180, 700)
+	notes.position = Vector2(1180, content_y + 420.0)
 	notes.custom_minimum_size.x = 560
 	add_child(notes)
 
 	var menu := Button.new()
 	menu.text = "◀  MAIN MENU"
+	menu.name = "Back"
 	menu.add_theme_font_size_override(&"font_size", 22)
 	menu.custom_minimum_size = Vector2(260, 58)
-	menu.position = Vector2(DropUi.MENU_MARGIN, 1002)
+	menu.position = Vector2(DropUi.MENU_MARGIN, 996)
 	menu.pressed.connect(ScreenNav.go.bind(ScreenNav.MAIN_MENU))
 	add_child(menu)
 
@@ -93,7 +87,7 @@ func _build() -> void:
 	redeploy.text = "REDEPLOY  ▶"
 	redeploy.add_theme_font_size_override(&"font_size", 22)
 	redeploy.custom_minimum_size = Vector2(300, 58)
-	redeploy.position = Vector2(1380, 1002)
+	redeploy.position = Vector2(1460, 996)
 	redeploy.pressed.connect(Game.play)
 	add_child(redeploy)
 
@@ -102,19 +96,21 @@ func _build() -> void:
 	quit.text = "QUIT"
 	quit.add_theme_font_size_override(&"font_size", 22)
 	quit.custom_minimum_size = Vector2(160, 58)
-	quit.position = Vector2(880, 1002)
+	quit.position = Vector2(880, 996)
 	quit.pressed.connect(get_tree().quit)
 	add_child(quit)
 
-	_build_timeline()
+	_build_timeline(content_y + 456.0)
 	if Game.selected:
 		_runner_line.text = "%s  //  %s" % [Game.selected.display_name, Game.selected.role]
 
+	DropUi.footer_build(self)
+
 
 ## Extraction timeline: the five hooks with their completion stamps, the mission's own record.
-func _build_timeline() -> void:
+func _build_timeline(y: float) -> void:
 	var block := VBoxContainer.new()
-	block.position = Vector2(DropUi.MENU_MARGIN, 762)
+	block.position = Vector2(DropUi.MENU_MARGIN, y)
 	block.custom_minimum_size = Vector2(1000, 0)
 	block.add_theme_constant_override(&"separation", 3)
 	add_child(block)
@@ -124,9 +120,13 @@ func _build_timeline() -> void:
 		var hook: Dictionary = mission_briefing_hooks()[i]
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", 14)
-		row.add_child(DropUi.mono_bold(stamps[i], 12, DropUi.ACID))
+		var clock := DropUi.mono_bold(stamps[i], 12, DropUi.ACID)
+		clock.custom_minimum_size.x = 66.0
+		row.add_child(clock)
 		row.add_child(DropUi.mono("//", 12, DropUi.STEEL))
-		row.add_child(DropUi.display(String(hook.label), 24, DropUi.BONE))
+		var label := DropUi.display(String(hook.label), 24, DropUi.BONE)
+		label.custom_minimum_size.x = 190.0
+		row.add_child(label)
 		var line := DropUi.mono(String(hook.line), 11, DropUi.STEEL)
 		line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(line)
@@ -136,7 +136,7 @@ func _build_timeline() -> void:
 func mission_briefing_hooks() -> Array:
 	return [
 		{"label": "DROP", "line": "hatch, freefall, channel landing"},
-		{"label": "ENTER", "line": "treeline crossed, facility perimter"},
+		{"label": "ENTER", "line": "treeline crossed, facility perimeter"},
 		{"label": "CLEARANCE", "line": "id carrier down, captain chip lifted"},
 		{"label": "RECOVER", "line": "cyclops device out of the armory"},
 		{"label": "EXTRACT", "line": "pad 02 held, birds inbound"},
@@ -158,14 +158,14 @@ func _populate() -> void:
 	]
 	for entry in entries:
 		var row := HBoxContainer.new()
-		row.custom_minimum_size = Vector2(980, 62)
+		row.custom_minimum_size = Vector2(980, 56)
 		row.add_theme_constant_override(&"separation", 18)
 		var label := DropUi.mono(String(entry[0]), 12, DropUi.STEEL)
 		label.custom_minimum_size.x = 260.0
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(label)
-		var value := DropUi.display(String(entry[1]), 36, DropUi.BONE)
-		value.custom_minimum_size.x = 220.0
+		var value := DropUi.display(String(entry[1]), 34, DropUi.BONE)
+		value.custom_minimum_size.x = 240.0
 		row.add_child(value)
 		var note := DropUi.mono(String(entry[2]), 12, DropUi.STEEL)
 		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

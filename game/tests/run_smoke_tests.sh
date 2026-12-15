@@ -36,6 +36,9 @@ step() {
 step import no-gate --import
 step editor gate --editor --quit
 step ui gate res://tests/ui_smoke_test.tscn
+# Persistence across a real restart: one process writes the profile, a second reads it back.
+step settings_write gate res://tests/settings_restart_test.tscn -- phase=write
+step settings_read gate res://tests/settings_restart_test.tscn -- phase=read
 step smoke gate res://tests/smoke_test.tscn
 step movement gate res://tests/movement_test.tscn
 step hacking gate res://tests/hacking_smoke.tscn
@@ -48,6 +51,7 @@ step audio gate res://tests/audio_test.tscn
 step killshot gate res://tests/killshot_test.tscn
 step tendril gate res://tests/tendril_smoke.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
+grep -E "^  FAIL|^checks:|^SETTINGS RESTART" "$LOG_DIR/settings_write.log" "$LOG_DIR/settings_read.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^movement checks:|^MOVEMENT" "$LOG_DIR/movement.log"
 grep -E "^  FAIL|^checks:|^HACKING SMOKE" "$LOG_DIR/hacking.log"

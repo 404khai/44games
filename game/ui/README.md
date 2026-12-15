@@ -1,4 +1,4 @@
-# DROP interface layer
+# SECTOR 44 interface layer
 
 The shell, the HUD framework and the runner stages. Everything here follows
 [docs/style-guide.md](../../docs/style-guide.md) §6 and takes its palette, type and chamfer geometry
@@ -8,15 +8,21 @@ from `scripts/ui/drop_ui.gd` — screens never hard-code a colour or a corner ra
 
 | Path | What it is |
 |---|---|
-| `scripts/ui/drop_ui.gd` | Palette, type, chamfer/bar factories, chips, marker shapes, backdrop. |
-| `scripts/ui/drop_settings.gd` | Persisted settings (`user://drop_settings.cfg`): graphics preset, audio buses, accessibility, key binds, chosen runner. |
+| `scripts/ui/drop_ui.gd` | Palette, type, chamfer/bar factories, chips, marker shapes, backdrop, the shared screen header and the settings widget factories. |
+| `scripts/ui/drop_settings.gd` | Persisted settings (`user://drop_settings.cfg`): display, the four lighting presets, the six mixing buses, controls, accessibility, chosen runner. |
+| `scripts/ui/screen_nav.gd` | Every shell route, the route graph the suite walks, and `return_path`. |
+| `scripts/ui/boot_screen.gd` | Cold-start wordmark and self-test log; hands off to first boot or the shell. |
+| `scripts/ui/first_boot.gd` | First-run setup: display, six audio buses with test tones, confirm. |
+| `scripts/ui/controls_help.gd` | The whole input map, keyboard and pad, plus the contextual parkour verbs. |
+| `scripts/ui/credits.gd` | Credits and licences. |
 | `scripts/ui/drop_ui_boot.gd` | Autoload (`DropUI`) that loads settings before the first scene and re-applies the runner pick. |
 | `scripts/ui/hud.gd` | The shared HUD scene (`scenes/ui/hud.tscn`, class `RunnerHud`). |
 | `scripts/ui/hud_vitals.gd`, `hud_compass.gd`, `hud_belt.gd`, `hud_subtitles.gd`, `hud_cyber.gd` | HUD components. |
 | `scripts/ui/hud_skin.gd` + `ui/hud/skins/*.tres` | Per-runner HUD skins. |
 | `scripts/ui/character_stage.gd` | The 3D runner stage (turntable, lighting preset, auto-framing). |
 | `scripts/ui/settings_panel.gd` | Settings UI, reused by the settings screen and the pause overlay. |
-| `scenes/ui/*.tscn` | Main menu, character select, briefing, settings, loadout, results, pause, HUD. |
+| `scenes/ui/*.tscn` | Boot, first boot, main menu, character select, briefing, loadout, settings, controls, credits, results, pause, HUD. |
+| `scripts/vfx/motion_blur.gd` + `ui/shaders/motion_blur.gdshader` | The camera motion-blur pass the graphics setting drives. |
 
 ## Driving the HUD
 
@@ -89,6 +95,11 @@ godot --path game --resolution 1920x1080 res://ui/capture/ui_capture.tscn -- out
 
 ## Tests
 
-`godot --headless --path game res://tests/ui_smoke_test.tscn` — opens every screen, switches all
-three runners, saves settings, rebinds keys and drives the HUD through its signals. It runs as the
-`ui` step of `tests/run_smoke_tests.sh`.
+`godot --headless --path game res://tests/ui_smoke_test.tscn` — walks the whole shell graph from
+`ScreenNav.EDGES`, opens every screen, presses every settings widget, switches all three runners,
+rebinds keyboard and pad, drives the HUD through its signals and fails if any file still titles the
+game `DROP`. `tests/settings_restart_test.tscn` runs twice (`phase=write`, `phase=read`) to prove the
+profile survives a real process restart. Both run inside `tests/run_smoke_tests.sh`.
+
+The screen-by-screen table, the navigation map and the settings checklist are in
+[docs/ui-shell.md](../../docs/ui-shell.md).

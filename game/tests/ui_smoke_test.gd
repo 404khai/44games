@@ -1,16 +1,21 @@
-## UI smoke suite: every menu screen opens clean, character select switches between all three
-## runners, settings persist and rebindings stick, and the HUD reacts to signals rather than to
-## direct mutation. Fails (exit 1) on any error, warning or failed check.
+## UI smoke suite: every menu screen opens clean, the whole shell graph is reachable and escapable,
+## character select switches between all three runners, every setting changes and survives a reload,
+## rebindings stick for keyboard and pad, and the HUD reacts to signals rather than to direct
+## mutation. Fails (exit 1) on any error, warning or failed check.
 ##
 ##   godot --headless --path game res://tests/ui_smoke_test.tscn
 extends Node
 
 const ErrorCapture := preload("res://tests/error_capture.gd")
 const SCREENS := {
+	"boot": "res://scenes/ui/boot_screen.tscn",
+	"first_boot": "res://scenes/ui/first_boot.tscn",
 	"main_menu": "res://scenes/ui/main_menu.tscn",
 	"character_select": "res://scenes/ui/character_select.tscn",
 	"briefing": "res://scenes/ui/mission_briefing.tscn",
 	"settings": "res://scenes/ui/settings_screen.tscn",
+	"controls": "res://scenes/ui/controls_help.tscn",
+	"credits": "res://scenes/ui/credits.tscn",
 	"loadout": "res://scenes/ui/loadout_screen.tscn",
 	"results": "res://scenes/ui/mission_results.tscn",
 	"hud": "res://scenes/ui/hud.tscn",
@@ -32,12 +37,20 @@ func _ready() -> void:
 func _run() -> void:
 	DropSettings.ensure_loaded()
 	await _open_every_screen()
+	await _navigation_map()
+	await _escape_routes()
+	await _brand()
 	await _switch_characters()
 	await _settings_persist()
+	await _every_setting()
 	await _rebind_keys()
+	await _audio_buses()
+	await _first_boot_and_boot_screen()
+	await _effects_toggles()
 	await _hud_signals()
 	await _hud_accessibility()
 	await _pause_overlay()
+	await _focus_loss()
 	await _review_regressions()
 	# Drain queued frees and let audio playbacks finish: one-shot UI sounds are still referenced for
 	# a frame or two, and a playback left alive at exit logs a leak warning.
@@ -74,6 +87,139 @@ func _open_every_screen() -> void:
 		print("  screen ok  %s" % name)
 
 
+## Walks ScreenNav's own route table: every route loads, every edge points at a real route, and every
+## screen in the shell is reachable from the boot screen by following edges.
+func _navigation_map() -> void:
+	for id: String in ScreenNav.ROUTES:
+		var route: Dictionary = ScreenNav.ROUTES[id]
+		var path := String(route.path)
+		_check(ResourceLoader.exists(path), "route %s -> %s" % [id, path])
+		var scene := (load(path) as PackedScene).instantiate()
+		_check(scene != null, "route %s instantiates" % id)
+		if scene:
+			scene.free()
+	for from: String in ScreenNav.EDGES:
+		if from != "mission":
+			_check(ScreenNav.ROUTES.has(from), "edge source %s is a route" % from)
+		for to: String in ScreenNav.EDGES[from]:
+			if to == "mission":
+				continue
+			_check(ScreenNav.ROUTES.has(to), "%s -> %s is a route" % [from, to])
+
+	var reachable := {"boot": true}
+	var queue: Array[String] = ["boot"]
+	while not queue.is_empty():
+		var current: String = queue.pop_back()
+		for next: String in ScreenNav.EDGES.get(current, []):
+			if reachable.has(next):
+				continue
+			reachable[next] = true
+			queue.append(next)
+	var missing := PackedStringArray()
+	for id: String in ScreenNav.ROUTES:
+		if not reachable.has(id):
+			missing.append(id)
+	_check(missing.is_empty(), "every shell screen is reachable from boot (missing %s)" % missing)
+	_check(ScreenNav.ROUTES.size() >= 10, "shell ships %d routes" % ScreenNav.ROUTES.size())
+
+	# The mission is entered from the briefing and exits to results, never into a dead end.
+	var mission_edges: Array = ScreenNav.EDGES.get("mission", [])
+	_check(mission_edges.has("results"), "the mission exits to results")
+	var results_edges: Array = ScreenNav.EDGES.get("results", [])
+	_check(results_edges.has("main_menu") and results_edges.has("briefing"), "results routes back out")
+
+
+## Every shell screen can be left: a Back row that returns to the shell, or a boot screen that hands
+## off. A screen without an exit is a dead end and fails here.
+func _escape_routes() -> void:
+	for id: String in ["main_menu", "character_select", "briefing", "loadout", "settings", "controls", "credits", "results"]:
+		var scene := (load(String(ScreenNav.ROUTES[id].path)) as PackedScene).instantiate()
+		add_child(scene)
+		await _frames(6)
+		var exit_button: Button = null
+		for node in scene.find_children("*", "Button", true, false):
+			var button := node as Button
+			if button == null:
+				continue
+			var text := button.text.to_upper()
+			if button.name == "Back" or text.contains("BACK") or text.contains("MAIN MENU") or text.contains("QUIT"):
+				exit_button = button
+				break
+		_check(exit_button != null, "%s has a way out" % id)
+		var focus := get_viewport().gui_get_focus_owner()
+		var focus_inside := focus != null and scene.is_ancestor_of(focus)
+		_check(focus_inside or id == "results", "%s hands focus to a control (%s)" % [id, focus.name if focus else "none"])
+		scene.queue_free()
+		await get_tree().process_frame
+	# Boot and first boot are escapable by input, not by a row.
+	var boot := (load(String(ScreenNav.ROUTES.boot.path)) as PackedScene).instantiate()
+	add_child(boot)
+	await _frames(4)
+	_check(boot.call(&"next_route") != "", "boot screen hands off to a route")
+	boot.queue_free()
+	await get_tree().process_frame
+
+
+## The rebrand is a fact of the build, not a copy edit: the project, the shell's title and the HUD's
+## product mark all say SECTOR 44, and no file still titles the game DROP.
+func _brand() -> void:
+	_check(String(ProjectSettings.get_setting("application/config/name")) == "SECTOR 44",
+		"project name is SECTOR 44 (%s)" % ProjectSettings.get_setting("application/config/name"))
+	var main_scene := String(ProjectSettings.get_setting("application/run/main_scene"))
+	_check(main_scene == ScreenNav.BOOT, "boot screen is the main scene (%s)" % main_scene)
+	_check(DropUi.GAME_NAME == "SECTOR 44", "shell wordmark is SECTOR 44")
+
+	var menu := (load(SCREENS["main_menu"]) as PackedScene).instantiate()
+	add_child(menu)
+	await _frames(6)
+	var title := ""
+	for node in menu.find_children("*", "Control", true, false):
+		if node is GlitchLabel:
+			title = (node as GlitchLabel).text
+			break
+	_check(title == "SECTOR 44", "main menu title reads SECTOR 44 (%s)" % title)
+	menu.queue_free()
+	await get_tree().process_frame
+
+	var hud: RunnerHud = (load(SCREENS["hud"]) as PackedScene).instantiate()
+	add_child(hud)
+	await _frames(4)
+	var mark := hud.find_child("ProductMark", true, false) as Label
+	_check(mark != null and mark.text == "SECTOR 44", "HUD carries the SECTOR 44 mark (%s)" % (mark.text if mark else "none"))
+	hud.queue_free()
+	await get_tree().process_frame
+
+	# No file may still use DROP as the product title: a bare quoted "DROP" is the old wordmark.
+	var offenders := _scan_brand()
+	_check(offenders.is_empty(), "no file titles the game DROP (%s)" % ", ".join(offenders))
+
+
+func _scan_brand() -> PackedStringArray:
+	var offenders := PackedStringArray()
+	var stack: Array[String] = ["res://"]
+	while not stack.is_empty():
+		var dir_path: String = stack.pop_back()
+		var dir := DirAccess.open(dir_path)
+		if dir == null:
+			continue
+		for sub in dir.get_directories():
+			if sub.begins_with(".") or sub == "assets" or sub == "addons":
+				continue
+			stack.append(dir_path.path_join(sub))
+		for file in dir.get_files():
+			if not (file.ends_with(".gd") or file.ends_with(".tscn") or file.ends_with(".tres")):
+				continue
+			var full := dir_path.path_join(file)
+			if full.ends_with("tests/ui_smoke_test.gd"):
+				continue
+			var text := FileAccess.get_file_as_string(full)
+			for needle in ["text = \"DROP\"", "config/name=\"DROP\"", ">DROP<", "title = \"DROP\""]:
+				if text.contains(needle):
+					offenders.append(full)
+					break
+	return offenders
+
+
 # --- Runners -------------------------------------------------------------------
 
 func _switch_characters() -> void:
@@ -94,18 +240,13 @@ func _switch_characters() -> void:
 		_check(card != null and card.button_pressed, "card lights for %s" % definition.id)
 		var stage: CharacterStage = screen.find_child("Stage", true, false) as CharacterStage
 		_check(stage != null and stage.model != null, "stage shows a model for %s" % definition.id)
-		if definition.id == &"neuromancer":
-			# The rigged model landed from CAPY-18; until it existed the stage had to fall back to the
-			# graybox placeholder, so accept either and say which one is on the stage.
-			var has_model := ResourceLoader.exists("res://assets/characters/neuromancer/neuromancer.glb")
-			_check(stage.using_placeholder() != has_model, "neuromancer stage shows %s"
-				% ("the rigged model" if has_model else "the placeholder"))
-			var loadout: LoadoutPanel = screen.find_child("LoadoutPanel", true, false) as LoadoutPanel
-			if loadout == null:
-				for child in screen.get_children():
-					if child is LoadoutPanel:
-						loadout = child
-			_check(loadout != null and RosterMeta.is_netrunner(definition), "netrunner kit panel present")
+		_check(stage != null and not stage.using_placeholder(), "%s stage shows the rigged model" % definition.id)
+		var loadout: LoadoutPanel = screen.find_child("LoadoutPanel", true, false) as LoadoutPanel
+		if loadout == null:
+			for child in screen.get_children():
+				if child is LoadoutPanel:
+					loadout = child
+		_check(loadout != null, "%s kit panel present" % definition.id)
 	# The choice is persisted for the next boot.
 	_check(String(DropSettings.runner_id) != "", "runner persisted in settings")
 	screen.queue_free()
@@ -142,6 +283,112 @@ func _settings_persist() -> void:
 	DropSettings.save()
 
 
+## Every setting the shell exposes, changed together, written, and read back from disk by the loader.
+## The table is the checklist: a new setting that is not in here is a setting nothing proves.
+func _every_setting() -> void:
+	DropSettings.reset()
+	DropSettings.graphics_preset = 3
+	DropSettings.resolution_index = 1
+	DropSettings.window_mode = 1
+	DropSettings.vsync = false
+	DropSettings.fps_cap_index = 2
+	DropSettings.render_scale = 0.75
+	DropSettings.msaa_index = 1
+	DropSettings.quality_index = 0
+	DropSettings.volumetric_fog = false
+	DropSettings.bloom = false
+	DropSettings.particle_index = 1
+	DropSettings.motion_blur = true
+	DropSettings.hud_scale_index = 3
+	DropSettings.text_scale_index = 3
+	DropSettings.colourblind_markers = false
+	DropSettings.marker_labels = false
+	DropSettings.high_contrast = false
+	DropSettings.subtitles = false
+	DropSettings.reduce_motion = true
+	DropSettings.pause_on_focus_loss = false
+	DropSettings.compass_enemies = false
+	DropSettings.damage_vignette = false
+	DropSettings.set_volume("Master", 0.11)
+	DropSettings.set_volume("Music", 0.22)
+	DropSettings.set_volume("SFX", 0.33)
+	DropSettings.set_volume("UI", 0.44)
+	DropSettings.set_volume("Ambience", 0.55)
+	DropSettings.set_volume("Voice", 0.66)
+	DropSettings.save()
+
+	DropSettings.reset()
+	_check(DropSettings.graphics_preset == 0 and DropSettings.window_mode == 0, "reset returns the defaults")
+	DropSettings.loaded = false
+	DropSettings.ensure_loaded()
+
+	var checks := [
+		["lighting preset", DropSettings.graphics_preset == 3],
+		["resolution", DropSettings.resolution_index == 1],
+		["window mode", DropSettings.window_mode == 1],
+		["vsync", DropSettings.vsync == false],
+		["fps cap", DropSettings.fps_cap_index == 2],
+		["render scale", absf(DropSettings.render_scale - 0.75) < 0.001],
+		["msaa", DropSettings.msaa_index == 1],
+		["quality", DropSettings.quality_index == 0],
+		["volumetric fog", DropSettings.volumetric_fog == false],
+		["bloom", DropSettings.bloom == false],
+		["particles", DropSettings.particle_index == 1],
+		["motion blur", DropSettings.motion_blur == true],
+		["hud scale", DropSettings.hud_scale_index == 3],
+		["text scale", DropSettings.text_scale_index == 3],
+		["colourblind markers", DropSettings.colourblind_markers == false],
+		["marker labels", DropSettings.marker_labels == false],
+		["high contrast", DropSettings.high_contrast == false],
+		["subtitles", DropSettings.subtitles == false],
+		["reduce motion", DropSettings.reduce_motion == true],
+		["pause on focus loss", DropSettings.pause_on_focus_loss == false],
+		["compass hostiles", DropSettings.compass_enemies == false],
+		["damage vignette", DropSettings.damage_vignette == false],
+		["master volume", absf(DropSettings.master_volume - 0.11) < 0.001],
+		["music volume", absf(DropSettings.music_volume - 0.22) < 0.001],
+		["sfx volume", absf(DropSettings.sfx_volume - 0.33) < 0.001],
+		["ui volume", absf(DropSettings.ui_volume - 0.44) < 0.001],
+		["ambience volume", absf(DropSettings.ambience_volume - 0.55) < 0.001],
+		["voice volume", absf(DropSettings.voice_volume - 0.66) < 0.001],
+	]
+	for entry: Array in checks:
+		_check(bool(entry[1]), "%s survives a restart" % entry[0])
+
+	# And the widgets really write them: press every option and toggle on all four tabs.
+	var screen := (load(SCREENS["settings"]) as PackedScene).instantiate()
+	add_child(screen)
+	await _frames(6)
+	var panel: SettingsPanel = screen.call(&"panel")
+	var pressed := 0
+	for tab in 4:
+		panel.call(&"_show_tab", tab)
+		await _frames(3)
+		var buttons: Array[Button] = []
+		for row in panel.call(&"rows"):
+			if not is_instance_valid(row):
+				continue
+			for node in (row as Node).find_children("*", "Button", true, false):
+				if node is Button:
+					buttons.append(node)
+		for button in buttons:
+			if not is_instance_valid(button) or not button.is_visible_in_tree():
+				continue
+			var text := button.text.to_upper()
+			if button.name == "Back" or text.contains("BACK") or text.contains("RUN ALL"):
+				continue
+			button.pressed.emit()
+			pressed += 1
+			await get_tree().process_frame
+	_check(pressed > 40, "the settings widgets drive %d values" % pressed)
+	_check(DropSettings.graphics_preset != 3 or DropSettings.window_mode != 1,
+		"pressing the widgets changed the settings they own")
+	screen.queue_free()
+	await get_tree().process_frame
+	DropSettings.reset()
+	DropSettings.save()
+
+
 func _rebind_keys() -> void:
 	var before := DropSettings.key_bind_text(&"reload")
 	var screen := (load(SCREENS["settings"]) as PackedScene).instantiate()
@@ -163,10 +410,122 @@ func _rebind_keys() -> void:
 	panel.rebind_key(&"melee", KEY_T)
 	_check(DropSettings.key_bind_text(&"melee") == "T", "melee took T")
 	_check(DropSettings.key_bind_text(&"reload") != "T", "reload lost T to the conflict")
+	_check(not DropSettings.has_conflict(&"melee"), "a stolen key leaves no conflict behind")
+	# Gamepad binds are a separate slot and survive a restart on their own.
+	panel.rebind_pad(&"interact", JOY_BUTTON_Y)
+	_check(DropSettings.pad_bind_text(&"interact") == "PAD Y", "pad rebound to Y (%s)" % DropSettings.pad_bind_text(&"interact"))
+	panel.rebind_key(&"interact", KEY_H)
+	_check(DropSettings.pad_bind_text(&"interact") == "PAD Y", "keyboard rebind leaves the pad slot alone")
+	DropSettings.save()
+	DropSettings.loaded = false
+	DropSettings.ensure_loaded()
+	_check(DropSettings.pad_bind_text(&"interact") == "PAD Y", "pad bind persisted to disk")
 	DropSettings.restore_defaults()
 	_check(DropSettings.key_bind_text(&"reload") == before, "defaults restored (%s)" % before)
+	_check(DropSettings.pad_bind_text(&"interact") != "PAD Y", "pad defaults restored")
 	screen.queue_free()
 	await get_tree().process_frame
+
+
+## The audio tab must move the real mixer, on the game's own buses.
+func _audio_buses() -> void:
+	var expected := ["music", "sfx", "ui", "ambience", "voice"]
+	for bus in expected:
+		_check(AudioServer.get_bus_index(String(bus)) >= 0, "bus %s exists in the layout" % bus)
+	_check(DropSettings.BUSES.size() == 6, "six mixing buses offered (%d)" % DropSettings.BUSES.size())
+	for id in ["UI", "Ambience"]:
+		var index := AudioServer.get_bus_index(DropSettings.bus_name(String(id)))
+		DropSettings.set_volume(String(id), 0.25)
+		var db := AudioServer.get_bus_volume_db(index)
+		_check(absf(db - linear_to_db(0.25)) < 0.2, "%s slider drives bus %s (%+.1f dB)" % [id, DropSettings.bus_name(String(id)), db])
+		DropSettings.set_volume(String(id), 0.0)
+		_check(AudioServer.is_bus_mute(index), "%s at zero mutes the bus" % id)
+		DropSettings.set_volume(String(id), 0.8)
+		_check(not AudioServer.is_bus_mute(index), "%s at 0.8 unmutes the bus" % id)
+	# No invented buses: the loader never adds one that the layout does not already carry.
+	var count := AudioServer.bus_count
+	DropSettings.loaded = false
+	DropSettings.ensure_loaded()
+	_check(AudioServer.bus_count == count, "loading settings adds no shadow buses")
+	# The reference tone is generated, not an asset.
+	var tone := DropSettings.test_tone()
+	_check(tone != null and tone.data.size() > 1000, "loudness test tone is generated (%d bytes)" % (tone.data.size() if tone else 0))
+	DropSettings.reset()
+	DropSettings.save()
+
+
+func _first_boot_and_boot_screen() -> void:
+	DropSettings.first_boot_done = false
+	var boot_scene := (load(SCREENS["boot"]) as PackedScene).instantiate()
+	add_child(boot_scene)
+	await _frames(4)
+	_check(boot_scene.call(&"next_route") == ScreenNav.FIRST_BOOT, "a fresh profile lands on first boot")
+	boot_scene.call(&"finish_boot")
+	_check(boot_scene.call(&"ready_to_advance"), "boot log can be skipped to the prompt")
+	boot_scene.queue_free()
+	await get_tree().process_frame
+
+	var setup := (load(SCREENS["first_boot"]) as PackedScene).instantiate()
+	add_child(setup)
+	await _frames(6)
+	_check(setup.call(&"step") == 0, "first boot opens on the display step")
+	setup.call(&"_show_step", 1)
+	await _frames(3)
+	_check(setup.call(&"step") == 1, "first boot reaches the audio step")
+	_check(setup.find_child("Test_Master", true, false) != null, "audio step has a per-bus test")
+	setup.call(&"_show_step", 2)
+	await _frames(3)
+	_check(setup.call(&"step") == 2, "first boot reaches the confirm step")
+	setup.call(&"complete_setup")
+	_check(DropSettings.first_boot_done, "finishing setup writes the profile")
+	DropSettings.loaded = false
+	DropSettings.ensure_loaded()
+	_check(DropSettings.first_boot_done, "the profile flag survives a restart")
+	setup.queue_free()
+	await get_tree().process_frame
+
+	var boot_after := (load(SCREENS["boot"]) as PackedScene).instantiate()
+	add_child(boot_after)
+	await _frames(4)
+	_check(boot_after.call(&"next_route") == ScreenNav.MAIN_MENU, "a set-up profile boots into the shell")
+	boot_after.queue_free()
+	await get_tree().process_frame
+	DropSettings.first_boot_done = true
+	DropSettings.save()
+
+
+## The two expensive-effect switches do something real: particles scale across every emitter in the
+## tree and the motion-blur pass mounts under the HUD and reads the setting.
+func _effects_toggles() -> void:
+	var particles := GPUParticles3D.new()
+	particles.name = "BudgetProbe"
+	particles.amount = 64
+	add_child(particles)
+	DropSettings.particle_index = 1
+	DropSettings.apply_particle_budget(get_tree())
+	_check(absf(particles.amount_ratio - 0.5) < 0.01, "particle budget halves every emitter (%.2f)" % particles.amount_ratio)
+	DropSettings.particle_index = 0
+	DropSettings.apply_particle_budget(get_tree())
+	_check(absf(particles.amount_ratio - 1.0) < 0.01, "particle budget restores full density (%.2f)" % particles.amount_ratio)
+	particles.queue_free()
+
+	var hud: RunnerHud = (load(SCREENS["hud"]) as PackedScene).instantiate()
+	add_child(hud)
+	await _frames(4)
+	var blur := hud.find_child("MotionBlur", true, false) as MotionBlur
+	_check(blur != null, "the HUD mounts a motion-blur pass")
+	DropSettings.motion_blur = false
+	if blur:
+		blur.refresh()
+	_check(blur != null and not blur.visible, "motion blur is off by default")
+	DropSettings.motion_blur = true
+	if blur:
+		blur.refresh()
+	_check(blur != null and blur.visible, "motion blur mounts when switched on")
+	DropSettings.motion_blur = false
+	hud.queue_free()
+	await get_tree().process_frame
+	DropSettings.save()
 
 
 # --- HUD -----------------------------------------------------------------------
@@ -267,6 +626,30 @@ func _pause_overlay() -> void:
 	await get_tree().process_frame
 
 
+## Pause on focus loss: the accessibility switch really pauses the run when the window goes away.
+func _focus_loss() -> void:
+	var pause := (load(SCREENS["pause"]) as PackedScene).instantiate()
+	add_child(pause)
+	await _frames(4)
+	DropSettings.pause_on_focus_loss = true
+	var ui := get_node_or_null("/root/DropUI")
+	_check(ui != null, "the DropUI autoload is present")
+	if ui:
+		ui.call(&"_pause_for_focus_loss")
+		await _frames(2)
+		_check(get_tree().paused and pause.visible, "losing focus pauses the run")
+		pause.call(&"close")
+		await _frames(2)
+		_check(not get_tree().paused, "the player can resume after a focus pause")
+		DropSettings.pause_on_focus_loss = false
+		ui.call(&"_pause_for_focus_loss")
+		await _frames(2)
+		_check(not get_tree().paused, "the switch turns the focus pause off")
+	DropSettings.pause_on_focus_loss = true
+	pause.queue_free()
+	await get_tree().process_frame
+
+
 ## Regressions from the independent style review: each of these was a real defect, so each gets a
 ## check that fails if it comes back.
 func _review_regressions() -> void:
@@ -357,8 +740,6 @@ func _report() -> void:
 	print("UI SMOKE TESTS %s" % ("PASSED" if ok else "FAILED"))
 	get_tree().quit(0 if ok else 1)
 
-
-## Stand-in for the mission/hacking systems: emits the exact signals the HUD binds to.
 class FakeHudSource:
 	extends Node
 

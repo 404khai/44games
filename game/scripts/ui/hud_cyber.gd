@@ -4,7 +4,7 @@
 ## prompts bottom-right, and a lock-on wireframe on the scanned target in his accent.
 ##
 ## Data comes from the hacking system (CAPY-19) through the HUD's signal bindings; nothing here
-## invents gameplay values. Restyled in the DROP language, not a copy of the reference.
+## invents gameplay values. Restyled in the SECTOR 44 language, not a copy of the reference.
 class_name HudCyber
 extends Control
 
