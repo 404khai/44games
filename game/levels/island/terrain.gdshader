@@ -5,13 +5,13 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform float sea_level = 1.15;
-uniform vec3 sand_color : source_color = vec3(0.40, 0.36, 0.29);
+uniform vec3 sand_color : source_color = vec3(0.45, 0.37, 0.25);
 uniform vec3 wet_sand_color : source_color = vec3(0.13, 0.13, 0.12);
-uniform vec3 grass_color : source_color = vec3(0.13, 0.26, 0.19);
-uniform vec3 moss_color : source_color = vec3(0.05, 0.13, 0.11);
-uniform vec3 rock_color : source_color = vec3(0.19, 0.21, 0.24);
+uniform vec3 grass_color : source_color = vec3(0.10, 0.28, 0.20);
+uniform vec3 moss_color : source_color = vec3(0.04, 0.14, 0.12);
+uniform vec3 rock_color : source_color = vec3(0.17, 0.19, 0.23);
 uniform vec3 rock_dark_color : source_color = vec3(0.035, 0.045, 0.06);
-uniform vec3 algae_color : source_color = vec3(0.02, 0.29, 0.27);
+uniform vec3 algae_color : source_color = vec3(0.01, 0.33, 0.30);
 uniform float band_softness = 0.22;
 uniform float noise_scale = 0.05;
 uniform float detail_strength = 0.09;
