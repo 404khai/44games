@@ -62,6 +62,10 @@ step shipping gate res://tests/shipping_test.tscn
 step audio gate res://tests/audio_test.tscn
 step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+# The interface's own geometry: every HUD cluster at both supported resolutions and all five UI
+# scales, and the facility map against the level it draws (rooms, marker, gates, checkpointed fog).
+step hud_layout gate res://tests/hud_layout_test.tscn
+step facility_map gate res://tests/facility_map_test.tscn
 
 # The locomotion gate: every gait of every character, measured off the exported .glb - stride
 # against the speed the controller plays it at, foot contact time, how far a planted sole corner
@@ -98,5 +102,7 @@ grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio
 grep -E "^  FAIL|^checks:|^VEGETATION TESTS|^  buffer:" "$LOG_DIR/vegetation.log"
 grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
 grep -E "^  FAIL|^checks:|^TENDRIL SMOKE" "$LOG_DIR/tendril.log"
+grep -E "^  FAIL|^checks:|^HUD LAYOUT" "$LOG_DIR/hud_layout.log"
+grep -E "^  FAIL|^checks:|^FACILITY MAP" "$LOG_DIR/facility_map.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"
 exit $status

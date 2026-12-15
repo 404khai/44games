@@ -68,6 +68,11 @@ func _ready() -> void:
 		opts[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	_dir = String(opts.get("out", _dir))
 	DirAccess.make_dir_recursive_absolute(_dir)
+	# `scale=N` captures the sheet at one of the UI scale steps (index into DropSettings.HUD_SCALES),
+	# so the accessibility range can be proved from stills and not only from the layout suite.
+	if opts.has("scale"):
+		DropSettings.hud_scale_index = clampi(int(opts.get("scale")), 0,
+				DropSettings.HUD_SCALES.size() - 1)
 	var only := String(opts.get("only", ""))
 	var wanted: PackedStringArray = only.split(",", false)
 
@@ -81,6 +86,8 @@ func _ready() -> void:
 		for id in RUNNER_SHOTS:
 			if wanted.is_empty() or wanted.has(String(id)):
 				await _capture_runner(id)
+	elif opts.has("maps"):
+		await _capture_maps(opts)
 	elif opts.has("hud_only"):
 		for shot in HUD_SHOTS:
 			if wanted.is_empty() or wanted.has(String(shot[0])):
@@ -340,6 +347,193 @@ func _populate_hud(hud: RunnerHud, state: StringName) -> void:
 			hud.set_ammo(-1, 0, 0, "SENTINEL LONGSWORD")
 		_:
 			hud.set_state(&"contained")
+
+
+# --- The facility map -------------------------------------------------------------------
+
+## The map stills: one plan, every deck, the fog part-way through, in both presentations.
+##
+## The sheet is the subject, so this shoots it over the same cheap exterior the HUD stills use
+## instead of building the campaign level (which needs 3.5 GB of software-Vulkan memory on this
+## machine). The plan data, the gates, the waypoint names and the amenities are the level's own —
+## `FacilityPlan` and the clearance levels the doors enforce — and the marker is placed with the same
+## `plan_of` / `deck_of` transform the suite asserts against a running runner.
+func _capture_maps(opts: Dictionary) -> void:
+	var wanted: PackedStringArray = String(opts.get("only", "")).split(",", false)
+	Game.select_character(&"killshot")
+	var world := Node3D.new()
+	add_child(world)
+	var preset := (load("res://environments/preset_exterior_haze.tscn") as PackedScene).instantiate()
+	world.add_child(preset)
+	var cam := Camera3D.new()
+	cam.fov = 68.0
+	world.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 1.75, 3.6), Vector3(0, 1.2, -12), Vector3.UP)
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(80, 80)
+	var ground_mat := StandardMaterial3D.new()
+	ground_mat.albedo_color = Color("#6b7177")
+	ground_mat.roughness = 0.7
+	plane.material = ground_mat
+	ground.mesh = plane
+	world.add_child(ground)
+	for i in 5:
+		var crate := (load("res://assets/props/crate_std/crate_std.glb") as PackedScene).instantiate()
+		crate.position = Vector3(-3.6 + i * 1.8, 0, -6.0 - (i % 3) * 2.2)
+		world.add_child(crate)
+
+	var hud: RunnerHud = (load("res://scenes/ui/hud.tscn") as PackedScene).instantiate()
+	add_child(hud)
+	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud.size = Vector2(1920, 1080)
+	hud.set_runner(Game.selected)
+	hud.camera_owner = cam
+	hud.apply_scale()
+	hud.skip_intro()
+	var map := hud.map_node()
+	var centre := func(area_id: StringName) -> Vector2:
+		for area in FacilityPlan.AREAS:
+			if area.id == area_id:
+				return area.cells.position * FacilityPlan.M + area.cells.size * FacilityPlan.M * 0.5
+		return Vector2.ZERO
+	map.set_world({
+		"origin": Vector3.ZERO,
+		"gates": [
+			{"id": &"sector_gate", "position": Vector3(28.0, -8.0, 14.0), "clearance": 2,
+					"title": "T2 // SEC-02"},
+			{"id": &"vault_gate", "position": Vector3(44.0, -40.0, 26.0), "clearance": 2,
+					"title": "T2 // VAULT 02"},
+		],
+		"amenities": [
+			{"id": &"Medkit_apron", "position": Vector3(14.0, 0.0, 6.0), "kind": &"medkit"},
+			{"id": &"Medkit_service", "position": Vector3(42.0, -32.0, 20.0), "kind": &"medkit"},
+			{"id": &"Shard_l1", "position": Vector3(20.0, -8.0, 10.0), "kind": &"shard"},
+			{"id": &"Shard_u2", "position": Vector3(40.0, -40.0, 20.0), "kind": &"shard"},
+			{"id": &"Ammo_u1", "position": Vector3(52.0, -32.0, 26.0), "kind": &"magazine"},
+		],
+		"extraction": Vector3(26.0, 0.0, -26.0),
+		"waypoints": [
+			{"position": Vector3(8.0, -8.0, 4.0), "kind": &"objective", "label": "ID CARRIER"},
+			{"position": Vector3(62.0, -40.0, 26.0), "kind": &"objective", "label": "CHARGE"},
+		],
+	})
+	# Start the fog closed, and let each deck reveal only its own rooms.
+	MapReveal.reset()
+
+	for deck in FacilityPlan.DECKS:
+		var text := "map_%s_suit" % String(deck.id)
+		if not _wanted(wanted, text):
+			continue
+		for area in FacilityPlan.areas(deck.id):
+			MapReveal.visit(area.cells.position * FacilityPlan.M
+					+ area.cells.size * FacilityPlan.M * 0.5, deck.id)
+		# Seat the runner in a room, not on the deck's first rect (the apron holds the extraction
+		# pad on the ground sheet, and a marker under the exit label reads as one object).
+		var seat_id: StringName = &"l0_hall" if deck.id == &"ground" else FacilityPlan.areas(deck.id)[0].id
+		var seat: Vector2 = _plan_centre(seat_id)
+		map.player_world = Vector3(seat.x, float(deck.y) + 1.0, seat.y)
+		map.player_yaw = 24.0
+		map.select_deck(deck.id)
+		hud.set_map_open(true)
+		await _settle(4)
+		await _save("%s/%s.png" % [_dir, text])
+		print("  shot %s" % text)
+		hud.set_map_open(false)
+
+	# Partially explored: the apron, the gate, the entry hall and one L1 room; the vault and both
+	# sub-levels stay hatched. This is what fog of war has to look like at the mid-point of a run.
+	var partial := [&"apron", &"gate", &"l0_hall", &"l0_storage", &"works", &"compound", &"l1_admin"]
+	MapReveal.reset()
+	for id in partial:
+		for area in FacilityPlan.AREAS:
+			if area.id == id:
+				MapReveal.visit(area.cells.position * FacilityPlan.M
+						+ area.cells.size * FacilityPlan.M * 0.5, area.deck)
+	map.player_world = Vector3(14.0, 1.0, 8.0)
+	map.player_yaw = 148.0
+	map.select_deck(&"ground")
+	hud.set_map_open(true)
+	await _settle(4)
+	if _wanted(wanted, "map_partial_suit"):
+		await _save("%s/map_partial_suit.png" % _dir)
+		print("  shot map_partial_suit")
+
+	# Neuromancer's tablet: the same sheet, the other presentation.
+	Game.select_character(&"neuromancer")
+	hud.set_runner(Game.selected)
+	await _settle(4)
+	if _wanted(wanted, "map_partial_tablet"):
+		await _save("%s/map_partial_tablet.png" % _dir)
+		print("  shot map_partial_tablet")
+	for area in FacilityPlan.areas(&"u2"):
+		MapReveal.visit(area.cells.position * FacilityPlan.M
+				+ area.cells.size * FacilityPlan.M * 0.5, &"u2")
+	map.player_world = Vector3(62.0, -39.0, 26.0)
+	map.player_yaw = 300.0
+	map.select_deck(&"u2")
+	await _settle(4)
+	if _wanted(wanted, "map_u2_tablet"):
+		await _save("%s/map_u2_tablet.png" % _dir)
+		print("  shot map_u2_tablet")
+	hud.set_map_open(false)
+
+	# The objective log, open, on the same run.
+	hud.set_objectives([
+		{"id": "01", "text": "reach the facility gate", "state": &"complete", "meta": ""},
+		{"id": "02", "text": "take down the id carrier", "state": &"active", "meta": "24M"},
+		{"id": "03", "text": "recover the cyclops device", "state": &"active", "meta": ""},
+		{"id": "04", "text": "extract to pad 02", "state": &"optional", "meta": ""},
+		{"id": "05", "text": "log the duty terminal", "state": &"active", "meta": ""},
+	])
+	await _settle(4)
+	hud.toggle_objectives()
+	await _settle(4)
+	if _wanted(wanted, "hud_objectives_open"):
+		await _save("%s/hud_objectives_open.png" % _dir)
+		print("  shot hud_objectives_open")
+	hud.toggle_objectives()
+
+	# Opening and closing it in play.
+	if not _wanted(wanted, "map_open"):
+		world.queue_free()
+		hud.queue_free()
+		await get_tree().process_frame
+		return
+	var frame_dir := "%s/map_frames" % _dir
+	DirAccess.make_dir_recursive_absolute(frame_dir)
+	var frames := int(opts.get("length", "24"))
+	for i in frames:
+		hud.set_map_open(i >= 4 and i < frames - 4)
+		if i == 4:
+			map.select_deck(&"ground")
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		_write_png("%s/f%04d.png" % [frame_dir, i])
+		if i % 4 == 0:
+			print("  map frame %d" % i)
+	world.queue_free()
+	hud.queue_free()
+	await get_tree().process_frame
+
+
+func _wanted(wanted: PackedStringArray, name: String) -> bool:
+	return wanted.is_empty() or wanted.has(name)
+
+
+func _plan_centre(area_id: StringName) -> Vector2:
+	for area in FacilityPlan.AREAS:
+		if area.id == area_id:
+			return area.cells.position * FacilityPlan.M + area.cells.size * FacilityPlan.M * 0.5
+	return Vector2.ZERO
+
+
+func _centre_of(area_id: StringName, origin: Vector3) -> Vector2:
+	for area in FacilityPlan.AREAS:
+		if area.id == area_id:
+			var rect := FacilityPlan.area_rect(area, origin)
+			return Vector2(rect.get_center().x - origin.x, rect.get_center().y - origin.z)
+	return Vector2.ZERO
 
 
 func _capture_pause(name: String) -> void:
