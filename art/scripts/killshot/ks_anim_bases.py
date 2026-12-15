@@ -223,7 +223,7 @@ RIFLE_LOW = _hold("RIFLE_LOW", _TORSO_RIFLE_LOW, "Rifle", (0.55, -0.79, -0.27),
                   _RP, ("Stock_Shoulder", (-0.15, -0.27, 1.44)), grips={"Right": RIFLE_GRIP, "Left": RIFLE_GRIP})
 # long arm braced at the shoulder, bore on the gaze
 RIFLE_AIM = _hold("RIFLE_AIM", _TORSO_RIFLE_AIM, "Rifle", (0.53, -0.84, 0.06),
-                  _RP, ("Stock_Shoulder", (-0.16, -0.27, 1.46)), grips={"Right": RIFLE_GRIP, "Left": RIFLE_GRIP})
+                  _RP, ("Stock_Shoulder", (-0.16, -0.25, 1.46)), grips={"Right": RIFLE_GRIP, "Left": RIFLE_GRIP})
 # high ready: butt at the shoulder, muzzle up, both hands on the gun
 RIFLE_HIGH = _hold("RIFLE_HIGH", _TORSO_RIFLE_AIM, "Rifle", (0.48, -0.52, 0.71),
                    _RP, ("Stock_Shoulder", (-0.18, -0.28, 1.42)), grips={"Right": RIFLE_GRIP, "Left": RIFLE_GRIP})

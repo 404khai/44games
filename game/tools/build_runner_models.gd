@@ -97,9 +97,15 @@ func _build(runner: StringName, glb_path: String, source: AnimationLibrary) -> i
 		printerr("runner models: cannot save %s (%d)" % [library_path, err])
 		model.queue_free()
 		return 1
-	var scene_path := "res://scenes/characters/%s.tscn" % runner
-	var scene_err := ResourceSaver.save(_scene(runner, packed_model, library_path), scene_path)
 	model.queue_free()
+	var scene_path := "res://scenes/characters/%s.tscn" % runner
+	if FileAccess.file_exists(scene_path):
+		# The scene is authored ground once a runner has his own tree: rebuilding the library here
+		# must not put the shared machine back over it, which is how his own tree got lost twice.
+		print("runner models: %s -> %s (skeleton %s, %d bones; kept the scene it already had)"
+				% [runner, library_path, skeleton_path, bone_names.size()])
+		return 0
+	var scene_err := ResourceSaver.save(_scene(runner, packed_model, library_path), scene_path)
 	if scene_err != OK:
 		printerr("runner models: cannot save %s (%d)" % [scene_path, scene_err])
 		return 1
