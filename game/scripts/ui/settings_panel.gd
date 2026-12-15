@@ -71,7 +71,7 @@ func _build() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	left.add_child(_scroll)
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -199,7 +199,6 @@ func _build_graphics() -> void:
 			DropSettings.fps_cap_index = index
 			_apply_and_save(), 220.0, 92.0))
 
-	_section("RENDERING", "what the frame costs")
 	_section("RENDERING", "performance holds 60 fps at 1080p, native keeps the sharpness")
 	var preset_names: Array = []
 	for preset: Dictionary in DropSettings.RENDER_PRESETS:

@@ -13,6 +13,8 @@ var _stage: CharacterStage
 var _runner_name: Label
 var _runner_meta: Label
 var _clock: Label
+var _restart_button: DropMenuButton
+var _checkpoint := ""
 var _view: StringName = &"menu"
 var _settings: SettingsPanel
 var _loadout: LoadoutPanel
@@ -73,6 +75,8 @@ func _build() -> void:
 		button.pressed.connect(_on_row.bind(rows[i].action))
 		_menu_column.add_child(button)
 		_rows.append(button)
+		if rows[i].action == &"restart":
+			_restart_button = button
 
 	# The runner block lives under the turntable, not under the rows: the menu can gain a row without
 	# the block covering it, and the right column had the room.
@@ -96,6 +100,14 @@ func _build() -> void:
 	_stage.camera_distance = 3.4
 	_stage.camera_height = 1.15
 	_root.add_child(_stage)
+
+
+## Names the checkpoint the RESTART row goes back to. The mission banks a checkpoint on every cleared
+## hook and tells the overlay, so the row says where it will put the runner back.
+func set_checkpoint(tag: String) -> void:
+	_checkpoint = tag
+	if _restart_button and is_instance_valid(_restart_button):
+		_restart_button.caption = "CHECKPOINT  //  %s" % tag.to_upper() if tag != "" else "CHECKPOINT"
 
 
 func _build_runner_block() -> void:

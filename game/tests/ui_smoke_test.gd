@@ -153,15 +153,26 @@ func _escape_routes() -> void:
 		_check(exit_button != null, "%s has a way out" % id)
 		var focus := get_viewport().gui_get_focus_owner()
 		var focus_inside := focus != null and scene.is_ancestor_of(focus)
-		_check(focus_inside or id == "results", "%s hands focus to a control (%s)" % [id, focus.name if focus else "none"])
+		_check(focus_inside, "%s hands focus to a control (%s)" % [id, focus.name if focus else "none"])
 		scene.queue_free()
 		await get_tree().process_frame
-	# Boot and first boot are escapable by input, not by a row.
+	# Boot and first boot are escapable by input, not by a row: boot hands off on any key, and the
+	# first-run setup can be left at any step without finishing it.
 	var boot := (load(String(ScreenNav.ROUTES.boot.path)) as PackedScene).instantiate()
 	add_child(boot)
 	await _frames(4)
 	_check(boot.call(&"next_route") != "", "boot screen hands off to a route")
 	boot.queue_free()
+	await get_tree().process_frame
+	var first_boot := (load(String(ScreenNav.ROUTES.first_boot.path)) as PackedScene).instantiate()
+	add_child(first_boot)
+	await _frames(4)
+	# The last step takes the same exit as `ui_cancel`: complete_setup writes the profile, and it can
+	# be called from any step, so the setup never traps a first run.
+	_check(first_boot.has_method(&"complete_setup"), "first boot setup owns the profile write")
+	first_boot.call(&"complete_setup")
+	_check(DropSettings.first_boot_done, "first boot setup can be finished from any step")
+	first_boot.queue_free()
 	await get_tree().process_frame
 
 
@@ -370,6 +381,19 @@ func _runner_models() -> void:
 		if text.contains("//") and text.contains("INFILTRATOR"):
 			card_text = text
 	_check(card_text.contains("SENTINEL"), "results card names the runner that ran it (%s)" % card_text)
+	var stages := results.find_children("RunnerStage", "CharacterStage", true, false)
+	_check(stages.size() == 1, "results stages the runner who ran it (%d)" % stages.size())
+	if stages.size() == 1:
+		var stage := stages[0] as CharacterStage
+		var staged: CharacterDefinition = null
+		for definition: CharacterDefinition in Game.characters:
+			if definition.id == &"sentinel":
+				staged = definition
+		_check(staged != null and stage.model != null \
+			and stage.model.scene_file_path == staged.model_scene.resource_path,
+			"results stage loads the runner's own model (%s)" % (stage.model.scene_file_path if stage.model else "none"))
+		if stage.model:
+			_check(_wears_own_palette(stage.model, staged), "results stage model wears its own palette")
 	results.queue_free()
 	await get_tree().process_frame
 	Game.select_character(&"killshot")

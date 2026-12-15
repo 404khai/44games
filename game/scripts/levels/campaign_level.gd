@@ -95,7 +95,11 @@ func _ready() -> void:
 	# first run's compromised readers, traces and dark sectors, and the node leaves with the level.
 	Hacknet.attach(self)
 	_build_world()
-	_lighting()
+	# The graphics tab has to reach the mission, not only the menu stages: the chosen lighting preset
+	# is what loads, and the fog/glow/quality toggles land on the environments the level swaps between.
+	apply_preset(DropSettings.graphics_preset)
+	# ...and they keep landing while the run is live: a change made from the pause menu re-applies to
+	# the environments this level is rendering under.
 	DropSettings.subscribe(_apply_display_settings)
 	if mission_layer == null:
 		mission_layer = get_node_or_null(^"MissionLayer") as MissionLayer
@@ -107,7 +111,6 @@ func _ready() -> void:
 	_apply_debug_objective()
 	call_deferred(&"_late_wiring")
 	if _hud:
-		_hud.set_lighting_name("Island + Facility")
 		_bind_hud()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	level_ready.emit()
@@ -221,6 +224,9 @@ func apply_preset(index: int) -> void:
 	add_child(lighting)
 	move_child(lighting, 0)
 	_lighting()
+	for env in [_exterior_env, _interior_env]:
+		if env is Environment:
+			DropSettings.apply_to_environment(env)
 	if _hud:
 		_hud.set_lighting_name(PRESETS[_preset_index].name)
 
@@ -799,6 +805,8 @@ func _late_wiring() -> void:
 	await get_tree().physics_frame
 	if not is_inside_tree():
 		return
+	# Emitters are built with the level, so the particle budget has to be re-applied once they exist.
+	DropSettings.apply_particle_budget()
 	_bind_combat_health()
 
 
@@ -931,8 +939,8 @@ func _on_hit_confirmed(result: Dictionary) -> void:
 
 
 func _on_player_died() -> void:
-	if _pause and _pause.has_method(&"flash_death"):
-		_pause.call(&"flash_death")
+	# The mission director owns the respawn; the overlay has nothing to flash for it.
+	pass
 
 
 # --- Extraction, results -------------------------------------------------------------
