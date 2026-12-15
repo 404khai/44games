@@ -76,7 +76,7 @@ Wind is unchanged and additive: with `mover_count == 0`, the shader is the wind-
 | | Island (`island_slice`, route band) | Grass lab |
 |---|---|---|
 | Planted instances | 4,971 (grass 3,231, reeds 340, shrubs 653, pines 573, rocks 174) | 702 |
-| Foliage materials in the buffer | 10 (one per species × surface tint) | 10 |
+| Foliage materials in the buffer | 20 (9 species × their source materials, plus vines) | 10 |
 | Movers sampled | up to 6 | up to 6 |
 | Shader samples | 12 (6 heads + 6 wakes) | 12 |
 | Vertex loop | ≤ 12 iterations, early-out below the falloff | same |
@@ -109,8 +109,11 @@ twice (or three levels in one test process) never inherits a previous world.
 
 ## 3. Surfaces and footstep audio
 
-`AudioBridge._surface_under()` asks `Vegetation.surface_hint()` first, then falls back to its old
-raycast and collider-name resolver, so nothing changed for facility floors.
+`AudioBridge._surface_under()` resolves in one order: a collider that declares itself with
+`set_meta("surface", …)` wins outright (so a facility floor stays a facility floor), then the plants
+underfoot, then the island's loose ground *only when the ray landed on the terrain*, then the old
+collider-name rules. The vegetation layer is height-limited to the ground its stand grows from, so a
+body on a catwalk three metres above a marsh still hears the catwalk.
 
 | Surface | Resolved from | Events |
 |---|---|---|
@@ -174,7 +177,8 @@ noise       = clamp(speed / 6.5, 0, 1) × (crouched ? 0.45 : 1) × (1 − 0.45 �
 ```
 
 Measured in the lab: crouched in tall grass 0.60, standing 0.37, sprinting 0.11, open ground 0.00; and
-the same body is 30 % quieter in cover than on open soil.
+the same body measures 0.17 noise in cover against 0.21 on open ground (19 %), and the
+masking term is capped at 8 % at a full sprint.
 
 **The perception hook did not exist.** `EnemyPerception` had sight cones and a `hear()` that only a
 gunshot called; nothing asked the world how hidden a body was. It now does, through a two-method
@@ -198,7 +202,7 @@ camera without a HUD element, which is also why no HUD work was needed for it.
 
 ## 5. Audio catalogue additions
 
-66 new files, all synthesised by `scripts/audio/` (nothing sampled), all conformed to the existing
+71 new files, all synthesised by `scripts/audio/` (nothing sampled), all conformed to the existing
 family discipline by `build_audio.py` and re-measured with ffmpeg by `measure_audio.py`
 (`docs/audio-levels.md`).
 

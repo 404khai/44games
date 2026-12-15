@@ -310,38 +310,61 @@ func contact_ambience(position: Vector3, surface: StringName) -> void:
 				{"volume_db": CONTACT_VOLUME_DB - 6.0, "pitch": 1.06})
 
 
-## What the player is standing on. The `Vegetation` field answers first (it knows every planted
-## stand, and the wet and gravel ground the island paints); levels can label any collider with
-## `node.set_meta("surface", "metal")`; otherwise the node's name decides.
+## What the player is standing on, in priority order:
+##
+##   1. a collider that declares itself with `node.set_meta("surface", "metal")` — a level's own word
+##      is final, so a facility floor never becomes gravel just because it stands on the pad;
+##   2. the plants underfoot (`Vegetation.surface_at`), which are height-limited to the ground they
+##      grow from and so cannot answer for a body three floors up;
+##   3. the island's own loose ground (`Vegetation.ground_at`: gravel, water, mud) — but only when
+##      the ray landed on the terrain, not on a deck or a floor above it;
+##   4. the material the collider's name implies, then concrete.
 func _surface_under(position: Vector3) -> StringName:
-	var hinted := Vegetation.surface_hint(position)
-	if hinted != &"":
-		return hinted
 	var space := player.get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(position + Vector3.UP * 0.3,
 		position + Vector3.DOWN * 0.7)
 	query.exclude = [player.get_rid()]
 	query.collide_with_areas = false
 	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return &"concrete"
-	var collider: Object = hit.get("collider")
-	if collider is Node:
-		var node := collider as Node
-		if node.has_meta(&"surface"):
-			return StringName(str(node.get_meta(&"surface")))
-		var cursor := node
-		for _depth in 4:
-			if cursor == null:
-				break
-			var label := String(cursor.name).to_lower()
-			if label.contains("metal") or label.contains("steel") or label.contains("grate"):
-				return &"metal"
-			if label.contains("soil") or label.contains("terrain") or label.contains("grass") \
-					or label.contains("island") or label.contains("dirt"):
-				return &"soil"
-			cursor = cursor.get_parent()
+	var collider_node: Node = null
+	if not hit.is_empty() and hit.get("collider") is Node:
+		collider_node = hit["collider"] as Node
+	if collider_node != null and collider_node.has_meta(&"surface"):
+		return StringName(str(collider_node.get_meta(&"surface")))
+	var vegetation := Vegetation.surface_at(position)
+	if vegetation != &"":
+		return vegetation
+	if _is_terrain(collider_node):
+		var ground := Vegetation.ground_at(position)
+		if ground != &"":
+			return ground
+	var cursor := collider_node
+	for _depth in 4:
+		if cursor == null:
+			break
+		var label := String(cursor.name).to_lower()
+		if label.contains("metal") or label.contains("steel") or label.contains("grate"):
+			return &"metal"
+		if label.contains("soil") or label.contains("terrain") or label.contains("grass") \
+				or label.contains("island") or label.contains("dirt"):
+			return &"soil"
+		cursor = cursor.get_parent()
 	return &"concrete"
+
+
+## The island's own surface: no collider under the ray, or the collider is the terrain itself.
+func _is_terrain(under: Node) -> bool:
+	if under == null:
+		return true
+	var cursor := under
+	for _depth in 3:
+		if cursor == null:
+			break
+		var label := String(cursor.name).to_lower()
+		if label.contains("terrain") or label.contains("island") or cursor is IslandTerrain:
+			return true
+		cursor = cursor.get_parent()
+	return false
 
 
 # ---------------------------------------------------------------------------------------------

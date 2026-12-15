@@ -71,14 +71,18 @@ void vertex() {
 			float wobble = sin(age * 13.0 + origin.x * 0.9 + origin.z * 1.3) * exp(-age * 2.2);
 			float strength = p.w * fall * w.w * (settle + 0.35 * wobble);
 			push += side * strength;
-			v_parted = max(v_parted, fall * w.w);
+			v_parted = max(v_parted, fall * w.w * interact_response);
 		}
 		float length_push = length(push);
 		if (length_push > 0.001) {
 			push *= min(1.0, 1.2 / length_push) * interact_response;   // a blade cannot fold in half
 			vec3 world_push = vec3(push.x, 0.0, push.y);
+			// A world vector goes back to instance space through the transpose of a rotation, not
+			// through the rotation itself: MODEL_MATRIX is scale * rotation, so R^T * w / s. Applying
+			// MODEL_MATRIX here instead would rotate the push a second time when the vertex is
+			// transformed, and every clump (each with a random yaw) would bend its own way.
 			float scale = length(MODEL_MATRIX[0].xyz);
-			vec3 local_push = (MODEL_MATRIX * vec4(world_push, 0.0)).xyz / max(scale * scale, 1e-4);
+			vec3 local_push = transpose(mat3(MODEL_MATRIX)) * world_push / max(scale * scale, 1e-4);
 			VERTEX += local_push * u;
 			VERTEX.y -= length(local_push) * interact_flatten * u;
 		}

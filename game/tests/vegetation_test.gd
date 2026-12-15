@@ -133,10 +133,28 @@ func _buffer_suite() -> void:
 	for i in 10:
 		await get_tree().physics_frame
 	var feet := runner.global_position
+	# the wash is a legitimate mover but it is not the one under test here
+	var wash_node: Node3D = lab.get(&"wash") as Node3D
+	var wash_home := wash_node.global_position
+	wash_node.global_position = Vector3(0.0, 60.0, 0.0)
+	for i in 10:
+		await get_tree().physics_frame
 	var push := Vegetation.sample_push_at(Vector3(feet.x + 0.55, 0.0, feet.z))
 	_check(push.length() > 0.02, "grass beside the runner is being pushed (%.3f m)" % push.length())
 	var far := Vegetation.sample_push_at(Vector3(feet.x, 0.0, feet.z - 40.0))
 	_check(far.length() < 0.001, "grass 40 m away is untouched by the runner")
+	_check(push.x > 0.01 and absf(push.y) < push.x,
+		"blades beside the runner are pushed away from him, not towards him (%.3f, %.3f)"
+		% [push.x, push.y])
+	wash_node.global_position = wash_home
+	# The push has to survive the trip into instance space: every clump carries its own random yaw,
+	# so a rotation applied twice would bend each one a different way.
+	var worst := 0.0
+	for yaw in [0.0, 0.4, 1.57, 2.4, 4.1]:
+		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * 1.3)
+		var back := Vegetation.displaced_world(Vector3(1.0, 0.0, 0.0), basis)
+		worst = maxf(worst, rad_to_deg(back.angle_to(Vector3(1.0, 0.0, 0.0))))
+	_check(worst < 1.0, "a clump's yaw does not rotate the push (worst %.2f deg)" % worst)
 	# Walking must bend more than crouching: the same lane, different gait, measured the same way.
 	var walk_push := await _push_while(&"walk")
 	var sprint_push := await _push_while(&"sprint")
@@ -341,7 +359,8 @@ func _island_ground_suite() -> void:
 	var pad: Dictionary = terrain.layout.get("facility_pad", {})
 	if not pad.is_empty():
 		var centre: Array = pad["center"]
-		var at := Vector3(float(centre[0]), 0.0, float(centre[1]))
+		var at := Vector3(float(centre[0]), terrain.height_at(float(centre[0]), float(centre[1])),
+			float(centre[1]))
 		_check(Vegetation.ground_at(at) == &"gravel", "the facility pad resolves as gravel")
 	var water := Vector3.ZERO
 	for x in range(-380, 380, 12):
@@ -349,10 +368,17 @@ func _island_ground_suite() -> void:
 			if not terrain.is_inside(float(x), float(z)):
 				continue
 			if terrain.height_at(float(x), float(z)) < IslandTerrain.SEA_LEVEL - 0.4:
-				water = Vector3(float(x), 0.0, float(z))
+				water = Vector3(float(x), terrain.height_at(float(x), float(z)), float(z))
 				break
 		if water != Vector3.ZERO:
 			break
+	var pad_height := 0.0
+	if not pad.is_empty():
+		var centre: Array = pad["center"]
+		pad_height = terrain.height_at(float(centre[0]), float(centre[1]))
+		_check(Vegetation.ground_at(Vector3(float(centre[0]), pad_height + 3.0,
+				float(centre[1]))) == &"",
+			"a facility floor above the pad is not the island's gravel")
 	_check(water != Vector3.ZERO, "the island has open water to test against")
 	if water != Vector3.ZERO:
 		_check(Vegetation.ground_at(water) == &"water", "open water resolves as water")
@@ -361,7 +387,7 @@ func _island_ground_suite() -> void:
 			for z in range(-380, 380, 4):
 				var h := terrain.height_at(float(x), float(z))
 				if h > IslandTerrain.SEA_LEVEL + 0.05 and h < IslandTerrain.SEA_LEVEL + 0.5:
-					mud = Vector3(float(x), 0.0, float(z))
+					mud = Vector3(float(x), h, float(z))
 					break
 			if mud != Vector3.ZERO:
 				break

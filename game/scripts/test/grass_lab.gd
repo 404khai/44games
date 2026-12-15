@@ -42,8 +42,9 @@ func _ready() -> void:
 
 func _build_ground() -> void:
 	var body := StaticBody3D.new()
-	body.name = "Ground"
-	body.set_meta(&"surface", "soil")
+	# named like the island's terrain, and deliberately *not* labelled with a surface: the resolver's
+	# own order then lets the planted stand answer for what the sole lands on, exactly as in a level
+	body.name = "Terrain"
 	body.collision_layer = 1
 	body.collision_mask = 0
 	var shape := CollisionShape3D.new()

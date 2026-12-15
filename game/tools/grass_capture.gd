@@ -23,14 +23,16 @@ const REELS := [
 		"camera": Vector3(7.5, 3.0, 5.0), "look": Vector3(0.5, 0.5, 0.5), "fov": 52.0},
 ]
 
-const STILLS := [
-	{"name": "10_stand_wide", "at": Vector3(8.5, 4.0, 12.0), "look": Vector3(0.0, 0.5, 1.0),
+## Stills are framed relative to wherever the runner ends up, so the body is in shot and the parted
+## lane is behind it: a fixed camera would film empty grass once the runner has walked on.
+const STILL_VIEWS := [
+	{"name": "10_stand_wide", "offset": Vector3(7.0, 3.4, 7.0), "look_offset": Vector3(-1.5, 0.4, 0.0),
 		"fov": 48.0},
-	{"name": "11_parted_lane", "at": Vector3(5.2, 1.35, 1.4), "look": Vector3(0.2, 0.5, 1.2),
+	{"name": "11_parted_lane", "offset": Vector3(-3.1, 1.9, 0.8), "look_offset": Vector3(0.0, 0.5, 0.0),
 		"fov": 44.0},
-	{"name": "12_parted_overhead", "at": Vector3(2.6, 5.2, 2.0), "look": Vector3(0.2, 0.0, 1.2),
+	{"name": "12_parted_overhead", "offset": Vector3(0.3, 6.2, 1.6), "look_offset": Vector3(0.0, 0.0, 0.0),
 		"fov": 50.0},
-	{"name": "13_no_mover", "at": Vector3(5.2, 1.35, 1.4), "look": Vector3(0.2, 0.5, 1.2),
+	{"name": "13_no_mover", "offset": Vector3(-3.1, 1.9, 0.8), "look_offset": Vector3(0.0, 0.5, 0.0),
 		"fov": 44.0},
 ]
 
@@ -111,25 +113,27 @@ func _stills() -> void:
 		await get_tree().process_frame
 	# walk a short lane so the parting is real in the still
 	Input.action_press(&"move_forward")
-	for i in 40:
+	for i in 90:
 		await get_tree().process_frame
 	Input.action_release(&"move_forward")
-	for shot: Dictionary in STILLS:
-		if String(shot["name"]).ends_with("no_mover"):
+	for i in 18:
+		await get_tree().process_frame
+	var spot: Vector3 = (lab.get(&"player") as Node3D).global_position
+	for view: Dictionary in STILL_VIEWS:
+		if String(view["name"]).ends_with("no_mover"):
 			# the same view with nothing in it: the reference for "the blades are only parted
 			# because a body is there"
 			lab.call(&"place_runner", Vector3(0.0, 0.2, 30.0), 0.0)
 			for i in 40:
 				await get_tree().process_frame
-		_place_camera(shot["at"], shot["look"], float(shot["fov"]))
+		_place_camera(spot + view["offset"], spot + view["look_offset"], float(view["fov"]))
 		for i in 14:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		var path := "%s/%s.png" % [out_dir, shot["name"]]
+		var path := "%s/%s.png" % [out_dir, view["name"]]
 		get_viewport().get_texture().get_image().save_png(path)
 		print("still %s (push beside runner %.3f m)" % [path,
-			Vegetation.sample_push_at(Vector3(lab.get(&"player").global_position.x + 0.6, 0.0,
-				lab.get(&"player").global_position.z)).length()])
+			Vegetation.sample_push_at(Vector3(spot.x + 0.6, 0.0, spot.z)).length()])
 
 
 func _set_gait(gait: String) -> void:

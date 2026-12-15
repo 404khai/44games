@@ -153,15 +153,18 @@ func surface_at(position: Vector3) -> StringName:
 func ground_at(position: Vector3) -> StringName:
 	if _terrain == null or not world_alive() or not _terrain.is_inside(position.x, position.z):
 		return &""
+	var height := _terrain.height_at(position.x, position.z)
+	# Only a body standing on the terrain is in the terrain's surface: a facility floor three metres
+	# above the pad is the facility's business, and the raycast that found it keeps it.
+	if absf(position.y - height) > COVER_REACH:
+		return &""
 	var pad: Dictionary = _terrain.layout.get("facility_pad", {})
 	if not pad.is_empty():
 		var centre: Array = pad["center"]
 		var half: Array = pad["half"]
 		if absf(position.x - float(centre[0])) < float(half[0]) + 3.0 \
 				and absf(position.z - float(centre[1])) < float(half[1]) + 3.0:
-			return &"gravel" if _terrain.height_at(position.x, position.z) > \
-				IslandTerrain.SEA_LEVEL + 0.4 else &"mud"
-	var height := _terrain.height_at(position.x, position.z)
+			return &"gravel" if height > IslandTerrain.SEA_LEVEL + 0.4 else &"mud"
 	if height < IslandTerrain.SEA_LEVEL - 0.02:
 		return &"water"
 	if height < IslandTerrain.SEA_LEVEL + 0.6:
@@ -305,6 +308,11 @@ func _mover_sample(mover: Node3D, delta: float) -> Dictionary:
 	velocity.y = 0.0
 	var speed := velocity.length()
 	var profile := _profile(mover, speed)
+	# Travel is a unit vector, not a velocity: the shader weights it against the outward direction, so
+	# packing metres per second here would let a sprint drag the blades along with it instead of parting
+	# them.
+	var travel := Vector2(velocity.x, velocity.z)
+	travel = travel.normalized() if travel.length() > 0.05 else Vector2.ZERO
 	var radius: float = profile["radius"]
 	var speed_scale := 1.0 if bool(profile.get("static", false)) else clampf(speed / 3.2, 0.0, 1.0)
 	var strength: float = float(profile["strength"]) * speed_scale
@@ -332,7 +340,7 @@ func _mover_sample(mover: Node3D, delta: float) -> Dictionary:
 		"position": position,
 		"priority": strength * radius,
 		"head": Vector4(position.x, position.z, radius, strength),
-		"head_wake": Vector4(velocity.x, velocity.z, 0.0, reach),
+		"head_wake": Vector4(travel.x, travel.y, 0.0, reach),
 		"wake": Vector4(wake_pos.x, wake_pos.z, radius * 0.9,
 			strength * WAKE_STRENGTH * exp(-age * 1.6)),
 		"wake_wake": Vector4(wake_dir.x, wake_dir.y, age, reach),
@@ -355,12 +363,8 @@ func _profile(mover: Node3D, speed: float) -> Dictionary:
 		wash["static"] = true
 		return wash
 	if mover.is_in_group(&"enemies"):
-		var arch := mover.get_node_or_null(^"Archetype")
-		var weight := 1.0
-		if arch != null and arch.has_method(&"get_id"):
-			weight = 1.0
 		return {"radius": 1.1, "strength": 0.24, "resting": 0.0, "reach": 1.0,
-			"stride_gain": 1.0, "actor": _actor_id(mover)}
+			"stride_gain": 1.0}
 	return {"radius": 1.0, "strength": 0.2 * clampf(speed / 3.0, 0.0, 1.0), "resting": 0.0,
 		"reach": 1.0}
 
@@ -445,6 +449,16 @@ func _push_buffers() -> void:
 		material.set_shader_parameter("mover_count", mover_count)
 		material.set_shader_parameter("mover_pos", mover_positions)
 		material.set_shader_parameter("mover_wake", mover_wakes)
+
+
+## Mirrors the shader's world -> instance conversion for a clump with this basis and returns the
+## world displacement the shader would actually produce. The suite compares it against the intended
+## push for several yaws, because the first version of the shader applied the rotation twice and bent
+## every randomly-yawed clump its own way while still reporting the right magnitude.
+func displaced_world(world_push: Vector3, basis: Basis) -> Vector3:
+	var scale := basis.x.length()
+	var local := basis.transposed() * world_push / maxf(scale * scale, 0.0001)
+	return basis * local
 
 
 ## Test and debug hook: what the shader would receive for a point, without a renderer.
