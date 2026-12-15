@@ -30,9 +30,6 @@ var state: StringName = &"silent"
 var enabled := true
 
 var _manager: Node
-var _duck := 0.0
-var _duck_target := 0.0
-var _duck_until := 0.0
 
 
 func _exit_tree() -> void:
@@ -94,6 +91,9 @@ func set_state(next: StringName) -> void:
 		&"combat":
 			# keep the bed audible underneath so the transition reads as one piece, not a swap
 			_set_targets({&"menu": 0.0, &"explore": 0.22, &"combat": 1.0})
+			# re-align even if the layer is still fading out from a previous fight
+			if (stems[&"combat"] as Stem).target > 0.0:
+				(stems[&"combat"] as Stem).player.stop()
 			_sync_combat_to_bed()
 		&"extraction":
 			_set_targets({&"menu": 0.0, &"explore": 0.0, &"combat": 1.0})
@@ -130,9 +130,10 @@ func stinger(event: StringName, options: Dictionary = {}) -> void:
 	_manager.play_2d(event, merged)
 
 
+## Music ducking goes through the manager's bus duck, so a dialogue duck and a cinematic duck
+## cannot stack into silence.
 func duck(db: float, seconds: float) -> void:
-	_duck_target = db
-	_duck_until = (Time.get_ticks_msec() / 1000.0) + seconds
+	_manager.duck("music", db, seconds)
 
 
 func stop_all() -> void:
@@ -146,11 +147,6 @@ func stop_all() -> void:
 
 
 func _process(delta: float) -> void:
-	if _duck_until > 0.0 and Time.get_ticks_msec() / 1000.0 >= _duck_until:
-		_duck_target = 0.0
-		_duck_until = 0.0
-	_duck = lerpf(_duck, _duck_target, clampf(delta * 6.0, 0.0, 1.0))
-
 	for stem_name: StringName in stems.keys():
 		var stem: Stem = stems[stem_name]
 		var speed := 0.55 if stem.target > stem.weight else 0.9
@@ -164,7 +160,7 @@ func _process(delta: float) -> void:
 		if stem.weight > 0.001 and not stem.player.playing and stem.target > 0.0:
 			stem.player.play()
 		var level := 20.0 * log(maxf(stem.weight * (1.0 if enabled else 0.0), 0.0001)) / log(10.0)
-		stem.player.volume_db = clampf(level + _duck, -80.0, 0.0)
+		stem.player.volume_db = clampf(level, -80.0, 0.0)
 		if stem.weight <= 0.001 and stem.target <= 0.0 and stem.player.playing:
 			stem.player.stop()
 

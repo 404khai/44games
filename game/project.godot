@@ -25,6 +25,7 @@ buses/default_bus_layout="res://audio/default_bus_layout.tres"
 Game="*res://scripts/core/game_state.gd"
 Audio="*res://audio/audio_manager.gd"
 AudioBridge="*res://audio/audio_bridge.gd"
+DropUI="*res://scripts/ui/drop_ui_boot.gd"
 
 [display]
 

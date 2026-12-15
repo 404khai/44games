@@ -74,9 +74,8 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer > 0.0:
 		return
-	_timer = randf_range(0.15, 0.6)
-	if randf() > _density * 0.35:
-		return
+	# exponential inter-arrival: the documented rate *is* the rate, not a coincidence of constants
+	_timer = -log(maxf(1.0 - randf(), 0.0001)) / maxf(_density, 0.001)
 	var camera := get_viewport().get_camera_3d()
 	var origin := camera.global_position if camera != null and is_instance_valid(camera) else Vector3.ZERO
 	var point := origin
@@ -90,6 +89,7 @@ func _process(delta: float) -> void:
 	var event := StringName(str(_oneshots.pick_random()))
 	if _manager.has_event(event):
 		_manager.play(event, point)
+	_timer = -log(maxf(1.0 - randf(), 0.0001)) / maxf(_density, 0.001)
 
 
 func beds() -> PackedStringArray:

@@ -13,12 +13,14 @@ const AUDIO_DIR := "res://assets/audio"
 const DISK_BUDGET_BYTES := 26_000_000
 
 var capture := ErrorCapture.new()
+var _last_event: StringName = &""
 var failures: PackedStringArray = []
 var checks := 0
 
 
 func _ready() -> void:
 	OS.add_logger(capture)
+	Audio.event_played.connect(_on_event)
 	await _run()
 	OS.remove_logger(capture)
 	_report()
@@ -32,11 +34,36 @@ func _run() -> void:
 	await _pool()
 	await _occlusion()
 	await _reverb_zones()
+	await _reverb_zone_node()
 	await _ducking()
 	await _music()
 	await _ambience()
 	await _heartbeat()
+	await _menu_wiring()
 	await _teardown()
+
+
+## Menus are wired from the bridge, so a plain BaseButton must get sound without any UI code.
+func _menu_wiring() -> void:
+	var button := Button.new()
+	button.text = "PLAY"
+	add_child(button)
+	await get_tree().process_frame
+	_check(button.has_meta(&"audio_hooked"), "menu buttons are hooked by the bridge")
+	_last_event = &""
+	button.focus_entered.emit()
+	await get_tree().process_frame
+	_check(_last_event == &"ui.move", "focus plays the menu move (%s)" % _last_event)
+	_last_event = &""
+	button.pressed.emit()
+	await get_tree().process_frame
+	_check(_last_event == &"ui.confirm", "press plays the confirm (%s)" % _last_event)
+	button.queue_free()
+	await get_tree().process_frame
+
+
+func _on_event(event: StringName, _position: Vector3) -> void:
+	_last_event = event
 
 
 func _teardown() -> void:
@@ -137,14 +164,21 @@ func _buses() -> void:
 				"%s sends to %s (got %s)" % [name, expected, AudioServer.get_bus_send(index)])
 	_check(AudioServer.get_bus_effect_count(AudioServer.get_bus_index("Master")) > 0,
 		"master carries a limiter")
-	_check(AudioServer.get_bus_effect_count(AudioServer.get_bus_index("sfx_room")) > 0,
-		"room bus carries a reverb")
-	_check(AudioServer.get_bus_effect_count(AudioServer.get_bus_index("sfx_occluded_2")) > 0,
-		"occlusion bus carries a low-pass")
 	var master := AudioServer.get_bus_index("Master")
+	_check(AudioServer.get_bus_effect_count(master) == 1,
+		"master carries exactly one effect (%d)" % AudioServer.get_bus_effect_count(master))
 	var limiter := AudioServer.get_bus_effect(master, 0)
 	if limiter is AudioEffectLimiter:
 		_check((limiter as AudioEffectLimiter).ceiling_db <= -1.0, "limiter ceiling is -1 dBTP")
+	var sfx_reverb := Audio.reverb_of("sfx")
+	_check(sfx_reverb != null, "sfx bus carries the room reverb")
+	if sfx_reverb != null:
+		_check(is_equal_approx(sfx_reverb.dry, 1.0),
+			"the room reverb keeps the dry path at %.2f" % sfx_reverb.dry)
+	var ambience_reverb := Audio.reverb_of("ambience")
+	_check(ambience_reverb != null, "ambience bus carries its own reverb")
+	var dry_level := AudioServer.get_bus_effect_count(AudioServer.get_bus_index("sfx_occluded_2"))
+	_check(dry_level > 0, "occlusion bus carries a low-pass")
 
 
 # --- playback ---------------------------------------------------------------------------------
@@ -218,17 +252,57 @@ func _occlusion() -> void:
 
 
 func _reverb_zones() -> void:
-	Audio.set_reverb_zone(&"hall", -6.0)
 	var sfx := AudioServer.get_bus_index("sfx")
-	_check(AudioServer.get_bus_send(sfx) == &"sfx_hall", "hall routes sfx to the hall reverb")
-	_check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("sfx_hall")) + 6.0) < 0.5,
-		"hall wet level follows the zone")
-	Audio.set_reverb_zone(&"room", -9.0)
-	_check(AudioServer.get_bus_send(sfx) == &"sfx_room", "room routes sfx to the room reverb")
-	_check(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("sfx_hall")) < -40.0,
-		"the unused reverb return is muted")
-	Audio.set_reverb_zone(&"outdoor", 0.0)
-	_check(AudioServer.get_bus_send(sfx) == &"Master", "outdoor goes dry")
+	var send := AudioServer.get_bus_send(sfx)
+	Audio.set_reverb_zone(&"outdoor")
+	_check(Audio.reverb_wet() < 0.01, "outdoor is dry (wet %.3f)" % Audio.reverb_wet())
+	Audio.set_reverb_zone(&"room")
+	var room_wet := Audio.reverb_wet()
+	_check(room_wet > 0.15 and room_wet < 0.4, "room adds %.2f wet" % room_wet)
+	var reverb := Audio.reverb_of("sfx")
+	_check(reverb != null and is_equal_approx(reverb.dry, 1.0),
+		"a room never removes the dry signal")
+	Audio.set_reverb_zone(&"hall")
+	_check(Audio.reverb_wet() > room_wet, "the hall is wetter than the room")
+	_check(reverb != null and reverb.room_size > 0.7, "the hall reverb is larger")
+	_check(AudioServer.get_bus_send(sfx) == send, "the reverb never rewires the bus")
+	Audio.set_reverb_zone(&"outdoor")
+	_check(Audio.reverb_wet() < 0.01, "outdoor goes dry again")
+
+
+## The AudioReverbZone node itself: walk a player body into a room and out again.
+func _reverb_zone_node() -> void:
+	var zone := Area3D.new()
+	zone.set_script(load("res://audio/reverb_zone.gd"))
+	zone.set("zone", "hall")
+	zone.set("wet_db", -7.0)
+	zone.set("ambience_set", &"facility")
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(8.0, 4.0, 8.0)
+	shape.shape = box
+	zone.add_child(shape)
+	add_child(zone)
+	zone.global_position = Vector3(0.0, 1.5, 0.0)
+	var body := CharacterBody3D.new()
+	body.add_to_group(&"player")
+	var body_shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	body_shape.shape = capsule
+	body.add_child(body_shape)
+	add_child(body)
+	body.global_position = Vector3(0.0, 1.0, 0.0)
+	for i in 4:
+		await get_tree().physics_frame
+	_check(Audio.reverb_zone() == &"hall", "reverb zone applies on entry (%s)" % Audio.reverb_zone())
+	_check(Audio.ambience.current == &"facility", "zone switches the ambience set")
+	body.global_position = Vector3(40.0, 1.0, 0.0)
+	for i in 4:
+		await get_tree().physics_frame
+	_check(Audio.reverb_zone() == &"outdoor", "leaving the zone restores outdoor")
+	zone.queue_free()
+	body.queue_free()
+	await get_tree().process_frame
 
 
 func _ducking() -> void:

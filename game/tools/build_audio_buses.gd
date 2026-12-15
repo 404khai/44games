@@ -27,6 +27,10 @@ func run() -> int:
 
 	while AudioServer.bus_count > 1:
 		AudioServer.remove_bus(AudioServer.bus_count - 1)
+	# a rebuild must not stack a second limiter onto Master
+	for index in AudioServer.bus_count:
+		for effect in range(AudioServer.get_bus_effect_count(index) - 1, -1, -1):
+			AudioServer.remove_bus_effect(index, effect)
 
 	var ordered: Array[String] = ["Master"]
 	for name: String in buses.keys():
@@ -97,6 +101,26 @@ func _add_effects(ordered: Array[String]) -> void:
 				punch.attack_us = 6000.0
 				punch.release_ms = 160.0
 				AudioServer.add_bus_effect(_index_of(name), punch)
+				# the room lives in-line on the bus (dry stays at 1.0) so entering a room never
+				# costs the dry signal; the zone system only turns the wet up
+				var sfx_room := AudioEffectReverb.new()
+				sfx_room.dry = 1.0
+				sfx_room.wet = 0.0
+				sfx_room.room_size = 0.45
+				sfx_room.damping = 0.55
+				sfx_room.predelay_msec = 22.0
+				sfx_room.spread = 0.8
+				sfx_room.hipass = 0.12
+				AudioServer.add_bus_effect(_index_of(name), sfx_room)
+			"ambience":
+				var air := AudioEffectReverb.new()
+				air.dry = 1.0
+				air.wet = 0.0
+				air.room_size = 0.5
+				air.damping = 0.6
+				air.predelay_msec = 30.0
+				air.spread = 0.9
+				AudioServer.add_bus_effect(_index_of(name), air)
 			"ui":
 				var ui_glue := AudioEffectCompressor.new()
 				ui_glue.threshold = -18.0
@@ -117,12 +141,6 @@ func _add_effects(ordered: Array[String]) -> void:
 				AudioServer.add_bus_effect(_index_of(name), _lowpass(950.0))
 			"sfx_occluded_3":
 				AudioServer.add_bus_effect(_index_of(name), _lowpass(380.0))
-			"sfx_room":
-				AudioServer.add_bus_effect(_index_of(name), _reverb(0.42, 0.55, 0.022, 0.55))
-			"sfx_hall":
-				AudioServer.add_bus_effect(_index_of(name), _reverb(0.86, 0.42, 0.048, 0.62))
-			"ambience_room":
-				AudioServer.add_bus_effect(_index_of(name), _reverb(0.55, 0.6, 0.035, 0.5))
 
 
 func _lowpass(cutoff: float) -> AudioEffectLowPassFilter:

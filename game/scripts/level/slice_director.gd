@@ -61,7 +61,8 @@ func complete(id: StringName) -> void:
 		return
 	completed[id] = true
 	_clear_marker(id)
-	if objective.kind == LevelObjective.Kind.CLEARANCE and objective.clearance != &"":
+	if objective.clearance != &"" and objective.kind in [LevelObjective.Kind.CLEARANCE,
+			LevelObjective.Kind.RETRIEVE, LevelObjective.Kind.EXTRACT]:
 		grant_clearance(objective.clearance)
 	objective_completed.emit(objective)
 	if id == active_id:

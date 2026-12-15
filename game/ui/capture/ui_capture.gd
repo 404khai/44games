@@ -1,0 +1,302 @@
+## Captures every shell screen and HUD state to PNG at 1920x1080, and records the character-select
+## switch as a frame sequence for the 1080p clip.
+##
+##   godot --path game --resolution 1920x1080 res://ui/capture/ui_capture.tscn -- \
+##       out=/abs/dir [only=name,other] [record=switch] [length=40]
+##
+## One process, one capture at a time: software Vulkan is ~1 s per 1080p frame here.
+extends Node
+
+const SCREENS := {
+	"main_menu": "res://scenes/ui/main_menu.tscn",
+	"character_select": "res://scenes/ui/character_select.tscn",
+	"briefing": "res://scenes/ui/mission_briefing.tscn",
+	"settings": "res://scenes/ui/settings_screen.tscn",
+	"loadout": "res://scenes/ui/loadout_screen.tscn",
+	"results": "res://scenes/ui/mission_results.tscn",
+}
+
+## name -> [screen, runner, setup]
+const SHOTS := [
+	["main_menu", "main_menu", &"killshot", ""],
+	["character_select_killshot", "character_select", &"killshot", ""],
+	["character_select_sentinel", "character_select", &"sentinel", ""],
+	["character_select_neuromancer", "character_select", &"neuromancer", ""],
+	["briefing_sentinel", "briefing", &"sentinel", ""],
+	["loadout_killshot", "loadout", &"killshot", ""],
+	["results", "results", &"killshot", ""],
+	["settings_graphics", "settings", &"killshot", "tab:0"],
+	["settings_audio", "settings", &"killshot", "tab:1"],
+	["settings_controls", "settings", &"killshot", "tab:2"],
+	["settings_accessibility", "settings", &"killshot", "tab:3"],
+]
+
+const HUD_SHOTS := [
+	["hud_contained_killshot", &"killshot", &"contained"],
+	["hud_combat_sentinel", &"sentinel", &"unleashed"],
+	["hud_low_health_killshot", &"killshot", &"unleashed_low"],
+	["hud_bandwidth_neuromancer", &"neuromancer", &"contained"],
+	["hud_cloak_neuromancer", &"neuromancer", &"cloaked"],
+	["hud_trance_sentinel", &"sentinel", &"trance"],
+]
+
+const PAUSE_SHOTS := ["pause", "pause_loadout", "pause_settings"]
+
+var _dir := "/tmp/ui-shots"
+
+
+func _ready() -> void:
+	var opts := {}
+	for arg in OS.get_cmdline_user_args():
+		var kv := arg.split("=", true, 1)
+		opts[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	_dir = String(opts.get("out", _dir))
+	DirAccess.make_dir_recursive_absolute(_dir)
+	var only := String(opts.get("only", ""))
+	var wanted: PackedStringArray = only.split(",", false)
+
+	if opts.has("record"):
+		await _record(String(opts.record), opts)
+	elif opts.has("hud_only"):
+		for shot in HUD_SHOTS:
+			if wanted.is_empty() or wanted.has(String(shot[0])):
+				await _capture_hud(shot)
+	else:
+		for shot in SHOTS:
+			if wanted.is_empty() or wanted.has(String(shot[0])):
+				await _capture_screen(shot)
+		for shot in HUD_SHOTS:
+			if wanted.is_empty() or wanted.has(String(shot[0])):
+				await _capture_hud(shot)
+		for name in PAUSE_SHOTS:
+			if wanted.is_empty() or wanted.has(name):
+				await _capture_pause(name)
+	get_tree().quit()
+
+
+# --- Screens ---------------------------------------------------------------------
+
+func _capture_screen(shot: Array) -> void:
+	var name := String(shot[0])
+	var scene_path: String = SCREENS[shot[1]]
+	Game.select_character(shot[2])
+	get_tree().paused = false
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	var screen := (load(scene_path) as PackedScene).instantiate()
+	root.add_child(screen)
+	await _settle(12)
+	var setup := String(shot[3])
+	if setup.begins_with("tab:"):
+		var panel: SettingsPanel = screen.call(&"panel")
+		panel.call(&"_show_tab", int(setup.substr(4)))
+		await _settle(6)
+	if name.ends_with("sentinel") and screen.has_method(&"_preview"):
+		screen.call(&"_preview", Game.characters[1], false)
+		await _settle(8)
+	await _save("%s/%s.png" % [_dir, name])
+	print("  shot %s" % name)
+	root.queue_free()
+	await get_tree().process_frame
+
+
+func _settle(frames: int) -> void:
+	for i in frames:
+		await get_tree().process_frame
+
+
+# --- HUD -------------------------------------------------------------------------
+
+## The HUD is checked over the brightest place in the game (exterior haze fog) so the contrast pass
+## and marker legibility are captured under the worst conditions.
+func _capture_hud(shot: Array) -> void:
+	Game.select_character(shot[1])
+	var world := Node3D.new()
+	add_child(world)
+	var preset := (load("res://environments/preset_exterior_haze.tscn") as PackedScene).instantiate()
+	world.add_child(preset)
+
+	var cam := Camera3D.new()
+	cam.position = Vector3(0, 1.75, 3.6)
+	cam.fov = 68.0
+	world.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 1.75, 3.6), Vector3(0, 1.2, -12), Vector3.UP)
+
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(60, 60)
+	var ground_mat := StandardMaterial3D.new()
+	ground_mat.albedo_color = Color("#6b7177")
+	ground_mat.roughness = 0.7
+	plane.material = ground_mat
+	ground.mesh = plane
+	world.add_child(ground)
+
+	for i in 6:
+		var crate := (load("res://assets/props/crate_std/crate_std.glb") as PackedScene).instantiate()
+		crate.position = Vector3(-4.2 + i * 1.7, 0, -5.0 - (i % 3) * 2.6)
+		crate.rotation_degrees.y = i * 31.0
+		world.add_child(crate)
+	for i in 3:
+		var tower := (load("res://assets/props/crate_tall/crate_tall.glb") as PackedScene).instantiate()
+		tower.position = Vector3(6.0 + i * 1.4, 0, -9.0 - i * 3.0)
+		world.add_child(tower)
+
+	var hud: RunnerHud = (load("res://scenes/ui/hud.tscn") as PackedScene).instantiate()
+	add_child(hud)
+	hud.set_runner(Game.selected)
+	hud.camera_owner = cam
+	_populate_hud(hud, shot[2])
+	await _settle(10)
+	await _save("%s/%s.png" % [_dir, shot[0]])
+	print("  shot %s" % shot[0])
+	world.queue_free()
+	hud.queue_free()
+	await get_tree().process_frame
+
+
+func _populate_hud(hud: RunnerHud, state: StringName) -> void:
+	hud.set_zone("// 02  //  MARSH APPROACH  -  SECTOR 07", "RECOVER THE CYCLOPS DEVICE")
+	hud.set_objectives([
+		{"id": "01", "text": "reach the facility gate", "state": &"complete", "meta": ""},
+		{"id": "02", "text": "take down the id carrier", "state": &"active", "meta": "24M"},
+		{"id": "03", "text": "recover the cyclops device", "state": &"active", "meta": ""},
+		{"id": "04", "text": "extract to pad 02", "state": &"optional", "meta": ""},
+	])
+	hud.set_vitals(0.72, 3, 4)
+	hud.set_ammo(24, 30, 3, "" if RosterMeta.is_netrunner(Game.selected) else "QDC LONGARM  //  RIFLE")
+	if RosterMeta.is_netrunner(Game.selected):
+		hud.set_bandwidth(5, 12)
+		hud.set_tool_ready(0, true)
+		hud.set_tool_ready(1, false)
+		hud.set_tool_ready(2, true)
+		hud.set_quickhacks([
+			{"id": "sight", "name": "Cyber Sight", "cost": 2, "state": &"ready", "icon": &"sight"},
+			{"id": "cctv", "name": "CCTV Loop", "cost": 3, "state": &"ready", "icon": &"camera"},
+			{"id": "jam", "name": "Satellite Jam", "cost": 4, "state": &"cooling", "icon": &"grid"},
+			{"id": "grid", "name": "Grid Down", "cost": 5, "state": &"traced", "icon": &"deck"},
+		])
+		hud.set_trace(0.38, &"tracing")
+		hud.set_target({
+			"name": "Warden Kilo", "archetype": "WARDEN CLASS  //  MARKSMAN", "affiliation": "FACILITY SECURITY",
+			"range": "18 M", "abilities": ["shielded optics", "sat uplink", "packed rifle"],
+			"logged": true, "resist": "LOW",
+		})
+		hud.set_prompts([{"key": "E", "label": "Execute"}, {"key": "Q", "label": "Tag"}, {"key": "F", "label": "Help"}])
+		hud.set_network({"network": "UESC-07", "cameras": 4, "cameras_max": 6, "recording": true, "uplink": 0.88})
+		hud.set_cloak(0.18, false, false)
+	var marker := Node3D.new()
+	marker.position = Vector3(12, 2, -18)
+	add_child(marker)
+	hud.track_marker(marker, &"objective", "GATE")
+	var threat := Node3D.new()
+	threat.position = Vector3(-14, 1, -26)
+	add_child(threat)
+	hud.track_marker(threat, &"enemy", "WARDEN")
+	var lock_dummy := Node3D.new()
+	lock_dummy.position = Vector3(-2.2, 0.0, -9.0)
+	add_child(lock_dummy)
+	hud.lock_target(lock_dummy, 0.95)
+	var pickup := Node3D.new()
+	pickup.position = Vector3(6, 0.4, -9)
+	add_child(pickup)
+	hud.track_marker(pickup, &"interact", "MED")
+	hud.flash_hit(&"hit")
+	hud.set_belt([
+		{"kind": "medkit", "count": 2},
+		{"kind": "id_chip", "count": 1},
+		{"kind": "collectible", "count": 1},
+		{"kind": "misc", "count": 0},
+	])
+	hud.set_carry("CYCLOPS DEVICE", true)
+	hud.set_extraction(0.42, true)
+	hud.push_callout("sector gate is sealed - find the officer", "UESC CONTROL", &"objective")
+	hud.push_callout("warden, twelve o'clock", "KR-01", &"danger")
+	match state:
+		&"unleashed":
+			hud.set_state(&"unleashed")
+			hud.set_vitals(0.28, 1, 4)
+			hud.set_ammo(4, 30, 1)
+		&"unleashed_low":
+			hud.set_state(&"unleashed")
+			hud.set_vitals(0.14, 0, 4)
+			hud.set_ammo(2, 12, 0, "BLANK SLATE V11  //  SIDEARM")
+		&"cloaked":
+			hud.set_state(&"contained")
+			hud.set_cloak(0.12, true, false)
+			hud.set_vitals(0.86, 1, 3)
+			hud.set_bandwidth(8, 12)
+			hud.set_trace(0.0, &"clear")
+			hud.push_callout("cloak holding - move slow", "NM-03", &"system")
+		&"marked":
+			hud.set_cloak(0.92, false, true)
+		&"trance":
+			hud.set_state(&"trance")
+			hud.set_vitals(0.55, 2, 3)
+			hud.set_ammo(-1, 0, 0, "SENTINEL LONGSWORD")
+		_:
+			hud.set_state(&"contained")
+
+
+func _capture_pause(name: String) -> void:
+	Game.select_character(&"killshot")
+	get_tree().paused = false
+	var level := (load("res://scenes/levels/graybox.tscn") as PackedScene).instantiate()
+	add_child(level)
+	for i in 24:
+		await get_tree().process_frame
+	var pause := level.get_node_or_null(^"PauseMenu")
+	if pause == null:
+		push_warning("pause overlay missing from the level")
+		level.queue_free()
+		return
+	pause.call(&"open")
+	await _settle(4)
+	if name == "pause_loadout":
+		pause.call(&"_open_loadout")
+		await _settle(4)
+	elif name == "pause_settings":
+		pause.call(&"_open_settings")
+		await _settle(6)
+	await _save("%s/%s.png" % [_dir, name])
+	print("  shot %s" % name)
+	get_tree().paused = false
+	level.queue_free()
+	await get_tree().process_frame
+
+
+# --- Recording -------------------------------------------------------------------
+
+## Records the character select switch: frames go to <out>/frames, then ffmpeg encodes them.
+func _record(kind: String, opts: Dictionary) -> void:
+	Game.select_character(&"killshot")
+	var screen := (load("res://scenes/ui/character_select.tscn") as PackedScene).instantiate()
+	add_child(screen)
+	await _settle(10)
+	var frames := int(opts.get("length", "48"))
+	var frame_dir := "%s/frames" % _dir
+	DirAccess.make_dir_recursive_absolute(frame_dir)
+	for i in 8:
+		await get_tree().process_frame
+	if kind == "switch":
+		screen.call(&"_select", Game.characters[1])
+	for i in frames:
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		_write_png("%s/f%04d.png" % [frame_dir, i])
+		if i % 8 == 0:
+			print("  frame %d" % i)
+	print("  recorded %d frames to %s" % [frames, frame_dir])
+
+
+# --- Save ------------------------------------------------------------------------
+
+func _save(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	_write_png(path)
+
+
+func _write_png(path: String) -> void:
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(path)
