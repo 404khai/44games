@@ -246,8 +246,8 @@ func _facility_graphics() -> void:
 	var origin := LevelParts.FACILITY_ORIGIN
 	var face_z := origin.z - 0.10
 	var y := origin.y
-	var acid := _glow(Color("C8FF1E"), 3.4)
-	var amber := _glow(Color("FFB25C"), 3.0)
+	var acid := _glow(Color("C8FF1E"), 2.4)
+	var amber := _glow(Color("FFB25C"), 2.2)
 	var cyan := _glow(Color("22E0D6"), 2.6)
 	var void_mat := StandardMaterial3D.new()
 	void_mat.albedo_color = Color("0A0B0D")
@@ -444,7 +444,7 @@ func _beacon(base: Vector3, height: float, colour: Color, head_scale := 1.0) -> 
 	core_mesh.size = Vector3(0.16, height * 0.78, 0.16)
 	core.mesh = core_mesh
 	core.position = base + Vector3(0, height * 0.55, 0)
-	core.material_override = _glow(colour, 3.2)
+	core.material_override = _glow(colour, 2.2)
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(core)
 
@@ -453,7 +453,7 @@ func _beacon(base: Vector3, height: float, colour: Color, head_scale := 1.0) -> 
 	head_mesh.size = Vector3(0.9, 0.22, 0.9) * head_scale
 	head.mesh = head_mesh
 	head.position = base + Vector3(0, height, 0)
-	head.material_override = _glow(colour, 4.0)
+	head.material_override = _glow(colour, 2.6)
 	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(head)
 

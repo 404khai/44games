@@ -25,9 +25,11 @@ const AMBER := Color("#EDDD5C")
 
 var jumpmaster_light: MeshInstance3D
 var jumpmaster_clear := false
+var flag: BayFlag
 var _amber: Array[OmniLight3D] = []
 var _band_lights: Array[MeshInstance3D] = []
 var _ship: Node3D
+var _deck_body: StaticBody3D
 var _fonts := {
 	"display": preload("res://assets/ui/fonts/SairaExtraCondensed-Bold.ttf"),
 	"mono": preload("res://assets/ui/fonts/SpaceMono-Regular.ttf"),
@@ -38,7 +40,12 @@ func _ready() -> void:
 	_build_interior()
 	_build_exterior()
 	_build_lights()
+	_build_collision()
 	_build_ship()
+	flag = BayFlag.new()
+	flag.name = "SlipstreamFlag"
+	flag.position = Vector3(-(HALF_WIDTH - 0.55), 0.0, HALF_LENGTH - 0.45)
+	add_child(flag)
 
 
 ## Eye position of a runner standing on the stand mark, facing out of the door (+Z).
@@ -50,9 +57,43 @@ func stand_mark() -> Vector3:
 	return to_global(Vector3(0.0, 0.0, -0.6))
 
 
+## Where the intro hands control over: one stride short of the lip, still on the deck.
+func edge_mark() -> Vector3:
+	return to_global(Vector3(0.0, 0.02, HALF_LENGTH - 1.15))
+
+
 ## Where the runner leaves the ship: just past the ramp lip.
 func door_mouth() -> Vector3:
 	return to_global(Vector3(0.0, 0.0, HALF_LENGTH + 0.35))
+
+
+## Horizontal distance from a point to the ramp lip's midpoint.
+func lip_distance(from: Vector3) -> float:
+	var lip := to_global(Vector3(0.0, 0.0, HALF_LENGTH))
+	return Vector2(from.x - lip.x, from.z - lip.z).length()
+
+
+## True once the runner is in the last stride before the open air.
+func is_at_edge(from: Vector3, tolerance := 1.7) -> bool:
+	return to_local(from).z >= HALF_LENGTH - tolerance
+
+
+## True once the runner has stepped off the deck into the open air.
+func is_past_lip(from: Vector3) -> bool:
+	var local := to_local(from)
+	return local.z > HALF_LENGTH + 0.12 or local.y < -0.6
+
+
+## Where a squad mate stands in the bay: -1 and +1 pick the side benches.
+func squad_mark(side: float) -> Vector3:
+	# Forward of the shoulder rig's boom, flanking the ramp, so the squad frames the runner instead
+	# of standing between the camera and them.
+	return to_global(Vector3(side * (HALF_WIDTH - 0.62), 0.02, 0.95))
+
+
+func set_wind(speed: float) -> void:
+	if flag:
+		flag.set_wind(speed)
 
 
 func update_lights(t: float, power: float) -> void:
@@ -218,7 +259,7 @@ func _pod(parent: Node3D, hull: Material, dark: Material, orange: Material) -> v
 	disc.height = 0.06
 	disc.radial_segments = 16
 	core.mesh = disc
-	core.material_override = _glow(Color("#FFB066"), 3.4)
+	core.material_override = _glow(Color("#FFB066"), 2.6)
 	core.rotation.x = deg_to_rad(90.0)
 	core.position = Vector3(0, 0, 1.68)
 	parent.add_child(core)
@@ -228,6 +269,40 @@ func _pod(parent: Node3D, hull: Material, dark: Material, orange: Material) -> v
 	glow.light_energy = 1.6
 	glow.omni_range = 5.0
 	parent.add_child(glow)
+
+
+func _build_collision() -> void:
+	# The bay is walkable now: the deck, the two side walls and the aft bulkhead are real bodies on
+	# the standard world layer, so the runner can stand at the ramp, be nudged toward it, and can
+	# only leave the ship through the open door.
+	_deck_body = StaticBody3D.new()
+	_deck_body.name = "DeckBody"
+	_deck_body.collision_layer = 1
+	_deck_body.collision_mask = 0
+	add_child(_deck_body)
+	_solid(Vector3(HALF_WIDTH * 2.0, 0.16, HALF_LENGTH * 2.0), Vector3(0.0, -0.08, 0.0))
+	for side in [-1.0, 1.0]:
+		_solid(Vector3(0.12, HEIGHT, HALF_LENGTH * 2.0), Vector3(side * (HALF_WIDTH + 0.06), HEIGHT * 0.5, 0.0))
+	# The aft bulkhead, and the two jambs either side of the open ramp.
+	_solid(Vector3(HALF_WIDTH * 2.0, HEIGHT, 0.12), Vector3(0.0, HEIGHT * 0.5, -HALF_LENGTH - 0.06))
+	for side in [-1.0, 1.0]:
+		var width := HALF_WIDTH - DOOR_HALF_WIDTH
+		_solid(Vector3(width + 0.12, HEIGHT, 0.3),
+				Vector3(side * (DOOR_HALF_WIDTH + width * 0.5), HEIGHT * 0.5, HALF_LENGTH - 0.14))
+
+
+func _solid(size: Vector3, at: Vector3) -> void:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = at
+	_deck_body.add_child(shape)
+
+
+func tick(delta: float) -> void:
+	if flag:
+		flag.tick(delta)
 
 
 func _build_lights() -> void:

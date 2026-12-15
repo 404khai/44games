@@ -38,34 +38,36 @@ srgb = L.srgb
 # Wardens keep orange, the officer magenta, Killshot crimson, Sentinel cobalt.
 PALETTE = {
     # --- runner shell (sampled from references/neuromancer.jpeg) ---------
-    "NM_Plate":    dict(hexc="#243D2E", rough=0.46),   # main dark green paint
-    "NM_PlateD":   dict(hexc="#16241B", rough=0.50),   # deep green, shadow panels
-    "NM_PlateL":   dict(hexc="#34543E", rough=0.44),   # raised / lit green
-    "NM_Sage":     dict(hexc="#8FA08A", rough=0.44),   # pale green-grey glyph plates
-    "NM_Grey":     dict(hexc="#7E868B", rough=0.42),   # boot/instep grey, sampled #697373-#8A9296
-    "NM_GreyD":    dict(hexc="#5E666B", rough=0.44),
-    "NM_Lime":     dict(hexc="#C9CC6E", rough=0.42),   # faction chartreuse: the pack (#ADB055-#E6E47D)
-    "NM_LimeD":    dict(hexc="#9FA45A", rough=0.46),   # olive-chartreuse shoulder pads
-    "NM_Khaki":    dict(hexc="#5B684A", rough=0.46),   # helmet crown
-    "NM_Mesh":     dict(hexc="#1B2A21", rough=0.70),   # under-suit weave
-    "NM_MeshD":    dict(hexc="#121C16", rough=0.76),
-    "NM_Ink":      dict(hexc="#0A0B0D", rough=0.50),   # black joints, face plate
-    "NM_Frame":    dict(hexc="#14181A", rough=0.26, coat=0.55),
-    "NM_Metal":    dict(hexc="#8E9499", rough=0.30, metal=1.0),
-    "NM_Gold":     dict(hexc="#D9A227", rough=0.28, metal=1.0),   # brass port
+    "NM_Plate":    dict(hexc="#26392B", rough=0.40),   # main dark green paint
+    "NM_PlateD":   dict(hexc="#121A14", rough=0.48),   # deep green, shadow panels
+    "NM_PlateL":   dict(hexc="#33503B", rough=0.38),   # raised / lit green
+    "NM_Sage":     dict(hexc="#97A392", rough=0.42),   # pale green-grey glyph plates
+    "NM_SageD":    dict(hexc="#6E7C6C", rough=0.46),
+    "NM_Grey":     dict(hexc="#B4BABC", rough=0.40),   # boot / instep cream-grey
+    "NM_GreyD":    dict(hexc="#8A9296", rough=0.44),
+    "NM_Lime":     dict(hexc="#C4C85E", rough=0.40),   # faction chartreuse: the pack
+    "NM_LimeL":    dict(hexc="#D6DA6E", rough=0.38),
+    "NM_LimeD":    dict(hexc="#9AA043", rough=0.46),   # olive-chartreuse shoulder pads
+    "NM_Khaki":    dict(hexc="#6B7A5C", rough=0.44),   # helmet crown
+    "NM_Mesh":     dict(hexc="#1A2620", rough=0.70),   # under-suit weave
+    "NM_MeshD":    dict(hexc="#101812", rough=0.78),
+    "NM_Ink":      dict(hexc="#090C0A", rough=0.46),   # black joints, visor well
+    "NM_Frame":    dict(hexc="#14181A", rough=0.24, coat=0.55),
+    "NM_Metal":    dict(hexc="#8E9499", rough=0.28, metal=1.0),
+    "NM_Gold":     dict(hexc="#B98B4A", rough=0.26, metal=1.0),   # brass port
     "NM_BladeSteel": dict(hexc="#CDD3D8", rough=0.20, metal=0.92),  # dagger blade
     "NM_Rubber":   dict(hexc="#101113", rough=0.86),
-    "NM_Hazard":   dict(hexc="#FFD21F", rough=0.44),
-    "NM_White":    dict(hexc="#E6E8E3", rough=0.44),
-    "NM_RedGlow":  dict(hexc="#DC3F3A", rough=0.22, emit="#FF4636", emit_strength=3.6),
-    "NM_RedCable": dict(hexc="#A8322A", rough=0.40, emit="#B8402E", emit_strength=0.6),
-    "NM_GreenGlow": dict(hexc="#7BD64A", rough=0.28, emit="#7BD64A", emit_strength=2.6),
+    "NM_Hazard":   dict(hexc="#E8C93C", rough=0.42),
+    "NM_White":    dict(hexc="#E6E8E3", rough=0.42),
+    "NM_RedGlow":  dict(hexc="#DC3F3A", rough=0.22, emit="#FF3A2E", emit_strength=5.0),
+    "NM_RedCable": dict(hexc="#8E2222", rough=0.38, emit="#7A1A16", emit_strength=0.25),
+    "NM_GreenGlow": dict(hexc="#7BD64A", rough=0.26, emit="#7BD64A", emit_strength=2.6),
+    "NM_Amber":    dict(hexc="#F2B33D", rough=0.30, emit="#FFB43C", emit_strength=3.0),
     # --- cyberdeck / tablet (brief-written spec) -------------------------
     "NM_Deck_Shell": dict(hexc="#1B1E22", rough=0.50),
     "NM_Deck_Side":  dict(hexc="#282D33", rough=0.44),
     "NM_Deck_Rubber": dict(hexc="#0E0F11", rough=0.88),
     "NM_Deck_Brass": dict(hexc="#B98B4A", rough=0.34, metal=1.0),
-    "NM_Amber":    dict(hexc="#F2B33D", rough=0.30, emit="#FFB43C", emit_strength=3.0),
     "NM_Cyan":     dict(hexc="#22E0D6", rough=0.30, emit="#22E0D6", emit_strength=2.8),
     "NM_Orange":   dict(hexc="#FF6A1A", rough=0.44),
     "NM_Rib_Red":    dict(hexc="#E23A2E", rough=0.42),
@@ -208,6 +210,48 @@ def print_quad(name, bone, rect, center, size, facing='front', tilt=0.0,
           bm.verts.new(c + uax * (w / 2) - vax * (h / 2)),
           bm.verts.new(c + uax * (w / 2) + vax * (h / 2)),
           bm.verts.new(c - uax * (w / 2) + vax * (h / 2))]
+    f = bm.faces.new(vs)
+    uv = bm.loops.layers.uv.new("UVMap")
+    for loop, uvv in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
+        loop[uv].uv = uvv
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    me.materials.append(m)
+    o["bone"] = bone
+    return o
+
+
+def print_quad_n(name, bone, rect, center, size, normal=(0, -1, 0), u_axis=None,
+                 up=(0, 0, 1), off=0.0022, stem="nm_prints", mat=None):
+    """Opaque printed quad on any plane: normal + optional explicit text-right.
+
+    Text never mirrors: `u` (text right) is derived from world up unless given, so
+    the same panel reads correctly on both sides of the body."""
+    u0, v0, u1, v1 = rects(stem)[rect]
+    m = bpy.data.materials[mat or {"nm_prints": "NM_Print",
+                                   "nm_deck": "NM_Deck_Print",
+                                   "nm_tablet": "NM_Tablet_Print"}[stem]]
+    w, h = size
+    n = Vector(normal).normalized()
+    if u_axis is None:
+        v = Vector(up) - n * Vector(up).dot(n)
+        if v.length < 1e-5:
+            v = Vector((0, 1, 0)) - n * Vector((0, 1, 0)).dot(n)
+        v.normalize()
+        u = v.cross(n).normalized()
+    else:
+        u = Vector(u_axis) - n * Vector(u_axis).dot(n)
+        u.normalize()
+        v = n.cross(u).normalized()
+    c = Vector(center) + n * off
+    bm = bmesh.new()
+    vs = [bm.verts.new(c - u * (w / 2) - v * (h / 2)),
+          bm.verts.new(c + u * (w / 2) - v * (h / 2)),
+          bm.verts.new(c + u * (w / 2) + v * (h / 2)),
+          bm.verts.new(c - u * (w / 2) + v * (h / 2))]
     f = bm.faces.new(vs)
     uv = bm.loops.layers.uv.new("UVMap")
     for loop, uvv in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):

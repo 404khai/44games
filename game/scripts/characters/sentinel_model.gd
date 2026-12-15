@@ -24,6 +24,7 @@ const DIRECTION_LAYERS := {
 	&"sprint": &"parameters/locomotion/sprint/blend_position",
 }
 const CROUCH_BLEND_PATH := &"parameters/crouch/move/blend_position"
+const CROUCH_COMBAT_BLEND_PATH := &"parameters/crouch_combat/move/blend_position"
 const COMBAT_SPEED_PATH := &"parameters/combat_move/speed/blend_position"
 const COMBAT_DIRECTION_LAYERS := {
 	&"walk": &"parameters/combat_move/walk/blend_position",
@@ -76,6 +77,7 @@ var _tree_named: Dictionary = {}
 @onready var model_root: Node3D = $Model
 # the attachments hang off the skeleton inside the instanced model
 @onready var hand_attachment: BoneAttachment3D = find_child("SwordHand", true, false) as BoneAttachment3D
+var _crouch_combat_ready := false
 @onready var hip_attachment: BoneAttachment3D = find_child("SwordHip", true, false) as BoneAttachment3D
 @onready var sword_hand: Node3D = hand_attachment.get_node_or_null("Sword") if hand_attachment else null
 @onready var sword_hip: Node3D = hip_attachment.get_node_or_null("Sword") if hip_attachment else null
@@ -91,6 +93,7 @@ func _ready() -> void:
 			skeleton = child as Skeleton3D
 			break
 	_measure_left_axis()
+	_crouch_combat_ready = _tree.get(&"parameters/crouch_combat/move/blend_position") != null
 	_tree.active = true
 	_tree.animation_finished.connect(_on_animation_finished)
 	controller = _find_controller()
@@ -157,7 +160,9 @@ func _physics_process(_delta: float) -> void:
 		return
 	_update_direction(c)
 	if c.is_crouching:
-		_travel(&"crouch")
+		# crouched with the sword up has its own blend space: the guard owns the hands, so it cannot
+		# be the walk crouch with a sword pasted on top
+		_travel(&"crouch_combat" if (combat and _crouch_combat_ready) else &"crouch")
 		return
 	_travel(&"combat_move" if combat else &"locomotion")
 
@@ -175,6 +180,7 @@ func _update_direction(c: ThirdPersonCharacter) -> void:
 		dir = Vector2.ZERO
 	if c.is_crouching:
 		_set_param(CROUCH_BLEND_PATH, dir)
+		_set_param(CROUCH_COMBAT_BLEND_PATH, dir)
 	elif combat:
 		_set_param(COMBAT_SPEED_PATH, clampf(c.get_horizontal_speed() / maxf(c.sprint_speed, 0.1), 0.0, 1.0))
 		for layer: StringName in COMBAT_DIRECTION_LAYERS:

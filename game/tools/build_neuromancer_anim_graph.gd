@@ -212,10 +212,25 @@ func _locomotion_tree(idle_clip: StringName) -> AnimationNodeBlendTree:
 
 func _crouch_tree() -> AnimationNodeBlendTree:
 	var tree := AnimationNodeBlendTree.new()
-	var space := _direction_space("Crouch", FOUR_WAY)
+	var space := _direction_space("Crouch", EIGHT_WAY)
 	tree.add_node("move", space, Vector2(150, 0))
 	tree.connect_node("output", 0, "move")
 	space.add_blend_point(_clip(&"Neuromancer_Crouch_Idle"), Vector2.ZERO, -1, "idle")
+	return tree
+
+
+func _crouch_dagger_tree() -> AnimationNodeBlendTree:
+	var tree := AnimationNodeBlendTree.new()
+	var space := AnimationNodeBlendSpace2D.new()
+	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
+	tree.add_node("move", space, Vector2(150, 0))
+	tree.connect_node("output", 0, "move")
+	if animations.has(&"Neuromancer_Crouch_Dagger_Idle"):
+		space.add_blend_point(_clip(&"Neuromancer_Crouch_Dagger_Idle"), Vector2.ZERO, -1, "idle")
+	for dir: StringName in FOUR_WAY:
+		var name := StringName("Neuromancer_Crouch_Dagger_%s" % dir)
+		if animations.has(name):
+			space.add_blend_point(_clip(name), FOUR_WAY[dir] * 1.0, -1, String(dir))
 	return tree
 
 
@@ -318,6 +333,8 @@ const SINGLES := {
 	&"dagger_block_impact": &"Neuromancer_Dagger_Block_Impact",
 	&"dagger_stow_hip": &"Neuromancer_Dagger_Stow_Hip",
 	&"dagger_stow_forearm": &"Neuromancer_Dagger_Stow_Forearm",
+	&"tendril_react": &"Neuromancer_Tendril_React",
+	&"tendril_retract": &"Neuromancer_Tendril_Retract",
 	&"hit_front": &"Neuromancer_Hit_Front",
 	&"hit_back": &"Neuromancer_Hit_Back",
 	&"stagger": &"Neuromancer_Stagger",
@@ -332,6 +349,8 @@ func _build_tree() -> AnimationNodeStateMachine:
 	var sm := AnimationNodeStateMachine.new()
 	sm.add_node("locomotion", _locomotion_tree(&"Neuromancer_Idle"), Vector2(0, 0))
 	sm.add_node("crouch", _crouch_tree(), Vector2(0, 180))
+	if animations.has(&"Neuromancer_Crouch_Dagger_Idle"):
+		sm.add_node("crouch_dagger", _crouch_dagger_tree(), Vector2(0, 300))
 	sm.add_node("air", _air_space(), Vector2(0, 360))
 	sm.add_node("freefall", _freefall_tree(), Vector2(0, 540))
 	sm.add_node("deck", _clip(&"Neuromancer_Deck_Work"), Vector2(320, 0))
@@ -341,6 +360,10 @@ func _build_tree() -> AnimationNodeStateMachine:
 	sm.add_node("sight", _clip(&"Neuromancer_Sight_Scan"), Vector2(320, 720))
 	sm.add_node("cloak", _clip(&"Neuromancer_Cloak_Move"), Vector2(320, 900))
 	sm.add_node("melee", _melee_tree(), Vector2(320, 1080))
+	# The tendril lash's two held states: the live hold while the wires are out, and the stowed idle
+	# the arm settles into. Both loop, so they are travelled to like a base state, never `play()`d.
+	sm.add_node("tendril_fire", _clip(&"Neuromancer_Tendril_Fire"), Vector2(320, 1260))
+	sm.add_node("tendril_idle", _clip(&"Neuromancer_Tendril_Idle"), Vector2(320, 1440))
 
 	var y := 0.0
 	for state: StringName in SINGLES:
@@ -352,7 +375,8 @@ func _build_tree() -> AnimationNodeStateMachine:
 		y += 90.0
 
 	var core: Array[StringName] = [&"locomotion", &"crouch", &"air", &"deck", &"tablet",
-			&"dagger_move", &"dagger_block", &"sight", &"cloak", &"melee"]
+			&"dagger_move", &"dagger_block", &"sight", &"cloak", &"melee", &"tendril_fire",
+			&"tendril_idle"]
 	for a in core:
 		for b in core:
 			if a != b:
@@ -381,6 +405,9 @@ func _build_tree() -> AnimationNodeStateMachine:
 		[&"dagger_move", &"dagger_stow_hip", 0.12], [&"dagger_move", &"dagger_stow_forearm", 0.12],
 		[&"knockdown", &"get_up", 0.12], [&"get_up", &"locomotion", 0.18],
 		[&"freefall", &"air", 0.20],
+		[&"tendril_react", &"tendril_fire", 0.12], [&"tendril_fire", &"tendril_retract", 0.10],
+		[&"tendril_retract", &"tendril_idle", 0.16], [&"tendril_idle", &"locomotion", 0.20],
+		[&"tendril_fire", &"tendril_idle", 0.14],
 	]
 	for link: Array in chains:
 		_add_transition(sm, link[0], link[1], link[2])
@@ -402,6 +429,7 @@ const TRIGGERS := {
 	&"cyberdeck": [&"deck_deploy", 0.08],
 	&"tablet": [&"tablet_open", 0.08],
 	&"cloak": [&"cloak_activate", 0.08],
+	&"tendril": [&"tendril_react", 0.08],
 }
 
 

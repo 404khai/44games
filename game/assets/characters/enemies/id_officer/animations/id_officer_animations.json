@@ -41,17 +41,17 @@
   "arch": "id_officer",
   "name": "Officer_Walk_B",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
+  "frames": 17,
+  "duration": 0.567,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    4,
     "footstep"
    ],
    [
-    15,
+    12,
     "footstep"
    ]
   ]
@@ -60,17 +60,17 @@
   "arch": "id_officer",
   "name": "Officer_Walk_L",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    3,
     "footstep"
    ],
    [
-    15,
+    10,
     "footstep"
    ]
   ]
@@ -79,17 +79,17 @@
   "arch": "id_officer",
   "name": "Officer_Walk_R",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    3,
     "footstep"
    ],
    [
-    15,
+    10,
     "footstep"
    ]
   ]
@@ -98,17 +98,17 @@
   "arch": "id_officer",
   "name": "Officer_Walk_FL",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    3,
     "footstep"
    ],
    [
-    15,
+    9,
     "footstep"
    ]
   ]
@@ -117,17 +117,17 @@
   "arch": "id_officer",
   "name": "Officer_Walk_FR",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    3,
     "footstep"
    ],
    [
-    15,
+    9,
     "footstep"
    ]
   ]
@@ -136,17 +136,17 @@
   "arch": "id_officer",
   "name": "Officer_Walk_BL",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
+  "frames": 17,
+  "duration": 0.567,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    4,
     "footstep"
    ],
    [
-    15,
+    12,
     "footstep"
    ]
   ]
@@ -155,10 +155,29 @@
   "arch": "id_officer",
   "name": "Officer_Walk_BR",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
+  "frames": 17,
+  "duration": 0.567,
   "loop": true,
   "tag": "walk",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "id_officer",
+  "name": "Officer_Jog_F",
+  "group": "locomotion",
+  "frames": 21,
+  "duration": 0.7,
+  "loop": true,
+  "tag": "jog",
   "events": [
    [
     5,
@@ -172,38 +191,19 @@
  },
  {
   "arch": "id_officer",
-  "name": "Officer_Jog_F",
-  "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
-  "loop": true,
-  "tag": "jog",
-  "events": [
-   [
-    4,
-    "footstep"
-   ],
-   [
-    12,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "id_officer",
   "name": "Officer_Jog_B",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 22,
+  "duration": 0.733,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    4,
+    5,
     "footstep"
    ],
    [
-    12,
+    16,
     "footstep"
    ]
   ]
@@ -212,8 +212,8 @@
   "arch": "id_officer",
   "name": "Officer_Jog_L",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -222,7 +222,7 @@
     "footstep"
    ],
    [
-    12,
+    13,
     "footstep"
    ]
   ]
@@ -231,8 +231,8 @@
   "arch": "id_officer",
   "name": "Officer_Jog_R",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -241,7 +241,7 @@
     "footstep"
    ],
    [
-    12,
+    13,
     "footstep"
    ]
   ]
@@ -250,17 +250,17 @@
   "arch": "id_officer",
   "name": "Officer_Jog_FL",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    4,
+    3,
     "footstep"
    ],
    [
-    12,
+    11,
     "footstep"
    ]
   ]
@@ -269,17 +269,17 @@
   "arch": "id_officer",
   "name": "Officer_Jog_FR",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    4,
+    3,
     "footstep"
    ],
    [
-    12,
+    11,
     "footstep"
    ]
   ]
@@ -288,17 +288,17 @@
   "arch": "id_officer",
   "name": "Officer_Jog_BL",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 22,
+  "duration": 0.733,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    4,
+    5,
     "footstep"
    ],
    [
-    12,
+    16,
     "footstep"
    ]
   ]
@@ -307,17 +307,17 @@
   "arch": "id_officer",
   "name": "Officer_Jog_BR",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 22,
+  "duration": 0.733,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    4,
+    5,
     "footstep"
    ],
    [
-    12,
+    16,
     "footstep"
    ]
   ]
@@ -326,17 +326,17 @@
   "arch": "id_officer",
   "name": "Officer_Run_F",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    3,
+    5,
     "footstep"
    ],
    [
-    10,
+    15,
     "footstep"
    ]
   ]
@@ -345,17 +345,17 @@
   "arch": "id_officer",
   "name": "Officer_Run_B",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 23,
+  "duration": 0.767,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    3,
+    5,
     "footstep"
    ],
    [
-    10,
+    17,
     "footstep"
    ]
   ]
@@ -364,17 +364,17 @@
   "arch": "id_officer",
   "name": "Officer_Run_L",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 19,
+  "duration": 0.633,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    3,
+    4,
     "footstep"
    ],
    [
-    10,
+    14,
     "footstep"
    ]
   ]
@@ -383,17 +383,17 @@
   "arch": "id_officer",
   "name": "Officer_Run_R",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 19,
+  "duration": 0.633,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    3,
+    4,
     "footstep"
    ],
    [
-    10,
+    14,
     "footstep"
    ]
   ]
@@ -402,8 +402,8 @@
   "arch": "id_officer",
   "name": "Officer_Run_FL",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -412,7 +412,7 @@
     "footstep"
    ],
    [
-    10,
+    11,
     "footstep"
    ]
   ]
@@ -421,8 +421,8 @@
   "arch": "id_officer",
   "name": "Officer_Run_FR",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -431,7 +431,7 @@
     "footstep"
    ],
    [
-    10,
+    11,
     "footstep"
    ]
   ]
@@ -440,17 +440,17 @@
   "arch": "id_officer",
   "name": "Officer_Run_BL",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 23,
+  "duration": 0.767,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    3,
+    5,
     "footstep"
    ],
    [
-    10,
+    17,
     "footstep"
    ]
   ]
@@ -459,17 +459,17 @@
   "arch": "id_officer",
   "name": "Officer_Run_BR",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 23,
+  "duration": 0.767,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    3,
+    5,
     "footstep"
    ],
    [
-    10,
+    17,
     "footstep"
    ]
   ]
@@ -493,17 +493,17 @@
   "arch": "id_officer",
   "name": "Officer_Crouch_F",
   "group": "locomotion",
-  "frames": 26,
-  "duration": 0.867,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    6,
+    4,
     "footstep"
    ],
    [
-    19,
+    13,
     "footstep"
    ]
   ]
@@ -512,17 +512,17 @@
   "arch": "id_officer",
   "name": "Officer_Crouch_B",
   "group": "locomotion",
-  "frames": 26,
-  "duration": 0.867,
+  "frames": 22,
+  "duration": 0.733,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    6,
+    5,
     "footstep"
    ],
    [
-    19,
+    16,
     "footstep"
    ]
   ]
@@ -531,17 +531,17 @@
   "arch": "id_officer",
   "name": "Officer_Crouch_L",
   "group": "locomotion",
-  "frames": 26,
-  "duration": 0.867,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    6,
+    4,
     "footstep"
    ],
    [
-    19,
+    13,
     "footstep"
    ]
   ]
@@ -550,17 +550,17 @@
   "arch": "id_officer",
   "name": "Officer_Crouch_R",
   "group": "locomotion",
-  "frames": 26,
-  "duration": 0.867,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    6,
+    4,
     "footstep"
    ],
    [
-    19,
+    13,
     "footstep"
    ]
   ]

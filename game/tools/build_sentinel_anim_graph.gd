@@ -200,13 +200,29 @@ func _crouch_tree() -> AnimationNodeBlendTree:
 	tree.add_node("move", space, Vector2(150, 0))
 	tree.connect_node("output", 0, "move")
 	space.add_blend_point(_clip(&"Sentinel_Crouch_Idle"), Vector2.ZERO, -1, "idle")
-	var crouch_dirs := {
-		&"F": Vector2(0, 1), &"B": Vector2(0, -1), &"L": Vector2(1, 0), &"R": Vector2(-1, 0),
-	}
-	for dir: StringName in crouch_dirs:
+	for dir: StringName in EIGHT_WAY:
 		var name := StringName("Sentinel_Crouch_%s" % dir)
 		if animations.has(name):
-			space.add_blend_point(_clip(name), crouch_dirs[dir], -1, String(dir))
+			space.add_blend_point(_clip(name), EIGHT_WAY[dir] * 1.0, -1, String(dir))
+	return tree
+
+
+func _crouch_combat_tree() -> AnimationNodeBlendTree:
+	# the same fold with the sword up: the guard owns the hands, the step rides underneath
+	var tree := AnimationNodeBlendTree.new()
+	var space := AnimationNodeBlendSpace2D.new()
+	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
+	tree.add_node("move", space, Vector2(150, 0))
+	tree.connect_node("output", 0, "move")
+	if animations.has(&"Sentinel_Crouch_Combat_Idle"):
+		space.add_blend_point(_clip(&"Sentinel_Crouch_Combat_Idle"), Vector2.ZERO, -1, "idle")
+	var armed := {
+		&"F": Vector2(0, 1), &"B": Vector2(0, -1), &"L": Vector2(1, 0), &"R": Vector2(-1, 0),
+	}
+	for dir: StringName in armed:
+		var name := StringName("Sentinel_Crouch_Combat_%s" % dir)
+		if animations.has(name):
+			space.add_blend_point(_clip(name), armed[dir], -1, String(dir))
 	return tree
 
 
@@ -230,6 +246,8 @@ func _build_tree() -> AnimationNodeStateMachine:
 	var sm := AnimationNodeStateMachine.new()
 	sm.add_node("locomotion", _locomotion_tree(["Walk", "Jog", "Run", "Sprint"], &"Sentinel_Idle"), Vector2(0, 0))
 	sm.add_node("crouch", _crouch_tree(), Vector2(0, 200))
+	if animations.has(&"Sentinel_Crouch_Combat_Idle"):
+		sm.add_node("crouch_combat", _crouch_combat_tree(), Vector2(0, 320))
 	sm.add_node("air", _air_space(), Vector2(0, 400))
 	sm.add_node("freefall", _freefall_tree(), Vector2(0, 600))
 	sm.add_node("combat_move", _locomotion_tree(["Combat_Walk", "Combat_Jog", "Combat_Run"],
@@ -264,6 +282,10 @@ func _build_tree() -> AnimationNodeStateMachine:
 		&"stagger": &"Sentinel_Stagger",
 		&"knockdown": &"Sentinel_Knockdown",
 		&"get_up": &"Sentinel_Get_Up",
+		&"stand_to_crouch": &"Sentinel_Stand_To_Crouch",
+		&"crouch_to_stand": &"Sentinel_Crouch_To_Stand",
+		&"crouch_turn_l": &"Sentinel_Crouch_Turn_L",
+		&"crouch_turn_r": &"Sentinel_Crouch_Turn_R",
 	}
 	var y := 0.0
 	for state: StringName in singles:
@@ -276,6 +298,8 @@ func _build_tree() -> AnimationNodeStateMachine:
 
 	# crossfades: a short fade in and out of every core state, longer between stances
 	var core: Array[StringName] = [&"locomotion", &"crouch", &"air", &"combat_move"]
+	if sm.has_node("crouch_combat"):
+		core.append(&"crouch_combat")
 	for a in core:
 		for b in core:
 			if a != b:

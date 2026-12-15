@@ -39,6 +39,7 @@ const SCENES := {
 	&"explosion": preload("res://scenes/vfx/explosion.tscn"),
 	&"weapon": preload("res://scenes/vfx/weapon_fx.tscn"),
 	&"sword_trail": preload("res://scenes/vfx/sword_trail.tscn"),
+	&"tendril_discharge": preload("res://scenes/vfx/tendril_discharge.tscn"),
 	&"screen": preload("res://scenes/vfx/screen_fx.tscn"),
 }
 
@@ -72,6 +73,7 @@ const POOL_LIMIT := {
 	&"dust": 12,
 	&"splash": 8,
 	&"explosion": 3,
+	&"tendril_discharge": 4,
 }
 
 const IMPACT_SCENES := {
@@ -233,6 +235,19 @@ func spawn_parry(position: Vector3, normal: Vector3, incoming := Vector3.DOWN) -
 		return
 	fx.global_transform = Transform3D(_impact_basis(normal, incoming), position)
 	fx.play()
+
+
+## The tendril lash's landing shock: white-hot star, an accent halo, an air ring and a light pulse,
+## with ionised sparks falling out of the contact point afterwards. `power` scales the whole beat.
+func spawn_tendril_discharge(position: Vector3, colour := VFX.ACID,
+		power := 1.0) -> VFXTendrilDischarge:
+	var fx := _take(&"tendril_discharge") as VFXTendrilDischarge
+	if fx == null:
+		return null
+	fx.global_transform = Transform3D(Basis(), position)
+	fx.configure(colour, power)
+	fx.play()
+	return fx
 
 
 ## Heavy sword hit on a body: red-white flash, sparks and a brief glow.

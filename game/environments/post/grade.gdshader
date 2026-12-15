@@ -60,6 +60,11 @@ void fragment() {
 	colour.g = texture(screen_tex, uv).g;
 	colour.b = texture(screen_tex, uv - centred * split).b;
 
+	// Grain goes on before the toe: the toe is what guarantees the black floor, so nothing may be added
+	// to the frame after it. Weighted into the shadows, where film grain actually lives.
+	float noise = hash12(uv * grain_size + vec2(TIME * 61.7, TIME * 37.3) * grain_time_scale) - 0.5;
+	colour += noise * grain * (1.0 - 0.65 * clamp(dot(colour, LUMA), 0.0, 1.0));
+
 	// Structure: exposure, then ASC-style lift/gamma/gain, then the black toe.
 	colour = max(colour, vec3(0.0)) * exposure;
 	colour = colour * gain + lift * (1.0 - clamp(colour, vec3(0.0), vec3(1.0)));
@@ -92,10 +97,6 @@ void fragment() {
 	// Vignette: the corners of the frame fall away, which is what gives the references their weight.
 	float falloff = smoothstep(vignette_softness, 1.18, radius);
 	colour *= 1.0 - vignette * pow(falloff, 1.5);
-
-	// Grain: weighted into the shadows, where film grain actually lives, and static per frame.
-	float noise = hash12(uv * grain_size + vec2(TIME * 61.7, TIME * 37.3) * grain_time_scale) - 0.5;
-	colour += noise * grain * (1.0 - 0.65 * clamp(dot(colour, LUMA), 0.0, 1.0));
 
 	COLOR = vec4(clamp(colour, vec3(0.0), vec3(1.0)), 1.0);
 }

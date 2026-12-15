@@ -540,7 +540,7 @@ def apply_body(poser, rig, body):
                   twist=rig.axis(upper, 0))
         # the ankle follows the shin's real tail so an over-long stride never detaches the foot
         ankle = poser.head(lower) + norm(poser.world(lower)[:3, 1]) * rig.length.get(lower, 0.0)
-        poser.foot_frame(foot_b, ankle, f.yaw + body.hips[2] * 0.35, f.pitch, f.roll)
+        poser.foot_frame(foot_b, ankle, f.yaw, f.pitch, f.roll)
         if abs(f.toe) > 1e-6:
             poser.bend(toes, pitch=f.toe)
 

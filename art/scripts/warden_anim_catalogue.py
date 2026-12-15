@@ -21,6 +21,7 @@ import math
 
 import numpy as np
 
+import locomotion_standard as L
 from sentinel_anim_rig import DEG, FPS, clamp, ease, ease_out, lerp, norm, smooth
 from warden_anim_rig import SOCKET_MAG, ankle_height, foot_target
 
@@ -78,6 +79,13 @@ class Profile:
         self.scan = 0.0            # head scan amplitude in degrees
         self.weight_shift = 0.012
         self.crouch_drop = 0.30
+        # measured off each archetype's own rest skeleton (Hips, LeftUpperLeg, LeftFoot in
+        # enemies_animations.blend) - the locomotion standard needs them to size the stride
+        self.hip = 0.960
+        self.ankle = 0.230
+        self.leg = 0.730
+        self.hip_x = 0.145
+        self.hips_bias = 0.0
         self.turn_frames = 28
         self.support = 0.125
         self.death_style = "collapse"
@@ -98,7 +106,7 @@ PROFILES = {
         crouch_carry=((-0.114, -0.170, 1.180), (0.30, -0.86, -0.40), (0.0, 0.15, 1.0)),
         recoil_pitch=6.5, recoil_back=0.030, recoil_roll=2.6, burst_pitch=9.0,
         breath=0.009, breath_rate=3.0, scan=4.0, weight_shift=0.020,
-        crouch_drop=0.29, turn_frames=26,
+        crouch_drop=0.29, turn_frames=26, hip=0.931, ankle=0.223, leg=0.709, hip_x=0.148,
     ),
     "gunner": Profile(
         "Gunner", "gunner",
@@ -118,7 +126,7 @@ PROFILES = {
         crouch_carry=((-0.096, -0.190, 1.224), (0.12, -0.99, -0.14), (0.0, 0.0, 1.0)),
         recoil_pitch=8.5, recoil_back=0.042, recoil_roll=3.2, burst_pitch=11.0,
         breath=0.012, breath_rate=2.0, scan=3.0, weight_shift=0.024,
-        crouch_drop=0.34, turn_frames=34,
+        crouch_drop=0.34, turn_frames=34, hip=0.998, ankle=0.239, leg=0.760, hip_x=0.150,
     ),
     "marksman": Profile(
         "Marksman", "marksman",
@@ -131,7 +139,7 @@ PROFILES = {
         crouch_carry=((-0.102, -0.180, 1.244), (0.18, -0.88, 0.42), (0.0, 0.0, 1.0)),
         recoil_pitch=4.5, recoil_back=0.018, recoil_roll=1.2, burst_pitch=6.0,
         breath=0.004, breath_rate=1.0, scan=1.5, weight_shift=0.008,
-        crouch_drop=0.33, turn_frames=30,
+        crouch_drop=0.33, turn_frames=30, hip=0.979, ankle=0.235, leg=0.745, hip_x=0.152,
     ),
     "id_officer": Profile(
         "Officer", "id_officer",
@@ -144,7 +152,7 @@ PROFILES = {
         crouch_carry=((-0.084, -0.180, 1.220), (0.26, -0.88, -0.40), (0.0, 0.1, 1.0)),
         recoil_pitch=6.0, recoil_back=0.026, recoil_roll=2.0, burst_pitch=8.0,
         breath=0.007, breath_rate=2.0, scan=9.0, weight_shift=0.012,
-        crouch_drop=0.30, turn_frames=30,
+        crouch_drop=0.30, turn_frames=30, hip=1.018, ankle=0.244, leg=0.774, hip_x=0.150,
     ),
 }
 
@@ -337,102 +345,77 @@ def idle_clip(p):
 
 
 class Gait:
-    """One cycle of a directional gait: planted stance, swing arc, gun carried in the chest."""
+    """One cycle of a directional gait, from the shared locomotion standard.
+
+    A WARDEN does not swing its arms - the gun owns both hands - so the standard's free-arm swing is
+    replaced by the weapon pump: the gun lags the chest by two frames, which is the whole reason a
+    carried rifle reads as heavy. The archetype's own body is `Profile`, mapped onto the standard's
+    personality so the GUNNER walks planted and wide and the SCOUT walks loose and quick."""
 
     def __init__(self, p, style, direction, crouch=False):
         self.p = p
         self.style = style
         self.dir = EIGHT[direction]
-        a = self.dir * DEG
-        self.d = np.array([math.sin(a), -math.cos(a), 0.0])
-        self.lateral = abs(math.sin(a))
         self.crouch = crouch
-        self.frames = gait_frames(p, style) + (6 if crouch else 0)
+        base = "Crouch" if crouch else style.capitalize()
+        # a crouched WARDEN moves at its walk speed (the AI's cover state), so the crouch cycle is
+        # authored at that speed and its feet plant when the agent moves that fast
+        # the archetype carries a body scale, and the rig applies it to every exported bone
+        # position, so a stride authored at the published speed comes out at scale x that speed
+        # and skates by exactly the scale. Author it in the rig's units instead.
+        speed = (p.walk_speed if crouch else L_GUN_SPEED(p, style)) / p.scale
         duty = p.duty[style]
-        T = self.frames / FPS
-        self.s = gait_speed(p, style) * duty * T
-        self.duty = duty
-        self.drop = p.crouch_drop if crouch else 0.0
+        self.g = L.GaitSpec(
+            base=base, direction=direction, speed=speed, duty=duty, side_x=p.stance,
+            personality=p.key, crouch=crouch, crouch_drop=p.crouch_drop * (1.0 if crouch else 0.0),
+            hip=p.hip, ankle=p.ankle, leg=p.leg, hip_x=p.hip_x,
+            name="%s_%s_%s" % (p.key, style, direction))
+        self.track = L.Track(self.g)
+        self.frames = self.g.frames
+        self.duty = self.g.duty
+        self.s = self.g.stride
+        self.drop = self.g.crouch_drop
+        self.lift = self.g.lift
+        self.bob = self.g.bob
 
-    def foot_phase(self, t, side):
-        foot_p = (t + (0.5 if side == "R" else 0.0)) % 1.0
-        duty = self.duty
-        if foot_p < duty:
-            u = foot_p / duty
-            r = self.s * (0.5 - u)
-            lift = 0.0
-            if u < 0.18:
-                pitch = lerp(-8.0, 0.0, smooth(u / 0.18))
-            elif u < 0.70:
-                pitch = 0.0
-            else:
-                pitch = lerp(0.0, 30.0, smooth((u - 0.70) / 0.30))
-        else:
-            u = (foot_p - duty) / (1.0 - duty)
-            r = self.s * (-0.5 + smooth(u))
-            lift = self.p.lift[self.style] * math.sin(math.pi * min(u * 1.05, 1.0)) ** 1.1
-            if u < 0.25:
-                pitch = lerp(30.0, 2.0, smooth(u / 0.25))
-            elif u < 0.75:
-                pitch = lerp(2.0, -9.0, smooth((u - 0.25) / 0.5))
-            else:
-                pitch = lerp(-9.0, -8.0, smooth((u - 0.75) / 0.25))
-        if self.crouch:
-            lift *= 0.7
-        return r, lift, pitch
+    def contacts(self):
+        return self.g.contacts()
 
     def state(self, t):
         p = self.p
-        c = math.cos(2.0 * math.pi * t)
-        s2 = math.sin(2.0 * math.pi * t)
-        c2 = math.cos(4.0 * math.pi * t)
-        lean = p.lean[self.style]
-        stance = p.stance * (1.12 if self.crouch else 1.0)
-        st = S()
+        smp = self.track.sample(t)
+        st = S(hips_x=smp.hips_x, hips_y=smp.hips_y, hips_z=smp.hips_z + p.hips_bias,
+               hips_pitch=smp.hips_pitch + p.spine_bias * 0.2,
+               hips_roll=smp.hips_roll, hips_yaw=smp.hips_yaw,
+               spine_pitch=smp.spine_pitch + p.spine_bias,
+               spine_roll=smp.spine_roll, spine_yaw=smp.spine_yaw,
+               chest_pitch=smp.chest_pitch + p.chest_bias, chest_roll=smp.chest_roll,
+               chest_yaw=smp.chest_yaw,
+               neck_pitch=smp.neck_pitch + p.neck_bias, neck_yaw=smp.neck_yaw,
+               head_pitch=smp.head_pitch + p.head_bias, head_yaw=smp.head_yaw,
+               shoulder_l=p.shoulder_bias + smp.shoulder_l,
+               shoulder_r=p.shoulder_bias + smp.shoulder_r)
         for side in ("L", "R"):
-            r, lift, pitch = self.foot_phase(t, side)
-            base_x = stance if side == "L" else -stance
-            x = base_x + self.d[0] * r
-            y = self.d[1] * r + (0.05 if self.crouch else 0.0)
-            if self.crouch:
-                x = base_x + self.d[0] * r * 0.8
-                y = self.d[1] * r * 0.8 + 0.06
-            set_feet(st, side, x, y, pitch=pitch, lift=lift,
-                     yaw=(p.foot_yaw + self.dir * 0.06) * (1.0 if side == "L" else -1.0))
-        hy = p.hip_yaw[self.style]
-        hr = p.hip_roll[self.style]
-        st["hips_z"] = -p.hips_drop - p.bob[self.style] * c2 - self.drop
-        st["hips_x"] = p.sway[self.style] * s2 + self.d[0] * 0.04 * c
-        st["hips_y"] = p.sway[self.style] * c * self.d[1] * 0.5 + self.d[1] * 0.035
-        st["hips_yaw"] = -hy * c + self.dir * 0.10
-        st["hips_roll"] = -hr * s2
-        st["hips_pitch"] = lean * 0.25 + p.spine_bias * 0.2
-        st["spine_pitch"] = lean * 0.7 + p.spine_bias + (13.0 if self.crouch else 0.0)
-        st["spine_yaw"] = hy * 0.55 * c + self.dir * 0.06
-        st["chest_pitch"] = lean * 0.25 + p.chest_bias + (4.0 if self.crouch else 0.0)
-        st["chest_yaw"] = hy * 0.25 * c
-        st["spine_roll"] = -(hr * 0.5 * s2) + (-self.d[0] * 5.0)
-        st["neck_pitch"] = -lean * 0.55 + p.neck_bias - (11.0 if self.crouch else 0.0)
-        st["head_pitch"] = -lean * 0.25 + p.head_bias
-        st["head_yaw"] = self.dir * 0.18
-        st["shoulder_l"] = p.shoulder_bias + 1.6 * c
-        st["shoulder_r"] = p.shoulder_bias - 1.6 * c
-        carry(st, self._carried(c, c2))
+            f = smp.foot[side]
+            set_feet(st, side, f.x, f.y, pitch=f.pitch,
+                     lift=f.z - ankle_height(f.pitch), yaw=p.foot_yaw * (1.0)
+                     if side == "L" else -p.foot_yaw, toe=f.toe)
+        carry(st, self._carried(smp))
         st["lmode"] = "support"
         return st
 
-    def _carried(self, c, c2):
-        """The gun bobs with the chest and pumps a little against the stride."""
+    def _carried(self, smp):
+        """The gun rides the chest, lags it by two frames and pumps with the stride."""
         p = self.p
         pos, aim, up = p.crouch_carry if self.crouch else p.carry
-        pump = 0.010 if self.style == "run" else 0.006 if self.style == "jog" else 0.004
-        out_pos = (pos[0] - pos[0] * 0.02 * c * self.d[1],
-                   pos[1] - pump * c * 1.2,
-                   pos[2] + pump * c2)
-        out_aim = (aim[0] + 0.05 * self.d[0] * c,
-                   aim[1],
-                   aim[2] + 0.06 * c2 * (1.0 if self.style != "walk" else 0.6))
-        return out_pos, out_aim, up
+        return ((pos[0] - smp.weapon_dy * 0.6, pos[1] + smp.weapon_dy,
+                 pos[2] + smp.weapon_dz),
+                (aim[0] + 0.03 * smp.weapon_pitch * 0.1, aim[1],
+                 aim[2] + 0.10 * smp.weapon_pitch), up)
+
+
+def L_GUN_SPEED(p, style):
+    return {"walk": p.walk_speed, "jog": p.jog_speed, "run": p.run_speed}[style]
 
 
 def gait_clips(p):
@@ -960,9 +943,10 @@ def scout_clips(p):
         stance = p.stance * 1.02
         for side in ("L", "R"):
             g = Gait(p, "run", "F")
-            r, lift, pitch = g.foot_phase(t, side)
-            r *= 1.06
-            lift *= 1.1
+            f = g.track.foot(t, side)
+            r = f.y * 1.06
+            lift = (f.z - ankle_height(f.pitch)) * 1.1
+            pitch = f.pitch
             set_feet(st, side, (stance if side == "L" else -stance) + r * 0.15, r,
                      pitch=pitch, lift=lift,
                      yaw=(p.foot_yaw + 3.0) * (1.0 if side == "L" else -1.0))
@@ -1023,10 +1007,12 @@ def gunner_clips(p):
         stance = p.stance * 1.05
         for side in ("L", "R"):
             g = Gait(p, "walk", "F")
-            r, lift, pitch = g.foot_phase(t, side)
-            r *= 1.15
+            f = g.track.foot(t, side)
+            r = f.y * 1.15
+            lift = (f.z - ankle_height(f.pitch)) * 0.75
+            pitch = f.pitch
             set_feet(st, side, (stance if side == "L" else -stance) + r * 0.08, r,
-                     pitch=pitch, lift=lift * 0.75,
+                     pitch=pitch, lift=lift,
                      yaw=(p.foot_yaw + 8.0) * (1.0 if side == "L" else -1.0))
         st["hips_z"] = -p.hips_drop - 0.055 - 0.020 * c2
         st["hips_x"] = 0.022 * s2

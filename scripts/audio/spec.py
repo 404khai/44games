@@ -49,6 +49,7 @@ FAMILIES: dict[str, Family] = {
                             "loop length is a multiple of the bed period", ogg_quality=5.0),
     "ambience.oneshot": Family("Ambience one-shots", -6.0, "peak", -6.0, (-50.0, -12.0), ""),
     "ui": Family("UI and cinematics", -4.0, "peak", -4.0, (-36.0, -8.0), ""),
+    "tech": Family("Tech devices", -3.0, "peak", -3.0, (-34.0, -8.0), ""),
     "music": Family("Music beds", -1.0, "lufs", -16.0, None,
                     "stems cross-fade against each other, so they share a loudness",
                     ogg_quality=7.0),
@@ -323,3 +324,22 @@ def summary() -> dict:
         by_bus[e["bus"]] = by_bus.get(e["bus"], 0) + e["variants"]
     return {"events": len(EVENTS), "files": total_variants(), "by_family": by_family,
             "by_bus": by_bus}
+
+# ---------------------------------------------------------------------------------------------
+# 10. Tech devices
+# ---------------------------------------------------------------------------------------------
+# The Neuromancer's gadgets. The tendril lash is the loudest: a wind-up whine, the launch, the
+# discharge, a dead wire on a wall, the winch reeling in and the solenoid failing to fire.
+
+_add("tech.tendril.whine", family="tech", path="tech/tendril_whine", variants=1, gain_db=-1.0,
+     max_distance=26.0, unit_size=2.0)
+_add("tech.tendril.fire", family="tech", path="tech/tendril_fire", variants=2, gain_db=0.0,
+     max_distance=34.0, unit_size=3.0)
+_add("tech.tendril.crackle", family="tech", path="tech/tendril_crackle", variants=3, gain_db=0.5,
+     max_distance=44.0, unit_size=4.0)
+_add("tech.tendril.ground", family="tech", path="tech/tendril_ground", variants=2, gain_db=-2.0,
+     max_distance=26.0, unit_size=2.0)
+_add("tech.tendril.retract", family="tech", path="tech/tendril_retract", variants=1, gain_db=-3.0,
+     max_distance=22.0, unit_size=2.0)
+_add("tech.tendril.dry", family="tech", path="tech/tendril_dry", variants=1, gain_db=-2.0,
+     max_distance=20.0, unit_size=1.8)

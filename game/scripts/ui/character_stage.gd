@@ -77,9 +77,9 @@ func _build() -> void:
 
 	_key = DirectionalLight3D.new()
 	_key.light_color = Color("#f2f4ef")
-	_key.light_energy = 1.7
+	_key.light_energy = 2.1
 	_key.shadow_enabled = true
-	_key.rotation_degrees = Vector3(-38, 38, 0)
+	_key.rotation_degrees = Vector3(-33, 20, 0)
 	_key.directional_shadow_max_distance = 14.0
 	viewport.add_child(_key)
 
@@ -99,14 +99,14 @@ func _build() -> void:
 
 	_fill = OmniLight3D.new()
 	_fill.light_color = Color("#e8eef5")
-	_fill.light_energy = 0.75
+	_fill.light_energy = 0.95
 	_fill.omni_range = 4.6
 	_fill.position = Vector3(0.7, 1.45, 2.5)
 	viewport.add_child(_fill)
 
 	_spot = SpotLight3D.new()
 	_spot.light_color = Color("#f2f4ef")
-	_spot.light_energy = 2.1
+	_spot.light_energy = 2.4
 	_spot.spot_range = 8.0
 	_spot.spot_angle = 16.0
 	_spot.position = Vector3(0, 4.4, 0.6)
