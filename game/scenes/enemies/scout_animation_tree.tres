@@ -1,0 +1,663 @@
+[gd_resource type="AnimationNodeStateMachine" format=3]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_l8fiv"]
+animation = &"Scout_Aim_Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1wuce"]
+animation = &"Scout_Crouch_Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vwlby"]
+animation = &"Scout_Crouch_F"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dkwpl"]
+animation = &"Scout_Crouch_B"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_olplt"]
+animation = &"Scout_Crouch_L"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_clcxp"]
+animation = &"Scout_Crouch_R"
+
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_1jwbk"]
+x_label = "left / right"
+y_label = "forward / back"
+blend_point_0/node = SubResource("AnimationNodeAnimation_1wuce")
+blend_point_0/pos = Vector2(0, 0)
+blend_point_0/name = &"idle"
+blend_point_1/node = SubResource("AnimationNodeAnimation_vwlby")
+blend_point_1/pos = Vector2(0, 1)
+blend_point_1/name = &"F"
+blend_point_2/node = SubResource("AnimationNodeAnimation_dkwpl")
+blend_point_2/pos = Vector2(0, -1)
+blend_point_2/name = &"B"
+blend_point_3/node = SubResource("AnimationNodeAnimation_olplt")
+blend_point_3/pos = Vector2(1, 0)
+blend_point_3/name = &"L"
+blend_point_4/node = SubResource("AnimationNodeAnimation_clcxp")
+blend_point_4/pos = Vector2(-1, 0)
+blend_point_4/name = &"R"
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_pr8rf"]
+nodes/move/node = SubResource("AnimationNodeBlendSpace2D_1jwbk")
+nodes/move/position = Vector2(150, 0)
+node_connections = [&"output", 0, &"move"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_d7tq7"]
+animation = &"Scout_Death_Blown_Back"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rxbg1"]
+animation = &"Scout_Death_Collapse"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7c2nv"]
+animation = &"Scout_Fire"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2eip0"]
+animation = &"Scout_Fire_Burst"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_isu4o"]
+animation = &"Scout_Flinch_Aim"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8atdg"]
+animation = &"Scout_Get_Up"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_yq7gv"]
+animation = &"Scout_Hit_Back"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_s7r0r"]
+animation = &"Scout_Hit_Front"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4u6dg"]
+animation = &"Scout_Knockdown"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_xtns5"]
+animation = &"Scout_Jog_F"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_a4p3q"]
+animation = &"Scout_Jog_FL"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q67va"]
+animation = &"Scout_Jog_FR"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_w6u2p"]
+animation = &"Scout_Jog_L"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7r8hw"]
+animation = &"Scout_Jog_R"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6qisc"]
+animation = &"Scout_Jog_BL"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_36pp0"]
+animation = &"Scout_Jog_BR"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ms4gq"]
+animation = &"Scout_Jog_B"
+
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_egru2"]
+x_label = "left / right"
+y_label = "forward / back"
+blend_point_0/node = SubResource("AnimationNodeAnimation_xtns5")
+blend_point_0/pos = Vector2(0, 1)
+blend_point_0/name = &"F"
+blend_point_1/node = SubResource("AnimationNodeAnimation_a4p3q")
+blend_point_1/pos = Vector2(1, 1)
+blend_point_1/name = &"FL"
+blend_point_2/node = SubResource("AnimationNodeAnimation_q67va")
+blend_point_2/pos = Vector2(-1, 1)
+blend_point_2/name = &"FR"
+blend_point_3/node = SubResource("AnimationNodeAnimation_w6u2p")
+blend_point_3/pos = Vector2(1, 0)
+blend_point_3/name = &"L"
+blend_point_4/node = SubResource("AnimationNodeAnimation_7r8hw")
+blend_point_4/pos = Vector2(-1, 0)
+blend_point_4/name = &"R"
+blend_point_5/node = SubResource("AnimationNodeAnimation_6qisc")
+blend_point_5/pos = Vector2(1, -1)
+blend_point_5/name = &"BL"
+blend_point_6/node = SubResource("AnimationNodeAnimation_36pp0")
+blend_point_6/pos = Vector2(-1, -1)
+blend_point_6/name = &"BR"
+blend_point_7/node = SubResource("AnimationNodeAnimation_ms4gq")
+blend_point_7/pos = Vector2(0, -1)
+blend_point_7/name = &"B"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_na641"]
+animation = &"Scout_Run_F"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_urksq"]
+animation = &"Scout_Run_FL"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_nxadw"]
+animation = &"Scout_Run_FR"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2yyvl"]
+animation = &"Scout_Run_L"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jepku"]
+animation = &"Scout_Run_R"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_upwx6"]
+animation = &"Scout_Run_BL"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_s5u7q"]
+animation = &"Scout_Run_BR"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jga5k"]
+animation = &"Scout_Run_B"
+
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_l77ft"]
+x_label = "left / right"
+y_label = "forward / back"
+blend_point_0/node = SubResource("AnimationNodeAnimation_na641")
+blend_point_0/pos = Vector2(0, 1)
+blend_point_0/name = &"F"
+blend_point_1/node = SubResource("AnimationNodeAnimation_urksq")
+blend_point_1/pos = Vector2(1, 1)
+blend_point_1/name = &"FL"
+blend_point_2/node = SubResource("AnimationNodeAnimation_nxadw")
+blend_point_2/pos = Vector2(-1, 1)
+blend_point_2/name = &"FR"
+blend_point_3/node = SubResource("AnimationNodeAnimation_2yyvl")
+blend_point_3/pos = Vector2(1, 0)
+blend_point_3/name = &"L"
+blend_point_4/node = SubResource("AnimationNodeAnimation_jepku")
+blend_point_4/pos = Vector2(-1, 0)
+blend_point_4/name = &"R"
+blend_point_5/node = SubResource("AnimationNodeAnimation_upwx6")
+blend_point_5/pos = Vector2(1, -1)
+blend_point_5/name = &"BL"
+blend_point_6/node = SubResource("AnimationNodeAnimation_s5u7q")
+blend_point_6/pos = Vector2(-1, -1)
+blend_point_6/name = &"BR"
+blend_point_7/node = SubResource("AnimationNodeAnimation_jga5k")
+blend_point_7/pos = Vector2(0, -1)
+blend_point_7/name = &"B"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_mq2e4"]
+animation = &"Scout_Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6yok3"]
+animation = &"Scout_Walk_F"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_f7ipp"]
+animation = &"Scout_Walk_FL"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lofoh"]
+animation = &"Scout_Walk_FR"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_b4l1o"]
+animation = &"Scout_Walk_L"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_5hlvv"]
+animation = &"Scout_Walk_R"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_op4ko"]
+animation = &"Scout_Walk_BL"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_me28y"]
+animation = &"Scout_Walk_BR"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_42i02"]
+animation = &"Scout_Walk_B"
+
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_8vgrd"]
+x_label = "left / right"
+y_label = "forward / back"
+blend_point_0/node = SubResource("AnimationNodeAnimation_6yok3")
+blend_point_0/pos = Vector2(0, 1)
+blend_point_0/name = &"F"
+blend_point_1/node = SubResource("AnimationNodeAnimation_f7ipp")
+blend_point_1/pos = Vector2(1, 1)
+blend_point_1/name = &"FL"
+blend_point_2/node = SubResource("AnimationNodeAnimation_lofoh")
+blend_point_2/pos = Vector2(-1, 1)
+blend_point_2/name = &"FR"
+blend_point_3/node = SubResource("AnimationNodeAnimation_b4l1o")
+blend_point_3/pos = Vector2(1, 0)
+blend_point_3/name = &"L"
+blend_point_4/node = SubResource("AnimationNodeAnimation_5hlvv")
+blend_point_4/pos = Vector2(-1, 0)
+blend_point_4/name = &"R"
+blend_point_5/node = SubResource("AnimationNodeAnimation_op4ko")
+blend_point_5/pos = Vector2(1, -1)
+blend_point_5/name = &"BL"
+blend_point_6/node = SubResource("AnimationNodeAnimation_me28y")
+blend_point_6/pos = Vector2(-1, -1)
+blend_point_6/name = &"BR"
+blend_point_7/node = SubResource("AnimationNodeAnimation_42i02")
+blend_point_7/pos = Vector2(0, -1)
+blend_point_7/name = &"B"
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_ilish"]
+blend_point_0/node = SubResource("AnimationNodeAnimation_mq2e4")
+blend_point_0/pos = 0.0
+blend_point_0/name = &"idle"
+blend_point_1/node = SubResource("AnimationNodeBlendSpace2D_8vgrd")
+blend_point_1/pos = 0.28
+blend_point_1/name = &"walk"
+blend_point_2/node = SubResource("AnimationNodeBlendSpace2D_egru2")
+blend_point_2/pos = 0.42
+blend_point_2/name = &"jog"
+blend_point_3/node = SubResource("AnimationNodeBlendSpace2D_l77ft")
+blend_point_3/pos = 1.0
+blend_point_3/name = &"run"
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_xq1tp"]
+nodes/speed/node = SubResource("AnimationNodeBlendSpace1D_ilish")
+nodes/speed/position = Vector2(380, 0)
+nodes/walk/node = SubResource("AnimationNodeBlendSpace2D_8vgrd")
+nodes/walk/position = Vector2(120, -300)
+nodes/jog/node = SubResource("AnimationNodeBlendSpace2D_egru2")
+nodes/jog/position = Vector2(120, -80)
+nodes/run/node = SubResource("AnimationNodeBlendSpace2D_l77ft")
+nodes/run/position = Vector2(120, 140)
+node_connections = [&"output", 0, &"speed"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_y121x"]
+animation = &"Scout_Lower"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7qqdn"]
+animation = &"Scout_Melee_Butt"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rhv27"]
+animation = &"Scout_Raise"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8fm5g"]
+animation = &"Scout_Reload"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_sp7ci"]
+animation = &"Scout_Reload_Empty"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_cm1yl"]
+animation = &"Scout_Sprint_Flank"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_nvxs6"]
+animation = &"Scout_Stagger"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_53ep5"]
+animation = &"Scout_Vault"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_n4ir4"]
+xfade_time = 0.18
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_nkbkg"]
+xfade_time = 0.18
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_rndqf"]
+xfade_time = 0.18
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6qqgb"]
+xfade_time = 0.18
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_c58eo"]
+xfade_time = 0.18
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_8vcyv"]
+xfade_time = 0.18
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_di45l"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_t4hwv"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_fb04y"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_shv8b"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_bnh48"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_fey24"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ac565"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_odku0"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_o530p"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_g8tiw"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_gkhq3"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6lc66"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_3mq5c"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_m3a60"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2ue0l"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_yt5m6"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_h5wxc"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_lgg6y"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_3px4m"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_3onjj"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_h0l1u"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2ogw5"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_dvc55"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ilbdl"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_c231r"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_rutcx"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ajrwf"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_3bt8u"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_kvdpl"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6lr8h"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_02tma"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_dddkh"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_cpejr"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_1p6xx"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_7srdq"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_vjsbi"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_kaxcs"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_u3ilc"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_jpjda"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_qf0qq"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_o6a3o"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ui2d2"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_518qs"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_0x7u0"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_rb6mw"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wfspi"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_5pp62"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_fs2gl"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_qe18m"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_3om4m"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_fpriq"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_52rg7"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_yu3at"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_jawpb"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_dmnue"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_riqn5"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6bfor"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_grki1"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_qgne4"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_8mjnm"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_1l1ov"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_i6euy"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_mqdte"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_q0sh2"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6r3ol"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_bt557"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_trtlj"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_18aka"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_55uvu"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_htj2a"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ko5ni"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_qbodq"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hiv3u"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_1m4si"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_akp3k"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_dkgsl"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_1jter"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_sb1pg"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_j1jui"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_1jfb1"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_xe7ti"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_eeypg"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_yb4dn"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_8r3xh"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_0hdqv"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_kqp8x"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_cjkua"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ywcuf"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_crfb6"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_u3uo7"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_lgrm7"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_xgttn"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_j6d2y"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_cemkb"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4bf1o"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_xtgad"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_3dimy"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_a7tor"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_xl8e8"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_w2ano"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_8vstn"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_mcm2y"]
+xfade_time = 0.16
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_1i5ed"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_mwllp"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_axwpa"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_d6sag"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_5f62r"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wci5c"]
+xfade_time = 0.12
+
+[resource]
+states/aim/node = SubResource("AnimationNodeAnimation_l8fiv")
+states/aim/position = Vector2(0, 400)
+states/crouch/node = SubResource("AnimationNodeBlendTree_pr8rf")
+states/crouch/position = Vector2(0, 200)
+states/death_blown_back/node = SubResource("AnimationNodeAnimation_d7tq7")
+states/death_blown_back/position = Vector2(680, 1260)
+states/death_collapse/node = SubResource("AnimationNodeAnimation_rxbg1")
+states/death_collapse/position = Vector2(680, 1170)
+states/fire/node = SubResource("AnimationNodeAnimation_7c2nv")
+states/fire/position = Vector2(680, 0)
+states/fire_burst/node = SubResource("AnimationNodeAnimation_2eip0")
+states/fire_burst/position = Vector2(680, 90)
+states/flinch_aim/node = SubResource("AnimationNodeAnimation_isu4o")
+states/flinch_aim/position = Vector2(680, 900)
+states/get_up/node = SubResource("AnimationNodeAnimation_8atdg")
+states/get_up/position = Vector2(680, 1080)
+states/hit_back/node = SubResource("AnimationNodeAnimation_yq7gv")
+states/hit_back/position = Vector2(680, 720)
+states/hit_front/node = SubResource("AnimationNodeAnimation_s7r0r")
+states/hit_front/position = Vector2(680, 630)
+states/knockdown/node = SubResource("AnimationNodeAnimation_4u6dg")
+states/knockdown/position = Vector2(680, 990)
+states/locomotion/node = SubResource("AnimationNodeBlendTree_xq1tp")
+states/locomotion/position = Vector2(0, 0)
+states/lower/node = SubResource("AnimationNodeAnimation_y121x")
+states/lower/position = Vector2(680, 450)
+states/melee_butt/node = SubResource("AnimationNodeAnimation_7qqdn")
+states/melee_butt/position = Vector2(680, 540)
+states/raise/node = SubResource("AnimationNodeAnimation_rhv27")
+states/raise/position = Vector2(680, 360)
+states/reload/node = SubResource("AnimationNodeAnimation_8fm5g")
+states/reload/position = Vector2(680, 180)
+states/reload_empty/node = SubResource("AnimationNodeAnimation_sp7ci")
+states/reload_empty/position = Vector2(680, 270)
+states/sprint_flank/node = SubResource("AnimationNodeAnimation_cm1yl")
+states/sprint_flank/position = Vector2(680, 1350)
+states/stagger/node = SubResource("AnimationNodeAnimation_nvxs6")
+states/stagger/position = Vector2(680, 810)
+states/vault/node = SubResource("AnimationNodeAnimation_53ep5")
+states/vault/position = Vector2(680, 1440)
+transitions = ["locomotion", "crouch", SubResource("AnimationNodeStateMachineTransition_n4ir4"), "locomotion", "aim", SubResource("AnimationNodeStateMachineTransition_nkbkg"), "crouch", "locomotion", SubResource("AnimationNodeStateMachineTransition_rndqf"), "crouch", "aim", SubResource("AnimationNodeStateMachineTransition_6qqgb"), "aim", "locomotion", SubResource("AnimationNodeStateMachineTransition_c58eo"), "aim", "crouch", SubResource("AnimationNodeStateMachineTransition_8vcyv"), "locomotion", "fire", SubResource("AnimationNodeStateMachineTransition_di45l"), "fire", "locomotion", SubResource("AnimationNodeStateMachineTransition_t4hwv"), "crouch", "fire", SubResource("AnimationNodeStateMachineTransition_fb04y"), "fire", "crouch", SubResource("AnimationNodeStateMachineTransition_shv8b"), "aim", "fire", SubResource("AnimationNodeStateMachineTransition_bnh48"), "fire", "aim", SubResource("AnimationNodeStateMachineTransition_fey24"), "locomotion", "fire_burst", SubResource("AnimationNodeStateMachineTransition_ac565"), "fire_burst", "locomotion", SubResource("AnimationNodeStateMachineTransition_odku0"), "crouch", "fire_burst", SubResource("AnimationNodeStateMachineTransition_o530p"), "fire_burst", "crouch", SubResource("AnimationNodeStateMachineTransition_g8tiw"), "aim", "fire_burst", SubResource("AnimationNodeStateMachineTransition_gkhq3"), "fire_burst", "aim", SubResource("AnimationNodeStateMachineTransition_6lc66"), "locomotion", "reload", SubResource("AnimationNodeStateMachineTransition_3mq5c"), "reload", "locomotion", SubResource("AnimationNodeStateMachineTransition_m3a60"), "crouch", "reload", SubResource("AnimationNodeStateMachineTransition_2ue0l"), "reload", "crouch", SubResource("AnimationNodeStateMachineTransition_yt5m6"), "aim", "reload", SubResource("AnimationNodeStateMachineTransition_h5wxc"), "reload", "aim", SubResource("AnimationNodeStateMachineTransition_lgg6y"), "locomotion", "reload_empty", SubResource("AnimationNodeStateMachineTransition_3px4m"), "reload_empty", "locomotion", SubResource("AnimationNodeStateMachineTransition_3onjj"), "crouch", "reload_empty", SubResource("AnimationNodeStateMachineTransition_h0l1u"), "reload_empty", "crouch", SubResource("AnimationNodeStateMachineTransition_2ogw5"), "aim", "reload_empty", SubResource("AnimationNodeStateMachineTransition_dvc55"), "reload_empty", "aim", SubResource("AnimationNodeStateMachineTransition_ilbdl"), "locomotion", "raise", SubResource("AnimationNodeStateMachineTransition_c231r"), "raise", "locomotion", SubResource("AnimationNodeStateMachineTransition_rutcx"), "crouch", "raise", SubResource("AnimationNodeStateMachineTransition_ajrwf"), "raise", "crouch", SubResource("AnimationNodeStateMachineTransition_3bt8u"), "aim", "raise", SubResource("AnimationNodeStateMachineTransition_kvdpl"), "raise", "aim", SubResource("AnimationNodeStateMachineTransition_6lr8h"), "locomotion", "lower", SubResource("AnimationNodeStateMachineTransition_02tma"), "lower", "locomotion", SubResource("AnimationNodeStateMachineTransition_dddkh"), "crouch", "lower", SubResource("AnimationNodeStateMachineTransition_cpejr"), "lower", "crouch", SubResource("AnimationNodeStateMachineTransition_1p6xx"), "aim", "lower", SubResource("AnimationNodeStateMachineTransition_7srdq"), "lower", "aim", SubResource("AnimationNodeStateMachineTransition_vjsbi"), "locomotion", "melee_butt", SubResource("AnimationNodeStateMachineTransition_kaxcs"), "melee_butt", "locomotion", SubResource("AnimationNodeStateMachineTransition_u3ilc"), "crouch", "melee_butt", SubResource("AnimationNodeStateMachineTransition_jpjda"), "melee_butt", "crouch", SubResource("AnimationNodeStateMachineTransition_qf0qq"), "aim", "melee_butt", SubResource("AnimationNodeStateMachineTransition_o6a3o"), "melee_butt", "aim", SubResource("AnimationNodeStateMachineTransition_ui2d2"), "locomotion", "hit_front", SubResource("AnimationNodeStateMachineTransition_518qs"), "hit_front", "locomotion", SubResource("AnimationNodeStateMachineTransition_0x7u0"), "crouch", "hit_front", SubResource("AnimationNodeStateMachineTransition_rb6mw"), "hit_front", "crouch", SubResource("AnimationNodeStateMachineTransition_wfspi"), "aim", "hit_front", SubResource("AnimationNodeStateMachineTransition_5pp62"), "hit_front", "aim", SubResource("AnimationNodeStateMachineTransition_fs2gl"), "locomotion", "hit_back", SubResource("AnimationNodeStateMachineTransition_qe18m"), "hit_back", "locomotion", SubResource("AnimationNodeStateMachineTransition_3om4m"), "crouch", "hit_back", SubResource("AnimationNodeStateMachineTransition_fpriq"), "hit_back", "crouch", SubResource("AnimationNodeStateMachineTransition_52rg7"), "aim", "hit_back", SubResource("AnimationNodeStateMachineTransition_yu3at"), "hit_back", "aim", SubResource("AnimationNodeStateMachineTransition_jawpb"), "locomotion", "stagger", SubResource("AnimationNodeStateMachineTransition_dmnue"), "stagger", "locomotion", SubResource("AnimationNodeStateMachineTransition_riqn5"), "crouch", "stagger", SubResource("AnimationNodeStateMachineTransition_6bfor"), "stagger", "crouch", SubResource("AnimationNodeStateMachineTransition_grki1"), "aim", "stagger", SubResource("AnimationNodeStateMachineTransition_qgne4"), "stagger", "aim", SubResource("AnimationNodeStateMachineTransition_8mjnm"), "locomotion", "flinch_aim", SubResource("AnimationNodeStateMachineTransition_1l1ov"), "flinch_aim", "locomotion", SubResource("AnimationNodeStateMachineTransition_i6euy"), "crouch", "flinch_aim", SubResource("AnimationNodeStateMachineTransition_mqdte"), "flinch_aim", "crouch", SubResource("AnimationNodeStateMachineTransition_q0sh2"), "aim", "flinch_aim", SubResource("AnimationNodeStateMachineTransition_6r3ol"), "flinch_aim", "aim", SubResource("AnimationNodeStateMachineTransition_bt557"), "locomotion", "knockdown", SubResource("AnimationNodeStateMachineTransition_trtlj"), "knockdown", "locomotion", SubResource("AnimationNodeStateMachineTransition_18aka"), "crouch", "knockdown", SubResource("AnimationNodeStateMachineTransition_55uvu"), "knockdown", "crouch", SubResource("AnimationNodeStateMachineTransition_htj2a"), "aim", "knockdown", SubResource("AnimationNodeStateMachineTransition_ko5ni"), "knockdown", "aim", SubResource("AnimationNodeStateMachineTransition_qbodq"), "locomotion", "get_up", SubResource("AnimationNodeStateMachineTransition_hiv3u"), "get_up", "locomotion", SubResource("AnimationNodeStateMachineTransition_1m4si"), "crouch", "get_up", SubResource("AnimationNodeStateMachineTransition_akp3k"), "get_up", "crouch", SubResource("AnimationNodeStateMachineTransition_dkgsl"), "aim", "get_up", SubResource("AnimationNodeStateMachineTransition_1jter"), "get_up", "aim", SubResource("AnimationNodeStateMachineTransition_sb1pg"), "locomotion", "death_collapse", SubResource("AnimationNodeStateMachineTransition_j1jui"), "death_collapse", "locomotion", SubResource("AnimationNodeStateMachineTransition_1jfb1"), "crouch", "death_collapse", SubResource("AnimationNodeStateMachineTransition_xe7ti"), "death_collapse", "crouch", SubResource("AnimationNodeStateMachineTransition_eeypg"), "aim", "death_collapse", SubResource("AnimationNodeStateMachineTransition_yb4dn"), "death_collapse", "aim", SubResource("AnimationNodeStateMachineTransition_8r3xh"), "locomotion", "death_blown_back", SubResource("AnimationNodeStateMachineTransition_0hdqv"), "death_blown_back", "locomotion", SubResource("AnimationNodeStateMachineTransition_kqp8x"), "crouch", "death_blown_back", SubResource("AnimationNodeStateMachineTransition_cjkua"), "death_blown_back", "crouch", SubResource("AnimationNodeStateMachineTransition_ywcuf"), "aim", "death_blown_back", SubResource("AnimationNodeStateMachineTransition_crfb6"), "death_blown_back", "aim", SubResource("AnimationNodeStateMachineTransition_u3uo7"), "locomotion", "sprint_flank", SubResource("AnimationNodeStateMachineTransition_lgrm7"), "sprint_flank", "locomotion", SubResource("AnimationNodeStateMachineTransition_xgttn"), "crouch", "sprint_flank", SubResource("AnimationNodeStateMachineTransition_j6d2y"), "sprint_flank", "crouch", SubResource("AnimationNodeStateMachineTransition_cemkb"), "aim", "sprint_flank", SubResource("AnimationNodeStateMachineTransition_4bf1o"), "sprint_flank", "aim", SubResource("AnimationNodeStateMachineTransition_xtgad"), "locomotion", "vault", SubResource("AnimationNodeStateMachineTransition_3dimy"), "vault", "locomotion", SubResource("AnimationNodeStateMachineTransition_a7tor"), "crouch", "vault", SubResource("AnimationNodeStateMachineTransition_xl8e8"), "vault", "crouch", SubResource("AnimationNodeStateMachineTransition_w2ano"), "aim", "vault", SubResource("AnimationNodeStateMachineTransition_8vstn"), "vault", "aim", SubResource("AnimationNodeStateMachineTransition_mcm2y"), "knockdown", "get_up", SubResource("AnimationNodeStateMachineTransition_1i5ed"), "stagger", "get_up", SubResource("AnimationNodeStateMachineTransition_mwllp"), "stagger", "death_collapse", SubResource("AnimationNodeStateMachineTransition_axwpa"), "hit_front", "death_collapse", SubResource("AnimationNodeStateMachineTransition_d6sag"), "stagger", "death_blown_back", SubResource("AnimationNodeStateMachineTransition_5f62r"), "hit_front", "death_blown_back", SubResource("AnimationNodeStateMachineTransition_wci5c")]

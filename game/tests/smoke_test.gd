@@ -4,6 +4,7 @@ extends Node
 
 const ErrorCapture := preload("res://tests/error_capture.gd")
 const AnimationSuite := preload("res://tests/animation_suite.gd")
+const WardenAnimationSuite := preload("res://tests/warden_animation_suite.gd")
 const NeuromancerSuite := preload("res://tests/neuromancer_anim_suite.gd")
 const CombatSmoke := preload("res://tests/combat_smoke.gd")
 const SCAN_DIRS := ["res://scenes", "res://environments", "res://characters", "res://materials", "res://ui", "res://scripts", "res://combat"]
@@ -216,6 +217,8 @@ func _check_for(suite: RefCounted) -> Callable:
 func _animation_suite() -> void:
 	var suite := AnimationSuite.new(get_tree())
 	await suite.run(_check)
+	var warden := WardenAnimationSuite.new(get_tree())
+	await warden.run(_check)
 
 
 func _vault_check(player: ThirdPersonCharacter, from: Vector3, height: float, expect: bool) -> void:

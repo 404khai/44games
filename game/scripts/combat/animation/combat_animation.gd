@@ -70,7 +70,10 @@ func attach(model: Node3D) -> void:
 	skeleton = _find_skeleton(model)
 	animation_tree = model.find_child("AnimationTree", true, false) as AnimationTree
 	uses_real_clips = animation_tree != null and _tree_has_combat_params(animation_tree)
-	if skeleton:
+	# A character with a real animation graph (the WARDEN cast) is driven by its own model script:
+	# the placeholder pose would fight every clip on the skeleton.
+	var graph_driven := animation_tree != null and animation_tree.active
+	if skeleton and not graph_driven:
 		pose = CombatPose.new()
 		pose.name = "CombatPose"
 		add_child(pose)
