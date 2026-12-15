@@ -115,13 +115,13 @@ func _ready() -> void:
 
 
 func _stills(out: String) -> void:
-	for i in STILLS.size():
-		var shot: Dictionary = STILLS[i]
+	for shot_variant in STILLS.size():
+		var shot: Dictionary = STILLS[shot_variant]
 		_place(shot["at"], deg_to_rad(float(shot["yaw"])), deg_to_rad(float(shot["pitch"])))
 		for f in 16:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		var path := "%s/%02d_%s.png" % [out, i + 1, shot["name"]]
+		var path := "%s/%s.png" % [out, shot["name"]]
 		get_viewport().get_texture().get_image().save_png(path)
 		print("still %s" % path)
 
