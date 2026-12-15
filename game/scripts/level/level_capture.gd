@@ -29,6 +29,8 @@ var _frames := 0
 var _hide: PackedStringArray = []
 ## Skips the per-frame GPU sync so the loop pipelines like a normal game frame.
 var _nosync := false
+## Overrides volumetric fog reach, for measuring what the volume costs.
+var _fog_length := 0.0
 
 
 func _ready() -> void:
@@ -44,6 +46,7 @@ func _ready() -> void:
 		if n > 0:
 			bench_frames = n
 	_nosync = args.has("--nosync")
+	_fog_length = float(_arg_value(args, "--fog-length", "0"))
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	_matrix = args.has("--matrix")
@@ -83,6 +86,11 @@ func _arg_value(args: PackedStringArray, key: String, fallback: String) -> Strin
 
 
 func _run() -> void:
+	if _fog_length > 0.0:
+		for node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+			var environment: Environment = (node as WorldEnvironment).environment
+			if environment:
+				environment.volumetric_fog_length = _fog_length
 	for hidden in _hide:
 		for node in get_tree().root.find_children(hidden, "", true, false):
 			if "visible" in node:
