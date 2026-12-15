@@ -22,8 +22,15 @@ is already running. Combat code checks `is_locked()` before issuing input.
 
 ### Actions
 
-`fire`, `reload`, `reload_empty`, `swap`, `swing_light`, `swing_heavy`, `guard_hit`, `parry`,
-`takedown_front`, `takedown_behind`, `finisher`, `hit_react`, `peek`, `death`.
+`fire`, `reload`, `reload_empty`, `swap`, `swing_light`, `swing_heavy`, `melee_butt`, `guard_hit`,
+`parry`, `takedown_front`, `takedown_behind`, `finisher`, `hit_react`, `peek`, `death`.
+
+`melee_butt` is the gun's butt-stroke (`GunMelee`, 0.83 s with its hit at 0.34 s). A character whose
+exported animation set carries the strike but whose tree does not name it — Killshot's
+`KS_Rifle_Melee` / `KS_Pistol_Melee` — binds it through `visual_clips`, and `CombatAnimation` plays
+that clip on the model's own `AnimationPlayer` while the tree is held, restoring the tree when the
+one-shot ends. The hit frame stays on this node's timeline either way, so hitstop, stagger and the
+damage contract do not depend on which path drew the strike.
 
 ### AnimationTree parameters
 

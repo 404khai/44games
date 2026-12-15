@@ -19,6 +19,7 @@ signal mission_finished(stats: Dictionary)
 
 const DEFAULT_MISSION := "res://resources/mission/mission_drop_01.tres"
 const DEFAULT_CARRY := "res://resources/mission/carry_bomb.tres"
+const AMMO_NAMES := {&"heavy": "QDC RIFLE", &"light": "SIDEARM"}
 
 @export var mission: MissionDefinition
 @export var carry_profile: CarryProfile
@@ -51,6 +52,7 @@ var _carrying := false
 var _carried_bomb: CarryableBomb
 var _doubled := false
 var _last_prompt := ""
+var _pending_ammo: Dictionary = {}
 
 
 func _ready() -> void:
@@ -100,6 +102,8 @@ func _late_setup() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not _pending_ammo.is_empty():
+		_apply_pending_ammo()
 	if player == null:
 		_bind_player()
 		return
@@ -249,12 +253,145 @@ func collect(pickup: PickupItem) -> bool:
 			MissionSave.record_shard(shard)
 			post_message("DATA SHARD // %02d/%02d" % [belt.shards.size(), belt.shard_catalog.size()],
 					&"accepted")
+		PickupItem.Kind.MAGAZINE:
+			var ammo_type := pickup.ammo_type
+			var accepted := add_magazine(ammo_type, maxi(pickup.count, 1))
+			if accepted <= 0:
+				post_message("POUCH FULL // %s %d/%d" % [ammo_name(ammo_type),
+						ammo_reserve(ammo_type), ammo_cap(ammo_type)], &"denied")
+				return false
+			post_message("MAGAZINE STOWED // %s +%d  %d/%d" % [ammo_name(ammo_type), accepted,
+					ammo_reserve(ammo_type), ammo_cap(ammo_type)], &"accepted")
 		_:
 			belt.add_item(pickup.item_id, maxi(pickup.count, 1))
 	if pickup.objective_id != &"":
 		report(pickup.objective_id)
 	belt_changed.emit()
 	return true
+
+
+# --- Ammunition ---------------------------------------------------------------
+
+## The runner's pouch: the loadout's own reserve dictionary, found through the combat kit so the
+## mission never owns a second copy of it.
+func ammo_inventory() -> WeaponInventory:
+	if player == null:
+		return null
+	var combat := player.get_node_or_null(^"Combat")
+	if combat == null:
+		return null
+	return combat.get(&"inventory") as WeaponInventory
+
+
+func ammo_reserve(ammo_type: StringName) -> int:
+	var inventory := ammo_inventory()
+	return inventory.reserve_for(ammo_type) if inventory else 0
+
+
+func ammo_cap(ammo_type: StringName) -> int:
+	var inventory := ammo_inventory()
+	return inventory.cap_for(ammo_type) if inventory else 0
+
+
+func can_take_ammo(ammo_type: StringName) -> bool:
+	var inventory := ammo_inventory()
+	return inventory != null and not inventory.is_full(ammo_type)
+
+
+## Puts a magazine's rounds in the reserve and reports what fit (the cap is the pouch's limit).
+func add_magazine(ammo_type: StringName, rounds: int) -> int:
+	var inventory := ammo_inventory()
+	if inventory == null:
+		return 0
+	var taken := inventory.add_reserve(ammo_type, rounds)
+	if taken > 0:
+		belt_changed.emit()
+	return taken
+
+
+## The pouch as data: reserve per calibre and rounds loaded per weapon, so a checkpoint can put the
+## runner back with the ammunition they actually had.
+func ammo_state() -> Dictionary:
+	var inventory := ammo_inventory()
+	if inventory == null:
+		return {}
+	var reserve_out: Dictionary = {}
+	for key in inventory.reserve:
+		reserve_out[String(key)] = inventory.reserve_for(key)
+	var loaded_out: Dictionary = {}
+	for instance in inventory.weapons:
+		if instance.definition:
+			loaded_out[String(instance.definition.id)] = instance.mag_ammo
+	return {"reserve": reserve_out, "loaded": loaded_out}
+
+
+func apply_ammo_state(data: Dictionary) -> void:
+	var inventory := ammo_inventory()
+	if inventory == null or data.is_empty():
+		return
+	var reserve_in: Dictionary = data.get("reserve", {})
+	for key in reserve_in:
+		var ammo_type := StringName(key)
+		inventory.reserve[ammo_type] = clampi(int(reserve_in[key]), 0, inventory.cap_for(ammo_type))
+	var loaded_in: Dictionary = data.get("loaded", {})
+	for instance in inventory.weapons:
+		if instance.definition == null:
+			continue
+		var key := String(instance.definition.id)
+		if loaded_in.has(key):
+			instance.mag_ammo = clampi(int(loaded_in[key]), 0, instance.definition.magazine_size)
+	var held := inventory.current()
+	if held and held.definition:
+		inventory.ammo_changed.emit(held.mag_ammo, inventory.reserve_for(held.definition.ammo_type))
+
+
+## Runs the held checkpoint ammunition into the pouch as soon as the kit exists.
+func _apply_pending_ammo() -> void:
+	if _pending_ammo.is_empty() or ammo_inventory() == null:
+		return
+	var saved := _pending_ammo
+	_pending_ammo = {}
+	apply_ammo_state(saved)
+
+
+func ammo_name(ammo_type: StringName) -> String:
+	return AMMO_NAMES.get(ammo_type, String(ammo_type).to_upper())
+
+
+## The F3 readout: every reserve the loadout draws on, what is loaded, and what is still lying
+## around to be picked up.
+func ammo_snapshot() -> Dictionary:
+	var inventory := ammo_inventory()
+	var types: Array[Dictionary] = []
+	if inventory:
+		var types_seen: Array[StringName] = []
+		for instance in inventory.weapons:
+			if instance.definition == null or types_seen.has(instance.definition.ammo_type):
+				continue
+			var ammo_type := instance.definition.ammo_type
+			types_seen.append(ammo_type)
+			var loaded := 0
+			for carried in inventory.weapons:
+				if carried.definition and carried.definition.ammo_type == ammo_type:
+					loaded = carried.mag_ammo
+			types.append({
+				&"ammo_type": ammo_type,
+				&"name": ammo_name(ammo_type),
+				&"loaded": loaded,
+				&"reserve": inventory.reserve_for(ammo_type),
+				&"cap": inventory.cap_for(ammo_type),
+			})
+	var drops := 0
+	var placed := 0
+	for node in get_tree().get_nodes_in_group(&"magazine_pickup"):
+		var pickup := node as MagazinePickup
+		if pickup == null or not pickup.visible:
+			continue
+		if pickup.source == &"placed":
+			placed += 1
+		else:
+			drops += 1
+	return {&"types": types, &"drops": drops, &"placed": placed}
 
 
 func heal_runner() -> bool:
@@ -405,6 +542,7 @@ func save_checkpoint(tag: StringName, at: Transform3D, message := "") -> void:
 				"yaw": at.basis.get_euler().y},
 		"state": state.to_dict(),
 		"belt": belt.to_dict(),
+		"ammo": ammo_state(),
 		"cleared": _cleared_ids(),
 		"elapsed": elapsed,
 		"stats": mission_stats(),
@@ -431,6 +569,10 @@ func apply_checkpoint(data: Dictionary) -> bool:
 	if not state.from_dict(data.get("state", {})):
 		return false
 	belt.from_dict(data.get("belt", {}))
+	# The combat kit builds itself deferred, after its controller's model, so on a cold continue the
+	# pouch may not exist yet. Hold the saved ammunition and apply it the moment the kit is there.
+	_pending_ammo = data.get("ammo", {})
+	_apply_pending_ammo()
 	elapsed = float(data.get("elapsed", 0.0))
 	checkpoint_tag = StringName(data.get("checkpoint", ""))
 	var saved: Dictionary = data.get("transform", {})
@@ -472,6 +614,13 @@ func _cleared_ids() -> Array:
 
 
 func _sync_pickups() -> void:
+	# A pickup can be freed by the level (or a test) before the checkpoint lands: a registered
+	# reference is not a promise it still exists.
+	var live: Array = []
+	for entry in _pickups:
+		if is_instance_valid(entry):
+			live.append(entry)
+	_pickups = live
 	for entry in _pickups:
 		var pickup := entry as PickupItem
 		if pickup == null:

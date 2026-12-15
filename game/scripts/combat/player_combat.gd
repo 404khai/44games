@@ -33,6 +33,7 @@ var holder: WeaponHolder
 var inventory: WeaponInventory
 var gun: GunController
 var sword: SwordCombat
+var butt: GunMelee
 var recoil: RecoilController
 var takedown: TakedownSystem
 var feedback: Node
@@ -96,6 +97,13 @@ func _build_nodes() -> void:
 	gun.fired.connect(_on_gun_fired)
 	gun.recoil_requested.connect(_on_recoil)
 	gun.ammo_changed.connect(_on_ammo_changed)
+
+	butt = GunMelee.new()
+	butt.name = "Butt"
+	add_child(butt)
+	butt.recoil_hint.connect(func(strength: float) -> void:
+		if recoil:
+			recoil.nudge(randf_range(-1.0, 1.0) * strength, -strength * 0.6))
 
 	sword = SwordCombat.new()
 	sword.name = "Sword"
@@ -161,10 +169,12 @@ func _equip(definition: WeaponDefinition) -> void:
 	if definition.is_blade():
 		gun.stop()
 		gun.definition = null
+		butt.definition = null
 		sword.configure(definition, player, animator)
 		animator.weapon_kind = WeaponDefinition.Kind.BLADE
 	else:
 		sword.definition = null
+		butt.configure(definition, player, animator)
 		gun.configure(definition, holder, player, inventory, animator, 11)
 		gun.aim_camera = player.camera_rig
 		if inventory.is_swapping():
@@ -238,6 +248,8 @@ func _melee() -> void:
 		return
 	if sword.definition:
 		sword.attack(false)
+	elif gun.definition and butt:
+		butt.attack()
 
 
 func _interact() -> void:

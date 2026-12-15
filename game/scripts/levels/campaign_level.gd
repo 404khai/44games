@@ -16,6 +16,8 @@ const BOMB := preload("res://scenes/mission/bomb_cradle.tscn")
 const MEDKIT := preload("res://scenes/mission/pickup_medkit.tscn")
 const CHIP := preload("res://scenes/mission/pickup_chip.tscn")
 const SHARD := preload("res://scenes/mission/pickup_shard.tscn")
+const MAGAZINE := preload("res://scenes/mission/pickup_magazine.tscn")
+const AMMO_PLAN_PATH := "res://resources/mission/ammo_plan.tres"
 const ENEMY := preload("res://scenes/combat/enemy.tscn")
 const CRATE_STD := preload("res://assets/props/crate_std/crate_std.glb")
 const CRATE_TALL := preload("res://assets/props/crate_tall/crate_tall.glb")
@@ -49,6 +51,8 @@ const AREAS := {
 ## The camera settles on the mission report this long after extraction; 0 skips straight to it.
 @export var results_delay := 2.2
 @export var spawn_enemies := true
+## Where the route's magazines sit. The default plan is the campaign's own; a level can pass another.
+@export var ammo_plan: AmmoPlan
 @export var objective_debug := false
 
 var player: ThirdPersonCharacter
@@ -309,6 +313,7 @@ func _build_mission_world() -> void:
 	_build_triggers()
 	_build_checkpoints()
 	_build_pickups()
+	_build_ammo_pickups()
 	_build_officer()
 	_build_door()
 	_build_vault()
@@ -481,6 +486,29 @@ func _build_pickups() -> void:
 	]:
 		_pickup(MEDKIT, _at(String(entry[0]), entry[1] as Vector3), PickupItem.Kind.MEDKIT,
 				&"medkit", "M-2")
+
+
+## Magazines along the intended route, straight out of the plan resource: the level thread moves a
+## pickup by editing the plan's anchor and offset, never this file.
+func _build_ammo_pickups() -> void:
+	var plan: AmmoPlan = ammo_plan if ammo_plan else load(AMMO_PLAN_PATH) as AmmoPlan
+	if plan == null:
+		return
+	var placed := 0
+	for entry in plan.placements():
+		var anchor := String(entry.anchor)
+		if not hooks.has(anchor):
+			push_warning("AmmoPlan: no anchor %s for a %s magazine" % [anchor, entry.label()])
+			continue
+		var node := MAGAZINE.instantiate() as MagazinePickup
+		node.name = "Ammo_%s_%02d" % [String(entry.ammo_type()), placed]
+		node.ammo_type = entry.ammo_type()
+		node.count = entry.rounds
+		node.source = &"placed"
+		node.lifetime = 0.0
+		node.position = _at(anchor, entry.offset)
+		_mission_world.add_child(node)
+		placed += 1
 
 
 func _build_officer() -> void:
@@ -827,6 +855,10 @@ func _bind_combat_health() -> void:
 	var gun: Node = combat.get(&"gun")
 	if gun and gun.has_signal(&"fired"):
 		gun.fired.connect(_on_shot_fired)
+	# The ammunition readout is fed by the same signal the gun already emits, so a magazine pickup
+	# shows on the HUD the frame it lands.
+	if _hud:
+		_hud.bind_ammo(combat)
 
 
 func _bind_hud() -> void:

@@ -32,6 +32,7 @@ var tracked: Array[Dictionary] = []
 var tracked_threats: Array[Dictionary] = []
 
 var _bound: Array[Object] = []
+var _ammo_source: Node
 var _mission_time := 0.0
 var _clock_external := false
 var _blur: MotionBlur
@@ -625,6 +626,42 @@ func ammo_text() -> String:
 	return _ammo_label.text if _ammo_label else ""
 
 
+func reserve_text() -> String:
+	return _reserve_label.text if _reserve_label else ""
+
+
+## The gun's ammunition readout. PlayerCombat emits (mag, reserve); the HUD needs the magazine size
+## and the weapon name too, so it reads them back from the kit the signal came from. Every route a
+## round takes — firing, reloading, a magazine pickup, a weapon swap — lands here.
+func bind_ammo(combat: Node) -> void:
+	if combat == null or not combat.has_signal(&"ammo_changed"):
+		return
+	_ammo_source = combat
+	if not combat.is_connected(&"ammo_changed", _on_combat_ammo):
+		combat.connect(&"ammo_changed", _on_combat_ammo)
+	refresh_ammo()
+
+
+func refresh_ammo() -> void:
+	if _ammo_source == null or not is_instance_valid(_ammo_source):
+		return
+	var definition: WeaponDefinition = _ammo_source.call(&"current_weapon") if _ammo_source.has_method(&"current_weapon") else null
+	if definition == null:
+		return
+	var inventory: WeaponInventory = _ammo_source.get(&"inventory")
+	var held := inventory.current() if inventory else null
+	if held == null:
+		return
+	_hud_ammo(held.mag_ammo, definition.magazine_size, inventory.reserve_for(definition.ammo_type),
+			definition.display_name)
+
+
+func _on_combat_ammo(mag: int, reserve: int) -> void:
+	var definition: WeaponDefinition = _ammo_source.call(&"current_weapon") if _ammo_source and _ammo_source.has_method(&"current_weapon") else null
+	_hud_ammo(mag, definition.magazine_size if definition else _magazine_size, reserve,
+			definition.display_name if definition else "")
+
+
 func bandwidth_state() -> Vector2i:
 	return Vector2i(_bandwidth, _bandwidth_max)
 
@@ -833,6 +870,10 @@ func _paint_tools() -> void:
 		var line := tint if ready else DropUi.LINE_BRIGHT
 		_tool_chips[i].add_theme_stylebox_override(&"panel", DropUi.chamfer(Color(DropUi.VOID, 0.75), Color(line, 0.85), 1, 6, Vector4(6, 1, 6, 1)))
 		_tool_labels[i].add_theme_color_override(&"font_color", tint if ready else DropUi.TEXT_OFF)
+
+
+func _hud_ammo(rounds: int, magazine: int, reserve: int, weapon_name := "") -> void:
+	_on_ammo(rounds, magazine, reserve, weapon_name)
 
 
 func _on_ammo(rounds: int, magazine: int, reserve: int, weapon_name := "") -> void:

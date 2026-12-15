@@ -60,6 +60,16 @@ enum FireMode { SINGLE, BURST, AUTO }
 @export var parry_window := 0.22
 @export var guard_absorb := 0.8
 @export var finisher_damage := 120.0
+@export_group("Butt-stroke")
+## A gun's close-range strike: the rifle butt or the pistol whip. It costs no ammunition, so it is
+## the answer to an empty magazine or a WARDEN inside the muzzle.
+@export var butt_damage := 24.0
+@export var butt_stagger := 30.0
+@export var butt_reach := 1.75
+@export var butt_cone_degrees := 60.0
+@export var butt_max_targets := 1
+## Authored clip for the strike (the character's own animation set).
+@export var butt_clip: StringName = &""
 
 
 func shot_interval() -> float:
