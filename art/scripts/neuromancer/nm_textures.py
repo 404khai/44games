@@ -178,10 +178,11 @@ def character_atlas():
     GREEN = (36, 61, 46)          # plate green the labels sit on
     GREEN_D = (16, 26, 20)
     SAGE = (143, 160, 138)        # pale green-grey glyph plates
-    GREY = (201, 210, 209)        # boots / light panels
-    LIME = (192, 255, 16)         # faction lime pack
+    GREY = (126, 134, 139)        # boot / instep grey
+    LIME = (201, 204, 110)        # faction chartreuse pack
+    HAZ = (255, 210, 31)          # hazard yellow
     KHAKI = (91, 104, 74)         # helmet crown
-    RED = (220, 63, 58)
+    RED = (250, 44, 58)
     INK2 = (10, 17, 13)
 
     def cell(col, row):
@@ -280,11 +281,11 @@ def character_atlas():
 
     # -- 2,1 chevron band --------------------------------------------------
     b = A.add("chev", cell(2, 1))
-    d.rectangle(b, fill=(14, 18, 14))
+    d.rectangle(b, fill=(10, 11, 13))
     for i in range(4):
         x = b[0] + 10 + i * 62
         d.polygon([(x, b[1] + 60), (x + 26, b[1] + 60), (x + 62, b[1] + 128),
-                   (x + 26, b[1] + 196), (x, b[1] + 196), (x + 36, b[1] + 128)], fill=LIME)
+                   (x + 26, b[1] + 196), (x, b[1] + 196), (x + 36, b[1] + 128)], fill=HAZ)
 
     # -- 3,1 C-1 / C-4 tags ------------------------------------------------
     b = A.add("c1", cell(3, 1))
@@ -373,7 +374,7 @@ def character_atlas():
 
     # -- 1,3 hazard stripes ------------------------------------------------
     b = A.add("hazard", cell(1, 3))
-    hazard(d, b, (18, 22, 16), LIME, 44)
+    hazard(d, b, (10, 11, 13), HAZ, 44)
 
     # -- 2,3 white plus on green ------------------------------------------
     b = A.add("plus", cell(2, 3))
@@ -408,6 +409,29 @@ def character_atlas():
     for i in range(5):
         d.rectangle([b[0] + 18, b[1] + 26 + i * 42, b[2] - 18, b[1] + 52 + i * 42],
                     fill=(64, 74, 60))
+
+    # -- 0,4 chest lower band: ESC + S roundel -----------------------------
+    b = A.add("esc", cell(0, 4))
+    d.rectangle(b, fill=GREEN)
+    left(d, (b[0] + 22, b[1] + 78), "ESC", F(96), (226, 232, 222))
+    d.ellipse([b[0] + 150, b[1] + 62, b[0] + 238, b[1] + 150], outline=(226, 232, 222), width=9)
+    center(d, (b[0] + 194, b[1] + 100), "S", F(56), (226, 232, 222))
+
+    # -- 1,4 big central chest glyph (three-bar mark, pale on plate) -------
+    b = A.add("glyph3", cell(1, 4))
+    d.rectangle(b, fill=GREEN)
+    cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    for yy, hw in ((-62, 46), (-8, 58), (50, 52)):
+        d.rectangle([cx - hw, cy + yy - 11, cx + hw, cy + yy + 11], fill=(226, 232, 216))
+    d.rectangle([cx - 11, cy - 72, cx + 11, cy + 66], fill=(226, 232, 216))
+    d.rectangle([cx - 46, cy + 30, cx - 18, cy + 46], fill=(226, 232, 216))
+
+    # -- 2,4 forearm terminal screen --------------------------------------
+    b = A.add("screen", cell(2, 4))
+    d.rectangle(b, fill=(8, 12, 9))
+    for i, t in enumerate(["root> bit.city", "cowl.link  ok", "chg 04  div 02", "seal active"]):
+        left(d, (b[0] + 14, b[1] + 26 + i * 50), t, F(28, mono=True),
+             (96, 210, 108) if i % 2 == 0 else (60, 140, 80))
 
     # -- 7,3 ink -----------------------------------------------------------
     b = A.add("ink", cell(7, 3))
@@ -502,13 +526,11 @@ def deck_atlas():
     b = A.add("temp", (1352, 0, 1576, 232))
     d.rectangle(b, fill=(8, 12, 9))
     d.rectangle([b[0] + 8, b[1] + 8, b[2] - 8, b[3] - 8], outline=(24, 60, 34), width=3)
-    left(d, (b[0] + 22, b[1] + 42), "22", F(110, mono=True), GREEN_T)
-    left(d, (b[0] + 132, b[1] + 54), "C", F(56), GREEN_T)
-    left(d, (b[0] + 24, b[1] + 168), "HC", F(30, mono=True), (60, 140, 80))
+    left(d, (b[0] + 14, b[1] + 56), "22\u00b0C", F(96, mono=True), GREEN_T)
+    left(d, (b[0] + 18, b[1] + 168), "HC", F(30, mono=True), (60, 140, 80))
     g.rectangle(b, fill=(0, 0, 0))
     A.glow_from(b, 0.8)
-    g.text((b[0] + 22, b[1] + 42), "22", font=F(110, mono=True), fill=(90, 210, 100))
-    g.text((b[0] + 132, b[1] + 54), "C", font=F(56), fill=(90, 210, 100))
+    g.text((b[0] + 14, b[1] + 56), "22\u00b0C", font=F(96, mono=True), fill=(90, 210, 100))
 
     # ---- IBIT23 name bar -------------------------------------------------
     b = A.add("ibit", (1584, 0, 2048, 232))
@@ -585,8 +607,7 @@ def deck_atlas():
             x0 = b[0] + 8 + i * kw * pad
             d.rounded_rectangle([x0, y, x0 + kw * 0.92, y + kh], radius=10,
                                 fill=(26, 26, 27), outline=(8, 8, 9), width=3)
-            center(d, (x0 + kw * 0.46, y + kh * 0.36), ch, F(40, mono=True), (226, 150, 40))
-            center(d, (x0 + kw * 0.46, y + kh * 0.72), ch, F(26, mono=True), (150, 96, 26))
+            center(d, (x0 + kw * 0.46, y + kh * 0.52), ch, F(44, mono=True), (230, 156, 44))
         y += kh + 12
     # bottom row: modifiers + spacebar + arrows
     kw = (b[2] - b[0]) / 14.0

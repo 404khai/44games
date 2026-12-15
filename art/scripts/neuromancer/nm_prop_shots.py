@@ -9,13 +9,13 @@ SHOTS = {
              ("deck_top", (0.18, -0.50, 0.86), (0.0, 0.02, 0.06), 70, (1200, 900)),
              ("deck_front", (0.02, -0.90, 0.28), (0.0, 0.0, 0.11), 70, (1200, 900)),
              ("deck_screen", (-0.10, -0.46, 0.42), (0.02, 0.10, 0.20), 95, (1200, 900)),
-             ("deck_closed", (0.44, -0.52, 0.34), (0.0, 0.0, 0.04), 70, (1200, 900))],
+             ("deck_closed", (0.46, -0.60, 0.30), (0.0, 0.02, 0.05), 70, (1200, 900))],
     "tablet": [("tablet_34", (0.54, -0.66, 0.44), (0.0, 0.02, 0.06), 70, (1200, 900)),
                ("tablet_top", (0.16, -0.44, 0.72), (0.0, 0.02, 0.04), 70, (1200, 900)),
                ("tablet_front", (0.02, -0.82, 0.22), (0.0, 0.0, 0.06), 70, (1200, 900))],
-    "dagger": [("dagger_34", (0.34, -0.40, 0.24), (0.0, -0.12, 0.01), 85, (1200, 900)),
-               ("dagger_side", (0.52, -0.06, 0.06), (0.0, -0.12, 0.0), 85, (1200, 900)),
-               ("dagger_grip", (0.16, -0.16, 0.13), (0.0, -0.05, 0.02), 100, (1200, 900))],
+    "dagger": [("dagger_34", (0.42, -0.46, 0.28), (0.0, -0.13, 0.01), 80, (1200, 900)),
+               ("dagger_side", (0.78, -0.16, 0.12), (0.0, -0.13, 0.01), 70, (1200, 900)),
+               ("dagger_grip", (0.19, -0.19, 0.15), (0.0, -0.05, 0.02), 100, (1200, 900))],
 }
 
 
@@ -28,11 +28,12 @@ def set_deck_state(state):
     if not hinge:
         return
     ang = {"closed": 0.0, "open": math.radians(-108), "deploy": math.radians(-114)}[state]
-    fold = {"closed": 0.0, "open": math.radians(-104), "deploy": math.radians(-114)}[state]
+    # flaps hinge on the lid normal: they swing in the lid plane, 176 deg = stowed
+    fold = {"closed": math.radians(176), "open": 0.0, "deploy": 0.0}[state]
     hinge.rotation_euler = (ang, 0, 0)
     for f in (fq, fs):
         if f:
-            f.rotation_euler = (0, fold, 0)
+            f.rotation_euler = (0, 0, fold)
     bpy.context.view_layer.update()
 
 
@@ -49,8 +50,12 @@ def main():
     if asset == "deck" and not a.get("state"):
         set_deck_state("open")
     for name, pos, tgt, lens, res in SHOTS[asset]:
+        if name == "deck_closed" and asset == "deck":
+            set_deck_state("closed")      # the closed state must actually be shut
         NR.aim(cam, pos, tgt, lens=lens)
         NR.shot(os.path.join(out, name), res, samples)
+        if name == "deck_closed" and asset == "deck":
+            set_deck_state("open")
     print("PROP SHOTS DONE", asset)
 
 

@@ -19,6 +19,11 @@ extends Resource
 ## Leave empty to use the graybox placeholder tinted with the palette above.
 @export var model_scene: PackedScene
 @export var model_scale := 1.0
+@export_group("Movement")
+## Optional movement tuning override. Empty means the shared `movement/default_tuning.tres`.
+@export var tuning: MovementTuning
+## Thruster tier: HEAVY for Killshot (heavier, shorter), LIGHT for the Neuromancer (higher).
+@export var thruster_tier := MovementTuning.ThrusterTier.STANDARD
 @export_group("Locomotion")
 @export var walk_speed := 1.9
 @export var run_speed := 4.4
