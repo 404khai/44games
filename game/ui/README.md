@@ -17,6 +17,10 @@ from `scripts/ui/drop_ui.gd` — screens never hard-code a colour or a corner ra
 | `scripts/ui/credits.gd` | Credits and licences. |
 | `scripts/ui/drop_ui_boot.gd` | Autoload (`DropUI`) that loads settings before the first scene and re-applies the runner pick. |
 | `scripts/ui/hud.gd` | The shared HUD scene (`scenes/ui/hud.tscn`, class `RunnerHud`). |
+| `scripts/ui/hud_layout.gd` | Where every HUD cluster sits. One table, measured by the layout suite; the HUD places its elements from it and nothing else hand-positions a cluster. |
+| `scripts/ui/hud_objectives.gd` | The objective log: a compact chamfered panel that leads with the objective the runner is on, and opens the whole list on `objective_log` (TAB). |
+| `scripts/ui/hud_map.gd` | The facility map: one plan, two presentations (Neuromancer's tablet, the suit's visor). |
+| `scripts/ui/map_reveal.gd` | What has been explored; rides the mission checkpoint. |
 | `scripts/ui/hud_vitals.gd`, `hud_compass.gd`, `hud_belt.gd`, `hud_subtitles.gd`, `hud_cyber.gd` | HUD components. |
 | `scripts/ui/hud_scan.gd` | The visor block (thermal, night vision, the suit cell, the pulse's state) and the scan panel a pulse populates. Fed by `scripts/vision/vision_rig.gd`; see [docs/vision-modes.md](../../docs/vision-modes.md). |
 | `scripts/ui/hud_skin.gd` + `ui/hud/skins/*.tres` | Per-runner HUD skins. |
@@ -75,6 +79,39 @@ radius)`.
 
 HUD → gameplay: `interact_prompt_clicked`, `waypoint_reached(id)`.
 
+## The sheet's layout
+
+`HudLayout.build(virtual_canvas, opts)` returns a `Rect2` for every cluster — zone, status, objective
+log, compass, carry banner, vitals, belt, ammo, interact, extraction, subtitles, product mark — plus
+`map_panel()` for the map and `rects()` for the suite. The virtual canvas is the viewport divided by
+the UI scale, and the scale is capped so that canvas never falls below 1280×720
+(`HudLayout.effective_scale`), which is the smallest sheet the table is designed for: MAXIMUM on a
+720p screen therefore draws at the 720p sheet rather than piling the corners on top of each other.
+
+Rules the table keeps, and the suite proves at 1920×1080 and 1280×720 across every UI scale:
+
+- every cluster is inside the frame;
+- no two clusters intersect (the open objective log and the map are deliberate overlays and are
+  checked for being in frame only);
+- the bottom band is two side blocks with a corridor between them, and the centre column — subtitles,
+  extraction, product mark — is fitted to that corridor and sits above the vitals, not under them;
+- the compass keeps the screen's centre where the tape fits and moves into the free span between the
+  zone block and the status panel where it does not.
+
+## Objectives and the map
+
+| Key | Action | What it does |
+|---|---|---|
+| `objective_log` (TAB / d-pad right) | `RunnerHud.toggle_objectives()` | Opens the full log in place. Collapsed it is one objective plus a count. |
+| `facility_map` (M / right stick click) | `RunnerHud.toggle_map()` | Opens the facility map. `ESC` closes it before it reaches the pause menu. |
+
+The log numbers objectives with two-digit indices and colours their state as the style guide's state
+palette does (acid active, steel complete or optional, signal red failed). The map's data contract —
+plan format, runtime snapshot, fog-of-war and the export tool — is
+[docs/facility-map.md](../../docs/facility-map.md). Gameplay hands the map its world once per objective
+change with `HudMap.set_world()`; the player marker is read from the bound runner's transform every
+frame, so nothing duplicates the body.
+
 ## Runner skins
 
 `ui/hud/skins/skin_<id>.tres` sets the optic accent, the frame construction (`optics_box` for
@@ -95,9 +132,22 @@ entry, so the character select pick reaches the mission and the intro cinematic 
 ```sh
 godot --path game --resolution 1920x1080 res://ui/capture/ui_capture.tscn -- out=/abs/dir
 godot --path game --resolution 1920x1080 res://ui/capture/ui_capture.tscn -- out=/abs/dir record=switch length=40
+godot --path game --resolution 1920x1080 res://ui/capture/ui_capture.tscn -- out=/abs/dir maps
 ```
 
+`maps` builds the campaign level once and writes the facility map on each deck (suit), the partially
+explored sheet (suit and tablet), the bomb chamber on the tablet, the open objective log, and a frame
+sequence of the map being opened and closed in play.
+
 ## Tests
+
+`godot --headless --path game res://tests/hud_layout_test.tscn` — 3027 checks over the HUD's layout at
+both supported resolutions and all five UI scales, plus the objective panel's behaviour and the fact
+that the UI scale setting really drives the sheet.
+
+`godot --headless --path game res://tests/facility_map_test.tscn` — 47 checks that the map is true to
+the level: every named room and board, every deck, the marker against the runner's transform, a gated
+door's clearance, and the reveal across a checkpoint.
 
 `godot --headless --path game res://tests/ui_smoke_test.tscn` — walks the whole shell graph from
 `ScreenNav.EDGES`, opens every screen, presses every settings widget, switches all three runners,
