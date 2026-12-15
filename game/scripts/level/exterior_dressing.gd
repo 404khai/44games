@@ -219,7 +219,7 @@ func _facade_wash(wall: Vector3, player_side: Vector3) -> void:
 		lamp.position = wall + Vector3(side * 9.0, 1.2, 0.0)
 		lamp.rotation = Vector3(deg_to_rad(-32.0), 0.0, 0.0)
 		lamp.light_color = Color("FFA45C")
-		lamp.light_energy = 7.0
+		lamp.light_energy = 4.5
 		lamp.spot_range = 30.0
 		lamp.spot_angle = 46.0
 		lamp.spot_angle_attenuation = 0.9
@@ -346,8 +346,11 @@ func _beacon(base: Vector3, height: float, colour: Color, head_scale := 1.0) -> 
 	var light := OmniLight3D.new()
 	light.position = base + Vector3(0, height, 0)
 	light.light_color = colour
-	light.light_energy = 1.6
-	light.omni_range = 12.0
+	# A beacon marks the route with its plate and its bloom, not with a ball of lit fog: the omni is
+	# a soft floor bounce and is told not to light the volumetric pass at all.
+	light.light_energy = 0.6
+	light.omni_range = 7.0
+	light.light_volumetric_fog_energy = 0.0
 	add_child(light)
 
 

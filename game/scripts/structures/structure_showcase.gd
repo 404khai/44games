@@ -16,28 +16,14 @@ const PRESETS: Array[Dictionary] = [
 	{"name": "Interior Facility", "scene": "res://environments/preset_interior_facility.tscn"},
 ]
 
-## Fog tuning per preset index. The presets are authored for the whole island; a 60 m structure
-## needs the haze pulled back to the style guide's target (a landmark at 40-90 m keeps 30-60% of its
-## contrast) or the kit disappears into grey soup by the second deck.
-const FOG_TUNING := {
-	0: {"volumetric_fog_density": 0.0068, "volumetric_fog_gi_inject": 0.3,
-		"volumetric_fog_ambient_inject": 0.06, "volumetric_fog_length": 110.0,
-		"fog_density": 0.0021, "fog_light_color": Color("9FB9C9")},
-	1: {"volumetric_fog_density": 0.011, "volumetric_fog_ambient_inject": 0.03,
-		"volumetric_fog_length": 120.0, "fog_density": 0.0035, "fog_light_color": Color("4D6B74")},
-	2: {"volumetric_fog_density": 0.009, "volumetric_fog_ambient_inject": 0.02,
-		"volumetric_fog_length": 80.0},
-}
+## Fog, exposure and grade per preset used to be re-tuned here, because the island presets were
+## authored for wide marine haze and a 60 m structure dissolved in them. The presets now carry the
+## style guide's target themselves (a landmark at 40-90 m keeps 30-60% of its contrast), so a showcase
+## takes its preset whole. The tables stay, empty, so a level that genuinely needs a different space can
+## still say so in one place.
+const FOG_TUNING := {}
 
-## Grading per preset. The island presets lift shadow into pastel haze, which suits its own shots but
-## turns a 60 m kit into grey soup: an independent review asked for true blacks, saturated accents and
-## practicals that read at distance. Each entry scales the preset's ambient and adds a contrast and
-## saturation grade, leaving the preset's own sun, sky and fog colour alone.
-const GRADING := {
-	0: {"ambient": 0.55, "exposure": 1.0, "contrast": 1.14, "saturation": 1.2},
-	1: {"ambient": 0.45, "exposure": 1.08, "contrast": 1.18, "saturation": 1.22},
-	2: {"ambient": 0.62, "exposure": 1.0, "contrast": 1.1, "saturation": 1.16},
-}
+const GRADING := {}
 
 ## Which preset the level opens on.
 @export var start_preset := 0

@@ -256,7 +256,7 @@ func _apply_visual_state() -> void:
 		mat.albedo_color = _lamp_colour()
 		mat.emission_enabled = true
 		mat.emission = _lamp_colour()
-		mat.emission_energy_multiplier = 3.5
+		mat.emission_energy_multiplier = 2.6
 		lamp.material_override = mat
 
 

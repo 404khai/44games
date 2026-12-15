@@ -254,7 +254,7 @@ func _build_l0() -> void:
 	# Lighting: one hard down-light per bay over the entry, cool white, plus a cobalt wash on the
 	# feature wall so the hall reads in the interior preset's fog.
 	for bx in [7.0, 21.0]:
-		asm.light(Vector3(bx, y + 3.6, 5.0), Color("E4ECF0"), 2.0, 10.0, false)
+		asm.light(Vector3(bx, y + 3.6, 5.0), Color("E4ECF0"), 2.0, 10.0, true)
 	asm.light(Vector3(12.0, y + 3.0, 15.4), Color("3D5BFF"), 0.9, 7.0)
 	asm.prop("terminal_console", Vector3(3.0, y, 6.0), PI)
 	asm.prop("crate_1_2", Vector3(18.0, y, 5.0), 0.2)
@@ -281,7 +281,7 @@ func _build_l0() -> void:
 	asm.decal("res://materials/textures/decal_hazard.png", Vector3(14.0, y + 0.05, 15.7), 0.0,
 			Vector3(9, 1, 0.5))
 	for bx in [8.0, 22.0]:
-		asm.light(Vector3(bx, y + 3.6, 24.0), Color("D6E2E8"), 1.9, 11.0, false)
+		asm.light(Vector3(bx, y + 3.6, 24.0), Color("D6E2E8"), 1.9, 11.0, true)
 	# Storage: the first parkour course. Crates and a collapsed mezzanine make a readable route up.
 	asm.prop("crate_1_2", Vector3(4.0, y, 20.0), 0.0)
 	asm.prop("crate_1_2", Vector3(4.0, y + 1.2, 20.0), 0.3)
@@ -326,7 +326,7 @@ func _build_l1() -> void:
 	_door_z(7, 3, y)
 	hooks["gate_door"] = asm.grid_origin + Vector3(28.0, y + 1.0, 14.0)
 	for bx in [4.0, 12.0]:
-		asm.light(Vector3(bx, y + 3.5, 4.0), Color("BFE9F2"), 1.7, 9.0, false)
+		asm.light(Vector3(bx, y + 3.5, 4.0), Color("BFE9F2"), 1.7, 9.0, true)
 	# Admin: the clearance carrier's post. A desk, a chair block, cover, and the ID drum.
 	asm.prop("terminal_console", Vector3(4.0, y, 3.0), 0.0)
 	asm.prop("crate_1_2", Vector3(9.0, y, 2.0), 0.4)
@@ -347,7 +347,7 @@ func _build_l1() -> void:
 	asm.sign("SECTOR B // CLEARANCE REQUIRED", Vector3(27.86, y + 3.2, 13.0), -PI * 0.5, 72,
 			Color("FF2A3D"), true)
 	for bx in [6.0, 14.0, 22.0]:
-		asm.light(Vector3(bx, y + 3.6, 12.0), Color("E8EEF2"), 1.6, 8.0, false)
+		asm.light(Vector3(bx, y + 3.6, 12.0), Color("E8EEF2"), 1.6, 8.0, true)
 	# Corridor: hazard edges, sign bands, and cover at the junction.
 	asm.prop("crate_1_2", Vector3(20.0, y, 10.0), 0.0)
 	asm.prop("barrel", Vector3(24.0, y, 12.0), 0.0)
@@ -383,7 +383,7 @@ func _build_l2() -> void:
 	_door_z(7, 3, y)
 	_door_z(7, 4, y)
 	for bx in [8.0, 22.0]:
-		asm.light(Vector3(bx, y + 3.6, 8.0), Color("35D5D1"), 1.9, 11.0, false)
+		asm.light(Vector3(bx, y + 3.6, 8.0), Color("35D5D1"), 1.9, 11.0, true)
 	# Industrial hall: a pipe gantry across the room, a catwalk run, and a jump gap between two
 	# pipe runs. Cover blocks sit where enemies would hold the gantry.
 	for i in 3:
@@ -405,7 +405,7 @@ func _build_l2() -> void:
 	asm.sign("SECTOR C // AUX POWER", Vector3(27.86, y + 3.0, 12.0), -PI * 0.5, 72,
 			Color("E6E8E3"), true)
 	for bx in [6.0, 20.0]:
-		asm.light(Vector3(bx, y + 3.6, 24.0), Color("BFE9F2"), 1.8, 11.0, false)
+		asm.light(Vector3(bx, y + 3.6, 24.0), Color("BFE9F2"), 1.8, 11.0, true)
 	asm.light(Vector3(30.0, y + 3.0, 20.0), Color("C8FF1E"), 1.5, 7.0)
 	# Server hall: aisle of racks plus the shaft door on the east wall.
 	for i in 4:
@@ -439,7 +439,7 @@ func _build_l3() -> void:
 	# Chamber lighting: hard down-lights over the cradle and an amber wash on the catwalk ring.
 	asm.spot(Vector3(14.0, y + 7.0, 16.0), Color("FFE7C4"), 6.0, 20.0, 42.0)
 	for bx in [5.0, 23.0]:
-		asm.light(Vector3(bx, y + 5.0, 12.0), Color("FF2A3D"), 1.2, 12.0, false)
+		asm.light(Vector3(bx, y + 5.0, 12.0), Color("FF2A3D"), 1.2, 12.0, true)
 		asm.light(Vector3(bx, y + 5.0, 22.0), Color("FF6A1A"), 1.0, 11.0, false)
 	# The bomb cradle: a raised plinth with hazard banding.
 	asm.prop("floor_4x4_hazard", Vector3(14.0, y + 0.3, 16.0), 0.0)

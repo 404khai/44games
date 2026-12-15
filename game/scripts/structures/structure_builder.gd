@@ -77,8 +77,9 @@ func place(piece: String, xform: Transform3D, collide := true) -> void:
 
 
 func _merge(mesh: Mesh, xform: Transform3D) -> void:
+	var scale := InteriorMaterials.kit_scale(kit_id)
 	for s in mesh.get_surface_count():
-		var mat := mesh.surface_get_material(s)
+		var mat: Material = InteriorMaterials.for_kit(mesh.surface_get_material(s), scale)
 		var st: SurfaceTool = _tools.get(mat)
 		if st == null:
 			st = SurfaceTool.new()

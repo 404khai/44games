@@ -125,5 +125,5 @@ func _set_lamp(color: Color) -> void:
 	material.albedo_color = color
 	material.emission_enabled = true
 	material.emission = color
-	material.emission_energy_multiplier = 3.2
+	material.emission_energy_multiplier = 2.6
 	_lamp.material_override = material

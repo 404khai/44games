@@ -7,34 +7,17 @@ const ENV_EXTERIOR := "res://environments/env_exterior_haze.tres"
 const ENV_INTERIOR := "res://environments/env_interior_facility.tres"
 const FACILITY_ORIGIN := Vector3(100.0, 18.0, 122.0)
 
-## Level tuning of the exterior haze preset. The preset's volumetric fog (density 0.018 over a 96 m
-## range with 0.6 GI injection) whites out everything past ~50 m on this island, which loses the
-## ridge silhouettes the traverse depends on and costs 30% of the frame. These values keep the
-## preset's colour and height structure but put the haze back at the style guide's target
-## (30-60% contrast at 40-90 m). Measured numbers are in the CAPY-9 report.
-const EXTERIOR_FOG := {
-	"volumetric_fog_density": 0.0058,
-	"volumetric_fog_gi_inject": 0.3,
-	"volumetric_fog_ambient_inject": 0.03,
-	"volumetric_fog_length": 120.0,
-	"fog_density": 0.0016,
-	"fog_light_color": Color("9FB9C9"),
-	# The preset's fog albedo is near white (#D3E0E8), which is what turned the whole exterior past
-	# 40 m into milk. The style guide's own haze token keeps it teal instead, and the tint holds the
-	# wet marsh read the references are built on.
-	"volumetric_fog_albedo": Color("A9C4D3"),
-	"tonemap_exposure": 0.86,
-	"adjustment_saturation": 1.32,
-}
+## The lighting preset is the contract: a level takes the preset whole and does not re-tune its fog,
+## exposure or grade. Both tables that used to live here (an exterior haze override and an interior
+## one) existed because the presets themselves were milky -- the exterior one pushed the fog albedo
+## toward teal and the interior one cut the density by two thirds. The presets now ship those values
+## (style guide §3), so the override tables are empty and `tune_environment` stays as the hook a level
+## would use if it ever needed one for a genuinely different space.
+const EXTERIOR_FOG := {}
 
 
-## Interior tuning of the facility preset: the preset's fog (density 0.035 over 48 m) turns the
-## rooms into flat grey soup. These values keep the hard practicals and the dark voids readable.
-const INTERIOR_FOG := {
-	"volumetric_fog_density": 0.011,
-	"volumetric_fog_length": 90.0,
-	"volumetric_fog_ambient_inject": 0.02,
-}
+## Interior overrides: none. See EXTERIOR_FOG.
+const INTERIOR_FOG := {}
 
 
 ## Applies the level's fog tuning to whichever environment the lighting preset brought in.
