@@ -22,7 +22,7 @@ work).
 | Thread | CAPY-42 |
 | Landed on | `main` — `d765a59` (graft `release-qa`) + merge of `origin/main` `3053c2b`, pushed |
 | New suite | `game/tests/shipping_test.tscn` (94 checks), wired into `run_smoke_tests.sh` |
-| Defects found | 7 (6 fixed, 1 hardening), plus 8 reported-not-fixed |
+| Defects found | 7 (6 fixed, 1 hardening), plus 8 reported-not-fixed, 1 of them now in progress (N1 → CAPY-44) |
 | Suite state | `ALL GREEN` on `3053c2b` — 1117 audio, 262 killshot, 70 tendril, 80 mission, 129 flow, 94 shipping, 68 vegetation checks; 0 failures, 0 errors, 0 warnings |
 
 ## PR
@@ -44,9 +44,13 @@ locomotion, tendril (70); 0 failures, 0 errors, 0 warnings.
 
 Nothing blocking. Two decisions that are not mine, written up rather than taken:
 
-1. **Killshot's ammunition economy** — there is no ammo resupply anywhere in the level, and a gunner
-   has no melee, so a dry Killshot can only sneak past or die. That is a design call (ammo pickups vs
-   a melee fallback vs enemy drops), not a bug fix.
+1. **Killshot's ammunition economy — decided and in progress (CAPY-44).** There is no ammo resupply
+   anywhere in the level and a gunner has no melee, so a dry Killshot could only sneak past or die.
+   Andre's ruling (2026-12-15): resupply both ways — magazine pickups placed through the facility on
+   the same pickup system as the medkits (belt/ammo HUD included), enemies dropping a compatible
+   magazine when killed by a gunshot, and a rifle/pistol butt-stroke on the `melee` action wired to
+   the melee clips already in Killshot's animation set. Another thread is implementing it; this
+   report's defect N1 stays **in progress** until it lands and is re-verified.
 2. **The bomb chamber renders nearly unreadable** (see N3) — the indoor-lighting thread landed while
    this swept; the captures in `renders/CAPY-42/shots/` were taken on the merged tree and show every
    sub-level room either near-black (the bomb chamber) or washed out by the ceiling strips and fog (the
@@ -92,7 +96,7 @@ Severity is delivery weight: **high** = normal play is visibly wrong or a resour
 
 | # | Finding | Why it is not fixed |
 |---|---|---|
-| N1 | **Killshot runs dry with no recourse.** No ammo pickup or resupply exists in the level (`reserve_start` 72 light / rifle reserve), and `_melee()` gives a gunner nothing (no blade). A dry Killshot cannot fight at all | Design call (ammo pickups, enemy drops, a rifle-butt melee) — out of scope: "redesigning systems". Sentinel and Neuromancer are unaffected |
+| N1 | **Killshot runs dry with no recourse.** No ammo pickup or resupply exists in the level (`reserve_start` 72 light / rifle reserve), and `_melee()` gives a gunner nothing (no blade). A dry Killshot cannot fight at all | **In progress — CAPY-44** (Andre's ruling, 2026-12-15): magazine pickups through the facility on the medkit pickup system with the belt/ammo HUD, a compatible magazine dropped by enemies killed with a gunshot, and a rifle/pistol butt-stroke on `melee` using Killshot's existing melee clips. Out of scope for this sweep; re-verify on landing (see below) |
 | N2 | **Modelled but unreachable:** `assets/props/crate_small/crate_small.glb` (used nowhere), and three stray root-level duplicates nothing references: `assets/props/tablet.glb`, `assets/characters/neuromancer.glb`, `assets/weapons/dagger.glb` | Deleting assets is a packaging decision; listing them is the valuable part. All four are harmless dead weight (~1.5 MB) |
 | N3 | **Every sub-level interior reads badly on the shipped preset.** The bomb chamber (`renders/CAPY-42/shots/11_chamber.png`) is near-black with a blown-out ceiling practical and no legible cradle; the vault (`10_vault.png`) and the pump hall (`08_service.png`) are the other way round — floors, crates and pump skids fall into dark blue while the ceiling strips and the fog wash the top half of the frame white. The reader's `T2 // SEC-02` plate is the one thing that reads | Indoor lighting is another thread's live work and Khai's art direction; the interior preset (`env_interior_facility.tres`: ambient 0.2, volumetric density 0.02, glow HDR scale 1.4) is a lighting decision, not a bug fix. Evidence attached rather than edited — this is the biggest presentation risk left before delivery |
 | N4 | **The world edge reads as a hard horizon line from the air** (`renders/CAPY-42/shots/04_complex.png`): the island/water plane ends in a straight cut with no distance haze over it | Art direction (fog reach, terrain extent). The brief asks for a *foggy* island, so this may be a lighting-preset decision rather than a bug |
@@ -179,9 +183,11 @@ its GLBs are missing (they are present), and the extraction waves are real warde
 
 # What I would fix next, with more time
 
-1. **Killshot's ammo economy** (N1) — the only content-complete runner that can be rendered helpless.
-   Cheapest honest fix: a small ammo pickup prop at the motor pool and boiler house plus a rifle-butt
-   melee on the `melee` action for gunners.
+1. **Re-verify CAPY-44's ammo economy** (N1) the moment it lands. Acceptance checks to add to
+   `shipping_test`: a magazine pickup fills the reserve and shows on the HUD; an enemy killed by a
+   gunshot drops a magazine the runner can take; a dry Killshot can still attack with `melee` and the
+   butt-stroke resolves on the same hit frame contract as the blade; and a full reserve does not
+   consume the pickup (the mirror of the full-belt medkit case).
 2. **Interior readability** (N3): the three sub-level stills on merged main show the ceiling practicals
    blowing out while floors and props go black. One pass on the interior preset — lift the ambient
    energy and drop the emissive/glow HDR scale so the strips stop washing the frame — then re-shoot
