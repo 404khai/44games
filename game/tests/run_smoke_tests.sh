@@ -3,7 +3,7 @@
 # the movement (parkour) suite, the level smoke and the audio suite.
 # Fails on any ERROR / WARNING line from Godot or on a failed check.
 set -uo pipefail
-GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
+GODOT="${GODOT:-$(command -v godot || echo /Applications/Godot.app/Contents/MacOS/Godot)}"
 cd "$(dirname "$0")/.."
 LOG_DIR="${TMPDIR:-/tmp}/drop-smoke"
 mkdir -p "$LOG_DIR"
@@ -43,6 +43,7 @@ step levels gate res://levels/tests/level_smoke.tscn
 step structures gate res://levels/tests/structures_smoke.tscn
 step mission gate res://tests/mission_test.tscn
 step audio gate res://tests/audio_test.tscn
+step killshot gate res://tests/killshot_test.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^movement checks:|^MOVEMENT" "$LOG_DIR/movement.log"
@@ -51,5 +52,6 @@ grep -E "^  FAIL|^checks:|^LEVEL SMOKE" "$LOG_DIR/levels.log"
 grep -E "^  FAIL|^checks:|^STRUCTURES SMOKE" "$LOG_DIR/structures.log"
 grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
+grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"
 exit $status
