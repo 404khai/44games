@@ -174,7 +174,7 @@ def import_glb(path, name=None, loc=(0, 0, 0), rot_z=0.0):
     new = [o for o in bpy.data.objects if o not in before]
     # the importer leaves a placeholder icosphere for un-named primitives: drop it
     for o in list(new):
-        if o.type == 'MESH' and not o.data.materials and o.name.startswith("Icosphere"):
+        if o.type == 'MESH' and not o.data.materials and "Icosphere" in o.name:
             bpy.data.objects.remove(o, do_unlink=True)
     new = [o for o in bpy.data.objects if o not in before]
     roots = [o for o in new if o.parent is None]
