@@ -4,12 +4,12 @@
 [ext_resource type="PackedScene" path="res://environments/post/grade_layer.tscn" id="2_hoa3l"]
 [ext_resource type="Script" path="res://scripts/lighting/grade_layer.gd" id="3_grbuh"]
 
-[node name="Preset_DropStorm" type="Node3D" unique_id=603602915]
+[node name="Preset_DropStorm" type="Node3D" unique_id=1505882379]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1306316008]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1880882785]
 environment = ExtResource("1_a2w5q")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1896339103]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=572851937]
 transform = Transform3D(0.30901697, -0.24615154, 0.9186501, 0, 0.9659258, 0.25881904, -0.95105654, -0.07997948, 0.29848748, 0, 0, 0)
 light_color = Color(0.62352943, 0.8392157, 0.91764706, 1)
 light_energy = 1.45
@@ -21,7 +21,7 @@ shadow_normal_bias = 1.0
 directional_shadow_blend_splits = true
 directional_shadow_max_distance = 160.0
 
-[node name="Grade" type="CanvasLayer" parent="." unique_id=1177117994 instance=ExtResource("2_hoa3l")]
+[node name="Grade" type="CanvasLayer" parent="." unique_id=2029736746 instance=ExtResource("2_hoa3l")]
 layer = -1
 script = ExtResource("3_grbuh")
 preset = "drop_storm"

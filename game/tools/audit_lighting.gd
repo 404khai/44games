@@ -21,6 +21,11 @@ const SIGNAL_CAP := 3.0
 const LIGHT_CAP := 6.0
 ## The sun/moon may be brighter: it is one light over a whole level and the key is what makes shadows.
 const KEY_CAP := 4.0
+## Emissive helpers take the energy as an argument (`_glow(colour, energy)`, `emissive(colour, n)`), so a
+## grep for assignments cannot see them. Any call to one of these with a literal above the signal cap is
+## reported; the pattern is deliberately narrow so it does not fire on ordinary calls.
+const HELPER_CALLS := ["_glow(", "_emissive(", "make_glow(", "glow_material("]
+
 ## Additive VFX (muzzle flashes, tracers, arc ribbons, explosions) are shader HDR by design and are
 ## meant to reach white at their core; the style guide's VFX rules ask for exactly that. They are
 ## listed so nothing hides, but they are not held to the practical cap.
@@ -96,7 +101,8 @@ static func _scan_resource(path: String, rows: Array) -> void:
 				SIGNAL_CAP if kind == "signal" else SURFACE_CAP, kind))
 
 
-## Scripts: the same two assignments, read out of the code where the value is a literal.
+## Scripts: the same two assignments, read out of the code where the value is a literal, plus the
+## emissive helpers, whose energy arrives as an argument.
 static func _scan_script(path: String, rows: Array) -> void:
 	var text := FileAccess.get_file_as_string(path)
 	if text.is_empty():
@@ -105,23 +111,43 @@ static func _scan_script(path: String, rows: Array) -> void:
 		var stripped := line.strip_edges()
 		if stripped.begins_with("##") or stripped.begins_with("#"):
 			continue
-		for pair in [["emission_energy_multiplier = ", SIGNAL_CAP], ["light_energy = ", LIGHT_CAP]]:
-			var key: String = pair[0]
-			var at := stripped.find(key)
-			if at < 0:
-				continue
-			# The value can be a literal, or a literal inside a ternary/expression: read the first
-			# number that appears after the assignment so `= (4.0 if x else 1.3)` is not missed.
-			var tail := stripped.substr(at + key.length())
-			var number := _first_number(tail)
-			if number <= 0.0:
-				continue
-			var cap: float = pair[1]
-			var kind := "signal" if key.begins_with("emission") else "light"
-			if _is_vfx(path):
-				kind = "vfx"
-				cap = VFX_CAP
-			rows.append(_row(path, kind, number, cap, "code"))
+		_scan_assignment(path, stripped, rows)
+		_scan_helper_call(path, stripped, rows)
+
+
+static func _scan_assignment(path: String, stripped: String, rows: Array) -> void:
+	for pair in [["emission_energy_multiplier = ", SIGNAL_CAP], ["light_energy = ", LIGHT_CAP]]:
+		var key: String = pair[0]
+		var at := stripped.find(key)
+		if at < 0:
+			continue
+		# The value can be a literal, or a literal inside a ternary/expression: read the first number
+		# that appears after the assignment so `= (4.0 if x else 1.3)` is not missed.
+		var number := _first_number(stripped.substr(at + key.length()))
+		if number <= 0.0:
+			continue
+		var cap: float = pair[1]
+		var kind := "signal" if key.begins_with("emission") else "light"
+		if _is_vfx(path):
+			kind = "vfx"
+			cap = VFX_CAP
+		rows.append(_row(path, kind, number, cap, "code"))
+
+
+static func _scan_helper_call(path: String, stripped: String, rows: Array) -> void:
+	for helper in HELPER_CALLS:
+		var at := stripped.find(helper)
+		if at < 0:
+			continue
+		# The energy is the last numeric argument of the call.
+		var last := 0.0
+		for piece in stripped.substr(at + helper.length()).replace(")", ",").split(",", false):
+			var candidate := _first_number(piece)
+			if candidate > 0.0:
+				last = candidate
+		if last > 0.0:
+			rows.append(_row(path, "signal", last, SIGNAL_CAP, "helper"))
+		return
 
 
 ## The facility kit's own materials are baked into the GLB, so they are read out of its JSON chunk
