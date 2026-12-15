@@ -35,8 +35,8 @@ func _build_views() -> Array[Dictionary]:
 		{"name": "05_services", "eye": O + Vector3(20.0, 9.0, 6.0),
 			"target": O + Vector3(44.0, 3.0, 30.0), "fov": 68.0},
 		# The motor pool annex, seen from the yard.
-		{"name": "06_motor_pool", "eye": O + Vector3(-8.0, 2.0, 6.0),
-			"target": O + Vector3(-24.0, 2.0, 14.0), "fov": 70.0},
+		{"name": "06_motor_pool", "eye": O + Vector3(-2.0, 4.0, 2.0),
+			"target": O + Vector3(-22.0, 2.5, 11.0), "fov": 70.0},
 		# The insertion plate: the drop lands here, outside the fence, in the reeds.
 		{"name": "13_insertion", "eye": O + Vector3(26.0, 1.9, -24.0),
 			"target": O + Vector3(24.0, 3.2, -13.0), "fov": 74.0},
@@ -56,8 +56,8 @@ func _build_views() -> Array[Dictionary]:
 		{"name": "11_chamber", "eye": O + Vector3(57.0, DeepLevels.U2 + 2.4, 31.0),
 			"target": O + Vector3(62.0, DeepLevels.U2 + 0.9, 26.0), "fov": 68.0},
 		# The lift head from the yard: the way down reads from the whole compound.
-		{"name": "12_lift_head", "eye": O + Vector3(28.0, 3.0, 22.0),
-			"target": O + Vector3(42.0, 10.0, 34.0), "fov": 64.0},
+		{"name": "12_lift_head", "eye": O + Vector3(36.0, 6.0, 18.0),
+			"target": O + Vector3(42.0, 8.0, 34.0), "fov": 66.0},
 	]
 
 
