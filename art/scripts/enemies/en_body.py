@@ -357,8 +357,8 @@ def build(arch):
               bevel=0.002)
         if side == 'L':
             k.decal("Pauldron_Decal_%s" % side, B + 'Pauldron', "shoulder",
-                    (sgn * (px + p['pwx'] * 0.52), 0, pcz),
-                    (p['pwy'] * 0.84, p['pwy'] * 0.63), 'left')
+                    (sgn * (px + p['pwx'] * 0.48), 0, pcz - p['pwz'] * 0.06),
+                    (p['pwy'] * 0.66, p['pwy'] * 0.50), 'left')
         else:
             # right cap is blown off: exposed yoke frame, torn edge and scorch
             k.box("Pauldron_Ruin_%s" % side, "EN_Frame", B + 'Pauldron',
@@ -371,8 +371,8 @@ def build(arch):
                   (sgn * (px + p['pwx'] * 0.10), 0, pcz + p['pwz'] * 0.30),
                   (p['pwx'] * 0.70, p['pwy'] * 0.30, 0.020), (0, sgn * 16, 0), bevel=0.001)
             k.decal("Pauldron_Decal_%s" % side, B + 'Pauldron', "shoulderR",
-                    (sgn * (px + p['pwx'] * 0.30), 0, pcz + p['pwz'] * 0.16),
-                    (p['pwy'] * 0.40, p['pwy'] * 0.30), 'right')
+                    (sgn * (px + p['pwx'] * 0.44), 0, pcz - p['pwz'] * 0.06),
+                    (p['pwy'] * 0.34, p['pwy'] * 0.26), 'right')
         # elbow + forearm (cup swallows the upper arm end)
         k.ball("Elbow_Ball_%s" % side, "EN_Frame", B + 'LowerArm', aw * 0.98, tuple(elj))
         k.cup("Forearm_Cup_%s" % side, "EN_Frame", B + 'LowerArm', elj,
