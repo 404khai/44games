@@ -121,16 +121,29 @@ func _cinematic_step() -> bool:
 			"the runner in the bay is the one from the menu")
 	_check(intro.hud != null, "the cinematic drives the visor HUD")
 	intro.set_process(false)
-	intro.advance(maxf(intro.intake_seconds, 0.1) + 0.1)
-	_check(intro.beat == IntroCinematic.Beat.PAN, "the intake hands over to the pan")
-	intro.advance(intro.pan_seconds + 0.7)
-	_check(intro.beat == IntroCinematic.Beat.DROP, "the pan hands over to the freefall")
-	intro.skip()
-	_check(intro.beat == IntroCinematic.Beat.LANDED, "the skip lands the runner")
+	var guard := 0
+	while intro.beat == IntroCinematic.Beat.BAY and guard < 1200:
+		intro.advance(1.0 / 60.0)
+		guard += 1
+	# The bay intro ends with the player standing at the open ramp, in control.
+	_check(intro.beat == IntroCinematic.Beat.EDGE and intro.player.input_enabled,
+			"the bay intro hands control back at the ramp")
+	_check(intro.is_at_bay_edge(), "the runner is at the ramp edge when control returns")
+	intro.trigger_jump()
+	intro.advance(1.0 / 60.0)
+	_check(intro.beat == IntroCinematic.Beat.DIVE, "the player's jump starts the dive")
+	guard = 0
+	while not intro.handed_off and guard < 4000:
+		intro.advance(1.0 / 60.0)
+		guard += 1
+	_check(intro.handed_off and intro.player.input_enabled, "the landing hands the runner back")
 	# The cinematic holds the runner in control for `link_seconds`, then hands the run to the level.
 	intro.advance(intro.link_seconds + 0.1)
 	var campaign := await _scene(&"Campaign")
 	_check(campaign != null, "the landing hands off to the campaign level")
+	_check(campaign != null and campaign.player != null
+			and campaign.player.global_position.distance_to(Game.spawn_transform.origin) < 0.6,
+			"the level spawns the runner where the cinematic landed")
 	return campaign != null
 
 
