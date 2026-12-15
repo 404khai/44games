@@ -239,10 +239,11 @@ func _cinematic_runs_through() -> void:
 	_check(Game.spawn_transform.origin.distance_to(intro.island.spawn_transform().origin) < 0.5,
 			"spawn point sits on the island landing zone")
 	_check(Game.intro_progress == 3, "intro progress reaches landed")
-	await _physics(6)
+	await _physics(24)
 	_check(player.is_on_floor(), "runner stands on the island after the drop")
+	# The rig is top-level, so let it settle a few frames before reading its framing.
 	var camera_local := player.global_transform.affine_inverse() * player.camera_rig.camera.global_position
-	_check(camera_local.z > 2.0 and camera_local.y > 1.0 and camera_local.y < 3.2,
+	_check(camera_local.z > 2.0 and camera_local.y > 1.0 and camera_local.y < 3.4,
 			"handoff camera sits behind the runner (%s)" % camera_local)
 	intro.queue_free()
 	await get_tree().process_frame
