@@ -88,8 +88,11 @@ GRIP_BOTH_L = _socket(((1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, -1.0)), (0.
 MAG_L = _socket(((-1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, -1.0, 0.0)), (0.0, 0.030, -0.048))
 
 # Socket positions in weapon space (mirrors the markers the weapon build exports).
-SOCKET_SUPPORT = np.array([0.0, -0.175, 0.010])
-SOCKET_MAG = np.array([0.0, 0.030, -0.048])
+# Marker positions read out of the shipped weapon .glb files (enemy_rifle: Muzzle 0.613 m out,
+# Grip_Support 0.260 m, Mag_Socket 0.055 m forward and 0.028 m below the grip), not the pistol-grip
+# tube: `Grip` is the origin, the bore runs -Y, +Z is up.
+SOCKET_SUPPORT = np.array([0.0, -0.260, 0.030])
+SOCKET_MAG = np.array([0.0, -0.055, -0.028])
 MUZZLE_Z = 0.030
 
 

@@ -230,6 +230,9 @@ def validate(arm, rig, clip_name, frames):
 
 
 def export_glb(arm, path):
+    # the rigs stand in a lineup in the .blend; the animation file is exported at the origin so its
+    # armature node sits where the runtime skeleton does
+    arm.location = (0.0, 0.0, 0.0)
     for obj in bpy.data.objects:
         if obj.type == "MESH":
             obj.hide_viewport = True

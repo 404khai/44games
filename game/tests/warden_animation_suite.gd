@@ -114,10 +114,28 @@ func _arch(arch: String, check: Callable) -> void:
 			var hand := _left_hand_position(model)
 			var gap := mag.global_position.distance_to(hand)
 			check.call(gap < 0.25, "%s: magazine leaves the well into the left hand (%.2f m)" % [arch, gap])
+			# and it must sit down the fingers, not edge-on in the fist: the magazine's long axis is
+			# the weapon's -Y, which the hand's +Y runs along when the grip basis is right
+			var align := absf(mag.global_transform.basis.y.normalized().dot(
+					_finger_axis(model)))
+			check.call(align > 0.85, "%s: magazine rides the fingers (alignment %.2f)" % [arch, align])
 			model._anim_event(&"mag_in")
 			await tree.process_frame
 			check.call(mag.get_transform().is_equal_approx(home),
 					"%s: magazine returns to the weapon on mag_in" % arch)
+
+	# a one-shot must hand control back (the tree reports clip names, not state names)
+	if check.call(model.play(&"fire"), "%s: a one-shot can be played" % arch):
+		await tree.process_frame
+		check.call(model.is_busy(), "%s: one-shot takes control" % arch)
+		var animation := ""
+		if model.animation_player() != null and model.animation_player().current_animation != "":
+			animation = model.animation_player().current_animation
+		var wait_frames := 0
+		while model.is_busy() and wait_frames < 240:
+			await tree.process_frame
+			wait_frames += 1
+		check.call(not model.is_busy(), "%s: one-shot releases after %s (%d frames)" % [arch, animation, wait_frames])
 
 	# every state is reached
 	var states := model.all_states()
@@ -162,6 +180,15 @@ func _arch_of(holder: WeaponHolder) -> String:
 	if node is WardenModel:
 		return String((node as WardenModel).arch)
 	return "scout"
+
+
+func _finger_axis(model: WardenModel) -> Vector3:
+	if model.skeleton == null:
+		return Vector3.UP
+	var bone := model.skeleton.find_bone("LeftHand")
+	if bone < 0:
+		return Vector3.UP
+	return (model.skeleton.global_transform * model.skeleton.get_bone_global_pose(bone)).basis.y.normalized()
 
 
 func _left_hand_position(model: WardenModel) -> Vector3:

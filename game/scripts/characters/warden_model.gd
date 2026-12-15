@@ -39,8 +39,8 @@ const GRIP_BASIS := Basis(Vector3(0.0, 0.0, -1.0), Vector3(-1.0, 0.0, 0.0), Vect
 const GRIP_OFFSET := Vector3(0.0, 0.05, 0.0)
 ## The magazine's node frame in the left hand's bone space (MAG_L, same re-expression): fingers
 ## down the magazine, palm to the rear.
-const MAG_BASIS := Basis(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.0, 0.0))
-const MAG_OFFSET := Vector3(0.0, 0.03, -0.002)
+const MAG_BASIS := Basis(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, -1.0, 0.0), Vector3(0.0, 0.0, 1.0))
+const MAG_OFFSET := Vector3(0.0, 0.022, -0.055)
 
 ## States that play once and hand control back to the base state.
 const ONE_SHOTS: Array[StringName] = [
@@ -80,6 +80,10 @@ const ROLE_HOLDS := {
 	&"scout": {&"flank": &"sprint_flank"},
 }
 
+const CHIP_SCENE := "res://assets/props/chip/chip.glb"
+## Chip in the left hand, in that hand's bone space: held at the palm, flat side up.
+const CHIP_OFFSET := Vector3(0.0, 0.055, 0.004)
+
 @export var autodrive := true
 @export var arch := &"scout"
 
@@ -98,6 +102,7 @@ var _magazine: Node3D
 var _mag_home: Node
 var _mag_home_transform: Transform3D
 var _mag_handed := false
+var _chip: Node3D
 var _fired := 0
 
 
@@ -189,6 +194,14 @@ func _drive_from_agent() -> void:
 		return
 	_update_blend_from_agent()
 	var requested := _requested_action()
+	if requested != &"" and (requested == &"fire" or requested == &"fire_burst"):
+		# sustained fire: restart the recoil on every shot instead of once per clip
+		if requested == &"fire" and _busy == &"fire":
+			_playback.start("fire")
+			return
+		if _busy == &"":
+			_travel_one_shot(requested)
+			return
 	if requested != &"" and _busy == &"":
 		_travel_one_shot(requested)
 		return
@@ -335,6 +348,10 @@ func current_state() -> StringName:
 	return StringName(_playback.get_current_node())
 
 
+func animation_player() -> AnimationPlayer:
+	return _player
+
+
 func is_busy() -> bool:
 	return _busy != &""
 
@@ -365,10 +382,51 @@ func _collect_states(node: AnimationNode, out: Array[StringName]) -> void:
 
 
 func _on_animation_finished(name: StringName) -> void:
-	if not ONE_SHOTS.has(StringName(name)):
+	# the tree reports the clip ("Gunner_Fire"), not the state: any state we started as a one-shot
+	# hands control back here, and the guard is that we were in one at all
+	if _busy == &"":
 		return
 	_busy = &""
+	_hide_chip()
 	_travel(_base if _base != &"" else &"locomotion")
+
+
+# --- the officer's ID chip -------------------------------------------------------
+
+
+## The chip the officer hands over (or has pulled loose) is a real prop in his left hand while the
+## clip is running: the mission layer then either takes it from him or finds it on the body.
+func _show_chip() -> void:
+	if _chip and is_instance_valid(_chip):
+		return
+	if skeleton == null:
+		return
+	var hand := _ensure_hand_attachment("ChipHand", &"LeftHand")
+	if hand == null:
+		return
+	_chip = (load(CHIP_SCENE) as PackedScene).instantiate() as Node3D
+	_chip.name = "OfficerChip"
+	_chip.transform = Transform3D(Basis.IDENTITY, CHIP_OFFSET)
+	hand.add_child(_chip)
+
+
+func _hide_chip() -> void:
+	if _chip and is_instance_valid(_chip):
+		_chip.queue_free()
+	_chip = null
+
+
+func _ensure_hand_attachment(node_name: String, bone: StringName) -> BoneAttachment3D:
+	if skeleton == null or skeleton.find_bone(bone) < 0:
+		return null
+	for child in skeleton.get_children():
+		if child is BoneAttachment3D and child.name == node_name:
+			return child as BoneAttachment3D
+	var attachment := BoneAttachment3D.new()
+	attachment.name = node_name
+	attachment.bone_name = bone
+	skeleton.add_child(attachment)
+	return attachment
 
 
 # --- animation events -----------------------------------------------------------
@@ -386,6 +444,10 @@ func _anim_event(label: StringName) -> void:
 			_take_magazine()
 		&"mag_in", &"mag_seat":
 			_return_magazine()
+		&"chip_pull", &"chip_out":
+			_show_chip()
+		&"chip_taken":
+			_hide_chip()
 		_:
 			pass
 	animation_event.emit(label)

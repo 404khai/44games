@@ -59,6 +59,7 @@ The generators are shared; `Profile` in the catalogue is what makes each archety
 | Hip drop | 0.022 | 0.045 | 0.016 | 0.014 |
 | Spine | +4° forward, hunched | −1.5°, heavy and set back | +1°, tall | −2°, chest up |
 | Cadence (walk/jog/run frames) | 18 / 14 / 12 | 22 / 18 / 16 | 20 / 16 / 14 | 20 / 16 / 14 |
+| Idle breaths per loop | 3 | 2 | 1 | 2 |
 | Carry | gun loose, muzzle down 32° | gun braced high, muzzle level | muzzle up (muzzle-up carry) | low-ready, muzzle down 26° |
 | Recoil | 6.5°, snappy | 8.5°, long settle | 4.5°, barely moves | 6.0°, controlled |
 | Breathing | fast, small | slow, large (the gun rises) | almost none | steady |
@@ -75,9 +76,13 @@ direction, weapon up)` in upright-torso body space. `warden_anim_rig.apply_warde
   the ground (`ankle_height()`), so heel strike, flat foot and toe-off never sink or float;
 - attaches the authored weapon to the **chest**, so leaning, breathing and recoil carry the gun the
   way a held rifle is carried;
-- puts the right hand on the `Grip` socket and the left hand on the `Grip_Support` socket (or on the
+- puts the right hand on the `Grip` socket and the left hand on the fore-end (or on the
   `Mag_Socket` during a reload), solving each arm with two-bone IK to the wrist and orienting the
-  hand from the socket frame, then curling the 30 finger bones around it;
+  hand from the socket frame, then curling the 30 finger bones around it. The support hand sits
+  0.125 m down the handguard rather than the weapon's own `Grip_Support` marker at 0.26 m: the
+  WARDEN arms are 0.548 m, and a hand out at the marker is beyond the left shoulder's reach at every
+  chest-height carry. The magazine socket is the marker's own position (0.055 m forward of the grip,
+  0.028 m below it);
 - if a pose asks for the gun further out than the arms reach, pulls it back toward the chest until
   both hands are on it, so no clip can leave a hand floating next to the fore-end. The offline
   validator reports that correction per clip (the whole set is under 3 cm).
@@ -93,10 +98,17 @@ Godot it is attached by `WeaponHolder` to the `RightHand` bone with
 `WardenModel.GRIP_BASIS`/`GRIP_OFFSET` — the Blender `GRIP_R` transform re-expressed for the
 exported node axes (columns are the node's +X, +Y and +Z in hand-bone space).
 
-The magazine is a node inside the weapon scene. On the `mag_out` event `WardenModel` switches it to
-the left hand's frame every physics frame from the `LeftHand` bone (same re-expression, `MAG_BASIS`),
-and on `mag_in`/`mag_seat` it returns to the weapon. The reload clips animate the left hand along
-the `Mag_Socket` path, so the magazine and the fist travel together.
+The magazine is a node inside the weapon scene, authored in the weapon's own axes. On the `mag_out`
+event `WardenModel` places it in the left hand's frame (and re-places it every frame, from `_process`
+as well as physics, so it never trails the fist), using `MAG_BASIS`/`MAG_OFFSET`: the same
+re-expression of the rig's `MAG_L` socket for the exported node axes, with the magazine running down
+the fingers. On `mag_in`/`mag_seat` it returns to the weapon. The reload clips animate the left hand
+along the `Mag_Socket` path, so the magazine and the fist travel together; the smoke suite checks the
+magazine's axis lines up with the hand's fingers, not that it is merely nearby.
+
+The officer's ID chip (`Chip_Handover`, `Chip_Pull`) is a real prop: `WardenModel` instances
+`assets/props/chip/chip.glb` into the left hand on `chip_out`/`chip_pull` and frees it on
+`chip_taken` or when the clip ends, so the hand is never offered empty.
 
 Reload events: `mag_out`, `mag_in`, `mag_seat`, plus `bolt` on the empty reload.
 
@@ -141,7 +153,7 @@ Blend parameters are the same paths Sentinel uses:
 
 | Parameter | Meaning |
 |---|---|
-| `parameters/locomotion/speed/blend_position` | 0 idle, 0.28 walk, 0.42 jog, 1.0 run (speed ÷ archetype `run_speed`) |
+| `parameters/locomotion/speed/blend_position` | 0 idle, `walk_speed/run_speed` walk, its mid-point jog, 1.0 run (speed ÷ archetype `run_speed`); the points come from each `combat/archetypes/*.tres`, so a WARDEN walking at its own `walk_speed` (0.48-0.53 of run) plays the walk cycle |
 | `parameters/locomotion/{walk,jog,run}/blend_position` | direction, +Y forward, +X the model's left |
 | `parameters/crouch/move/blend_position` | direction while crouched |
 
@@ -182,9 +194,11 @@ combat contract — durations, hit frames, `finished` — is unchanged). `Warden
   slots, feet never sink, the muzzle never points through the floor, nothing goes non-finite.
 - `game/tests/warden_animation_suite.gd` (inside `run_smoke_tests.sh`) — per archetype: the library
   loads, every manifest clip exists with ≥20 bone tracks and its event count, the walk/run blend
-  spaces carry all eight directions, the crouch space five points, every tree state is reached, the
-  weapon socket rides `RightHand` with the grip basis, and the magazine leaves the weapon for the
-  left hand on `mag_out` and returns on `mag_in`.
+  spaces carry all eight directions, the crouch space five points, a one-shot takes control and hands
+  it back (the tree reports clip names, not state names, so this is the check that catches a stuck
+  `_busy`), every tree state is reached, the weapon socket rides `RightHand` with the grip basis, and
+  the magazine leaves the weapon for the left hand on `mag_out`, aligned down the fingers, returning
+  on `mag_in`.
 - `game/scenes/test/warden_lab.tscn` — the human check: pick an archetype (1-4), page states (`,` `.`
   `ENTER`), steer the blend (arrows, shift+1..3, `C`), or script a still:
   `godot --path game res://scenes/test/warden_lab.tscn -- arch=gunner state=reload at=0.45 view=left-close shot=/tmp/out.png`.
