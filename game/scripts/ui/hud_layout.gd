@@ -30,6 +30,10 @@ var vitals: Rect2
 var belt: Rect2
 var ammo: Rect2
 var interact: Rect2
+## The visor block and the scan panel (CAPY-47). They are two plates painted by one control, so they
+## are reserved as two rects here and checked for overlap like every other cluster.
+var visor: Rect2
+var scan: Rect2
 var extraction: Rect2
 var subtitles: Rect2
 var product: Rect2
@@ -114,6 +118,15 @@ func _place(view: Vector2, opts: Dictionary) -> void:
 	subtitles = Rect2(centre - minf(380.0, half_corridor), band_top - subtitle_h,
 			minf(760.0, half_corridor * 2.0), subtitle_h)
 
+	# The visor block sits directly above the belt on the left: the suit's readouts belong with the
+	# runner's own, and nothing else claims that column. The scan panel hangs from the ammo block on
+	# the right, so it grows upward into the space between the objectives and the weapon.
+	visor = Rect2(margin, belt.position.y - (118.0 if tight else 126.0), 320.0 if tight else 340.0,
+			118.0 if tight else 126.0)
+	var scan_w := 330.0 if tight else 356.0
+	var scan_h := 264.0 if tight else 300.0
+	scan = Rect2(canvas.x - margin - scan_w, ammo.position.y - 12.0 - scan_h, scan_w, scan_h)
+
 	# The interact prompt lives between the carry banner and the subtitles, never on either.
 	var interact_y := minf(canvas.y * 0.52, subtitles.position.y - 72.0)
 	interact = Rect2(centre - 220.0, maxf(interact_y, carry.end.y + 24.0), 440.0, 64.0)
@@ -143,6 +156,8 @@ func rects() -> Array[Dictionary]:
 		{"id": "belt", "rect": belt},
 		{"id": "ammo", "rect": ammo},
 		{"id": "interact", "rect": interact},
+		{"id": "visor", "rect": visor},
+		{"id": "scan", "rect": scan},
 		{"id": "extraction", "rect": extraction},
 		{"id": "subtitles", "rect": subtitles},
 		{"id": "product", "rect": product},

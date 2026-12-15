@@ -26,7 +26,7 @@ the three modes stay on `4` / `5` / `6`. Allocating pad buttons for the visor me
 controller's map, which is that thread's call, not this one's.
 
 Code: `game/scripts/vision/` · shaders: `game/resources/vision/` · HUD: `scripts/ui/hud_scan.gd` ·
-proof: `game/tests/vision_test.tscn` (89 checks) · captures: `renders/CAPY-45/`.
+proof: `game/tests/vision_test.tscn` (89 checks) · captures: `renders/CAPY-47/`.
 
 ---
 
@@ -46,9 +46,17 @@ thermal mode is on, and while it is on the composite covers the frame anyway.
 
 **The composite** (`vision_thermal.gdshader`) reads both and never confuses them:
 
-- **Cold body** — the eye frame's own luminance, compressed into `[cold_floor, cold_ceiling]` and
-  mapped to the bottom 30% of the ramp. That is the masonry, the deck, the fog and the far walls:
-  structure at ambient, which is what a real microbolometer shows indoors.
+- **Cold body** — every surface the heat pass *sees* is a body at ambient or above, so the cold half
+  is driven by the heat pass's own coverage, not by the room's lighting. `vision_heat.gdshader`
+  writes its temperature in red and a flat 1.0 in green, which makes green an unambiguous coverage
+  mask (the pass has a transparent background), and the composite floors any covered pixel at
+  `ambient_floor` (0.44) of the ramp. The eye frame's luminance is then added *on top* of that floor
+  through `cold_reach` (0.55) and `cold_curve` (0.55), so it supplies detail — the grain of a wall, a
+  dark doorway — without deciding how bright the cold body is. An unlit corridor therefore reads as
+  structure in cold violet rather than as a black void, which is the difference between a thermal
+  imager and a photograph with the colour turned down. Surfaces the heat camera cannot see at all
+  (sky, the far background, geometry with no thermal material) keep the eye-derived cold and fall to
+  the floor of the ramp.
 - **Hot body** — the heat buffer, thresholded (`hot_threshold`), then mapped over the top 70% of the
   ramp with an isotherm step in the middle.
 - **Emissive cores** — a practical's core is hot in life as well as in fiction, so the eye frame's
@@ -57,7 +65,8 @@ thermal mode is on, and while it is on the composite covers the frame anyway.
   a lamp's element reads warm.
 
 Bodies always read at their own temperature, and a lit wall cannot pass for one, because the only
-route into the top of the ramp is `max(heat buffer, 0.18 · step(0.72, eye luma))`. The ramp is ironbow (`ramp0..ramp4`, near-black
+route into the top of the ramp is `max(heat buffer, 0.18 · step(0.72, eye luma))` — and the cold half
+cannot go black, because its floor comes from coverage rather than from light. The ramp is ironbow (`ramp0..ramp4`, near-black
 violet → blue → magenta-red → orange → pale yellow-white), which is what a thermal display actually
 uses; the vignette and grain are the lens and the sensor, at the amplitude of `grade.gdshader`'s.
 
@@ -142,7 +151,7 @@ bright room":
 | Dark corridor | 0.035 | 9.0× | 0.035 → 0.24 (readable) | 0.55 → 0.83, with a halo |
 | Lit room | 0.45 | 1.0× | — | 0.98 → 0.49 (washed, not clipped) |
 
-Measured on the capture set (`renders/CAPY-45/`): the corridor frame goes 0.080 → 0.111 mean, the
+Measured on the capture set (`renders/CAPY-47/`): the corridor frame goes 0.080 → 0.109 mean, the
 lit room 0.363 → 0.177 — the gain floors at 1× and the knee flattens the frame, which is a lit room
 being washed rather than a dark one being lifted.
 
@@ -314,6 +323,6 @@ gating, the Neuromancer's stronger profile, and the WARDENs hearing the emission
 receiving all three signals.
 
 `godot --path game --resolution 1280x720 res://tools/vision_capture.tscn -- out=<dir>` writes the
-capture set in `renders/CAPY-45/`: a dark corridor and a lit room in each mode, the pulse leaving the
-runner, the pulse through a partition, and a corpse four minutes cold. `renders/CAPY-45/README.md`
+capture set in `renders/CAPY-47/`: a dark corridor and a lit room in each mode, the pulse leaving the
+runner, the pulse through a partition, and a corpse four minutes cold. `renders/CAPY-47/README.md`
 carries the measured luminance of each frame.

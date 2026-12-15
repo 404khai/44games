@@ -1149,7 +1149,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"pause") and _pause and _pause.has_method(&"open"):
 		_pause.call(&"open")
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"tablet") and _hud and not _is_netrunner():
+	elif InputMap.has_action(&"tablet") and event.is_action_pressed(&"tablet") and _hud \
+			and not _is_netrunner():
 		# On a pad, the sheet is the tablet: BACK brings it up for the two runners who have no
 		# cyberdeck. Neuromancer's BACK belongs to his rig, so he keeps the keyboard key.
 		_hud.toggle_map()

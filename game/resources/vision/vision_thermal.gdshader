@@ -14,7 +14,7 @@ uniform sampler2D heat_tex : repeat_disable, filter_linear;
 
 // The imager's palette, cold floor to white-hot. Ironbow: near-black violet, deep blue, magenta-red,
 // orange, then pale yellow-white, which is how a real microbolometer's display ramp reads.
-uniform vec3 ramp0 : source_color = vec3(0.016, 0.020, 0.055);
+uniform vec3 ramp0 : source_color = vec3(0.030, 0.036, 0.090);
 uniform vec3 ramp1 : source_color = vec3(0.070, 0.115, 0.380);
 uniform vec3 ramp2 : source_color = vec3(0.420, 0.090, 0.360);
 uniform vec3 ramp3 : source_color = vec3(0.950, 0.330, 0.090);
@@ -22,6 +22,11 @@ uniform vec3 ramp4 : source_color = vec3(1.000, 0.870, 0.520);
 
 // The cold body's own read: the frame's luminance stretched over the imager's cold band. A dark
 // interior sits near the floor and its structure still reads; a bright one saturates the band.
+// The coldest thing the imager sees is still a body: masonry, deck and fog all sit at ambient and
+// all of it emits. `ambient_floor` is where an ambient surface lands on the ramp whatever the room's
+// lighting is, so an unlit corridor reads as structure in cold violet rather than as a black void —
+// the eye frame's luminance then only adds the detail on top of it.
+uniform float ambient_floor : hint_range(0.0, 0.6) = 0.44;
 uniform float cold_reach : hint_range(0.05, 1.0) = 0.55;
 uniform float cold_curve : hint_range(0.3, 2.0) = 0.55;
 // A hot pixel has to beat this much before it counts, so a cold lit wall cannot leak into the ramp.
@@ -34,7 +39,7 @@ uniform float emissive_from : hint_range(0.2, 0.95) = 0.72;
 uniform float isotherm : hint_range(0.0, 0.2) = 0.04;
 uniform float isotherm_center : hint_range(0.0, 1.0) = 0.45;
 // Vignette and grain of the lens and the sensor.
-uniform float vignette : hint_range(0.0, 1.0) = 0.42;
+uniform float vignette : hint_range(0.0, 1.0) = 0.34;
 uniform float grain : hint_range(0.0, 0.1) = 0.022;
 uniform float gain : hint_range(0.2, 3.0) = 1.0;
 
@@ -71,10 +76,14 @@ void fragment() {
 	// The cold body: the world's own structure, stretched over the bottom of the ramp. Everything
 	// that is not a thermal source lives here, which is what makes the picture read as a place.
 	float cold = pow(clamp(eye_luma / max(0.02, cold_reach), 0.0, 1.0), cold_curve);
+	// The hot body: the heat pass, on its own, never inferred from the eye frame. The pass writes the
+	// temperature in red and a flat 1.0 in green wherever it saw a tagged surface, so green is the
+	// coverage mask and the clear background is (0, 0, 0).
+	vec4 heat = texture(heat_tex, uv);
+	cold = max(cold, heat.g * ambient_floor);
 	vec3 picture = mix(ramp0, ramp1, clamp(cold, 0.0, 1.0));
 
-	// The hot body: the heat pass, on its own, never inferred from the eye frame.
-	float hot = texture(heat_tex, uv).r;
+	float hot = heat.r;
 	hot = max(0.0, hot - hot_threshold) / max(0.001, 1.0 - hot_threshold);
 	hot = clamp(hot * hot_gain, 0.0, 1.0);
 	// A practical is heat too: a lamp core or a lit strip reads warm even though it is not a source.

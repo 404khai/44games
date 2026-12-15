@@ -1,4 +1,4 @@
-# CAPY-45 proof set — thermal, night vision and the scan pulse
+# CAPY-47 proof set — thermal, night vision and the scan pulse
 
 Everything here was produced by this thread: `game/tools/vision_capture.tscn` builds a dark service
 corridor and a lit hall out of real geometry (with collision, so the heat pass's occlusion rays and
@@ -36,14 +36,14 @@ so two consecutive frames catch the wave mid-flight and then what it resolved. T
 | Frame | Mean | Peak | What the number says |
 |---|---|---|---|
 | `01_corridor_eye` | 0.080 | 0.907 | A dark corridor: below the style guide's interior band by design. |
-| `02_corridor_thermal` | 0.063 | 0.907 | The imager's cold floor is darker than the eye's: heat, not light, carries the picture. |
-| `03_corridor_night` | 0.111 | 0.907 | The tube lifts the same frame by 39% mean while the shadows come up several stops — the knee trades highlights for shadow detail. |
+| `02_corridor_thermal` | 0.075 | 0.907 | The corridor's cold body sits at a floor taken from the heat pass's coverage, so the deck and walls read as structure in cold violet and the bodies are the only thing in the hot band. |
+| `03_corridor_night` | 0.109 | 0.907 | The tube lifts the same frame by 36% mean while the shadows come up several stops — the knee trades highlights for shadow detail. |
 | `04_room_eye` | 0.363 | 0.907 | A lit room: five times the corridor's light. |
-| `05_room_thermal` | 0.112 | 0.907 | Unchanged by the room's lighting, which is the point: a thermal picture is not a photograph. |
+| `05_room_thermal` | 0.113 | 0.907 | Unchanged by the room's lighting, which is the point: a thermal picture is not a photograph. |
 | `06_room_night` | 0.177 | 0.907 | The gain floors at 1× and the knee flattens the frame: 0.363 → 0.177 mean, no clipping. A dark room is lifted; a bright room is washed. |
-| `07_pulse_wave` | 0.366 | 0.907 | The wave over the lit hall. |
-| `08_pulse_through_wall` | 0.383 | 0.907 | Cages and panel over the same hall. |
-| `09_corpse_cooling` | 0.073 | 0.907 | The corridor after the kill, with one less hot body in frame. |
+| `07_pulse_wave` | 0.374 | 0.907 | The wave over the lit hall. |
+| `08_pulse_through_wall` | 0.386 | 0.907 | Cages and panel over the same hall. |
+| `09_corpse_cooling` | 0.082 | 0.907 | The corridor after the kill, with one less hot body in frame. |
 
 Peak is 0.907 in every frame because the brightest thing in each is the HUD's own acid type, not the
 world: nothing in the world clips, which is the style guide's §3.5 rule.

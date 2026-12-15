@@ -7,6 +7,8 @@
 //
 // The value written is the temperature normalised to the imager's band, in the red channel, so the
 // composite can read it back as a number rather than as a photograph (vision_thermal.gdshader).
+// Green is written as a flat 1.0: it is the coverage mask, the difference between "this surface is
+// at ambient" and "there is nothing here", which the imager needs to keep an unlit room legible.
 // Surface warmth varies across a body the way it really does: sky-facing surfaces run warmer under a
 // key light, the underside runs colder, and a surface that has just been worked (a fired barrel)
 // carries its own hotter value.
@@ -45,5 +47,5 @@ void fragment() {
 	value = clamp(value, 0.0, 1.0);
 	float distance = length(world_position - CAMERA_POSITION_WORLD);
 	value *= exp(-air_density * distance);
-	ALBEDO = vec3(value);
+	ALBEDO = vec3(value, 1.0, 0.0);
 }

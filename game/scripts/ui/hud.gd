@@ -517,6 +517,8 @@ func _layout_pass() -> void:
 	if _belt:
 		_belt.position = _layout.belt.position
 		_belt.size = _layout.belt.size
+	if _scan:
+		_scan.set_layout_rects(_layout.visor, _layout.scan)
 	if _ammo_root:
 		_ammo_root.position = _layout.ammo.position
 		_ammo_root.size = _layout.ammo.size
@@ -1315,6 +1317,10 @@ func layout_rects() -> Array[Dictionary]:
 ## The node that paints a cluster, so a test can compare what was laid out with what was placed.
 func cluster_node(id: String) -> Control:
 	match id:
+		"visor", "scan":
+			# One control paints both plates (`HudScan`), so there is no single node rect to compare;
+			# the table check above is what holds them clear of every other cluster.
+			return null
 		"zone":
 			return _zone_column
 		"state":

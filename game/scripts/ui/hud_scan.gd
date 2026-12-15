@@ -28,7 +28,19 @@ var cooldown_max := 10.0
 var pulse_cost := 25.0
 var wave := -1.0
 
+## The plates' rects, from the HUD's own layout table (`HudLayout`), so this control never invents
+## a position the layout suite cannot see.
+var visor_rect := Rect2(40.0, 728.0, 340.0, 126.0)
+var scan_rect := Rect2(1524.0, 574.0, 356.0, 300.0)
+
 var _refresh_left := 0.0
+
+
+## Called by the HUD after every layout pass.
+func set_layout_rects(visor: Rect2, scan: Rect2) -> void:
+	visor_rect = visor
+	scan_rect = scan
+	queue_redraw()
 
 
 func _ready() -> void:
@@ -53,23 +65,20 @@ func _draw() -> void:
 # --- the visor block -------------------------------------------------------------------
 
 func _draw_visor() -> void:
-	var x := DropUi.HUD_MARGIN
-	var bottom := size.y - 246.0
-	var height := 132.0
-	var rect := Rect2(Vector2(x, bottom - height), Vector2(VISOR_WIDTH, height))
+	var rect := visor_rect
 	_plate(rect)
-	var inner := rect.position + Vector2(14.0, 22.0)
+	var inner := rect.position + Vector2(14.0, 20.0)
 	_text(inner, "VISOR  //  SUIT OPTIC", DropUi.STEEL, 11)
 
-	var row := inner + Vector2(0.0, 22.0)
+	var row := inner + Vector2(0.0, 19.0)
 	_toggle_row(row, "THERMAL", "4", &"thermal", VisionTypes.mode_note(&"thermal"), 6.0)
-	row += Vector2(0.0, 26.0)
+	row += Vector2(0.0, 25.0)
 	_toggle_row(row, "NIGHT", "5", &"night", VisionTypes.mode_note(&"night"), 4.0)
 
-	row += Vector2(0.0, 26.0)
+	row += Vector2(0.0, 24.0)
 	# The cell: a segmented bar in acid, with the cost of what is on in mono beside it.
 	_text(row, "CELL", DropUi.STEEL, 11)
-	var bar := Rect2(row + Vector2(46.0, -9.0), Vector2(96.0, 8.0))
+	var bar := Rect2(row + Vector2(46.0, -9.0), Vector2(maxf(60.0, rect.size.x - 236.0), 8.0))
 	draw_rect(bar, DropUi.GRAPHITE, true)
 	var fraction := clampf(charge / maxf(1.0, capacity), 0.0, 1.0)
 	var colour := DropUi.ACID if fraction > 0.25 else DropUi.SIGNAL_RED
@@ -78,16 +87,16 @@ func _draw_visor() -> void:
 	for i in range(1, segments):
 		var sx := bar.position.x + bar.size.x * (float(i) / float(segments))
 		draw_line(Vector2(sx, bar.position.y), Vector2(sx, bar.end.y), Color(DropUi.VOID, 0.9), 1.0)
-	_text(row + Vector2(152.0, 0.0), "%03d/%03d" % [roundi(charge), roundi(capacity)],
-			DropUi.BONE, 11)
+	_text(row + Vector2(56.0, 0.0) + Vector2(bar.size.x + 12.0, 0.0),
+			"%03d/%03d" % [roundi(charge), roundi(capacity)], DropUi.BONE, 11)
 
 	row += Vector2(0.0, 22.0)
 	var pulse_colour := DropUi.ACID if scan_ready else DropUi.STEEL
 	var pulse_text := "PULSE  %s  %02d CELL" % ["READY" if scan_ready else "COOLING", roundi(pulse_cost)]
 	_text(row, pulse_text, pulse_colour, 11)
-	_text(row + Vector2(VISOR_WIDTH - 176.0, 0.0), "6  //  R %02d M" % roundi(radius), DropUi.STEEL, 11)
+	_text(row + Vector2(rect.size.x - 168.0, 0.0), "6/R %02d M" % roundi(radius), DropUi.STEEL, 11)
 	if not scan_ready:
-		var track := Rect2(row + Vector2(0.0, 6.0), Vector2(VISOR_WIDTH - 28.0, 2.0))
+		var track := Rect2(row + Vector2(0.0, 6.0), Vector2(rect.size.x - 28.0, 2.0))
 		draw_rect(track, Color(DropUi.GRAPHITE, 1.0), true)
 		var progress := 1.0 - clampf(cooldown_left / maxf(0.01, cooldown_max), 0.0, 1.0)
 		draw_rect(Rect2(track.position, Vector2(track.size.x * progress, track.size.y)), DropUi.STEEL, true)
@@ -105,34 +114,34 @@ func _toggle_row(at: Vector2, label: String, key: String, id: StringName, note: 
 	_text(at + Vector2(24.0, 0.0), label, line, 12)
 	_text(at + Vector2(112.0, 0.0), note, Color(DropUi.STEEL, 0.85), 10)
 	var state := "ON" if on else "OFF"
+	var width := visor_rect.size.x
+	var chip := Rect2(at + Vector2(width - 88.0, -12.0), Vector2(36.0, 16.0))
 	if on:
 		# A filled chip for ON, an outline for OFF: the state reads without reading the word.
-		var chip := Rect2(at + Vector2(VISOR_WIDTH - 92.0, -12.0), Vector2(38.0, 16.0))
 		draw_rect(chip, DropUi.ACID, true)
-		_text(chip.position + Vector2(7.0, 12.0), state, DropUi.VOID, 10)
+		_text(chip.position + Vector2(6.0, 12.0), state, DropUi.VOID, 10)
 	else:
-		var chip := Rect2(at + Vector2(VISOR_WIDTH - 92.0, -12.0), Vector2(38.0, 16.0))
 		draw_rect(chip, Color(line, 0.55), false, 1.0)
-		_text(chip.position + Vector2(6.0, 12.0), state, DropUi.STEEL, 10)
-	_text(at + Vector2(VISOR_WIDTH - 44.0, 0.0), "-%d/s" % roundi(drain), Color(DropUi.STEEL, 0.8), 10)
+		_text(chip.position + Vector2(5.0, 12.0), state, DropUi.STEEL, 10)
+	_text(at + Vector2(width - 44.0, 0.0), "-%d/d" % roundi(drain), Color(DropUi.STEEL, 0.8), 10)
 
 
 # --- the scan panel ---------------------------------------------------------------------
 
 func _draw_scan() -> void:
-	var x := size.x - DropUi.HUD_MARGIN - PANEL_WIDTH
-	var top := 520.0
 	var rows := mini(contacts.size(), 6)
-	var rect := Rect2(Vector2(x, top), Vector2(PANEL_WIDTH, 84.0 + rows * 34.0))
+	var width := scan_rect.size.x
+	var height := minf(84.0 + rows * 34.0, scan_rect.size.y)
+	var rect := Rect2(Vector2(scan_rect.position.x, scan_rect.end.y - height), Vector2(width, height))
 	_plate(rect)
 	var inner := rect.position + Vector2(16.0, 22.0)
 	var title := "SCAN  //  %02d CONTACT%s" % [contacts.size(), "" if contacts.size() == 1 else "S"]
 	_text(inner, title, DropUi.CYAN, 11)
-	_text(inner + Vector2(PANEL_WIDTH - 176.0, 0.0), "R %02d M  //  %s" % [roundi(radius),
+	_text(inner + Vector2(width - 168.0, 0.0), "R %02d M  //  %s" % [roundi(radius),
 			"FIRM" if coherence >= 0.6 else "RESOLVING"], Color(DropUi.STEEL, 0.9), 10)
 
 	# The sweep ring: a two-tone gauge, acid for what the wave has covered.
-	var centre := inner + Vector2(PANEL_WIDTH - 42.0, 40.0)
+	var centre := inner + Vector2(width - 42.0, 40.0)
 	var ring_radius := 17.0
 	draw_arc(centre, ring_radius, 0.0, TAU, 40, Color(DropUi.GRAPHITE, 1.0), 2.0)
 	var swept := clampf(wave, 0.0, 1.0)
@@ -149,12 +158,12 @@ func _draw_scan() -> void:
 		_text(row + Vector2(58.0, 0.0), String(contact.get("archetype", "WARDEN")), DropUi.BONE, 12)
 		# Range in the display face, right-aligned, the one number that must read at a glance.
 		var range_text := "%04.1f M" % float(contact.get("distance", 0.0))
-		draw_string(DropUi.FONT_DISPLAY_SEMI, row + Vector2(PANEL_WIDTH - 160.0, 1.0), range_text,
+		draw_string(DropUi.FONT_DISPLAY_SEMI, row + Vector2(width - 160.0, 1.0), range_text,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(17), DropUi.BONE)
-		_text(row + Vector2(PANEL_WIDTH - 78.0, 0.0), VisionTypes.contact_label(band),
+		_text(row + Vector2(width - 78.0, 0.0), VisionTypes.contact_label(band),
 				Color(colour, 0.9), 10)
 		# A confidence bar: length is how much of the body the pulse actually resolved.
-		var bar := Rect2(row + Vector2(0.0, 6.0), Vector2(PANEL_WIDTH - 96.0, 2.0))
+		var bar := Rect2(row + Vector2(0.0, 6.0), Vector2(width - 96.0, 2.0))
 		draw_rect(bar, Color(DropUi.GRAPHITE, 1.0), true)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(contact.get("confidence", 0.0)), 2.0)),
 				Color(colour, 0.85), true)
