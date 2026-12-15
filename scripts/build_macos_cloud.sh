@@ -15,10 +15,10 @@
 # Needs the Godot 4.7.2 editor (scripts/setup-cloud-toolchain.sh) and the matching
 # export templates in ~/.local/share/godot/export_templates/4.7.2.stable; only
 # macos.zip out of that 1.28 GB archive is used. The preset is game/export_presets.cfg
-# ("macOS"): universal architecture, console wrapper off, codesign left to us — so the
-# ad-hoc signature is applied here with rcodesign. An unsigned or stale signature does
-# not launch on Apple Silicon: Godot replaces the template's Info.plist, which breaks
-# the template's signature.
+# ("macOS"): universal architecture, codesign left to us — so the ad-hoc signature is
+# applied here with rcodesign. An unsigned or stale signature does not launch on Apple
+# Silicon: Godot replaces the template's Info.plist, which breaks the template's own
+# signature.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
