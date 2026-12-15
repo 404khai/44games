@@ -153,8 +153,7 @@ def cabin_wall(name: str, window: bool = False, door: bool = False, material="Ca
               bevel=0.006)
         p.box((0.20, 0.02, 0.10), loc=(0.92, -WALL_T / 2 - 0.06, 1.42), material="StripRed",
               bevel=0.004)
-        p.quad(0.62, 0.36, loc=(-0.55, -WALL_T / 2 - 0.007, 1.55),
-               material=kit.decal("decal_pump_02.png", 1.2))
+        p.mark(0.62, 0.36, (-0.55, 0.0, 1.55), kit.decal("decal_pump_02.png", 1.2), WALL_T)
     elif window:
         p.box((DECK, WALL_T, 0.85), loc=(0, 0, 0.425), material=material, bevel=0.008)
         p.box((DECK, WALL_T, CABIN_H - 2.05), loc=(0, 0, 2.05 + (CABIN_H - 2.05) / 2),
@@ -173,10 +172,8 @@ def cabin_wall(name: str, window: bool = False, door: bool = False, material="Ca
               bevel=0.004)
         p.box((0.05, WALL_T + 0.03, CABIN_H), loc=(0, 0, CABIN_H / 2), material="CabinDark",
               bevel=0.004)
-        p.quad(2.2, 0.28, loc=(0, -WALL_T / 2 - 0.007, 1.28),
-               material=kit.decal("decal_seal_band_rust.png", 1.0))
-        p.quad(0.5, 0.5, loc=(1.35, -WALL_T / 2 - 0.007, 1.9),
-               material=kit.decal("decal_pixel_glyph.png", 1.0))
+        p.mark(2.2, 0.28, (0.0, 0.0, 1.28), kit.decal("decal_seal_band_rust.png", 1.0), WALL_T)
+        p.mark(0.5, 0.5, (1.35, 0.0, 1.9), kit.decal("decal_pixel_glyph.png", 1.0), WALL_T)
     p.box((DECK, WALL_T + 0.04, 0.10), loc=(0, 0, 0.05), material="RustDark", bevel=0.006)
     return p
 
