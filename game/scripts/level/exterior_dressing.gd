@@ -22,6 +22,7 @@ func build(with_terrain: IslandTerrain, builder: RoomBuilder) -> Dictionary:
 	_marsh_crossing()
 	_facility_approach()
 	_extraction()
+	_facility_growth()
 	asm.commit()
 	return hooks
 
@@ -124,12 +125,15 @@ func _facility_approach() -> void:
 	var cx := float(centre[0])
 	var cz := float(centre[1])
 	var y := float(pad["height"])
-	# Two emplacements covering the ramp, angled at the approach.
-	asm.prop("emplacement", Vector3(cx - 30.0, y, cz - 12.0), 0.35)
-	asm.prop("emplacement", Vector3(cx - 26.0, y, cz - 30.0), -0.2)
-	# Perimeter posts with hazard bands, marching along the apron.
+	# Two emplacements covering the ramp, angled at the approach. Both sit on the terrain they stand
+	# on rather than at pad height, so they never float over the slope.
+	for spot in [Vector2(cx - 30.0, cz - 12.0), Vector2(cx - 26.0, cz - 30.0)]:
+		var g := _ground(spot.x, spot.y)
+		asm.prop("emplacement", g + Vector3(0, -0.35, 0), 0.35 if spot.x > cx - 28.0 else -0.2)
+	# Perimeter posts marching along the apron, each sunk to its own ground height.
 	for i in 8:
-		asm.prop("column_4m", Vector3(cx - 40.0 + i * 4.5, y, cz - 40.0), 0.0)
+		var p := _ground(cx - 40.0 + i * 4.5, cz - 40.0)
+		asm.prop("column_4m", p + Vector3(0, -0.4, 0), 0.0)
 	# Apron dressing: crates, barrels, pipes and a rusted spur by the door.
 	asm.prop("crate_1_2", Vector3(cx - 12.0, y, cz - 20.0), 0.3)
 	asm.prop("crate_1_2", Vector3(cx - 10.7, y, cz - 19.8), 0.1)
@@ -154,6 +158,65 @@ func _extraction() -> void:
 	asm.prop("crate_1_2", p + Vector3(-7.2, 0.0, 3.0), 0.2)
 	asm.sign("EXT // LZ", p + Vector3(0, 3.2, 0), 0.0, 160, Color("C8FF1E"))
 	asm.sign("return on board", p + Vector3(0, 2.4, 0), 0.0, 80, Color("8E9499"), true)
+
+
+## Vines climbing the facility's outer walls and shrubs at their base: the brief asks for the
+## vegetation to grow onto the building, not just to stand around it.
+func _facility_growth() -> void:
+	var vine := _load_mesh("res://assets/environment/vegetation/vine_a.glb", "vine_a_lod0")
+	var shrub := _load_mesh("res://assets/environment/vegetation/shrub_a.glb", "shrub_a_lod0")
+	if vine == null:
+		return
+	var origin: Vector3 = LevelParts.FACILITY_ORIGIN
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77123
+	# North face (the approach) and west face get the climbing growth; the east face is sheer.
+	for i in 14:
+		var x := origin.x + 2.0 + i * 2.5
+		if x > origin.x + 34.0:
+			break
+		var m := MeshInstance3D.new()
+		m.mesh = vine
+		m.position = Vector3(x, origin.y + 0.4 + rng.randf_range(0.0, 0.8), origin.z - 0.16)
+		m.rotation.y = PI * 0.5
+		m.scale = Vector3.ONE * rng.randf_range(0.8, 1.35)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+	for i in 8:
+		var z := origin.z + 3.0 + i * 3.6
+		var m := MeshInstance3D.new()
+		m.mesh = vine
+		m.position = Vector3(origin.x - 0.16, origin.y + 0.5 + rng.randf_range(0.0, 1.0), z)
+		m.scale = Vector3.ONE * rng.randf_range(0.8, 1.3)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+	if shrub:
+		for i in 10:
+			var along := float(i) / 9.0
+			var p := Vector3(origin.x + along * 36.0, origin.y - 0.3, origin.z - 1.6)
+			var m := MeshInstance3D.new()
+			m.mesh = shrub
+			m.position = p
+			m.rotation.y = rng.randf() * TAU
+			m.scale = Vector3.ONE * rng.randf_range(0.9, 1.6)
+			add_child(m)
+
+
+func _load_mesh(path: String, node_name: String) -> Mesh:
+	if not ResourceLoader.exists(path):
+		return null
+	var packed: PackedScene = load(path)
+	if packed == null:
+		return null
+	var root := packed.instantiate()
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi.name == node_name and mi.mesh:
+			var mesh := mi.mesh
+			root.free()
+			return mesh
+	root.free()
+	return null
 
 
 # --- emissive helpers ----------------------------------------------------------------------------

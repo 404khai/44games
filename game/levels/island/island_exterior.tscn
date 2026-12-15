@@ -36,13 +36,13 @@ views = Array[Dictionary]([{
 "target": Vector3(60, 0, 44),
 "target_height": 3.0
 }, {
-"eye": Vector3(88, 0, 56),
-"eye_height": 2.0,
+"eye": Vector3(108, 0, 76),
+"eye_height": 2.6,
 "fov": 74.0,
 "ground": true,
 "name": "facility_approach",
 "target": Vector3(118, 0, 120),
-"target_height": 6.0
+"target_height": 9.0
 }, {
 "eye": Vector3(150, 0, 30),
 "eye_height": 2.2,
