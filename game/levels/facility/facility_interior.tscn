@@ -1,0 +1,39 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://environments/preset_interior_facility.tscn" id="1_preset"]
+[ext_resource type="Script" path="res://levels/facility/facility_interior.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/level/level_capture.gd" id="3_capture"]
+
+[node name="FacilityInterior" type="Node3D"]
+script = ExtResource("2_script")
+
+[node name="Lighting" parent="." instance=ExtResource("1_preset")]
+
+[node name="Capture" type="Node3D" parent="."]
+script = ExtResource("3_capture")
+views = Array[Dictionary]([{
+"eye": Vector3(112, 20.2, 124),
+"fov": 74.0,
+"name": "l0_entry",
+"target": Vector3(112, 19.0, 138)
+}, {
+"eye": Vector3(112, 12.2, 132),
+"fov": 74.0,
+"name": "l1_ops",
+"target": Vector3(118, 11.2, 126)
+}, {
+"eye": Vector3(126, 3.4, 140),
+"fov": 74.0,
+"name": "l2_server",
+"target": Vector3(112, 2.4, 128)
+}, {
+"eye": Vector3(112, -4.1, 126),
+"fov": 74.0,
+"name": "l3_chamber",
+"target": Vector3(114, -5.3, 138)
+}, {
+"eye": Vector3(114, 12.2, 132),
+"fov": 74.0,
+"name": "stair_core",
+"target": Vector3(134, 10.2, 134)
+}])
