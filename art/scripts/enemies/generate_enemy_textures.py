@@ -1,9 +1,10 @@
-"""Decal atlases for the WARDEN enemy cast (id-officer, scout, gunner, marksman).
+"""Decal atlases for the WARDEN enemy cast.
 
-Run with the local venv python (Pillow): ~/.capy/work/pp1/venv/bin/python generate_enemy_textures.py
-Opaque panels: each region is painted on the plate colour it sits on, so the quad needs no alpha.
+Dark faction armour with big bone stencils, orange hazard blocks and chevrons:
+graphic composition at 20 m, stencilled detail at 1 m. Opaque panels — the quad's
+background is the armour colour it sits on, so no alpha is needed.
 """
-import os, math
+import os, json
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,15 +13,17 @@ OUT = os.path.join(REPO, "art", "textures", "enemies")
 FONTS = os.path.join(REPO, "game", "assets", "ui", "fonts")
 os.makedirs(OUT, exist_ok=True)
 
-PLATE   = (217, 220, 214)   # hull_white #D9DCD6
-BONE    = (230, 232, 227)   # #E6E8E3
-INK     = (10, 11, 13)      # #0A0B0D
-GRAPH   = (28, 30, 33)      # #1C1E21
-ORANGE  = (255, 106, 26)    # #FF6A1A
-MAGENTA = (255, 30, 158)    # #FF1E9E
-PINK    = (230, 67, 103)    # chip.jpeg face label
-GOLD    = (255, 217, 126)   # #FFD97E
-ACID    = (200, 255, 30)
+SLATE   = (44, 50, 56)      # EN_Plate_Slate, the faction armour
+GRAPH   = (28, 30, 33)
+BONE    = (232, 234, 229)
+WHITE   = (255, 255, 255)
+INK     = (10, 11, 13)
+ORANGE  = (255, 106, 26)
+HAZARD  = (255, 210, 31)
+MAGENTA = (255, 30, 158)
+PINK    = (230, 67, 103)
+GOLD    = (255, 217, 126)
+STEEL   = (142, 148, 153)
 
 ATLAS = 1024
 
@@ -57,41 +60,35 @@ def ltext(d, xy, text, font, fill, tracking=0):
         x += d.textlength(c, font=font) + tracking
 
 
-
-def fit(font_name, text, size, maxw, lo=10):
-    """Largest size <= size whose rendered width fits maxw."""
+def fit(kind, text, size, maxw, lo=10):
     while size > lo:
-        f = display(size) if font_name == "d" else mono(size)
-        w = sum(f.getlength(c) for c in text)
-        if w <= maxw:
+        f = display(size) if kind == "d" else mono(size)
+        if sum(f.getlength(c) for c in text) <= maxw:
             return f
         size -= 1
-    return display(lo) if font_name == "d" else mono(lo)
+    return display(lo) if kind == "d" else mono(lo)
 
 
 def lfit(d, xy, text, kind, size, maxw, fill, tracking=0):
-    f = fit(kind, text, size, maxw)
-    ltext(d, xy, text, f, fill, tracking)
+    ltext(d, xy, text, fit(kind, text, size, maxw), fill, tracking)
 
 
 def cfit(d, xy, text, kind, size, maxw, fill, tracking=0):
-    f = fit(kind, text, size, maxw)
-    ctext(d, xy, text, f, fill, tracking)
+    ctext(d, xy, text, fit(kind, text, size, maxw), fill, tracking)
 
 
 def gate(d, cx, cy, h, fill, w=None):
-    """Faction mark: a square gate with a bar through it (WARDEN)."""
+    """Faction mark: a heavy gate — two posts and a crossbar with tick ends."""
     w = w or h
-    t = max(3, int(h * 0.14))
+    t = max(4, int(h * 0.22))
     x0, y0 = cx - w / 2, cy - h / 2
-    d.rectangle([x0, y0, x0 + w, y0 + h], outline=fill, width=t)
-    d.rectangle([cx - t / 2, y0 + h * 0.12, cx + t / 2, y0 + h * 0.88], fill=fill)
-    tt = max(2, int(h * 0.08))
-    d.rectangle([x0 + w * 0.18, cy - tt / 2, x0 + w * 0.34, cy + tt / 2], fill=fill)
-    d.rectangle([x0 + w * 0.66, cy - tt / 2, x0 + w * 0.82, cy + tt / 2], fill=fill)
+    d.rectangle([x0, y0, x0 + t, y0 + h], fill=fill)
+    d.rectangle([x0 + w - t, y0, x0 + w, y0 + h], fill=fill)
+    d.rectangle([x0, y0 + h * 0.40, x0 + w, y0 + h * 0.40 + t], fill=fill)
+    d.rectangle([cx - t / 2, y0 - h * 0.10, cx + t / 2, y0], fill=fill)
 
 
-def hazard(d, box, stripe=18, fg=INK, bg=(255, 210, 31)):
+def hazard(d, box, stripe=18, fg=INK, bg=HAZARD):
     x0, y0, x1, y1 = box
     d.rectangle(box, fill=bg)
     h = y1 - y0
@@ -101,82 +98,98 @@ def hazard(d, box, stripe=18, fg=INK, bg=(255, 210, 31)):
         x += stripe * 2
 
 
+def chevrons(d, box, fill, n=4, thick=0.16):
+    """Bold >>> hazard chevrons, the unit's movement mark."""
+    x0, y0, x1, y1 = box
+    h = y1 - y0
+    w = (x1 - x0) / n
+    for i in range(n):
+        bx = x0 + i * w
+        d.polygon([(bx, y0), (bx + w * thick, y0), (bx + w * 0.78, y0 + h),
+                   (bx + w * (0.78 - thick), y0 + h)], fill=fill)
+
+
 def register(d, x, y, s, col):
     d.rectangle([x - s, y, x + s, y + 2], fill=col)
     d.rectangle([x, y - s, x + 2, y + s], fill=col)
 
 
 # --------------------------------------------------------------------------
-def chest_panel(arch, num, code, name, accent, plate=PLATE):
+def chest_panel(arch, num, code, name, accent, plate=SLATE):
     W, H = 512, 400
     img = Image.new("RGB", (W, H), plate)
     d = ImageDraw.Draw(img)
-    hazard(d, (0, 0, W, 24), 14, INK, (255, 210, 31))
-    cfit(d, (148, 205), num, "d", 290, 250, INK, tracking=-8)
-    d.rectangle([288, 92, 300, 330], fill=accent)
-    gate(d, 318, 76, 44, INK, 40)
-    lfit(d, (352, 152), code, "d", 54, 152, INK, tracking=1)
-    lfit(d, (352, 198), name, "d", 46, 152, accent, tracking=1)
-    lfit(d, (352, 244), "WARDEN DIV." + arch, "m", 16, 152, GRAPH, tracking=0)
-    lfit(d, (352, 272), "chg. " + num + " / 003", "m", 15, 152, GRAPH, tracking=0)
-    lfit(d, (352, 300), "SEAL-LOCK", "m", 15, 152, GRAPH, tracking=0)
-    register(d, 258, 356, 7, GRAPH)
+    hazard(d, (0, 0, W, 22), 13, INK, HAZARD)
+    # giant bay number, bone on slate
+    cfit(d, (136, 172), num, "d", 300, 238, BONE, tracking=-10)
+    chevrons(d, (18, 318, 150, 372), accent, 3, 0.30)
+    # tight stencil column
+    d.rectangle([306, 34, 316, 372], fill=accent)
+    lfit(d, (330, 70), code, "d", 66, 168, BONE, tracking=1)
+    lfit(d, (330, 118), name, "d", 54, 168, accent, tracking=1)
+    lfit(d, (330, 160), "WARDEN DIV." + arch, "m", 17, 168, STEEL, tracking=0)
+    lfit(d, (330, 184), "chg. " + num + " / 003", "m", 17, 168, STEEL, tracking=0)
+    lfit(d, (330, 208), "SEAL-LOCK", "m", 17, 168, STEEL, tracking=0)
+    gate(d, 244, 322, 62, BONE, 58)
+    register(d, 262, 366, 8, STEEL)
     return img
 
 
 def back_panel(arch, num, code, accent):
     W, H = 512, 400
-    img = Image.new("RGB", (W, H), PLATE)
+    img = Image.new("RGB", (W, H), SLATE)
     d = ImageDraw.Draw(img)
-    cfit(d, (256, 150), num, "d", 250, 300, INK, tracking=-6)
-    lfit(d, (60, 296), "WARDEN // " + code, "m", 26, 380, GRAPH, tracking=1)
-    d.rectangle([60, 320, 200, 326], fill=accent)
-    hazard(d, (318, 340, 452, 376), 12, INK, (255, 210, 31))
-    for i, y in enumerate((52, 80, 108)):
-        ltext(d, (60, y), "SEAL", mono(24), GRAPH, tracking=3)
+    cfit(d, (250, 150), num, "d", 300, 320, BONE, tracking=-10)
+    hazard(d, (40, 286, 470, 316), 16, INK, HAZARD)
+    lfit(d, (42, 348), "WARDEN // " + code, "m", 30, 300, BONE, tracking=1)
+    d.rectangle([348, 336, 470, 344], fill=accent)
+    chevrons(d, (350, 352, 470, 392), accent, 3, 0.28)
+    for y in (52, 82, 112):
+        ltext(d, (42, y), "SEAL", mono(26), STEEL, tracking=4)
     return img
 
 
 def shoulder_panel(accent, label):
     W, H = 256, 192
-    img = Image.new("RGB", (W, H), PLATE)
+    img = Image.new("RGB", (W, H), accent)
     d = ImageDraw.Draw(img)
-    gate(d, 66, 96, 100, INK, 88)
-    lfit(d, (128, 76), label, "d", 46, 118, accent, tracking=1)
-    lfit(d, (128, 120), "WD", "m", 30, 118, GRAPH, tracking=2)
-    d.rectangle([128, 148, 244, 152], fill=accent)
+    gate(d, 62, 96, 116, INK, 104)
+    lfit(d, (124, 70), label, "d", 54, 122, INK, tracking=1)
+    lfit(d, (124, 118), "WD", "m", 34, 122, INK, tracking=2)
+    d.rectangle([124, 148, 250, 158], fill=INK)
     return img
 
 
 def helmet_panel(num, accent):
     W, H = 256, 96
-    img = Image.new("RGB", (W, H), PLATE)
+    img = Image.new("RGB", (W, H), SLATE)
     d = ImageDraw.Draw(img)
-    lfit(d, (10, H * 0.5), "A" + num + " // ABD", "m", 26, 186, GRAPH, tracking=1)
-    d.rectangle([206, 24, 212, 72], fill=accent)
-    gate(d, 234, 48, 30, INK, 30)
+    lfit(d, (10, H * 0.5), "A" + num + " // ABD", "m", 28, 180, BONE, tracking=1)
+    d.rectangle([198, 16, 210, 80], fill=accent)
+    gate(d, 232, 48, 34, BONE, 32)
     return img
 
 
 def thigh_panel(num, accent, name):
     W, H = 256, 256
-    img = Image.new("RGB", (W, H), PLATE)
+    img = Image.new("RGB", (W, H), SLATE)
     d = ImageDraw.Draw(img)
-    lfit(d, (14, 52), "SEC " + num, "d", 62, 168, INK, tracking=1)
-    lfit(d, (14, 108), "ATD://" + num + "43", "m", 20, 168, GRAPH, tracking=1)
-    d.rectangle([14, 134, W - 14, 139], fill=accent)
-    hazard(d, (14, 158, 160, 204), 10, INK, (255, 210, 31))
-    lfit(d, (170, 168), "chg.", "m", 20, 72, GRAPH, tracking=1)
-    lfit(d, (170, 192), name, "m", 15, 72, accent, tracking=1)
+    lfit(d, (14, 54), "SEC " + num, "d", 74, 172, BONE, tracking=1)
+    hazard(d, (14, 108, W - 14, 132), 10, INK, HAZARD)
+    lfit(d, (14, 158), "ATD://" + num + "43", "m", 22, 172, STEEL, tracking=1)
+    chevrons(d, (14, 186, 132, 232), accent, 3, 0.30)
+    lfit(d, (146, 196), "chg.", "m", 22, 96, BONE, tracking=1)
+    lfit(d, (146, 220), name, "m", 16, 96, accent, tracking=1)
     return img
 
 
 def belt_panel(num, accent):
     W, H = 256, 112
-    img = Image.new("RGB", (W, H), GRAPH)
+    img = Image.new("RGB", (W, H), SLATE)
     d = ImageDraw.Draw(img)
-    lfit(d, (12, H * 0.38), "WARDEN", "m", 26, 150, BONE, tracking=3)
-    lfit(d, (12, H * 0.68), "DIV." + num + " / SEAL " + num, "m", 16, 230, accent, tracking=1)
+    d.rectangle([0, 0, W, 18], fill=accent)
+    lfit(d, (12, H * 0.44), "WARDEN", "m", 28, 140, BONE, tracking=3)
+    lfit(d, (12, H * 0.78), "DIV." + num + " / SEAL " + num, "m", 18, 230, BONE, tracking=1)
     return img
 
 
@@ -206,7 +219,6 @@ def chip_label():
 
 
 def clearance_panel():
-    """Officer's shoulder clearance marker."""
     W, H = 256, 256
     img = Image.new("RGB", (W, H), MAGENTA)
     d = ImageDraw.Draw(img)
@@ -219,20 +231,20 @@ def clearance_panel():
 
 
 def weapon_panel(code, name, accent, hazard_band=True):
-    """Painted white munition panel with ink stencils (reads at 20 m, like the rifle reference)."""
+    """Stencilled sheet-metal panel: bone copy on slate, orange block, hazard edge."""
     W, H = 512, 128
-    img = Image.new("RGB", (W, H), PLATE)
+    img = Image.new("RGB", (W, H), SLATE)
     d = ImageDraw.Draw(img)
-    lfit(d, (14, 38), code, "d", 66, 150, INK, tracking=2)
-    lfit(d, (14, 80), name, "d", 40, 150, accent, tracking=2)
-    lfit(d, (176, 38), "WARDEN ARM.", "m", 18, 190, INK, tracking=1)
-    lfit(d, (176, 64), "TNSN SPEC BAND", "m", 18, 190, (70, 76, 82), tracking=1)
-    lfit(d, (176, 90), "GH-C13K-ET982-550", "m", 16, 190, (70, 76, 82), tracking=1)
-    d.rectangle([382, 22, 390, 106], fill=accent)
-    gate(d, 424, 64, 58, INK, 54)
+    lfit(d, (12, 40), code, "d", 74, 150, BONE, tracking=2)
+    lfit(d, (12, 84), name, "d", 44, 150, accent, tracking=2)
+    lfit(d, (176, 36), "WARDEN ARM.", "m", 19, 190, BONE, tracking=1)
+    lfit(d, (176, 62), "TNSN SPEC BAND", "m", 19, 190, STEEL, tracking=1)
+    lfit(d, (176, 88), "GH-C13K-ET982-550", "m", 17, 190, STEEL, tracking=1)
+    d.rectangle([380, 18, 392, 110], fill=accent)
+    gate(d, 424, 64, 62, BONE, 58)
     if hazard_band:
-        hazard(d, (452, 20, 512, 108), 8, INK, (255, 210, 31))
-    d.rectangle([0, 0, W - 1, H - 1], outline=(24, 26, 29), width=3)
+        hazard(d, (452, 16, 512, 112), 8, INK, HAZARD)
+    d.rectangle([0, 0, W - 1, H - 1], outline=(20, 22, 25), width=3)
     return img
 
 
@@ -240,8 +252,7 @@ SHEET = {}
 
 
 def pack(arch, items):
-    """Pack named panels into one 1024 atlas; returns {name: (u0,v0,u1,v1)} in UV space."""
-    atlas = Image.new("RGB", (ATLAS, ATLAS), PLATE)
+    atlas = Image.new("RGB", (ATLAS, ATLAS), SLATE)
     rects = {}
     x = y = 0
     rowh = 0
@@ -281,18 +292,10 @@ if __name__ == "__main__":
         if arch == "id_officer":
             items.append(("chip", chip_label()))
             items.append(("clearance", clearance_panel()))
-        p = pack(arch, items)
-        print("wrote", p, len(items), "panels")
-    # weapons
-    wpn = {
-        "rifle": ("WD-04", "RIFLE", ORANGE),
-        "heavy": ("WD-05", "HEAVY", ORANGE),
-        "marksman": ("WD-08", "MARKS", ORANGE),
-    }
-    for name, (code, label, acc) in wpn.items():
-        atlas = weapon_panel(code, label, acc)
-        atlas.save(os.path.join(OUT, "enemy_wpn_%s_decal.png" % name))
+        print("wrote", pack(arch, items), len(items), "panels")
+    for name, (code, label, acc) in {"rifle": ("WD-04", "RIFLE", ORANGE),
+                                     "heavy": ("WD-05", "HEAVY", ORANGE),
+                                     "marksman": ("WD-08", "MARKS", ORANGE)}.items():
+        weapon_panel(code, label, acc).save(os.path.join(OUT, "enemy_wpn_%s_decal.png" % name))
         print("wrote weapon", name)
-    import json
     json.dump(SHEET, open(os.path.join(OUT, "enemy_decal_rects.json"), "w"), indent=1)
-    print("rects ->", os.path.join(OUT, "enemy_decal_rects.json"))

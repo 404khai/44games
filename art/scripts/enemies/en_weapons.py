@@ -122,6 +122,14 @@ def hazard_side(name, center, length, height, facing='left', n=6):
     return out
 
 
+def vents(prefix, x, y0, z, n=3, w=0.026, gap=0.014, depth=0.010, facing='left'):
+    out = []
+    for i in range(n):
+        out.append(wbox("%s_%d" % (prefix, i), "EN_Ink",
+                        (x, y0 - i * (w + gap), z), (depth, w, 0.030), bevel=0.0))
+    return out
+
+
 def join_parts(objs, name):
     dg = bpy.context.evaluated_depsgraph_get()
     for o in objs:
@@ -266,6 +274,14 @@ def build_heavy():
     P.append(wbox("trigger_guard", "EN_Gunmetal", (0, 0.060, -0.036), (0.038, 0.078, 0.016),
                   bevel=0.002))
     P.append(wbox("sight", "EN_Frame", (0, 0.010, 0.126), (0.046, 0.070, 0.040), bevel=0.003))
+    P.append(wbox("handle", "EN_Gunmetal", (0, -0.060, 0.166), (0.022, 0.150, 0.014), bevel=0.002))
+    P.append(wbox("handle_post_a", "EN_Gunmetal", (0, -0.126, 0.146), (0.020, 0.014, 0.036), bevel=0.001))
+    P.append(wbox("handle_post_b", "EN_Gunmetal", (0, 0.006, 0.146), (0.020, 0.014, 0.036), bevel=0.001))
+    P.append(wbox("shroud_slot_a", "EN_Ink", (0, -0.250, 0.030), (0.056, 0.030, 0.040), bevel=0.0))
+    P.append(wbox("shroud_slot_b", "EN_Ink", (0, -0.310, 0.030), (0.056, 0.030, 0.040), bevel=0.0))
+    P.append(wbox("shroud_brace", "EN_Gunmetal", (0, -0.280, 0.052), (0.040, 0.020, 0.014), bevel=0.001))
+    P += vents("vent_l", 0.058, -0.010, 0.026, 3, 0.022, 0.012, 0.014, 'left')
+    P += vents("vent_r", -0.058, -0.010, 0.026, 3, 0.022, 0.012, 0.014, 'right')
     P.append(wpanel("prt_l", mat, (0.0675, 0.075, 0.040), (0.250, 0.0625), 'left'))
     P.append(wpanel("prt_r", mat, (-0.0675, 0.075, 0.040), (0.250, 0.0625), 'right'))
     P += hazard_side("haz_l", (0.0675, -0.06, 0.040), 0.060, 0.080, 'left', 5)
@@ -310,6 +326,14 @@ def build_marksman():
                   bevel=0.002))
     P.append(wbox("bipod_hub", "EN_Gunmetal", (0, -0.30, -0.004), (0.038, 0.040, 0.028),
                   bevel=0.002))
+    for sgn in (1, -1):
+        P.append(wbox("truss_rail_%d" % sgn, "EN_Gunmetal", (sgn * 0.024, -0.300, 0.006),
+                      (0.010, 0.230, 0.014), bevel=0.001))
+        for i, ty in enumerate((-0.220, -0.300, -0.380)):
+            P.append(wbox("truss_strut_%d_%d" % (sgn, i), "EN_Gunmetal",
+                          (sgn * 0.024, ty, 0.012), (0.010, 0.012, 0.026), bevel=0.001))
+    P += vents("vent_l", 0.030, 0.040, 0.030, 3, 0.020, 0.012, 0.012, 'left')
+    P += vents("vent_r", -0.030, 0.040, 0.030, 3, 0.020, 0.012, 0.012, 'right')
     P.append(wbox("bipod_l", "EN_Gunmetal", (0.026, -0.33, -0.040), (0.010, 0.016, 0.086),
                   (0, 12, 0), bevel=0.001))
     P.append(wbox("bipod_r", "EN_Gunmetal", (-0.026, -0.33, -0.040), (0.010, 0.016, 0.086),
@@ -337,7 +361,7 @@ def build_weapon(name):
     for o in list(bpy.data.objects):
         if o.name.startswith(("rcv", "barrel", "brake", "stock", "butt", "grip", "mag_",
                               "optic", "scope", "rail", "hand_guard", "pump", "cheek",
-                              "bipod", "sight", "trigger", "acc_band", "prt_", "haz_",
+                              "bipod", "sight", "trigger", "truss_", "vent_", "handle", "sling", "shroud_", "acc_band", "prt_", "haz_",
                               "shroud", "bore",
                               "enemy_rifle", "enemy_heavy", "enemy_marksman",
                               "Grip", "Muzzle")):

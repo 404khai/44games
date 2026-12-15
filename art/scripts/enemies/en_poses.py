@@ -99,6 +99,23 @@ def pose_overhead(rig, S):
     rot(rig, 'Head', X, -8)
 
 
+def pose_idle(rig, S):
+    """Combat idle: weapon-height arms, slight crouch, head turned."""
+    for side, sgn in (('L', 1), ('R', -1)):
+        B = 'Left' if sgn > 0 else 'Right'
+        rot(rig, B + 'UpperLeg', X, -8)
+        rot(rig, B + 'LowerLeg', X, 12)
+        point_dir(rig, B + 'Foot', rest_dir(rig, B + 'Foot'))
+        rot(rig, B + 'UpperArm', Z, -34 * sgn)
+        rot(rig, B + 'UpperArm', Y, 58 * sgn)
+        rot(rig, B + 'LowerArm', Z, -46 * sgn)
+        rot(rig, B + 'LowerArm', X, -18)
+        fingers(rig, side, (28, 34, 26))
+    rot(rig, 'Spine', X, 5)
+    rot(rig, 'Chest', Z, 6)
+    rot(rig, 'Head', Z, -16)
+
+
 def pose_aim(rig, S, weapon_len=0.9):
     # right hand on the grip, left hand supporting the fore-end (IK once the weapon is seated)
     rot(rig, 'RightUpperArm', Z, 84)

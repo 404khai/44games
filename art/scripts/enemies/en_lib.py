@@ -17,7 +17,10 @@ O = bpy.data.objects
 # ---------------------------------------------------------------- palette ----
 # One shared palette for the whole cast (style guide §2/§4).
 PALETTE = {
+    "EN_Plate_Slate":   dict(hexc="#2E343A", rough=0.46),
+    "EN_Plate_Steel":   dict(hexc="#5C646B", rough=0.40),
     "EN_Plate_White":   dict(hexc="#D9DCD6", rough=0.44),
+    "EN_Scorch":        dict(hexc="#17140F", rough=0.72),
     "EN_Plate_Orange":  dict(hexc="#FF6A1A", rough=0.42),
     "EN_Plate_Magenta": dict(hexc="#FF1E9E", rough=0.40),
     "EN_Frame":         dict(hexc="#1C1E21", rough=0.28, coat=0.5),
