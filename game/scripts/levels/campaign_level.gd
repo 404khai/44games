@@ -854,6 +854,21 @@ func _late_wiring() -> void:
 	# Emitters are built with the level, so the particle budget has to be re-applied once they exist.
 	DropSettings.apply_particle_budget()
 	_bind_combat_health()
+	_build_vision()
+
+
+## The visor is suit technology, so every runner gets it: the thermal rig, the light tube and the
+## scan pulse come with `VisionRig` and report to the HUD. Machinery the heat pass should show warm
+## is tagged here rather than inside the rig, so a level-thread adds a group and nothing else.
+func _build_vision() -> void:
+	if player == null or player.has_node(^"VisionRig"):
+		return
+	var rig := VisionRig.new()
+	rig.name = "VisionRig"
+	player.add_child(rig)
+	for node in [_lift, _door, _vault, _bomb]:
+		if node is Node3D and not node.is_in_group(&"thermal_machinery"):
+			node.add_to_group(&"thermal_machinery")
 
 
 func _bind_combat_health() -> void:

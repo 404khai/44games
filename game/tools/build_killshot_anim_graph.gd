@@ -102,14 +102,16 @@ func _build_tree() -> AnimationNodeBlendTree:
 	return root
 
 
-## Gaits spread evenly across a 1D space, or a flat list of poses across the same span.
+## Gaits sit on the speed span at the fractions the controller reports (idle 0, walk 0.25, jog 0.5,
+## run 0.75, sprint 1); any other set of poses is spread evenly across the same span, so the last pose
+## in the list is the one a full blend amount reaches.
 func _space(names: Array, count := -1) -> AnimationNodeBlendSpace1D:
 	var space := AnimationNodeBlendSpace1D.new()
 	var total := names.size() if count < 0 else count
 	space.min_space = 0.0
 	space.max_space = 1.0
 	for i in names.size():
-		var at: float = GAITS[i] if total == names.size() and names.size() <= GAITS.size() \
+		var at: float = GAITS[i] if count < 0 and names.size() <= GAITS.size() \
 				else float(i) / maxf(1.0, float(total - 1))
 		space.add_blend_point(_clip(names[i]), at)
 	return space

@@ -18,7 +18,7 @@ exec(open(os.path.join(REPO, "art/scripts/killshot/ks_anim_legs.py")).read())
 
 KS_SPEEDS = {"Walk": 1.8, "Jog": 3.0, "Run": 4.2, "Sprint": 6.6, "Crouch": 1.7}
 KS_RIG = dict(hip=1.031, ankle=0.192, leg=0.839, hip_x=0.114)
-KS_ANKLE_BASE = 0.23    # the standard measures sole heights over a 0.23 m sole stack
+KS_SOLE = sole_for(KS_RIG["ankle"])   # his boot is 0.192 m under the ankle, not the shared 0.23
 
 TAU = math.tau
 def osc(t, amp, phase=0.0): return amp*math.sin(TAU*t + phase)
@@ -27,7 +27,7 @@ def osc(t, amp, phase=0.0): return amp*math.sin(TAU*t + phase)
 def ks_gait(base="Walk", direction="F", crouch=False):
     g = GaitSpec(base="Crouch" if crouch else base, direction=direction,
                  speed=KS_SPEEDS["Crouch" if crouch else base], side_x=0.114,
-                 personality="Killshot", crouch=crouch, **KS_RIG)
+                 personality="Killshot", crouch=crouch, sole_depth=KS_RIG["ankle"], **KS_RIG)
     return g, Track(g)
 
 
@@ -60,7 +60,9 @@ def bake_loco(name, base_pose, base="Walk", direction="F", crouch=False, knee_ou
         apply(spec, (smp.hips_x, smp.hips_y, smp.hips_z))
         for side in ("L", "R"):
             f = smp.foot[side]
-            ankle = (f.x, f.y, f.z - KS_ANKLE_BASE + KS_RIG["ankle"])
+            # the standard is told his sole depth, so its targets are already ankle heights above
+            # the floor for his boot and the target goes through untouched
+            ankle = (f.x, f.y, f.z)
             leg_ik(RIG, side, ankle, f.pitch, f.toe, knee_out)
         key_all(frame)
     polish(act, 'BEZIER')
@@ -77,41 +79,19 @@ for _tag in ("Walk", "Jog", "Run", "Sprint"):
         print("  KS_Loco_%s%s: %d frames, %.2f m/s, stride %.2f m"
               % (_tag, _suffix, _g.frames, _g.speed, _g.stride))
 
-# 8-way strafes, walk and run, rifle in hand
+# 8-way strafes, walk and run, rifle in hand. All eight are baked: the shared state machine carries
+# eight blend points, and the four this loop used to skip were left over from an older pass in the
+# .blend, exporting stale clips that no build owned (a backpedal on the pre-IK pipeline, with its feet
+# 40 mm under the floor).
 DIRS = (("F", 0), ("FL", 45), ("L", 90), ("BL", 135), ("B", 180), ("BR", 225), ("R", 270), ("FR", 315))
 for dname, deg in DIRS:
-    if dname in ("F", "FL", "B", "BL"):
-        continue
-    _act, _g = bake_loco("KS_Loco_Strafe_Walk_%s" % dname, RIFLE_LOW, base="Walk", direction=dname)
-    _act, _g = bake_loco("KS_Loco_Strafe_Run_%s" % dname, RIFLE_LOW, base="Run", direction=dname)
+    _act, _g = bake_loco("KS_Loco_Strafe_Walk_%s" % dname, RIFLE_LOW, base="Walk", direction=dname,
+                         knee_out=0.20)
+    _act, _g = bake_loco("KS_Loco_Strafe_Run_%s" % dname, RIFLE_LOW, base="Run", direction=dname,
+                         knee_out=0.20)
 
-# crouch: idle, forward, and the four cardinals
-# The crouch idle is the crouch cycle held still: it takes the same solved stance at t=0 so the
-# idle, the creep and the stand<->crouch transitions all share one pelvis height and one foot
-# stagger (a separately authored crouch idle used to sit 8 cm higher than the creep).
-_g, _track = ks_gait(base="Crouch", direction="F", crouch=True)
-_smp = _track.sample(0.0)
-_act = new_action("KS_Loco_Crouch_Idle")
-_spec = merge(RIFLE_LOW, {
-    "Hips": [(Z, _smp.hips_yaw), (Y, _smp.hips_roll), (X, _smp.hips_pitch)],
-    "Spine": [(X, _smp.spine_pitch * 0.5), (Z, _smp.spine_yaw * 0.55)],
-    "Chest": [(X, _smp.chest_pitch), (Z, _smp.chest_yaw)],
-    "Neck": [(X, _smp.neck_pitch)], "Head": [(X, _smp.head_pitch)]})
-apply(_spec, (_smp.hips_x, _smp.hips_y, _smp.hips_z))
-for _side in ("L", "R"):
-    _f = _smp.foot[_side]
-    leg_ik(RIG, _side, (_f.x, _f.y, _f.z - KS_ANKLE_BASE + KS_RIG["ankle"]), _f.pitch, _f.toe, 0.20)
-key_all(1)
-key_all(60)
-polish(_act, 'BEZIER')
-_act.use_frame_range = True
-_act.frame_start = 1; _act.frame_end = 60
-_act["loop"] = True
-print("  KS_Loco_Crouch_Idle: 60 frames, held crouch stance")
-_act, _g = bake_loco("KS_Loco_Crouch_Walk", RIFLE_LOW, base="Crouch", direction="F")
-for dname in ("F", "B", "L", "R"):
-    _act, _g = bake_loco("KS_Loco_Crouch_Strafe_%s" % dname, RIFLE_LOW, base="Crouch",
-                         direction=dname)
+# crouch: the whole crouched set lives in ks_anim_crouch.py, which ks_11 runs after this file - the
+# idle, all eight creep directions, the armed crouch, the two pivots and the two transitions.
 
 
 # idle

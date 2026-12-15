@@ -22,6 +22,7 @@ from `scripts/ui/drop_ui.gd` — screens never hard-code a colour or a corner ra
 | `scripts/ui/hud_map.gd` | The facility map: one plan, two presentations (Neuromancer's tablet, the suit's visor). |
 | `scripts/ui/map_reveal.gd` | What has been explored; rides the mission checkpoint. |
 | `scripts/ui/hud_vitals.gd`, `hud_compass.gd`, `hud_belt.gd`, `hud_subtitles.gd`, `hud_cyber.gd` | HUD components. |
+| `scripts/ui/hud_scan.gd` | The visor block (thermal, night vision, the suit cell, the pulse's state) and the scan panel a pulse populates. Fed by `scripts/vision/vision_rig.gd`; see [docs/vision-modes.md](../../docs/vision-modes.md). |
 | `scripts/ui/hud_skin.gd` + `ui/hud/skins/*.tres` | Per-runner HUD skins. |
 | `scripts/ui/character_stage.gd` | The 3D runner stage (turntable, lighting preset, auto-framing). |
 | `scripts/ui/settings_panel.gd` | Settings UI, reused by the settings screen and the pause overlay. |
@@ -65,6 +66,9 @@ signal trace_changed(value: float, state: StringName)                  # clear /
 signal target_changed(target: Dictionary)                              # {name, archetype, affiliation, range, abilities, logged, resist}
 signal prompts_changed(prompts: Array)                                 # {key, label}
 signal network_changed(data: Dictionary)                               # {network, cameras, cameras_max, recording, uplink}
+signal vision_changed(mode: StringName, active: bool, charge: float, capacity: float)  # thermal / night / none
+signal scan_changed(contacts: Array, radius: float, coherence: float)  # {name, archetype, distance, bearing, confidence, band, through_wall, in_cover, concealed}
+signal scan_state_changed(ready: bool, cooldown_left: float, cooldown_max: float, cost: float)
 signal hit_registered(kind: StringName)                                # &"hit" / &"kill"
 signal damage_taken(direction: float, amount: float)
 ```

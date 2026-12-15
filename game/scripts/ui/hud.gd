@@ -21,6 +21,7 @@ const _SIGNAL_HANDLERS: Array[StringName] = [
 	&"mission_time_changed", &"bandwidth_changed", &"tool_state_changed",
 	&"quickhacks_changed", &"trace_changed", &"target_changed", &"prompts_changed",
 	&"cloak_changed", &"network_changed", &"hit_registered", &"damage_taken",
+	&"vision_changed", &"scan_changed", &"scan_state_changed",
 ]
 
 var skin: HudSkin
@@ -93,6 +94,7 @@ var _plates: Array[Control] = []
 var _vignette: ColorRect
 var _boot: BootSequence
 var _cyber: HudCyber
+var _scan: HudScan
 var _lock_node: Node3D
 var _lock_radius := 0.9
 
@@ -151,6 +153,11 @@ func _build() -> void:
 	_cyber.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_cyber.visible = false
 	_scale.add_child(_cyber)
+
+	_scan = HudScan.new()
+	_scan.name = "ScanOverlay"
+	_scan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_scale.add_child(_scan)
 
 	_crosshair = Crosshair.new()
 	_crosshair.name = "Crosshair"
@@ -515,6 +522,9 @@ func _layout_pass() -> void:
 	if _belt:
 		_belt.position = _layout.belt.position
 		_belt.size = _layout.belt.size
+	if _scan:
+		_scan.set_layout_rects(_layout.visor, _layout.scan)
+		_scan.suppressed = cyber_active()
 	if _ammo_root:
 		_ammo_root.position = _layout.ammo.position
 		_ammo_root.size = _layout.ammo.size
@@ -678,6 +688,12 @@ func _handler_for(signal_name: StringName) -> Callable:
 			return _on_hit
 		&"damage_taken":
 			return _on_damage
+		&"vision_changed":
+			return set_vision
+		&"scan_changed":
+			return set_scan
+		&"scan_state_changed":
+			return set_scan_state
 	return Callable()
 
 
@@ -872,6 +888,40 @@ func set_network(data: Dictionary) -> void:
 		_cyber.recording = bool(data.get("recording", _cyber.recording))
 		_cyber.uplink = float(data.get("uplink", _cyber.uplink))
 		_cyber.queue_redraw()
+
+
+## The visor: which sensor is on and what the cell has left (scripts/vision/vision_rig.gd).
+func set_vision(mode: StringName, active: bool, charge: float, capacity: float) -> void:
+	if _scan == null:
+		return
+	_scan.mode = mode if active else &"none"
+	_scan.charge = clampf(charge, 0.0, maxf(1.0, capacity))
+	_scan.capacity = maxf(1.0, capacity)
+	_scan.queue_redraw()
+
+
+## What the scan pulse resolved, as `ScanPulse.contacts_for()` builds it. `coherence` is 1.0 while
+## the wave is out and falls to 0 as the picture decays, so the panel empties itself.
+func set_scan(contacts: Array, radius: float, coherence: float) -> void:
+	if _scan == null:
+		return
+	_scan.radius = radius
+	_scan.coherence = coherence
+	_scan.wave = coherence
+	_scan.contacts = contacts if coherence > 0.0 else []
+	_scan.queue_redraw()
+
+
+## The pulse's availability: ready, cooling for `cooldown_left` of `cooldown_max`, for `cost` of the
+## cell. The HUD states a refusal in words rather than doing nothing.
+func set_scan_state(ready: bool, cooldown_left: float, cooldown_max: float, cost: float) -> void:
+	if _scan == null:
+		return
+	_scan.scan_ready = ready
+	_scan.cooldown_left = maxf(0.0, cooldown_left)
+	_scan.cooldown_max = maxf(0.01, cooldown_max)
+	_scan.pulse_cost = cost
+	_scan.queue_redraw()
 
 
 ## Locks the wireframe onto a world node (the scanned enemy) and tracks it to screen space.
@@ -1290,6 +1340,10 @@ func layout_rects() -> Array[Dictionary]:
 ## The node that paints a cluster, so a test can compare what was laid out with what was placed.
 func cluster_node(id: String) -> Control:
 	match id:
+		"visor", "scan":
+			# One control paints both plates (`HudScan`), so there is no single node rect to compare;
+			# the table check above is what holds them clear of every other cluster.
+			return null
 		"zone":
 			return _zone_column
 		"state":

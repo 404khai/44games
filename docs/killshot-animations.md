@@ -11,13 +11,16 @@ build reproduces every clip.
 |---|---|
 | `art/scripts/killshot/ks_anim_lib.py` | Pose primitives: `apply()`, `merge()`, `bump()`, `clip()`, the finger poses |
 | `art/scripts/killshot/ks_anim_bases.py` | **Source of truth for the hold.** The six base stances: weapon seated in world space, both hands solved onto the grip markers |
-| `art/scripts/killshot/ks_anim_build.py` | Locomotion: walk/jog/run/sprint, 8-way strafes, crouch, idle, turns, starts and stops |
+| `art/scripts/killshot/ks_anim_build.py` | Locomotion: walk/jog/run/sprint, 8-way strafes, idle, turns, starts and stops |
+| `art/scripts/killshot/ks_anim_crouch.py` | The crouch set: idle, eight creep directions, the armed crouch, the two pivots, the two transitions |
+| `art/scripts/killshot/ks_anim_legs.py` | Leg IK from an ankle target, and the ankle height a pitched boot needs for *this* rig's sole depth |
 | `art/scripts/killshot/ks_anim_build2.py` | Traversal, weapon handling (draw, aim, fire, reload, melee, stow, swap) |
 | `art/scripts/killshot/ks_anim_build3.py` | Reactions, deaths and takedowns |
 | `art/scripts/killshot/ks_11_build_animations.py` | The rebuild entry point: helpers, the three clip builders, the GLB export |
 | `art/scripts/killshot/ks_09_validate.py` | Holds the stances to account: every hand within 2 mm of its marker, or the build fails |
 | `art/scripts/killshot/ks_10_stance_sheets.py` | Cycles (CPU) stance contact sheets for review |
-| `game/assets/characters/killshot/killshot.glb` | Runtime character: mesh, 55-bone rig, hand grip sockets, 82 clips |
+| `art/scripts/killshot/ks_13_crouch_sheets.py` | Cycles (CPU) pose sheets for the crouch set: three views per clip, the transitions and the creep from the side |
+| `game/assets/characters/killshot/killshot.glb` | Runtime character: mesh, 55-bone rig, hand grip sockets, 95 clips |
 | `game/characters/killshot/killshot.tscn` | Character scene: glb instance, `AnimationTree` |
 | `game/characters/killshot/killshot_animation.tres` | `AnimationNodeBlendTree`: the graph |
 | `game/scripts/player/killshot_animation_tree.gd` | Maps the shared controller's parameters onto the graph |
@@ -31,7 +34,8 @@ build reproduces every clip.
 
 | Group | Clips |
 |---|---|
-| `KS_Loco_*` | `Idle`, `Walk`, `Jog`, `Run`, `Sprint`, `*_Pistol`, `Strafe_{Walk,Run}_<Dir>`, `Crouch_*`, `Start_*`, `Stop_*`, `Turn_{L,R}`, `Idle_Aim_{Rifle,Pistol}` |
+| `KS_Loco_*` | `Idle`, `Walk`, `Jog`, `Run`, `Sprint`, `*_Pistol`, `Strafe_{Walk,Run}_<Dir>`, `Start_*`, `Stop_*`, `Turn_{L,R}`, `Idle_Aim_{Rifle,Pistol}` |
+| `KS_Loco_Crouch_*` | `Idle`, `Walk`, `Strafe_{F,B,L,R,FL,FR,BL,BR}`, `Combat_Idle`, `Combat_{F,B,L,R}`, `Turn_{L,R}`, and `KS_Loco_Stand_To_Crouch` / `KS_Loco_Crouch_To_Stand` |
 | `KS_Trav_*` | `Jump_Takeoff`, `Airborne`, `Land_Soft`, `Land_Hard`, `Vault`, `Mantle`, `Ledge_Hang`, `Ledge_Climb`, `Slide`, `Freefall_Spread`, `Freefall_Dive` |
 | `KS_{Rifle,Pistol}_*` | `Draw`, `Idle_Low`, `Idle_High`, `Aim`, `Fire`, `Fire_Burst` (rifle), `Reload`, `Melee`, `Stow` |
 | `KS_Swap_*` | `Pistol_to_Rifle`, `Rifle_to_Pistol` |
@@ -78,7 +82,50 @@ The result, per stance (from `ks_09_validate.py`):
 | `PISTOL_AIM` | 77° / 78° | forward, +8° | 23 cm |
 | `PISTOL_HIGH` | 30° / 63° | up, +71° | 31 cm |
 
-## 4. Rebuilding
+
+## 4. The crouch set
+
+The crouch is the one part of the set that is **authored, not retargeted**. Killshot plays under the
+shared Sentinel state machine, and the shared machine names eighteen crouched states; Sentinel's clips
+cannot stand in for them, because his crouch holds a sword and these are the states where the hands
+matter most. `ks_anim_crouch.py` builds all eighteen from the same standard every other crouched
+runner folds into:
+
+| Part | What it is |
+|---|---|
+| `CROUCH_STANCE` | `locomotion_standard.crouch_stance()` at **his** personality drop: pelvis 0.575 m down and 55 mm back, spine folded 30°, head pitched back onto the sight line, boots staggered (0.175 m ahead, 0.135 m behind) with the weight on the balls and the knees splayed 0.30 m out of the hip line |
+| `Crouch_Idle` / `Crouch_Combat_Idle` | 60 frames of the stance breathing twice, shifting its weight over the leading boot and scanning the head, on the low carry and on the raised, braced hold |
+| `Crouch_Walk`, `Crouch_Strafe_<Dir>` | the shared gait engine at 1.7 m/s in eight directions, so a diagonal creep is the same cycle turned a quarter, not a shorter one |
+| `Crouch_Combat_<Dir>` | the same creep under the sights-up hold |
+| `Crouch_Turn_{L,R}` | 26 frames pivoting on the ball of the turning boot while the head leads the pelvis by a quarter cycle |
+| `Stand_To_Crouch` / `Crouch_To_Stand` | 18 and 22 frames, the pelvis leading and the boots re-staggering behind it, starting and ending on exactly the poses the graph hands over to |
+
+Three things make the poses hold up rather than merely exist:
+
+* **The hold survives the fold.** The rifle is not re-posed per clip: the stance solved in
+  `ks_anim_bases.py` carries the hands, and the crouch only folds the spine, hips and legs around it, so
+  both hands stay on the gun through every crouched state and the muzzle keeps pointing where the
+  stance pointed it.
+* **The feet are solved against his boot, not the shared one.** `ks_anim_legs.ankle_for()` takes the
+  rig's own 0.192 m ankle height instead of the standard's 0.23 m sole stack. With the shared constant
+  an ankle is correct only with the boot flat and digs in by `(0.23 − 0.192)·cos(pitch)` everywhere
+  else — 10 mm at a 44° toe-off.
+* **The IK is evaluated, not assumed.** `leg_ik` updates the view layer between the thigh, shin and
+  foot assignments. Without that the shin solves against the previous thigh and the boot lands half a
+  metre from its target — the defect that had the whole gait set 50 mm off the floor and 182 mm of
+  slip per step before this pass.
+
+Measured off the exported `.glb` (`art/scripts/validate_locomotion.py`): the creep holds 0.71–0.73
+duty at the 1.7 m/s the controller plays it at, with the planted sole moving under 14 mm across a
+stance, and the pelvis travels 22 mm. The reported crouch crown stays inside his 1.20 m capsule.
+
+The clip the level actually plays is not this `.glb`: `game/scenes/characters/killshot.tscn` builds his
+library by retargeting Sentinel's set (`game/tools/build_runner_models.gd`), and that tool's `NATIVE`
+table folds these eighteen clips in under the shared names. `game/tests/killshot_test.gd` asserts the
+shared machine resolves every clip from his library with nothing stood in — the alias table this pass
+deleted had thirteen lines in it, and an alias is invisible in the graph.
+
+## 5. Rebuilding
 
 ```sh
 # Actions + GLB + saved .blend (Cycles-free; the export needs a real window, so no -b)
@@ -88,13 +135,17 @@ KS_REPO="$PWD" blender art/blender/killshot.blend \
 # Checks: the stances first, then Godot's contract
 KS_REPO="$PWD" blender -b art/blender/killshot.blend --python art/scripts/killshot/ks_09_validate.py
 GODOT=$(command -v godot) game/tests/run_killshot_tests.sh
+
+# The crouch pose sheets (CPU Cycles, single frames)
+KS_REPO="$PWD" KS_RENDERS=renders/CAPY-45 blender -b art/blender/killshot.blend \
+  --python art/scripts/killshot/ks_13_crouch_sheets.py
 ```
 
-`ks_11_build_animations.py` exits non-zero unless exactly 82 Actions exist, so a missing clip fails the
+`ks_11_build_animations.py` exits non-zero unless exactly 95 Actions exist, so a missing clip fails the
 build instead of shipping a gap. `KS_REPO`, `KS_RENDERS`, `KS_WORK` and `KS_SAMPLES` override the repo
 root, the render folder, the scratch folder and the Cycles sample count.
 
-## 5. The weapon and the magazine
+## 6. The weapon and the magazine
 
 The weapon is not part of the animation: the hand is posed so that the weapon's `Grip` frame sits in
 `RightHand_Grip`, and `KillshotWeaponRig` seats it with `weapon.transform = grip.transform.affine_inverse()`
@@ -106,7 +157,7 @@ On reload the magazine is driven from the reload clip's normalised time
 and is seated again by 80 %. `KS_{Rifle,Pistol}_Reload` is authored with the support hand pulling down
 and re-seating over that same window, so the part follows the hand rather than floating.
 
-## 6. The graph
+## 7. The graph
 
 ```
 AnimationNodeBlendTree "killshot_animation"
@@ -125,8 +176,13 @@ AnimationNodeBlendTree "killshot_animation"
 answers the condition paths in `_get()`/`_set()` and turns each one into a blend amount, so the
 character-agnostic controller needed no change. `set_weapon(is_pistol)` drives the weapon blends.
 
-## 7. Review renders
+## 8. Review renders
 
 `ks_10_stance_sheets.py` renders each stance with Cycles on the CPU (there is no GPU on the build
 machine): front, side, three-quarter and a hands close-up per stance, at `KS_SAMPLES` samples with
 denoising (20–32 samples is enough for flat-colour hard surfaces).
+
+`ks_13_crouch_sheets.py` does the same for the crouch set: every crouched clip from one fixed
+three-quarter camera on a single sheet, the two transitions and the creep from the side where the
+pelvis lead, the foot stagger and the roll read, the carry beside the armed crouch, and the standing
+idle beside the crouch so the drop is visible without a tape measure.

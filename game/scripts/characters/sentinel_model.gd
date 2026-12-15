@@ -86,21 +86,9 @@ var _crouch_combat_ready := false
 ## The runner's exported library can lag the shared state machine (Killshot's is built from Sentinel's
 ## set). A clip the machine names but the library lacks leaves that blend point with nothing to play, so
 ## the nearest authored clip stands in until the export carries the real one: delete a line when it does.
-const CLIP_ALIASES := {
-	&"Sentinel_Crouch_FL": &"Sentinel_Crouch_F",
-	&"Sentinel_Crouch_FR": &"Sentinel_Crouch_F",
-	&"Sentinel_Crouch_BL": &"Sentinel_Crouch_B",
-	&"Sentinel_Crouch_BR": &"Sentinel_Crouch_B",
-	&"Sentinel_Crouch_Turn_L": &"Sentinel_Crouch_L",
-	&"Sentinel_Crouch_Turn_R": &"Sentinel_Crouch_R",
-	&"Sentinel_Stand_To_Crouch": &"Sentinel_Crouch_Idle",
-	&"Sentinel_Crouch_To_Stand": &"Sentinel_Crouch_Idle",
-	&"Sentinel_Crouch_Combat_Idle": &"Sentinel_Crouch_Idle",
-	&"Sentinel_Crouch_Combat_F": &"Sentinel_Crouch_F",
-	&"Sentinel_Crouch_Combat_B": &"Sentinel_Crouch_B",
-	&"Sentinel_Crouch_Combat_L": &"Sentinel_Crouch_L",
-	&"Sentinel_Crouch_Combat_R": &"Sentinel_Crouch_R",
-}
+## Killshot's crouch set landed in full (his own clips, folded in by `tools/build_runner_models.gd`), so
+## the thirteen crouch lines that stood in for him are gone: the tree resolves every clip he plays.
+const CLIP_ALIASES := {}
 
 
 func _ready() -> void:
