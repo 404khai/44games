@@ -41,6 +41,7 @@ func _run() -> void:
 	await _escape_routes()
 	await _brand()
 	await _switch_characters()
+	await _runner_models()
 	await _settings_persist()
 	await _every_setting()
 	await _rebind_keys()
@@ -252,6 +253,185 @@ func _switch_characters() -> void:
 	screen.queue_free()
 	await get_tree().process_frame
 	Game.select_character(&"killshot")
+
+
+
+## Every runner loads its own model, materials and HUD skin everywhere the shell or the field shows it:
+## the character select stage, the level's player, the opening sequence and the results card. A missing
+## `model_scene` used to leave Killshot on the graybox placeholder in the level while the stage showed
+## the real one, and a wrong wrapper would put another runner's body on the card -- both look like "the
+## same green model" on screen, so both are checks now.
+func _runner_models() -> void:
+	for definition: CharacterDefinition in Game.characters:
+		var id := String(definition.id)
+		_check(definition.model_scene != null, "%s carries a model scene" % id)
+		if definition.model_scene == null:
+			continue
+		var path := definition.model_scene.resource_path
+		_check(path == "res://scenes/characters/%s.tscn" % id, "%s model is %s" % [id, path])
+		var wrapper := FileAccess.get_file_as_string(path)
+		_check(wrapper.contains("assets/characters/%s/%s.glb" % [id, id]),
+			"%s wrapper points at its own glb" % id)
+
+		# The stage in character select.
+		var stage := CharacterStage.new()
+		stage.preview_width = 64
+		stage.preview_height = 64
+		add_child(stage)
+		await _frames(2)
+		stage.set_runner(definition, false)
+		await _frames(2)
+		_check(not stage.using_placeholder(), "%s stage is not a placeholder" % id)
+		var stage_model := stage.model
+		_check(stage_model != null and stage_model.scene_file_path == path,
+			"%s stage loads %s (%s)" % [id, path, stage_model.scene_file_path if stage_model else "none"])
+		if stage_model:
+			_check(_wears_own_palette(stage_model, definition),
+				"%s stage model wears its own palette" % id)
+		stage.queue_free()
+		await get_tree().process_frame
+
+		# The level's player.
+		var player := (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
+		add_child(player)
+		await _frames(2)
+		player.set(&"definition", definition)
+		player.call(&"_load_model")
+		await _frames(2)
+		var model: Node3D = player.get(&"model")
+		_check(model != null and model.scene_file_path == path,
+			"%s player loads %s (%s)" % [id, path, model.scene_file_path if model else "none"])
+		if model:
+			_check(_wears_own_palette(model, definition),
+				"%s player model wears its own palette" % id)
+		player.queue_free()
+		await get_tree().process_frame
+
+		# The opening sequence.
+		var intro_path := "res://scenes/cinematic/runner_%s.tscn" % id
+		_check(ResourceLoader.exists(intro_path), "%s has an intro model" % id)
+		if ResourceLoader.exists(intro_path):
+			var intro_text := FileAccess.get_file_as_string(intro_path)
+			_check(intro_text.contains("assets/characters/%s/%s.glb" % [id, id]),
+				"%s intro uses its own glb" % id)
+			var intro_model := (load(intro_path) as PackedScene).instantiate()
+			add_child(intro_model)
+			await _frames(2)
+			_check(_wears_own_palette(intro_model, definition),
+				"%s intro model wears its own palette" % id)
+			intro_model.queue_free()
+			await get_tree().process_frame
+
+		# The animation graph. Killshot and Sentinel share one state machine (the retargeted libraries
+		# keep Sentinel's clip names), so a library that stops naming them leaves a runner frozen.
+		var model_scene := (load(path) as PackedScene).instantiate()
+		add_child(model_scene)
+		await _frames(2)
+		var trees := model_scene.find_children("*", "AnimationTree", true, false)
+		_check(trees.size() > 0, "%s has an animation tree" % id)
+		if trees.size() > 0:
+			var tree := trees[0] as AnimationTree
+			var clip_player := tree.get_node_or_null(tree.anim_player) as AnimationPlayer
+			_check(clip_player != null, "%s animation tree is wired to a player" % id)
+			var clips: Array[StringName] = []
+			_collect_animations(tree.tree_root, clips)
+			_check(clips.size() > 40, "%s state machine names its clips (%d)" % [id, clips.size()])
+			if clip_player:
+				var missing: Array[String] = []
+				for clip in clips:
+					if not clip_player.has_animation(clip):
+						missing.append(String(clip))
+				_check(missing.is_empty(), "%s library resolves every clip %s" % [id, missing.slice(0, 3)])
+		model_scene.queue_free()
+		await get_tree().process_frame
+
+		# The HUD skin, and that no two runners share one.
+		var skin := HudSkin.for_runner(definition.id)
+		_check(skin != null and skin.id == definition.id, "%s HUD skin is its own (%s)" % [id, skin.id if skin else "none"])
+		_check(Game.characters.filter(func(other: CharacterDefinition) -> bool:
+			return HudSkin.for_runner(other.id).resource_path == HudSkin.for_runner(definition.id).resource_path).size() == 1,
+			"%s HUD skin is not another runner's" % id)
+	# The results card names the runner that earned the rank, from Game, not a hard-coded name.
+	var results := (load(SCREENS["results"]) as PackedScene).instantiate()
+	Game.select_character(&"sentinel")
+	add_child(results)
+	await _frames(6)
+	var card_text := ""
+	for label in results.find_children("*", "Label", true, false):
+		var text := (label as Label).text
+		if text.contains("//") and text.contains("INFILTRATOR"):
+			card_text = text
+	_check(card_text.contains("SENTINEL"), "results card names the runner that ran it (%s)" % card_text)
+	results.queue_free()
+	await get_tree().process_frame
+	Game.select_character(&"killshot")
+
+
+## True when one of the node's own materials is nearest to this runner's primary colour and close to
+## it. Nearest-primary rather than a fixed tolerance: the models are hand-painted a shade or two off the
+## definition's palette (Sentinel's cobalt reads #0910cd against #1a2be6), and dark greys sit within
+## any tolerance of another runner's dark primary, so an absolute match would either miss the runner or
+## find the wrong one.
+func _wears_own_palette(node: Node, definition: CharacterDefinition, tolerance := 0.25) -> bool:
+	var own := definition.primary_color
+	var others: Array[Color] = []
+	for other: CharacterDefinition in Game.characters:
+		if other.id != definition.id:
+			others.append(other.primary_color)
+	for child in node.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := child as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		for surface in mesh_instance.mesh.get_surface_count():
+			var colour := _material_colour(mesh_instance.get_active_material(surface))
+			if colour.a <= 0.0:
+				continue
+			var to_own := _palette_distance(colour, own)
+			if to_own > tolerance:
+				continue
+			var nearest_other := 1.0
+			for other in others:
+				nearest_other = minf(nearest_other, _palette_distance(colour, other))
+			if to_own < nearest_other:
+				return true
+	return false
+
+
+## Every animation the state machine can ask for, through blend spaces and nested trees.
+func _collect_animations(node: AnimationNode, out: Array[StringName]) -> void:
+	if node == null:
+		return
+	if node is AnimationNodeAnimation:
+		out.append((node as AnimationNodeAnimation).animation)
+	elif node is AnimationNodeStateMachine:
+		var machine := node as AnimationNodeStateMachine
+		for name in machine.get_node_list():
+			_collect_animations(machine.get_node(name), out)
+	elif node is AnimationNodeBlendSpace1D:
+		var space := node as AnimationNodeBlendSpace1D
+		for i in space.get_blend_point_count():
+			_collect_animations(space.get_blend_point_node(i), out)
+	elif node is AnimationNodeBlendSpace2D:
+		var space := node as AnimationNodeBlendSpace2D
+		for i in space.get_blend_point_count():
+			_collect_animations(space.get_blend_point_node(i), out)
+	elif node is AnimationNodeBlendTree:
+		var tree := node as AnimationNodeBlendTree
+		for name in tree.get_node_list():
+			if name != &"output":
+				_collect_animations(tree.get_node(name), out)
+
+
+func _material_colour(material: Material) -> Color:
+	if material is StandardMaterial3D:
+		return (material as StandardMaterial3D).albedo_color
+	if material is ORMMaterial3D:
+		return (material as ORMMaterial3D).albedo_color
+	return Color(0, 0, 0, 0)
+
+
+func _palette_distance(a: Color, b: Color) -> float:
+	return maxf(maxf(absf(a.r - b.r), absf(a.g - b.g)), absf(a.b - b.b))
 
 
 # --- Settings ------------------------------------------------------------------
