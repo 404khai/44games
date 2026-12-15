@@ -212,7 +212,7 @@ func _travel(state: StringName) -> void:
 func play(state: StringName) -> bool:
 	if _playback == null:
 		return false
-	if not _state_exists(state) and not _tree.get_parameter_list().has(StringName(String(_state_path(state)) + "/current_length")):
+	if not _state_exists(state) and _tree.get(StringName(String(_state_path(state)) + "/current_length")) == null:
 		push_warning("SentinelModel: no state %s" % state)
 		return false
 	if state in ARMED_ONLY and not _sword_in_hand:

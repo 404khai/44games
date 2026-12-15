@@ -87,8 +87,16 @@ func _find_skeleton(model: Node3D) -> Skeleton3D:
 
 
 func _tree_has_combat_params(tree: AnimationTree) -> bool:
-	for param in tree.get_parameter_list():
-		if String(param).begins_with(PARAM_ROOT):
+	for prop in tree.get_property_list():
+		if String(prop.get("name", "")).begins_with(PARAM_ROOT):
+			return true
+	return false
+
+
+## AnimationTree exposes its parameters as plain properties in Godot 4.7; there is no parameter list.
+func _has_param(tree: AnimationTree, name: String) -> bool:
+	for prop in tree.get_property_list():
+		if String(prop.get("name", "")) == name:
 			return true
 	return false
 
@@ -162,7 +170,7 @@ func _set_trigger(action: StringName) -> void:
 	if animation_tree == null:
 		return
 	var param := String(PARAM_ROOT + String(action))
-	if param in animation_tree.get_parameter_list():
+	if _has_param(animation_tree, param):
 		animation_tree.set(param, true)
 
 
@@ -181,5 +189,5 @@ func _push_params() -> void:
 
 func _write_param(name: String, value: Variant) -> void:
 	var key := PARAM_ROOT + name
-	if key in animation_tree.get_parameter_list():
+	if _has_param(animation_tree, key):
 		animation_tree.set(key, value)

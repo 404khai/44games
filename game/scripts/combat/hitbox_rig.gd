@@ -73,7 +73,7 @@ func build(target_model: Node3D, target_health: HealthComponent, height_scale :=
 		attachment.add_child(zone)
 		hitboxes.append(zone)
 		_attachments.append(attachment)
-	if health:
+	if health and not health.plate_broken.is_connected(_on_plate_broken):
 		health.plate_broken.connect(_on_plate_broken)
 
 
