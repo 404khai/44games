@@ -1,0 +1,122 @@
+{
+ "character": {
+  "file": "game/assets/characters/neuromancer/neuromancer.glb",
+  "joints": 60,
+  "extra_bones": [
+   "Deck_Deploy",
+   "Deck_Dock",
+   "LeftHand_Grip",
+   "LeftPauldron",
+   "RightHand_Grip",
+   "RightPauldron",
+   "Tablet_Holster"
+  ],
+  "height_m": 2.036,
+  "floor_m": 0,
+  "tris": 22606,
+  "materials": [
+   "NM_Plate",
+   "NM_PlateD",
+   "NM_PlateL",
+   "NM_Print",
+   "NM_Face",
+   "NM_Frame",
+   "NM_GreenGlow",
+   "NM_Ink",
+   "NM_Khaki",
+   "NM_RedGlow",
+   "NM_Deck_Shell",
+   "NM_Lime",
+   "NM_Metal",
+   "NM_Rubber",
+   "NM_Sage",
+   "NM_Grey",
+   "NM_GreyD",
+   "NM_MeshD",
+   "NM_RedCable",
+   "NM_LimeD",
+   "NM_Gold"
+  ],
+  "emissive": [
+   "NM_Print",
+   "NM_Face",
+   "NM_GreenGlow",
+   "NM_RedGlow",
+   "NM_RedCable"
+  ],
+  "images": 2,
+  "issues": [],
+  "ok": true
+ },
+ "cyberdeck": {
+  "file": "game/assets/props/cyberdeck/cyberdeck.glb",
+  "nodes": 44,
+  "tris": 12798,
+  "materials": [
+   "NM_Deck_Side",
+   "NM_Metal",
+   "NM_RedGlow",
+   "NM_Deck_Print",
+   "NM_Deck_Rubber",
+   "NM_Deck_Shell",
+   "NM_Gold",
+   "NM_Ink",
+   "NM_Rib_Green",
+   "NM_Rib_Red",
+   "NM_Rib_Cyan",
+   "NM_Rib_Orange",
+   "NM_Rib_Violet",
+   "NM_Rib_White"
+  ],
+  "width_m": 0.26,
+  "depth_m": 0.438,
+  "images": 2,
+  "issues": [],
+  "ok": true
+ },
+ "tablet": {
+  "file": "game/assets/props/tablet/tablet.glb",
+  "nodes": 35,
+  "tris": 12436,
+  "materials": [
+   "NM_Deck_Print",
+   "NM_Deck_Shell",
+   "NM_Ink",
+   "NM_Metal",
+   "NM_Deck_Rubber",
+   "NM_Rib_Cyan",
+   "NM_Rib_Red",
+   "NM_Deck_Side",
+   "NM_Gold",
+   "NM_RedGlow",
+   "NM_Rib_Green",
+   "NM_Rib_Orange",
+   "NM_Rib_Violet",
+   "NM_Rib_White",
+   "NM_Rib_Amber"
+  ],
+  "width_m": 0.262,
+  "depth_m": 0.249,
+  "images": 2,
+  "issues": [],
+  "ok": true
+ },
+ "dagger": {
+  "file": "game/assets/weapons/dagger/dagger.glb",
+  "nodes": 10,
+  "tris": 4476,
+  "materials": [
+   "NM_BladeSteel",
+   "NM_Deck_Shell",
+   "NM_Gold",
+   "NM_Ink",
+   "NM_Lime",
+   "NM_Sage"
+  ],
+  "width_m": 0.063,
+  "depth_m": 0.257,
+  "images": 0,
+  "issues": [],
+  "ok": true
+ }
+}

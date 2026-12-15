@@ -34,9 +34,11 @@ step() {
 
 step import no-gate --import
 step editor gate --editor --quit
+step ui gate res://tests/ui_smoke_test.tscn
 step smoke gate res://tests/smoke_test.tscn
 step levels gate res://levels/tests/level_smoke.tscn
 step audio gate res://tests/audio_test.tscn
+grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^checks:|^LEVEL SMOKE" "$LOG_DIR/levels.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"

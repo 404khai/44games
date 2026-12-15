@@ -11,6 +11,7 @@
 ##   SliceDirector.clearance_granted                 the clearance sting
 ##   SliceDirector.gate_opened                       a groan from the gate that moved
 ##   PauseMenu.resumed                               a UI back tick
+##   every BaseButton (menu, pause, HUD)              ui.move on focus, ui.confirm on press
 ##
 ## Hooks the combat, AI, VFX and mission threads call directly (documented in docs/audio-guide.md):
 ##
@@ -58,6 +59,39 @@ func _on_node_added(node: Node) -> void:
 		_bind_player(node as ThirdPersonCharacter)
 	elif node is SliceDirector and (director == null or not is_instance_valid(director)):
 		_bind_director(node as SliceDirector)
+	elif node is BaseButton:
+		_bind_button(node as BaseButton)
+	elif node is CanvasLayer and node.has_signal(&"resumed"):
+		_bind_pause_menu(node)
+
+
+## Menu and HUD buttons get audio without touching the UI scripts: focus and click are the two
+## moments every BaseButton already reports.
+func _bind_button(button: BaseButton) -> void:
+	if button.has_meta(&"audio_hooked"):
+		return
+	button.set_meta(&"audio_hooked", true)
+	button.focus_entered.connect(_on_button_focus)
+	button.pressed.connect(_on_button_pressed)
+
+
+func _on_button_focus() -> void:
+	Audio.play_ui(&"ui.move")
+
+
+func _on_button_pressed() -> void:
+	Audio.play_ui(&"ui.confirm")
+
+
+func _bind_pause_menu(menu: Node) -> void:
+	if menu.has_meta(&"audio_hooked"):
+		return
+	menu.set_meta(&"audio_hooked", true)
+	menu.connect(&"resumed", _on_paused_resumed)
+
+
+func _on_paused_resumed() -> void:
+	Audio.play_ui(&"ui.back")
 
 
 func _bind_player(new_player: ThirdPersonCharacter) -> void:
@@ -68,6 +102,7 @@ func _bind_player(new_player: ThirdPersonCharacter) -> void:
 	player.landed.connect(_on_landed)
 	player.vaulted.connect(_on_vaulted)
 	Audio.ambience.play_set(&"island")
+	Audio.music.set_state(&"explore")
 
 
 func _bind_director(new_director: SliceDirector) -> void:

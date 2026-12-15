@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="HudSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud_skin.gd" id="1_skin"]
+
+[resource]
+script = ExtResource("1_skin")
+id = &"neuromancer"
+label = "NEUROMANCER LINK  //  NM-03"
+accent = Color(0.603922, 0.454902, 1, 1)
+accent_dim = Color(0.603922, 0.454902, 1, 0.32)
+armour = Color(0.133333, 0.878431, 0.839216, 1)
+frame_cut = 18
+lens = &"optics_box"
+lens_height = 44.0
+glyph = ""
+glyph_color = Color(0.878431, 0.164706, 0.203922, 1)
+plate_pattern = &"scan"
+resource_mode = &"bandwidth"
+resource_label = "BANDWIDTH"

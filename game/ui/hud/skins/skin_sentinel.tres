@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="HudSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud_skin.gd" id="1_skin"]
+
+[resource]
+script = ExtResource("1_skin")
+id = &"sentinel"
+label = "SENTINEL LENS  //  SN-02"
+accent = Color(0.85098, 0.878431, 0.478431, 1)
+accent_dim = Color(0.85098, 0.878431, 0.478431, 0.32)
+armour = Color(0.85098, 0.878431, 0.478431, 1)
+frame_cut = 22
+lens = &"arched_lens"
+lens_height = 52.0
+glyph = "丰"
+glyph_color = Color(0.878431, 0.164706, 0.203922, 1)
+plate_pattern = &"cape"
