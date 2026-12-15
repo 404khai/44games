@@ -1,6 +1,6 @@
 # DROP Godot project (`game/`)
 
-This is the Godot 4.7 Forward+ project for DROP. Open `game/project.godot` in `/Applications/Godot.app`. The main scene is the main menu. **PLAY** loads the graybox test range with the runner chosen in **CHARACTER SELECT**.
+This is the Godot 4.7 Forward+ project for DROP. Open `game/project.godot` in `/Applications/Godot.app`. The main scene is the main menu. **PLAY** takes the runner chosen in **CHARACTER SELECT** through the briefing and the opening cinematic into the campaign level (island drop, facility, extraction, results); the graybox test range is still reachable from the debug entry. See "The playable loop (game flow)" below.
 
 ## Layout
 

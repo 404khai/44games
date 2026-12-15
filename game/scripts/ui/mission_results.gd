@@ -82,7 +82,10 @@ func _build() -> void:
 	briefing.add_theme_font_size_override(&"font_size", 22)
 	briefing.custom_minimum_size = Vector2(280, 58)
 	briefing.position = Vector2(1080, 1002)
-	briefing.pressed.connect(ScreenNav.go.bind(ScreenNav.BRIEFING))
+	briefing.pressed.connect(func() -> void:
+		# Reached from here, the briefing's BACK belongs on the menu, not on the briefing itself.
+		ScreenNav.return_path = ScreenNav.MAIN_MENU
+		ScreenNav.go(ScreenNav.BRIEFING))
 	add_child(briefing)
 
 	var redeploy := Button.new()
