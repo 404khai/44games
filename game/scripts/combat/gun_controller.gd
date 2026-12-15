@@ -48,6 +48,8 @@ var has_aim_point_override := false
 var aim_error_degrees := 0.0
 ## AI weapons carry effectively unlimited ammunition; the player's come from the inventory pool.
 var infinite_reserve := false
+## Set while a weapon swap is running: the gun cannot fire or reload.
+var blocked := false
 
 var rng := RandomNumberGenerator.new()
 var shots_fired := 0
@@ -58,6 +60,7 @@ var _burst_left := 0
 var _burst_timer := 0.0
 var _reload_timer := 0.0
 var _reload_total := 0.0
+var _swap_left := 0.0
 var _aim_blend := 0.0
 var _exclude: Array[RID] = []
 var _aim_point := Vector3.ZERO
@@ -94,6 +97,14 @@ func set_trigger(held: bool) -> void:
 	if held and not trigger_held:
 		_press_queued = true
 	trigger_held = held
+
+
+## Enter the swap state for the equip animation; the gun is inert until it ends.
+func begin_swap(duration: float) -> void:
+	_swap_left = maxf(duration, 0.01)
+	_set_state(STATE_SWAP)
+	if animator:
+		animator.play(&"swap")
 
 
 func press_trigger() -> void:
@@ -173,6 +184,17 @@ func _physics_process(delta: float) -> void:
 	if definition == null or instance == null:
 		return
 	_cooldown = maxf(_cooldown - delta, 0.0)
+	if _swap_left > 0.0:
+		_swap_left = maxf(_swap_left - delta, 0.0)
+		if _swap_left <= 0.0:
+			_set_state(STATE_IDLE)
+		instance.settle(delta)
+		_push_anim_state()
+		return
+	if blocked:
+		instance.settle(delta)
+		_push_anim_state()
+		return
 	instance.settle(delta)
 	_aim_blend = move_toward(_aim_blend, 1.0 if aiming else 0.0, delta / maxf(definition.ads_time, 0.01))
 	_push_anim_state()
@@ -197,8 +219,11 @@ func _physics_process(delta: float) -> void:
 	match definition.fire_mode:
 		WeaponDefinition.FireMode.AUTO:
 			wants = trigger_held
-		WeaponDefinition.FireMode.SINGLE, WeaponDefinition.FireMode.BURST:
+		WeaponDefinition.FireMode.SINGLE:
 			wants = _press_queued
+		WeaponDefinition.FireMode.BURST:
+			# A held trigger keeps the burst pattern running, like any burst weapon.
+			wants = _press_queued or trigger_held
 	if not wants:
 		if state == STATE_FIRE and _cooldown <= 0.0:
 			_release_state()
@@ -243,6 +268,7 @@ func _fire_round() -> void:
 		holder.kick_back(1.0)
 	if muzzle:
 		VfxBridge.muzzle_flash(muzzle.global_transform, VfxBridge.MUZZLE_COLOR)
+	EnemySquad.report_sound(get_tree(), origin)
 	recoil_requested.emit(
 		definition.recoil_pitch * (1.0 - 0.35 * _aim_blend),
 		definition.recoil_yaw * (1.0 - 0.4 * _aim_blend),
@@ -278,7 +304,7 @@ func _fire_round() -> void:
 			var collider: Object = hit.get("collider")
 			VfxBridge.tracer(origin, at, VfxBridge.TRACER_COLOR)
 			VfxBridge.impact(at, normal, VfxBridge.TRACER_COLOR)
-			result = {&"hit": true, &"position": at, &"normal": normal, &"collider": collider, &"distance": distance}
+			result = {&"hit": false, &"position": at, &"normal": normal, &"collider": collider, &"distance": distance}
 			if collider is Hitbox:
 				result.merge((collider as Hitbox).take_hit(info), true)
 				result[&"zone"] = info.zone

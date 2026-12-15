@@ -26,17 +26,12 @@ enum Role { SKIRMISHER, ANCHOR, MARKSMAN, OFFICER }
 @export var max_range := 30.0
 @export var reaction_time := 0.35
 @export var accuracy_degrees := 3.2
-@export var burst_pause := 0.7
 @export_group("Senses")
 @export var view_distance := 38.0
 @export var view_angle_degrees := 82.0
 @export var hearing_radius := 26.0
 @export var awareness_gain := 1.25
 @export_group("Behaviour")
-## How quickly it chooses cover over shooting; 0 = stands and trades, 1 = hides at the first shot.
-@export var cover_urgency := 0.7
-## Chance of pushing/flanking instead of holding when the squad outnumbers the runner.
-@export var aggression := 0.5
 ## Seconds a tactic may run before the brain reassesses; the stuck watchdog for tests and play.
 @export var state_timeout := 7.0
 @export_group("Identity")

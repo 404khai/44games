@@ -12,6 +12,20 @@ var alerted_total := 0
 var squad_id: StringName = &"warden-1"
 
 
+func _ready() -> void:
+	add_to_group(&"enemy_squads")
+
+
+## Any loud event (gunfire, a shell hitting the floor) reaches every squad in earshot.
+static func report_sound(tree: SceneTree, position: Vector3, source: Node = null) -> void:
+	if tree == null:
+		return
+	for node in tree.get_nodes_in_group(&"enemy_squads"):
+		var squad := node as EnemySquad
+		if squad:
+			squad.broadcast_sound(position, source)
+
+
 func register(agent: Node) -> void:
 	if agent not in members:
 		members.append(agent)

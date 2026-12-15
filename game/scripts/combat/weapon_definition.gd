@@ -49,7 +49,6 @@ enum FireMode { SINGLE, BURST, AUTO }
 @export_group("Handling")
 @export var ads_time := 0.16
 @export var swap_time := 0.42
-@export var spread_recovery_delay := 0.12
 @export_group("Blade")
 @export var light_damage := 26.0
 @export var heavy_damage := 48.0

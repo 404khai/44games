@@ -28,6 +28,8 @@ var reinforcement_spent := 0
 
 var _spawn_points: Array[Marker3D] = []
 var _pending_waves: Array[Dictionary] = []
+var _wave_timer := 0.0
+var _wave_armed := false
 
 
 func _ready() -> void:
@@ -64,10 +66,11 @@ func start_encounter() -> void:
 		_pending_waves.append(wave)
 	encounter_started.emit()
 	mix_changed.emit(encounter.label_for(mix))
-	_spawn_next_wave()
+	_wave_timer = 0.0
+	_wave_armed = true
 	if spawn_all_at_start:
-		while not _pending_waves.is_empty():
-			_spawn_next_wave()
+		while _wave_armed and not _pending_waves.is_empty():
+			_deploy_front_wave()
 
 
 func set_mix(index: int) -> void:
@@ -92,22 +95,41 @@ func alive_count() -> int:
 	return count
 
 
-func _spawn_next_wave() -> void:
+func _physics_process(delta: float) -> void:
+	if not started or not _wave_armed:
+		return
+	_wave_timer -= delta
+	if _wave_timer <= 0.0:
+		_deploy_front_wave()
+
+
+## Deploy the head of the table as far as the live cap and the budget allow. A wave the cap blocks
+## keeps its remainder and waits for a slot instead of being thrown away.
+func _deploy_front_wave() -> void:
 	if _pending_waves.is_empty():
+		_wave_armed = false
 		return
 	var wave: Dictionary = _pending_waves[0]
 	var archetype: EnemyArchetype = wave.get("archetype")
-	var count := int(wave.get("count", 1))
+	var wanted := int(wave.get("count", 1))
+	var cost := int(wave.get("cost", 1))
 	var spawned := 0
-	for i in count:
+	while spawned < wanted:
 		if encounter.max_alive > 0 and alive_count() >= encounter.max_alive:
 			break
-		if archetype and spawn_agent(archetype):
-			spawned += 1
-			spent += int(wave.get("cost", 1))
-	_pending_waves.remove_at(0)
-	wave_index += 1
-	wave_started.emit(wave_index, spawned)
+		if spent + cost > encounter.budget:
+			break
+		if archetype == null or spawn_agent(archetype) == null:
+			break
+		spawned += 1
+		spent += cost
+	wave[&"count"] = wanted - spawned
+	if int(wave[&"count"]) <= 0 or spent + cost > encounter.budget:
+		_pending_waves.remove_at(0)
+		wave_index += 1
+		wave_started.emit(wave_index, spawned)
+	_wave_armed = not _pending_waves.is_empty()
+	_wave_timer = maxf(float(_pending_waves[0].get("delay", 0.0)), 0.0) if _wave_armed else 0.0
 
 
 ## Spawn one agent at the least recently used point; returns null when there are no spawn points.
@@ -144,9 +166,10 @@ func _on_agent_died(agent: EnemyAgent) -> void:
 		return
 	if _pending_waves.is_empty() and alive_count() == 0:
 		cleared = true
+		_wave_armed = false
 		encounter_cleared.emit()
-	else:
-		_spawn_next_wave()
+	elif _wave_armed and float(_pending_waves[0].get("delay", 0.0)) <= 0.0:
+		_deploy_front_wave()
 
 
 func _on_reinforcement_requested(position: Vector3) -> void:

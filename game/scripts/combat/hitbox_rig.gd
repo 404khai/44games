@@ -108,6 +108,9 @@ func clear() -> void:
 	for attachment in _attachments:
 		if is_instance_valid(attachment):
 			attachment.queue_free()
+	for box in hitboxes:
+		if is_instance_valid(box) and box.get_parent() == self:
+			box.queue_free()
 	_attachments.clear()
 	hitboxes.clear()
 

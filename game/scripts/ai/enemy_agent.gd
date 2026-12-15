@@ -381,15 +381,6 @@ func move_to_cover(delta: float, speed := -1.0) -> bool:
 	return move_to(cover[&"position"], run, delta, 0.6)
 
 
-func peek_point() -> Vector3:
-	if cover.is_empty():
-		return global_position + get_facing() * 0.6
-	var side: float = float(cover.get(&"side", 1.0))
-	var point: Vector3 = cover[&"position"] + get_facing().cross(Vector3.UP).normalized() * (0.85 * side)
-	if side < 0.0:
-		point = cover[&"position"] - get_facing().cross(Vector3.UP).normalized() * 0.85
-	return point
-
 
 # --- Reactions ------------------------------------------------------------------------------
 

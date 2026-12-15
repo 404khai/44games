@@ -71,6 +71,7 @@ func _build_nodes() -> void:
 	add_child(health)
 	health.died.connect(_on_died)
 	health.damaged.connect(_on_damaged)
+	health.damage_filter = filter_damage
 
 	animator = CombatAnimation.new()
 	animator.name = "CombatAnimation"
@@ -163,6 +164,8 @@ func _equip(definition: WeaponDefinition) -> void:
 		sword.definition = null
 		gun.configure(definition, holder, player, inventory, animator, 11)
 		gun.aim_camera = player.camera_rig
+		if inventory.is_swapping():
+			gun.begin_swap(inventory.swap_timer)
 		animator.weapon_kind = WeaponDefinition.Kind.GUN
 	loadout_changed.emit(definition)
 
@@ -176,6 +179,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var moving := clampf(player.get_horizontal_speed() / maxf(player.run_speed, 0.1), 0.0, 1.0)
 	if gun.definition:
+		gun.blocked = inventory.is_swapping()
 		gun.set_trigger(player.input_enabled and Input.is_action_pressed(&"fire"))
 		gun.set_aiming(player.is_aiming)
 		gun.movement_ratio = moving

@@ -176,7 +176,7 @@ func resolve_strike(heavy: bool) -> Array[Hitbox]:
 	if attacker == null or definition == null:
 		return []
 	var origin := attacker.global_position + Vector3.UP * 1.15
-	var facing := -attacker.global_transform.basis.z
+	var facing: Vector3 = attacker.get_facing() if attacker.has_method(&"get_facing") else -attacker.global_transform.basis.z
 	var reach := definition.reach * (1.15 if heavy else 1.0)
 	var space := attacker.get_world_3d().direct_space_state
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -224,7 +224,7 @@ func resolve_strike(heavy: bool) -> Array[Hitbox]:
 	if not applied.is_empty():
 		Hitstop.freeze(0.06 if heavy else 0.045)
 		recoil_hint.emit(1.0 if heavy else 0.5)
-		VfxBridge.blade_arc(attacker.global_transform, VfxBridge.BLADE_COLOR)
+		VfxBridge.blade_arc(Transform3D(Basis.looking_at(facing, Vector3.UP), origin), VfxBridge.BLADE_COLOR)
 	swing_resolved.emit(applied, kills)
 	return applied
 

@@ -55,9 +55,9 @@ func show_damage_direction(world_direction: Vector3) -> void:
 	if camera:
 		var basis := camera.global_transform.basis
 		var flat := Vector3(world_direction.x, world_direction.y, world_direction.z).normalized()
-		var x := flat.dot(basis.x)
-		var y := flat.dot(basis.y)
-		angle = atan2(y, x)
+		var right := flat.dot(basis.x)
+		var ahead := flat.dot(-basis.z)
+		angle = atan2(right, ahead)
 	_damage.append({&"angle": angle, &"left": DAMAGE_TIME})
 	_health_flash = 0.35
 
@@ -129,9 +129,8 @@ func _draw_damage_arcs(centre: Vector2) -> void:
 		var color := Color(RED.r, RED.g, RED.b, t * 0.9)
 		for i in 3:
 			var a := angle + (float(i) - 1.0) * 0.13
-			var from := centre + Vector2(cos(a), sin(a)) * radius
-			var to := centre + Vector2(cos(a), sin(a)) * (radius + 16.0)
-			draw_line(from, to, color, 3.0)
+			var dir := Vector2(sin(a), -cos(a))
+			draw_line(centre + dir * radius, centre + dir * (radius + 16.0), color, 3.0)
 
 
 func _draw_kill_confirm(centre: Vector2) -> void:

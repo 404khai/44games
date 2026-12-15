@@ -133,22 +133,27 @@ func _weapon_damage() -> void:
 	_verify(agent.hitboxes.hitboxes.size() >= 8, "WARDEN carries %d zone hitboxes" % agent.hitboxes.hitboxes.size())
 	_press(&"aim")
 	await _frames(20)
+	var peak_bloom := 0.0
 	for i in 24:
 		_tap(&"fire")
-		await _frames(6)
+		await _frames(2)
+		peak_bloom = maxf(peak_bloom, gun.instance.bloom)
+		await _frames(4)
 		if agent.health.health < start_health:
 			break
 	await _frames(4)
 	_verify(gun.instance.mag_ammo < start_mag, "firing spends rounds (%d -> %d)" % [start_mag, gun.instance.mag_ammo])
 	_verify(agent.health.health < start_health, "rounds damage the WARDEN (%.1f -> %.1f)" % [start_health, agent.health.health])
-	_verify(gun.instance.bloom > 0.0 or gun.instance.rounds_fired > 0, "shot bloom accumulates")
+	_verify(peak_bloom > 0.0, "shot bloom grows on fire (peak %.2f deg)" % peak_bloom)
 
 	# Reload refills the magazine from the reserve.
 	var reserve_before := gun.reserve()
+	var mag_before := gun.instance.mag_ammo
 	_tap(&"reload")
 	await _frames(120)
+	var refilled := gun.instance.mag_ammo - mag_before
 	_verify(gun.instance.mag_ammo == gun.definition.magazine_size, "reload refills to %d (%d)" % [gun.definition.magazine_size, gun.instance.mag_ammo])
-	_verify(gun.reserve() < reserve_before or gun.reserve() >= 0, "reload draws on the reserve")
+	_verify(gun.reserve() == reserve_before - refilled, "reload draws %d from the reserve (%d -> %d)" % [refilled, reserve_before, gun.reserve()])
 	gun.set_trigger(false)
 	_release(&"aim")
 	arena.queue_free()

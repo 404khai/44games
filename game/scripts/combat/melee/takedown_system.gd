@@ -83,6 +83,7 @@ func try_takedown() -> bool:
 	target = found
 	active = true
 	_resolved = false
+	var previous_position: Vector3 = player.global_position if player else Vector3.ZERO
 	var enemy_facing: Vector3 = target.call(&"get_facing")
 	enemy_facing.y = 0.0
 	if enemy_facing.length() < 0.01:
@@ -90,7 +91,7 @@ func try_takedown() -> bool:
 	enemy_facing = enemy_facing.normalized()
 	var snap := target.global_position
 	if not _behind:
-		snap += enemy_facing * -1.15
+		snap += enemy_facing * 1.15
 	else:
 		snap -= enemy_facing * 1.05
 	snap.y = target.global_position.y
@@ -100,8 +101,13 @@ func try_takedown() -> bool:
 		player.model_root.rotation.y = atan2(-enemy_facing.x, -enemy_facing.z)
 		player.camera_rig.snap_to(player.model_root.rotation.y)
 		player.input_enabled = false
-	if animator:
-		animator.play(&"takedown_behind" if _behind else &"takedown_front")
+	if animator and not animator.play(&"takedown_behind" if _behind else &"takedown_front"):
+		active = false
+		target = null
+		if player:
+			player.input_enabled = true
+			player.global_position = previous_position
+		return false
 	if target.has_method(&"begin_takedown"):
 		target.call(&"begin_takedown", player)
 	_tighten_camera()
