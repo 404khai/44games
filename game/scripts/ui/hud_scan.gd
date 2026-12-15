@@ -33,6 +33,10 @@ var wave := -1.0
 var visor_rect := Rect2(40.0, 728.0, 340.0, 126.0)
 var scan_rect := Rect2(1524.0, 574.0, 356.0, 300.0)
 
+## While the cyberdeck overlay is up the suit's plates do not draw: the overlay's own scan list owns
+## that column (`HudLayout` drops them from the table in the same state).
+var suppressed := false
+
 var _refresh_left := 0.0
 
 
@@ -57,6 +61,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if suppressed:
+		return
 	_draw_visor()
 	if not contacts.is_empty():
 		_draw_scan()

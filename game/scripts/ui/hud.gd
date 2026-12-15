@@ -524,6 +524,7 @@ func _layout_pass() -> void:
 		_belt.size = _layout.belt.size
 	if _scan:
 		_scan.set_layout_rects(_layout.visor, _layout.scan)
+		_scan.suppressed = cyber_active()
 	if _ammo_root:
 		_ammo_root.position = _layout.ammo.position
 		_ammo_root.size = _layout.ammo.size

@@ -151,7 +151,7 @@ bright room":
 | Dark corridor | 0.035 | 9.0× | 0.035 → 0.24 (readable) | 0.55 → 0.83, with a halo |
 | Lit room | 0.45 | 1.0× | — | 0.98 → 0.49 (washed, not clipped) |
 
-Measured on the capture set (`renders/CAPY-47/`): the corridor frame goes 0.080 → 0.109 mean, the
+Measured on the capture set (`renders/CAPY-47/`): the corridor frame goes 0.079 → 0.111 mean, the
 lit room 0.363 → 0.177 — the gain floors at 1× and the knee flattens the frame, which is a lit room
 being washed rather than a dark one being lifted.
 
@@ -257,10 +257,22 @@ pieces in the style guide's language (§6):
   state that is a filled acid chip when on and an outline when off, and its draw (`-6/s`). Below them
   the cell as a segmented acid bar with `100/100`, and the pulse's state: `PULSE READY 25 CELL`,
   `PULSE COOLING 25 CELL` with a progress track, and `6 // R 18 M`.
-- **The scan panel**, right, only while a pulse has something to say: `SCAN // 02 CONTACTS`, the radius
+- **The scan panel**, right column, only while a pulse has something to say: `SCAN // 02 CONTACTS`, the radius
   and coherence, a sweep ring, then one row per contact — callsign in the band colour, archetype in
   bone, range in Saira SemiBold at 17 px (the one number that must read at a glance), the band label,
   a confidence bar, and the `WALL`/`COVER`/`FOLIAGE` tags.
+
+Both pieces are placed by `HudLayout`, the same table the HUD's own clusters come from: `visor` is
+reserved directly above the belt on the left and `scan` hangs in the right column between the
+objective log's *tallest* state and the ammo block, so opening the log cannot cover the panel and the
+panel never grows down onto the weapon. At 1280×720 the panel gives up rows to fit. Both rects are in
+`HudLayout.rects()`, so `hud_layout_test` proves them disjoint from every other cluster at both
+canvases and all three UI scales.
+
+While the Neuromancer's cyberdeck overlay is up the two plates are not drawn and the layout table
+drops them: the overlay's own scan list owns the right column and its quick band owns the left. A
+runner with the deck in his face is not reading his visor, and the overlay was going to cover them
+anyway.
 
 Signals (added to `game/ui/README.md`'s contract):
 
@@ -305,9 +317,9 @@ input.
   slot is still its own, so a cloak that was up survives a thermal toggle. What does *not* work is a
   cloak raised **while** thermal is on: it takes the slot, and the runner stops reading hot until the
   cloak drops. That is documented rather than fixed, because one device doing both is the fiction.
-- **The visor block assumes 1920×1080.** It anchors off `HUD_MARGIN` and the bottom edge like the rest
-  of the HUD and is scaled by the accessibility setting, but it has not been checked against the
-  ultra-wide and 4:3 aspect presets.
+- **The plates follow `HudLayout`, not the aspect presets.** They are reserved rects in the same table
+  the rest of the HUD uses, so they are proven disjoint at 1920×1080 and 1280×720 across all three UI
+  scales; the ultra-wide and 4:3 presets have not been opened with the visor up.
 
 ---
 

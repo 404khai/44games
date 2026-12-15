@@ -35,14 +35,14 @@ so two consecutive frames catch the wave mid-flight and then what it resolved. T
 
 | Frame | Mean | Peak | What the number says |
 |---|---|---|---|
-| `01_corridor_eye` | 0.080 | 0.907 | A dark corridor: below the style guide's interior band by design. |
-| `02_corridor_thermal` | 0.075 | 0.907 | The corridor's cold body sits at a floor taken from the heat pass's coverage, so the deck and walls read as structure in cold violet and the bodies are the only thing in the hot band. |
-| `03_corridor_night` | 0.109 | 0.907 | The tube lifts the same frame by 36% mean while the shadows come up several stops — the knee trades highlights for shadow detail. |
-| `04_room_eye` | 0.363 | 0.907 | A lit room: five times the corridor's light. |
+| `01_corridor_eye` | 0.079 | 0.907 | A dark corridor: below the style guide's interior band by design. |
+| `02_corridor_thermal` | 0.074 | 0.907 | The corridor's cold body sits at a floor taken from the heat pass's coverage, so the deck and walls read as structure in cold violet and the bodies are the only thing in the hot band. |
+| `03_corridor_night` | 0.111 | 0.907 | The tube lifts the same frame by 41% mean while the shadows come up several stops — the knee trades highlights for shadow detail. |
+| `04_room_eye` | 0.362 | 0.907 | A lit room: five times the corridor's light. |
 | `05_room_thermal` | 0.113 | 0.907 | Unchanged by the room's lighting, which is the point: a thermal picture is not a photograph. |
-| `06_room_night` | 0.177 | 0.907 | The gain floors at 1× and the knee flattens the frame: 0.363 → 0.177 mean, no clipping. A dark room is lifted; a bright room is washed. |
-| `07_pulse_wave` | 0.374 | 0.907 | The wave over the lit hall. |
-| `08_pulse_through_wall` | 0.386 | 0.907 | Cages and panel over the same hall. |
+| `06_room_night` | 0.176 | 0.907 | The gain floors at 1× and the knee flattens the frame: 0.363 → 0.177 mean, no clipping. A dark room is lifted; a bright room is washed. |
+| `07_pulse_wave` | 0.362 | 0.907 | The wave over the lit hall. |
+| `08_pulse_through_wall` | 0.375 | 0.907 | Cages and panel over the same hall. |
 | `09_corpse_cooling` | 0.082 | 0.907 | The corridor after the kill, with one less hot body in frame. |
 
 Peak is 0.907 in every frame because the brightest thing in each is the HUD's own acid type, not the

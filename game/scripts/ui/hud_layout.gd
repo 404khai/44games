@@ -134,13 +134,15 @@ func _place(view: Vector2, opts: Dictionary) -> void:
 			minf(760.0, half_corridor * 2.0), subtitle_h)
 
 	# The visor block sits directly above the belt on the left: the suit's readouts belong with the
-	# runner's own, and nothing else claims that column. The scan panel hangs from the ammo block on
-	# the right, so it grows upward into the space between the objectives and the weapon.
+	# runner's own, and nothing else claims that column. The scan panel hangs in the right column
+	# between the objective log's tallest state and the weapon, so opening the log cannot cover it and
+	# it never grows down onto the ammo block; on a tight canvas it gives up rows instead.
 	visor = Rect2(margin, belt.position.y - (118.0 if tight else 126.0), 320.0 if tight else 340.0,
 			118.0 if tight else 126.0)
-	var scan_w := 330.0 if tight else 356.0
-	var scan_h := 264.0 if tight else 300.0
-	scan = Rect2(canvas.x - margin - scan_w, ammo.position.y - 12.0 - scan_h, scan_w, scan_h)
+	var pulse_w := 330.0 if tight else 356.0
+	var pulse_top := objectives.position.y + log_ceiling + 12.0
+	var pulse_h := minf(300.0, ammo.position.y - 12.0 - pulse_top)
+	scan = Rect2(canvas.x - margin - pulse_w, pulse_top, pulse_w, pulse_h)
 
 	# The interact prompt lives between the carry banner and the subtitles, never on either.
 	var interact_y := minf(canvas.y * 0.52, subtitles.position.y - 72.0)
@@ -181,17 +183,22 @@ func rects() -> Array[Dictionary]:
 		{"id": "belt", "rect": belt},
 		{"id": "ammo", "rect": ammo},
 		{"id": "interact", "rect": interact},
-		{"id": "visor", "rect": visor},
-		{"id": "scan", "rect": scan},
 		{"id": "extraction", "rect": extraction},
 		{"id": "subtitles", "rect": subtitles},
 		{"id": "product", "rect": product},
 	]
+	# The suit's two plates yield to the cyberdeck overlay: its scan list owns the right column and
+	# its quick band owns the left, and a runner with the deck in his face is not reading his visor.
 	if cyber:
 		out.append_array([
 			{"id": "cyber_band", "rect": cyber_band},
 			{"id": "cyber_scan", "rect": cyber_scan},
 			{"id": "cyber_quick", "rect": cyber_quick},
 			{"id": "cyber_prompt", "rect": cyber_prompt},
+		])
+	else:
+		out.append_array([
+			{"id": "visor", "rect": visor},
+			{"id": "scan", "rect": scan},
 		])
 	return out
