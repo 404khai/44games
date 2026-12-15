@@ -1,0 +1,185 @@
+# CAPY-42 — Release QA sweep: defects, soft-locks, shipping audit
+
+## Outcome
+
+The loop is shippable after six fixes; before them it was not. Two defects made normal play visibly
+wrong on every run — a **script error on every bullet that landed** (so no run could ever report a
+headshot or a truthful accuracy figure) and **free healing** (a heal press with an empty belt refilled
+25 hp, forever, in a mission built on scarce med kits). Four more broke the settings and the second
+drop: the graphics tab never persisted, three of its controls never saved at all, `RESET DEFAULTS`
+left custom key binds live, the fog density compounded every visit, the level ignored the fog/glow/
+quality switches entirely, and the hack bus outlived the level carrying run 1's compromised readers
+into run 2 while leaking an orphan node at teardown.
+
+All six are fixed on `main`, each with a reproduction in a new suite (`game/tests/shipping_test.tscn`,
+94 checks) that is now part of `game/tests/run_smoke_tests.sh`. The whole suite is green on the merged
+tree, including everything that landed from the other threads while this ran (17 commits: the
+SECTOR 44 shell, grass interaction, indoor lighting, the settings/display rewrite).
+
+| | |
+|---|---|
+| Thread | CAPY-42 |
+| Landed on | `main` (see **PR** below for the commit) |
+| New suite | `game/tests/shipping_test.tscn` (94 checks), wired into `run_smoke_tests.sh` |
+| Defects found | 7 (6 fixed, 1 hardening), plus 8 reported-not-fixed |
+| Suite state | `ALL GREEN` — 891 audio, 262 killshot, 70 tendril, 80 mission, 129 flow, 94 shipping checks, 0 failures, 0 errors, 0 warnings |
+
+## PR
+
+No pull request: the crew works in the Graft Root. This landed as a graft integrated into `main` and
+pushed to `origin/main` (`404khai/sector44`). Commit: the merge recorded by `graft integrate
+release-qa` on top of `1417c6b`.
+
+## Needs
+
+Nothing blocking. Two decisions that are not mine, written up rather than taken:
+
+1. **Killshot's ammunition economy** — there is no ammo resupply anywhere in the level, and a gunner
+   has no melee, so a dry Killshot can only sneak past or die. That is a design call (ammo pickups vs
+   a melee fallback vs enemy drops), not a bug fix.
+2. **The bomb chamber renders nearly unreadable** (see N3) — the indoor-lighting thread landed while
+   this swept; the capture in `renders/CAPY-42/11_chamber.png` was taken on the merged tree and shows
+   the room almost black with a blown-out ceiling practical. Needs the lighting owner's eye, and if it
+   is intended, it needs a light the player can actually find the cradle with.
+
+## Cost
+
+One cloud machine (4 vCPU / 16 GB), roughly 2 h 40 m wall clock including provisioning: the baseline
+suite (~7 min), 8 iterations of the new suite (~40 s each once warm, ~6 min once the 90 s soak and the
+cinematic were added), the full suite runs (~10 min each), and the 720p facilities bench (7 min for
+five views at software-Vulkan speed). No GPU, no Blender.
+
+## Lesson
+
+The suite was green and the game was not. Every defect here came from a path no test walked: a handler
+that could never succeed (`String(enum)`), a second heal that bypassed the mission, a UI tab whose
+controls were never saved, a static singleton nobody attached to the tree, and a level that never read
+the settings it published. A "release QA" pass needs its own suite that asserts *the player's* outcome
+(no free health, a shot counted, a setting still there after a reload), not only that systems run.
+The other half of the lesson is about the sweep's shape: reading the code found three of the six,
+walking the loop as an abuser found two, and one (the hack bus) only surfaced as an orphan-node
+counter at teardown — keep that counter in the gate.
+
+---
+
+# Defects
+
+Severity is delivery weight: **high** = normal play is visibly wrong or a resource system is broken;
+**medium** = a player-visible feature does not work as shipped; **low** = hardening or polish.
+
+| # | Severity | Defect | Reproduction | Status |
+|---|---|---|---|---|
+| D1 | **high** | Script error on every bullet that hits a body; `headshots` and accuracy can never be counted | Fire at a warden until a hit lands. `CampaignLevel._on_hit_confirmed` does `String(result["zone"])` over a `DamageInfo.Zone` enum → `Invalid call. Nonexistent 'String' constructor` and the handler aborts | **Fixed** — compares the enum (`int(result[&"zone"]) == DamageInfo.Zone.HEAD`). Regression: `shipping_test` asserts a head hit counts, a body hit does not, and a live shot lands on the run |
+| D2 | **high** | Free healing: a heal press with an empty belt heals 25 hp, forever | Set `belt.medkits = 0`, damage the runner, press heal: health goes up. `PlayerCombat._on_action(&"heal")` healed 25 hp on its own while `MissionDirector.heal_runner()` independently spends a kit and heals 45 | **Fixed** — the runner only heals off that press when no mission owns medicine (the combat lab still works). Regression: empty belt heals nothing, one kit heals and leaves the belt, a full-health press keeps the kit |
+| D3 | **medium** | Graphics settings never persisted: lighting preset, render preset and quality changed nothing on disk | Settings → Graphics → pick NATIVE / a lighting preset / QUALITY LOW, quit, relaunch: back to shipped defaults. Their panel handlers were the only ones in the tab that did not save (audio and accessibility all do; the new `settings_restart_test` proves the file round-trips, but nothing on the panel ever wrote it) | **Fixed** — all three save and apply. Regression: a change made through the panel survives a reload from disk, render scale included |
+| D4 | **medium** | The level ignored the fog/glow/quality switches, and `apply_to_environment()` multiplied fog density in place | Set VOLUMETRIC FOG off in the pause menu: the mission keeps its fog. Reopen settings twice: fog thickens each time (density ×1.35 per call at QUALITY < HIGH) | **Fixed** — the level copies its preset environment, applies the switches, subscribes to `DropSettings` so a pause-menu change lands mid-mission, and the authored density is remembered once. Regression: switches reach `active_environment()`, applying twice is idempotent |
+| D5 | **medium** | `RESET DEFAULTS` was half a reset | Rebind reload to T, then Settings → RESET DEFAULTS: the bind stays live in the session (the dict was cleared without replaying the defaults) and reappears as "R" only after a relaunch; the viewport kept the old render scale | **Fixed** — reset replays the shipped binds, re-applies the render preset and publishes. Regression: reset returns the bind, the preset and the scale, and the level picks them up |
+| D6 | **medium** | The hack bus outlived the level: run 2 inherited run 1's compromised nodes, traces and dark sectors, and `Hacknet` leaked as an orphan node | Hack the SEC-02 reader, finish (or restart), start a second drop: the reader starts COMPROMISED and the sector door opens without a hack; teardown reports 1 orphan node (`Hacknet`) | **Fixed** — the campaign level attaches the bus, so it is per-run and frees with the level. Regression: compromise a node, free the level, the bus holds no compromised nodes and orphan count is 0 |
+| D7 | low | A pickup could pay out twice if called after its face was spent | Focus a med kit, press interact, then call `interact()` again on the same item: the belt gains a second kit. The sensor gates on `can_interact`, the item itself did not | **Fixed** — `PickupItem.interact` refuses when it is no longer available. Regression: the same kit pays out once |
+
+### Reported, not fixed (and why)
+
+| # | Finding | Why it is not fixed |
+|---|---|---|
+| N1 | **Killshot runs dry with no recourse.** No ammo pickup or resupply exists in the level (`reserve_start` 72 light / rifle reserve), and `_melee()` gives a gunner nothing (no blade). A dry Killshot cannot fight at all | Design call (ammo pickups, enemy drops, a rifle-butt melee) — out of scope: "redesigning systems". Sentinel and Neuromancer are unaffected |
+| N2 | **Modelled but unreachable:** `assets/props/crate_small/crate_small.glb` (used nowhere), and three stray root-level duplicates nothing references: `assets/props/tablet.glb`, `assets/characters/neuromancer.glb`, `assets/weapons/dagger.glb` | Deleting assets is a packaging decision; listing them is the valuable part. All four are harmless dead weight (~1.5 MB) |
+| N3 | **The bomb chamber is almost unreadable** (`11_chamber.png`): near-black room, one blown-out ceiling practical, no legible cradle or hazard floor from the approach lane | Indoor lighting landed from another thread during this sweep; the look is theirs and Khai's. Flagged with a render instead of an edit |
+| N4 | **The world edge reads as a hard horizon line from the air** (`04_complex.png`): the island/water plane ends in a straight cut with no distance haze over it | Art direction (fog reach, terrain extent). The brief asks for a *foggy* island, so this may be a lighting-preset decision rather than a bug |
+| N5 | `pressure_spawner` sets a `target` property on the spawned warden that `EnemyAgent` does not have, so the extraction waves hunt on perception alone | Behaviour is acceptable (they do find the runner); the property is dead code, not a defect a player can see |
+| N6 | `drop_item` (drop the charge, G / D-pad up) is not in the rebind table and is missing from the input table in `docs/godot-project.md` | Documented gap; the control works |
+| N7 | `Game.intro_progress` is advertised as "a quit mid-sequence resumes at the beat it stopped on", but `Game.play()` resets it, so the opening always restarts | Behaviour is defensible (a replay is fine); the comment overstates it. Verified: quitting mid-cinematic returns to the menu, and the next drop starts cleanly at the bay |
+| N8 | The extraction pressure spawner's units are `enemy.tscn` on the real archetype — verified **not** placeholders | Reported because the class is still named `PressureUnit`/"placeholder" in comments; nothing visible is greybox in play |
+
+# Shipping audit checklist
+
+| Check | Result | Evidence |
+|---|---|---|
+| Settings persist and apply on next boot | **Pass (after fixes)** | `shipping_test`: fog/glow/quality/render preset written through the panel, reloaded from `user://drop_settings.cfg`, applied to the live level environment; `ui_smoke_test` covers presets, volumes and rebinds |
+| Game quits cleanly, no leaked nodes | **Pass** | Freeing the level takes it 9,099 → 52 nodes, 0 orphan nodes, no mission director left. The engine's exit-time "N resources still in use / ObjectDB instances were leaked" lines are the known audio-mixer shutdown artefacts the harness already filters; unchanged by this sweep |
+| A saved checkpoint loads | **Pass** | `flow_test` (checkpoint → death → respawn at the point, restart re-applies it) and `mission_test` (objective state + belt restored, not merged) |
+| Controller and keyboard navigate every screen | **Pass (focus graph)** | `shipping_test` walks the main menu with `ui_down`, opens the pause overlay with a row focused and cycles 6 rows; every menu row takes focus. The pad bindings were left as shipped and are exercised by the existing suites — a physical controller was not available on this machine |
+| The pause menu can always be opened and closed | **Pass** | 3 open/close cycles by the real `pause` action, after a settings-panel visit, and while the runner is down |
+| No debug overlays or placeholder labels in normal play | **Pass** | `MissionDebugPanel` and `HackDebugOverlay` hidden; no world `Label3D` carries DEBUG/PLACEHOLDER/TODO; the runner is the modelled body, not `placeholder_model.tscn` |
+| No console errors or warnings during a session | **Pass (after D1)** | 90 s of driven play (5,400 physics frames of strafing, jumping, crouching, firing, reloading, swapping, healing, interacting) raises 0 errors and 0 warnings, and the 7-minute rendered facilities capture run raised none either. Before D1 every landed bullet raised a script error |
+| Alt-tab / focus loss | **Pass (by design, landed upstream)** | `drop_ui_boot` opens the pause overlay on `NOTIFICATION_APPLICATION_FOCUS_OUT` when `pause_on_focus_loss` is on |
+| Quit mid-cinematic, spam interact, die mid-objective, fall off the map, run out of medkits and ammo, switch runner | **Pass** | `shipping_test` covers quit-mid-cinematic, six interact presses per pickup, death with the objective on the shoulder, the kill floor with a checkpoint, an empty belt and a dry gun; `flow_test` covers a second run, restart and a death. A mid-run runner switch is not reachable: the only path to character select ends the run |
+| Traversal states cannot soft-lock | **Pass** | `movement_test` (watchdog on every scripted move, hang timeout, refuse-impossible-geometry) is unchanged and green |
+
+# Performance sanity
+
+Software Vulkan (lavapipe/llvmpipe) cannot prove frame rate — the same capture rig reports 0.6 fps for
+a frame the M3 renders in 16.5–17.0 ms. What software rendering *can* prove is the workload, so these
+are the numbers to watch against the docs' device measurement.
+
+`facility_capture.tscn`, shipped default preset (PERFORMANCE: 0.85 render scale, 2× MSAA), 720p window,
+20 samples after 30 warmup frames, camera at each documented viewpoint:
+
+| View | Median | Draw calls | Primitives in frame |
+|---|---|---|---|
+| `01_approach` (fence, gate, works) | 1,784 ms | **7,681** | **19.7 M** |
+| `03_yard` (compound from the gate) | 1,620 ms | 4,793 | 18.1 M |
+| `04_complex` (whole works, aerial) | 1,632 ms | 7,323 | 19.2 M |
+| `08_service` (U1 pump hall) | 799 ms | 1,925 | 2.2 M |
+| `11_chamber` (U2 bomb chamber) | 668 ms | 1,736 | 1.8 M |
+
+Runtime census of the shipped scenes (`tools/qa_census.tscn`, headless, whole tree):
+
+| Scene | Triangles | Mesh instances / surfaces | Lights (total / sun / omni / spot) | Particles |
+|---|---|---|---|---|
+| `campaign.tscn` | **1,766,314** | 3,978 / 4,188 | **103** (2 / 21 / 80) | 17 |
+| `intro_cinematic.tscn` | 1,356,338 | 1,104 / 1,172 | 108 (1 / 26 / 81) | 20 |
+
+Against `docs/facility-complex.md` (works 672,896 + compound 261,080 + sub-levels 123,628 =
+1,057,604 triangles, 143 lights, 195 merged meshes): the campaign's runtime triangle count is ~67 %
+higher because the census also counts the island terrain, the vegetation scatter, the prop dressing
+and the enemy models, which the facility table does not. Lighting is *lower* in live nodes (103 vs the
+table's additive per-area 143). No runtime census existed in the repo before this one, so treat the
+table above as the reference for the next sweep.
+
+**What grew, and the flag:** the exterior frames submit **11× their triangle count** in primitives
+(19.7 M from 1.77 M triangles) — that is the 80 spot lights and the sun re-submitting the merged
+geometry through shadow passes, and it is the same multiplier a GPU pays. Draw calls in the 4.8k–7.7k
+band are high for a 60 fps target at 1080p; the docs' device measurement (16.5–17.0 ms) says the M3
+still holds it, but this is the number to re-measure before adding another shadow-casting light rig,
+and the cheapest lever if the frame budget slips is shadow casting on the small interior spots.
+
+# Content completeness
+
+Every character, weapon, prop and kit the brief asks for is reachable in play:
+
+- **Runners (select):** Killshot (`killshot.glb`, pistol + rifle), Sentinel (`sentinel.glb`, longsword),
+  Neuromancer (`neuromancer.glb`, cyberdeck + tablet + dagger + tendrils) — all three instantiate with
+  their rig, animation tree, HUD skin and kit (`flow_test`, `shipping_test`).
+- **Enemies:** `scout`, `gunner`, `marksman`, `id_officer` (WD-00, the chip carrier) — all four spawn in
+  the campaign's four fights plus the fence walkway, and all three enemy weapons are mounted
+  (`enemy_rifle` on scout/officer, `enemy_heavy` on gunner, `enemy_marksman` on marksman).
+- **Props:** bomb, ID chip, medkit, data shard (collectible), crates (`crate_std`, `crate_tall` in the
+  level, `crate_cover` in the combat lab), airship (opening bay).
+- **Kits:** medkits on the belt with the HUD belt strip, ID chip clearance, the carried charge with its
+  movement penalties, the netrunner's deck/cloak/dagger.
+
+**Modelled but not used in play:** `crate_small.glb`; the stray root-level duplicates
+`assets/props/tablet.glb`, `assets/characters/neuromancer.glb`, `assets/weapons/dagger.glb`.
+
+**Used but still placeholder:** nothing visible. `HackerRig` can build a slab-and-screen deck/tablet if
+its GLBs are missing (they are present), and the extraction waves are real wardens, not greybox.
+
+**Reachable but with a gap:** Killshot's ammunition (N1) has no source in the level.
+
+# What I would fix next, with more time
+
+1. **Killshot's ammo economy** (N1) — the only content-complete runner that can be rendered helpless.
+   Cheapest honest fix: a small ammo pickup prop at the motor pool and boiler house plus a rifle-butt
+   melee on the `melee` action for gunners.
+2. **Re-shoot the bomb chamber after the indoor-lighting land** (N3) and, if it stays dark, add one
+   dim practical at cradle height — the objective room is the one place a player must read geometry.
+3. **Distance haze over the world edge** (N4): give the exterior preset enough fog length to hide the
+   terrain cut from the air, then re-measure the exterior bench views.
+4. **Trim the shadow-caster set** on the interior spot rig and re-run the bench; 80 spots is where the
+   11× primitive multiplier comes from.
+5. **A real controller pass** — the focus graph is asserted; a physical pad on the device should
+   confirm the ring, the pause button, and the fail-to-focus case after a scene change.
+6. **Fold the abuse cases into `flow_test`'s second run**: die mid-objective *after* picking up the
+   charge with a checkpoint inside the chamber, and restart from the pause menu twice in a row.
+7. Delete the three stray root-level GLBs and `crate_small` once Khai confirms nothing else references
+   them by path.

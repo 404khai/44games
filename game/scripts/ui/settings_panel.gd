@@ -231,11 +231,13 @@ func _set_preset(index: int) -> void:
 	DropSettings.graphics_preset = index
 	_stage.set_preset(index)
 	_refresh_preview()
+	_apply_and_save()
 	_show_tab(0)
 
 
 func _set_render_preset(index: int) -> void:
 	DropSettings.set_render_preset(index)
+	_apply_and_save()
 	_show_tab(0)
 
 
@@ -252,6 +254,7 @@ func _set_msaa(index: int) -> void:
 func _set_quality(index: int) -> void:
 	DropSettings.quality_index = index
 	_stage.set_preset(DropSettings.graphics_preset)
+	_apply_and_save()
 
 
 func _set_fog(value: bool) -> void:

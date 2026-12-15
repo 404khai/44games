@@ -310,9 +310,10 @@ static func reset() -> void:
 	ui_volume = 0.8
 	ambience_volume = 0.6
 	voice_volume = 0.8
-	binds.clear()
-	_apply_binds()
+	_restore_default_binds()
 	_apply_volumes()
+	apply_graphics()
+	notify()
 
 
 static func hud_scale() -> float:
@@ -345,11 +346,16 @@ static func environment_for_preset(index: int) -> Environment:
 static func apply_to_environment(env: Environment) -> void:
 	if env == null:
 		return
+	# The authored density is remembered once: this runs again every time a screen or a level applies
+	# its settings, and multiplying the live value in place made the fog thicken with each visit.
+	if not env.has_meta(&"authored_fog_density"):
+		env.set_meta(&"authored_fog_density", env.volumetric_fog_density)
+	var authored := float(env.get_meta(&"authored_fog_density"))
 	env.volumetric_fog_enabled = volumetric_fog
 	env.glow_enabled = glow
 	env.ssao_enabled = quality_index >= 1
 	env.ssil_enabled = false
-	env.volumetric_fog_density = env.volumetric_fog_density * (1.0 if quality_index >= 2 else 1.35)
+	env.volumetric_fog_density = authored * (1.0 if quality_index >= 2 else 1.35)
 
 
 # --- Display -------------------------------------------------------------------
@@ -623,6 +629,14 @@ static func _apply_binds() -> void:
 
 
 static func restore_defaults() -> void:
+	_restore_default_binds()
+	save()
+	notify()
+
+
+## Puts the shipped bindings back on every action in the table. Shared by RESTORE DEFAULT BINDS and
+## by RESET DEFAULTS, so a full reset cannot leave a custom key live in the session.
+static func _restore_default_binds() -> void:
 	binds.clear()
 	for action: String in _defaults:
 		var action_name := StringName(action)
@@ -631,8 +645,6 @@ static func restore_defaults() -> void:
 				InputMap.action_erase_event(action_name, event)
 		for event: InputEvent in _defaults[action]:
 			InputMap.action_add_event(action_name, event)
-	save()
-	notify()
 
 
 static func bind_text(action: StringName) -> String:
