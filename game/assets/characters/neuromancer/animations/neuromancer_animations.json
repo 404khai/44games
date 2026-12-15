@@ -864,6 +864,60 @@
   ]
  },
  {
+  "name": "Neuromancer_Tendril_React",
+  "group": "tendril",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "tendril",
+  "events": [
+   [
+    6,
+    "tendril_port"
+   ],
+   [
+    19,
+    "tendril_fire"
+   ]
+  ]
+ },
+ {
+  "name": "Neuromancer_Tendril_Fire",
+  "group": "tendril",
+  "frames": 60,
+  "duration": 2.0,
+  "loop": true,
+  "tag": "tendril",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Tendril_Retract",
+  "group": "tendril",
+  "frames": 24,
+  "duration": 0.767,
+  "loop": false,
+  "tag": "tendril",
+  "events": [
+   [
+    2,
+    "tendril_retract"
+   ],
+   [
+    21,
+    "tendril_stow"
+   ]
+  ]
+ },
+ {
+  "name": "Neuromancer_Tendril_Idle",
+  "group": "tendril",
+  "frames": 96,
+  "duration": 3.2,
+  "loop": true,
+  "tag": "tendril",
+  "events": []
+ },
+ {
   "name": "Neuromancer_Dagger_Draw",
   "group": "combat",
   "frames": 20,

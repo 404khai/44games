@@ -2,7 +2,7 @@
 ## threads own that file). Existing bindings win: if a level or the project already defines an
 ## action, nothing is overwritten.
 ##
-##	Cyber sight   hold X        Cyberdeck  hold V      Tablet   hold T
+##	Cyber sight   hold X        Cyberdeck  hold V      Tablet   hold T     Tendril  G
 ##	Quickhack     LMB (fire)    Tag        E           Help     R
 ##	Select hack   F5-F9, wheel Debug net  F3
 ##
@@ -23,6 +23,7 @@ const ACTIONS := {
 	&"hack_prev": [KEY_BRACKETLEFT],
 	&"hack_debug": [KEY_F3],
 	&"hack_cloak": [KEY_Z],
+	&"tendril_lash": [KEY_G],
 }
 
 const PAD_ACTIONS := {
@@ -30,6 +31,7 @@ const PAD_ACTIONS := {
 	&"cyberdeck": [JOY_BUTTON_RIGHT_STICK],
 	&"tablet": [JOY_BUTTON_BACK],
 	&"hack_debug": [JOY_BUTTON_DPAD_UP],
+	&"tendril_lash": [JOY_BUTTON_LEFT_SHOULDER],
 }
 
 const KEYCAPS := {
@@ -41,6 +43,7 @@ const KEYCAPS := {
 	&"reload": "R",
 	&"hack_debug": "F3",
 	&"hack_cloak": "Z",
+	&"tendril_lash": "G",
 	&"hack_select_1": "F5",
 	&"hack_select_2": "F6",
 	&"hack_select_3": "F7",
