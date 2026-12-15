@@ -54,6 +54,9 @@ step mission gate res://tests/mission_test.tscn
 # The gunner's ammunition economy: magazine pickups feed the right reserve and the HUD, the pouch cap
 # holds, gunshot kills drop magazines (melee kills do not), and the dry butt-stroke still hurts.
 step ammo gate res://tests/ammo_economy_test.tscn
+# The visor: the heat pass's layers and occlusion, the intensifier's gain model, the pulse's
+# detection through walls and its cooldown/cell gates, and the HUD receiving all three signals.
+step vision gate res://tests/vision_test.tscn
 step flow gate res://tests/flow_test.tscn
 # The release sweep: settings persistence and application, interact spam, the med-kit economy, a dry
 # gun, the charge under fire, death with the charge, the kill floor, pause at any moment, the opening
@@ -92,6 +95,7 @@ grep -E "^  FAIL|^checks:|^STRUCTURES SMOKE" "$LOG_DIR/structures.log"
 grep -E "^  FAIL|^LIGHTING SMOKE" "$LOG_DIR/lighting.log"
 grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 grep -E "^  FAIL|^AMMO ECONOMY" "$LOG_DIR/ammo.log"
+grep -E "^  FAIL|^checks:|^VISION" "$LOG_DIR/vision.log"
 grep -E "^  FAIL|^checks:|^FLOW TESTS" "$LOG_DIR/flow.log"
 grep -E "^  FAIL|^checks:|^SHIPPING TESTS" "$LOG_DIR/shipping.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
