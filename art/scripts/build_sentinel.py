@@ -1,1299 +1,1027 @@
-import bpy
-import bmesh
-import math
-import os
+import bpy, bmesh, math, os
 from mathutils import Vector, Matrix, Euler
 
-GRAFT_DIR = "/Users/admin/Library/Application Support/graft/roots/6ada5cd5d934485c84816ba422ee0e06/mounts/sentinel"
+GRAFT_DIR = "/Users/admin/Library/Application Support/graft/roots/6ada5cd5d934485c84816ba422ee0e06/mounts/sentinel-v2"
 TEX_DIR = os.path.join(GRAFT_DIR, "art/textures/sentinel")
-RENDER_DIR = os.path.expanduser("~/.capy/artifacts/captain-andre/renders/CAPY-6")
-os.makedirs(RENDER_DIR, exist_ok=True)
-os.makedirs(os.path.join(GRAFT_DIR, "art/blender"), exist_ok=True)
-os.makedirs(os.path.join(GRAFT_DIR, "game/assets/characters/sentinel"), exist_ok=True)
+RDIR = os.path.expanduser("~/.capy/artifacts/captain-andre/renders/CAPY-6")
+for p in (RDIR, os.path.join(GRAFT_DIR, "art/blender"), os.path.join(GRAFT_DIR, "game/assets/characters/sentinel")):
+    os.makedirs(p, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.unit_settings.system = 'METRIC'
-scene.unit_settings.scale_length = 1.0
+col = bpy.data.collections.new("Sentinel"); scene.collection.children.link(col)
+col_env = bpy.data.collections.new("Render_Setup"); scene.collection.children.link(col_env)
 
-col_char = bpy.data.collections.new("Sentinel")
-scene.collection.children.link(col_char)
-col_env = bpy.data.collections.new("Render_Setup")
-scene.collection.children.link(col_env)
-
-def get_view3d_override():
-    wm = bpy.context.window_manager
-    for win in wm.windows:
-        for area in win.screen.areas:
-            if area.type == 'VIEW_3D':
-                for region in area.regions:
-                    if region.type == 'WINDOW':
-                        return {"window": win, "screen": win.screen, "area": area, "region": region}
+def ovr():
+    for w in bpy.context.window_manager.windows:
+        for a in w.screen.areas:
+            if a.type == 'VIEW_3D':
+                for r in a.regions:
+                    if r.type == 'WINDOW':
+                        return {"window": w, "screen": w.screen, "area": a, "region": r}
     return {}
 
-def srgb_to_lin(r, g, b):
-    def f(c):
-        c /= 255.0
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+def s2l(r, g, b):
+    f = lambda c: (c/255)/12.92 if c/255 <= 0.04045 else (((c/255)+0.055)/1.055)**2.4
     return (f(r), f(g), f(b))
 
-# ==============================================================================
-# MATERIALS (Rich Marathon Graphic-Realism PBR + Packed High-Res Textures)
-# ==============================================================================
-def make_pbr_mat(name, color, metallic=0.1, roughness=0.38, coat=0.0, emission=None, emission_strength=0.0):
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    mat.use_backface_culling = True
-    nt = mat.node_tree
-    nt.nodes.clear()
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
-    bsdf.inputs["Metallic"].default_value = metallic
-    bsdf.inputs["Roughness"].default_value = roughness
-    if coat > 0.0 and "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = coat
-        bsdf.inputs["Coat Roughness"].default_value = 0.16
-    if emission is not None and emission_strength > 0.0:
-        bsdf.inputs["Emission Color"].default_value = (*emission, 1.0)
-        bsdf.inputs["Emission Strength"].default_value = emission_strength
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    return mat
+def mat_pbr(name, color, metallic=0.1, rough=0.35, coat=0.0, emis=None, emis_s=0.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True; m.use_backface_culling = True
+    nt = m.node_tree; nt.nodes.clear()
+    o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    b.inputs["Base Color"].default_value = (*color, 1.0)
+    b.inputs["Metallic"].default_value = metallic
+    b.inputs["Roughness"].default_value = rough
+    if coat > 0 and "Coat Weight" in b.inputs:
+        b.inputs["Coat Weight"].default_value = coat
+        b.inputs["Coat Roughness"].default_value = 0.13
+    if emis is not None and emis_s > 0:
+        b.inputs["Emission Color"].default_value = (*emis, 1.0)
+        b.inputs["Emission Strength"].default_value = emis_s
+    nt.links.new(b.outputs["BSDF"], o.inputs["Surface"])
+    return m
 
-def make_tex_mat(name, tex_filename, metallic=0.10, roughness=0.38, coat=0.08):
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    mat.use_backface_culling = True
-    nt = mat.node_tree
-    nt.nodes.clear()
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    img = bpy.data.images.load(os.path.join(TEX_DIR, tex_filename))
-    img.pack()
-    tex.image = img
-    bsdf.inputs["Metallic"].default_value = metallic
-    bsdf.inputs["Roughness"].default_value = roughness
-    if coat > 0.0 and "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = coat
-        bsdf.inputs["Coat Roughness"].default_value = 0.18
-    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    return mat
+def mat_tex(name, tex, rough_tex=None, metallic=0.1, rough=0.35, coat=0.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True; m.use_backface_culling = True
+    nt = m.node_tree; nt.nodes.clear()
+    o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    t = nt.nodes.new("ShaderNodeTexImage")
+    img = bpy.data.images.load(os.path.join(TEX_DIR, tex)); img.pack(); t.image = img
+    nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    if rough_tex:
+        tr = nt.nodes.new("ShaderNodeTexImage")
+        ri = bpy.data.images.load(os.path.join(TEX_DIR, rough_tex)); ri.colorspace_settings.name = 'Non-Color'
+        ri.pack(); tr.image = ri
+        nt.links.new(tr.outputs["Color"], b.inputs["Roughness"])
+    else:
+        b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metallic
+    if coat > 0 and "Coat Weight" in b.inputs:
+        b.inputs["Coat Weight"].default_value = coat
+        b.inputs["Coat Roughness"].default_value = 0.16
+    nt.links.new(b.outputs["BSDF"], o.inputs["Surface"])
+    return m
 
-mat_cobalt      = make_pbr_mat("Sentinel_Cobalt",      srgb_to_lin(8, 15, 206),   metallic=0.12, roughness=0.36, coat=0.10)
-mat_cape_inner  = make_pbr_mat("Sentinel_Cape_Inner",  srgb_to_lin(6, 12, 162),   metallic=0.04, roughness=0.52, coat=0.0)
-mat_navy        = make_pbr_mat("Sentinel_DarkNavy",    srgb_to_lin(10, 22, 68),   metallic=0.18, roughness=0.30, coat=0.20)
-mat_charcoal    = make_pbr_mat("Sentinel_Charcoal",    srgb_to_lin(14, 18, 24),   metallic=0.32, roughness=0.42, coat=0.08)
-mat_joint_dark  = make_pbr_mat("Sentinel_JointDark",   srgb_to_lin(18, 22, 28),   metallic=0.62, roughness=0.34)
-mat_joint_grey  = make_pbr_mat("Sentinel_JointGrey",   srgb_to_lin(132, 142, 152),metallic=0.52, roughness=0.32)
-mat_yellow      = make_pbr_mat("Sentinel_PaleYellow",  srgb_to_lin(208, 220, 114),metallic=0.06, roughness=0.46)
-mat_glove       = make_pbr_mat("Sentinel_GloveGrey",   srgb_to_lin(92, 102, 112), metallic=0.05, roughness=0.56)
-mat_red_glow    = make_pbr_mat("Sentinel_RedGlow",     (0.95, 0.012, 0.018),      metallic=0.0,  roughness=0.20,
-                               emission=(1.0, 0.018, 0.024), emission_strength=2.1)
-mat_red_cable   = make_pbr_mat("Sentinel_RedCable",    (0.82, 0.02, 0.025),       metallic=0.22, roughness=0.30,
-                               emission=(0.95, 0.02, 0.025), emission_strength=0.6)
+# Glossy armoured cuirass + matte-gloss black segmented parts
+M_COBALT   = mat_pbr("S_CobaltGloss", s2l(9, 16, 205), metallic=0.10, rough=0.20, coat=0.55)
+M_COBALT2  = mat_pbr("S_CobaltDeep",  s2l(7, 12, 138), metallic=0.14, rough=0.24, coat=0.45)
+M_BLACK    = mat_pbr("S_BlackArmor",  s2l(15, 18, 24), metallic=0.42, rough=0.30, coat=0.35)
+M_BLACK2   = mat_pbr("S_BlackSeg",    s2l(22, 26, 33), metallic=0.55, rough=0.26, coat=0.40)
+M_NAVY     = mat_pbr("S_NavyGloss",   s2l(11, 22, 74), metallic=0.18, rough=0.24, coat=0.45)
+M_JOINT    = mat_pbr("S_JointDark",   s2l(11, 13, 18), metallic=0.70, rough=0.33)
+M_JOINT_G  = mat_pbr("S_JointGrey",   s2l(126, 136, 148), metallic=0.55, rough=0.30)
+M_YELLOW   = mat_pbr("S_PaleYellow",  s2l(208, 220, 114), metallic=0.05, rough=0.45)
+M_GLOVE    = mat_pbr("S_GloveGrey",   s2l(96, 106, 116), metallic=0.06, rough=0.52)
+M_REDGLOW  = mat_pbr("S_RedGlow", (0.95, 0.012, 0.018), metallic=0.0, rough=0.18,
+                     emis=(1.0, 0.018, 0.024), emis_s=2.2)
+M_REDCABLE = mat_pbr("S_RedCable", (0.80, 0.02, 0.025), metallic=0.2, rough=0.3,
+                     emis=(0.9, 0.02, 0.025), emis_s=0.5)
+M_CAPE_L   = mat_tex("S_CapeL",  "cape_left.png",  "cape_left_rough.png",  metallic=0.03, coat=0.10)
+M_CAPE_R   = mat_tex("S_CapeR",  "cape_right.png", "cape_right_rough.png", metallic=0.03, coat=0.10)
+M_CAPE_IN  = mat_pbr("S_CapeInner", s2l(6, 10, 96), metallic=0.02, rough=0.55)
+M_HELMET   = mat_tex("S_Helmet", "helmet_tex.png", "helmet_tex_rough.png", metallic=0.25, coat=0.45)
+M_PACK     = mat_tex("S_Backpack", "backpack_tex.png", "backpack_tex_rough.png", metallic=0.05, coat=0.05)
+M_TORSO_T  = mat_tex("S_TorsoAtlas", "torso_atlas.png", "torso_atlas_rough.png", metallic=0.12, coat=0.30)
+M_LIMB_T   = mat_tex("S_LimbsAtlas", "limbs_boots_atlas.png", "limbs_boots_atlas_rough.png", metallic=0.14, coat=0.25)
 
-mat_cape_l      = make_tex_mat("Sentinel_Cape_Left",   "cape_left.png",       metallic=0.04, roughness=0.42, coat=0.06)
-mat_cape_r      = make_tex_mat("Sentinel_Cape_Right",  "cape_right.png",      metallic=0.04, roughness=0.42, coat=0.06)
-mat_helmet      = make_tex_mat("Sentinel_Helmet",      "helmet_tex.png",      metallic=0.22, roughness=0.24, coat=0.30)
-mat_backpack    = make_tex_mat("Sentinel_Backpack",    "backpack_tex.png",    metallic=0.06, roughness=0.46, coat=0.02)
-mat_torso_atlas = make_tex_mat("Sentinel_TorsoAtlas",  "torso_atlas.png",     metallic=0.14, roughness=0.34, coat=0.12)
-mat_limbs_atlas = make_tex_mat("Sentinel_LimbsAtlas",  "limbs_boots_atlas.png",metallic=0.16, roughness=0.36, coat=0.12)
-
-# ==============================================================================
-# ARMATURE (Godot SkeletonProfileHumanoid + 30 Finger Bones + 16 Cape Bones)
-# ==============================================================================
+# =====================================================================
+# ARMATURE — SkeletonProfileHumanoid, reference proportions
+# (knee 0.576 m and ankle 0.230 m read from the turnaround: knee just
+#  above the cape hem, boot = 0.12 of body height)
+# =====================================================================
 arm_data = bpy.data.armatures.new("Sentinel_Armature")
-arm_data.display_type = 'OCTAHEDRAL'
-arm_obj = bpy.data.objects.new("Sentinel_Armature", arm_data)
-col_char.objects.link(arm_obj)
-
-ov = get_view3d_override()
-with bpy.context.temp_override(**ov):
-    bpy.context.view_layer.objects.active = arm_obj
-    arm_obj.select_set(True)
+arm = bpy.data.objects.new("Sentinel_Armature", arm_data)
+col.objects.link(arm)
+with bpy.context.temp_override(**ovr()):
+    bpy.context.view_layer.objects.active = arm; arm.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
-
 eb = arm_data.edit_bones
-def add_bone(name, head, tail, parent_name=None, roll=0.0, use_connect=False):
-    b = eb.new(name)
-    b.head = Vector(head)
-    b.tail = Vector(tail)
-    b.roll = roll
-    if parent_name:
-        b.parent = eb[parent_name]
-        b.use_connect = use_connect
+def ab(n, h, t, p=None, conn=False):
+    b = eb.new(n); b.head = Vector(h); b.tail = Vector(t)
+    if p: b.parent = eb[p]; b.use_connect = conn
     return b
 
-add_bone("Root",       (0, 0.0, 0.000), (0, 0.0, 0.160))
-add_bone("Hips",       (0, 0.0, 0.960), (0, 0.0, 1.080), "Root")
-add_bone("Spine",      (0, 0.0, 1.080), (0, 0.0, 1.245), "Hips", use_connect=True)
-add_bone("Chest",      (0, 0.0, 1.245), (0, 0.0, 1.430), "Spine", use_connect=True)
-add_bone("UpperChest", (0, 0.0, 1.430), (0, 0.0, 1.615), "Chest", use_connect=True)
-add_bone("Neck",       (0, 0.0, 1.615), (0, 0.0, 1.715), "UpperChest", use_connect=True)
-add_bone("Head",       (0, 0.0, 1.715), (0, 0.0, 1.920), "Neck", use_connect=True)
-
-# Slightly wider athletic shoulders (UpperArm head at +-0.212m, addressing Opus finding #13!)
+HIP_Z, KNEE_Z, ANK_Z = 0.960, 0.576, 0.230
 SH_Z = 1.545
-for side, s in [("Left", +1.0), ("Right", -1.0)]:
-    add_bone(f"{side}Shoulder", (s*0.058, 0.0, SH_Z), (s*0.212, 0.0, SH_Z), "UpperChest")
-    add_bone(f"{side}UpperArm", (s*0.212, 0.0, SH_Z), (s*0.490, 0.0, SH_Z), f"{side}Shoulder", use_connect=True)
-    add_bone(f"{side}LowerArm", (s*0.490, 0.0, SH_Z), (s*0.760, 0.0, SH_Z), f"{side}UpperArm", use_connect=True)
-    add_bone(f"{side}Hand",     (s*0.760, 0.0, SH_Z), (s*0.858, 0.0, SH_Z), f"{side}LowerArm", use_connect=True)
+ab("Root", (0,0,0), (0,0,0.16))
+ab("Hips", (0,0,HIP_Z), (0,0,1.085), "Root")
+ab("Spine", (0,0,1.085), (0,0,1.250), "Hips", True)
+ab("Chest", (0,0,1.250), (0,0,1.435), "Spine", True)
+ab("UpperChest", (0,0,1.435), (0,0,1.615), "Chest", True)
+ab("Neck", (0,0,1.615), (0,0,1.700), "UpperChest", True)
+ab("Head", (0,0,1.672), (0,0,1.896), "Neck", True)
 
-    t0 = Vector((s*0.785, -0.028, SH_Z - 0.012))
-    t1 = t0 + Vector((s*0.032, -0.025, -0.008))
-    t2 = t1 + Vector((s*0.028, -0.018, -0.006))
-    t3 = t2 + Vector((s*0.023, -0.010, -0.004))
-    add_bone(f"{side}ThumbMetacarpal", t0, t1, f"{side}Hand")
-    add_bone(f"{side}ThumbProximal",   t1, t2, f"{side}ThumbMetacarpal", use_connect=True)
-    add_bone(f"{side}ThumbDistal",     t2, t3, f"{side}ThumbProximal", use_connect=True)
-
-    for fname, fy, l1, l2, l3 in [
-        ("Index",  -0.031, 0.038, 0.028, 0.021),
-        ("Middle", -0.010, 0.042, 0.030, 0.023),
-        ("Ring",   +0.011, 0.039, 0.028, 0.021),
-        ("Little", +0.031, 0.032, 0.023, 0.018),
-    ]:
+for side, s in (("Left", 1.0), ("Right", -1.0)):
+    ab(f"{side}Shoulder", (s*0.058,0,SH_Z), (s*0.212,0,SH_Z), "UpperChest")
+    ab(f"{side}UpperArm", (s*0.212,0,SH_Z), (s*0.490,0,SH_Z), f"{side}Shoulder", True)
+    ab(f"{side}LowerArm", (s*0.490,0,SH_Z), (s*0.760,0,SH_Z), f"{side}UpperArm", True)
+    ab(f"{side}Hand", (s*0.760,0,SH_Z), (s*0.858,0,SH_Z), f"{side}LowerArm", True)
+    t0 = Vector((s*0.782,-0.028,SH_Z-0.012))
+    t1 = t0 + Vector((s*0.032,-0.025,-0.008))
+    t2 = t1 + Vector((s*0.028,-0.018,-0.006))
+    t3 = t2 + Vector((s*0.023,-0.010,-0.004))
+    ab(f"{side}ThumbMetacarpal", t0, t1, f"{side}Hand")
+    ab(f"{side}ThumbProximal", t1, t2, f"{side}ThumbMetacarpal", True)
+    ab(f"{side}ThumbDistal", t2, t3, f"{side}ThumbProximal", True)
+    for fn, fy, l1, l2, l3 in (("Index",-0.031,0.038,0.028,0.021), ("Middle",-0.010,0.042,0.030,0.023),
+                               ("Ring",0.011,0.039,0.028,0.021), ("Little",0.031,0.032,0.023,0.018)):
         p0 = Vector((s*0.855, fy, SH_Z))
-        p1 = p0 + Vector((s*l1, 0, -0.003))
-        p2 = p1 + Vector((s*l2, 0, -0.004))
-        p3 = p2 + Vector((s*l3, 0, -0.004))
-        add_bone(f"{side}{fname}Proximal",     p0, p1, f"{side}Hand")
-        add_bone(f"{side}{fname}Intermediate", p1, p2, f"{side}{fname}Proximal", use_connect=True)
-        add_bone(f"{side}{fname}Distal",       p2, p3, f"{side}{fname}Intermediate", use_connect=True)
+        p1 = p0 + Vector((s*l1,0,-0.003)); p2 = p1 + Vector((s*l2,0,-0.004)); p3 = p2 + Vector((s*l3,0,-0.004))
+        ab(f"{side}{fn}Proximal", p0, p1, f"{side}Hand")
+        ab(f"{side}{fn}Intermediate", p1, p2, f"{side}{fn}Proximal", True)
+        ab(f"{side}{fn}Distal", p2, p3, f"{side}{fn}Intermediate", True)
+    ab(f"{side}UpperLeg", (s*0.132,0,HIP_Z), (s*0.146,0,KNEE_Z), "Hips")
+    ab(f"{side}LowerLeg", (s*0.146,0,KNEE_Z), (s*0.156,0.008,ANK_Z), f"{side}UpperLeg", True)
+    ab(f"{side}Foot", (s*0.156,0.008,ANK_Z), (s*0.156,-0.075,0.050), f"{side}LowerLeg", True)
+    ab(f"{side}Toes", (s*0.156,-0.075,0.050), (s*0.156,-0.158,0.050), f"{side}Foot", True)
 
-for side, s in [("Left", +1.0), ("Right", -1.0)]:
-    add_bone(f"{side}UpperLeg", (s*0.132, 0.000, 0.960), (s*0.146, 0.000, 0.545), "Hips")
-    add_bone(f"{side}LowerLeg", (s*0.146, 0.000, 0.545), (s*0.156, 0.008, 0.155), f"{side}UpperLeg", use_connect=True)
-    add_bone(f"{side}Foot",     (s*0.156, 0.008, 0.155), (s*0.156, -0.072, 0.024), f"{side}LowerLeg", use_connect=True)
-    add_bone(f"{side}Toes",     (s*0.156, -0.072, 0.024),(s*0.156, -0.155, 0.024), f"{side}Foot", use_connect=True)
-
-# 16 Cape Secondary-Motion Bones — hugging closer to body for natural vertical drape!
-for tag, s in [("L", +1.0), ("R", -1.0)]:
-    pts_in = [
-        (s*0.095, 0.128, 1.56), (s*0.125, 0.155, 1.30),
-        (s*0.155, 0.180, 1.04), (s*0.185, 0.205, 0.78), (s*0.215, 0.228, 0.54),
-    ]
+CAPE_HEM = 0.557
+for tag, s in (("L", 1.0), ("R", -1.0)):
+    inn = [(s*0.095,0.128,1.560), (s*0.120,0.150,1.300), (s*0.148,0.172,1.040),
+           (s*0.176,0.194,0.790), (s*0.204,0.216,CAPE_HEM)]
     for i in range(4):
-        add_bone(f"Cape_{tag}_{i+1:02d}", pts_in[i], pts_in[i+1],
-                 "UpperChest" if i == 0 else f"Cape_{tag}_{i:02d}", use_connect=(i > 0))
-    pts_out = [
-        (s*0.258, 0.042, 1.56), (s*0.302, 0.068, 1.30),
-        (s*0.348, 0.094, 1.04), (s*0.394, 0.120, 0.78), (s*0.440, 0.145, 0.54),
-    ]
+        ab(f"Cape_{tag}_{i+1:02d}", inn[i], inn[i+1],
+           "UpperChest" if i == 0 else f"Cape_{tag}_{i:02d}", i > 0)
+    out = [(s*0.258,0.042,1.560), (s*0.298,0.062,1.300), (s*0.338,0.082,1.040),
+           (s*0.378,0.102,0.790), (s*0.418,0.122,CAPE_HEM)]
     for i in range(4):
-        add_bone(f"Cape_Outer{tag}_{i+1:02d}", pts_out[i], pts_out[i+1],
-                 "UpperChest" if i == 0 else f"Cape_Outer{tag}_{i:02d}", use_connect=(i > 0))
+        ab(f"Cape_Outer{tag}_{i+1:02d}", out[i], out[i+1],
+           "UpperChest" if i == 0 else f"Cape_Outer{tag}_{i:02d}", i > 0)
 
-with bpy.context.temp_override(**ov):
+with bpy.context.temp_override(**ovr()):
     bpy.ops.object.mode_set(mode='OBJECT')
+print("bones:", len(arm_data.bones))
 
-print(f"Created SkeletonProfileHumanoid armature with {len(arm_data.bones)} bones")
-
-# ==============================================================================
-# MESH BUILDER & ZERO-LEAKAGE UV HELPERS
-# ==============================================================================
-all_char_meshes = []
-
-def bind_rigid(obj, bone_name):
-    obj.parent = arm_obj
-    mod = obj.modifiers.new("Armature", 'ARMATURE')
-    mod.object = arm_obj
-    vg = obj.vertex_groups.new(name=bone_name)
-    all_idx = [v.index for v in obj.data.vertices]
-    if all_idx:
-        vg.add(all_idx, 1.0, 'REPLACE')
-
-def finish_mesh(name, bm, mats, bone_name, bevel_w=0.003, bevel_segs=2, smooth=False):
-    mesh = bpy.data.meshes.new(name)
+MESHES = []
+def finish(name, bm, mats, bone, bevel=0.0035, segs=2, smooth=False):
+    me = bpy.data.meshes.new(name)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(mesh)
-    bm.free()
-    obj = bpy.data.objects.new(name, mesh)
-    col_char.objects.link(obj)
-    if isinstance(mats, list):
-        for m in mats:
-            obj.data.materials.append(m)
-    else:
-        obj.data.materials.append(mats)
-    if bevel_w > 0:
-        bev = obj.modifiers.new("Bevel", 'BEVEL')
-        bev.width = bevel_w
-        bev.segments = bevel_segs
-        bev.limit_method = 'ANGLE'
-        bev.angle_limit = math.radians(32.0)
-    for p in obj.data.polygons:
+    bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); col.objects.link(o)
+    for m in (mats if isinstance(mats, list) else [mats]):
+        o.data.materials.append(m)
+    if bevel > 0:
+        bv = o.modifiers.new("Bevel", 'BEVEL'); bv.width = bevel; bv.segments = segs
+        bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(30)
+    for p in o.data.polygons:
         p.use_smooth = smooth
-    if bone_name:
-        bind_rigid(obj, bone_name)
-    all_char_meshes.append(obj)
-    return obj
+    if bone:
+        o.parent = arm
+        md = o.modifiers.new("Armature", 'ARMATURE'); md.object = arm
+        vg = o.vertex_groups.new(name=bone)
+        vg.add([v.index for v in o.data.vertices], 1.0, 'REPLACE')
+    MESHES.append(o)
+    return o
 
-def tile_uv_bounds(col, row, grid=4, pad=0.008):
-    step = 1.0 / grid
-    return col * step + pad, 1.0 - (row + 1) * step + pad, (col + 1) * step - pad, 1.0 - row * step - pad
+def tub(x0,y0,z0,x1,y1,z1, scale, n=48, pow_e=2.3, nrm2=1.0, dscale=None):
+    raise SystemExit
 
-def tile_solid_corner(col, row, grid=4):
-    u0, v0, u1, v1 = tile_uv_bounds(col, row, grid=grid, pad=0.004)
-    return (u0 + 0.006, v1 - 0.006)
+# ---------------------------------------------------------------------
+# SCULPTED CUIRASS: lofted glossy body from pelvis to collar
+# ---------------------------------------------------------------------
+# (z, half-width, front depth, back depth)
+TORSO = [
+ (0.900, 0.130, 0.092, 0.098), (0.960, 0.139, 0.098, 0.101),
+ (1.020, 0.126, 0.095, 0.097), (1.085, 0.112, 0.090, 0.093),
+ (1.150, 0.112, 0.091, 0.094), (1.220, 0.124, 0.096, 0.098),
+ (1.290, 0.144, 0.104, 0.102), (1.360, 0.167, 0.113, 0.106),
+ (1.430, 0.184, 0.118, 0.108), (1.500, 0.195, 0.115, 0.106),
+ (1.550, 0.188, 0.106, 0.100), (1.590, 0.160, 0.095, 0.094),
+ (1.618, 0.112, 0.080, 0.083),
+]
+def torso_prof(z):
+    z = max(TORSO[0][0], min(TORSO[-1][0], z))
+    for i in range(len(TORSO)-1):
+        a, b = TORSO[i], TORSO[i+1]
+        if a[0] <= z <= b[0]:
+            t = (z-a[0])/(b[0]-a[0]); t = t*t*(3-2*t)
+            return (a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t, a[3]+(b[3]-a[3])*t)
+    return TORSO[-1][1:]
 
-def make_uv_box(name, center, dims, mat, bone_name, face_tiles=None, solid_tile=(3,3,4), rot_euler=(0,0,0), bevel_w=0.0035):
+def torso_pt(z, th):
+    w, df, db = torso_prof(z)
+    c, sn = math.cos(th), math.sin(th)
+    e = 2.35
+    cx = math.copysign(abs(sn)**(2/e), sn)
+    cy = math.copysign(abs(c)**(2/e), c)
+    # pectoral swell: front bulges more around chest height, tapered at the sternum centre
+    zf = max(0.0, min(1.0, (z-1.30)/0.19))
+    pec = 1.0 + 0.16*zf*(max(0.0, c)**1.6) - 0.10*zf*(max(0.0, -c)**1.4)
+    # abdomen: slight inward crease below the ribcage
+    abd = 1.0 - 0.05*max(0.0, 1.0-abs(z-1.13)/0.09)*max(0.0, c)
+    y = -(df if c >= 0 else db)*cy*pec*abd
+    x = w*cx*(1.0 + 0.02*max(0.0, -c))
+    return Vector((x, y, z))
+
+def torso_nrm(z, th, h=0.004):
+    p = torso_pt(z, th)
+    du = (torso_pt(z, th+h) - torso_pt(z, th-h))
+    dv = (torso_pt(z+h, th) - torso_pt(z-h, th))
+    n = du.cross(dv)
+    if n.length < 1e-9:
+        return (p - Vector((0, 0, z))).normalized()
+    n.normalize()
+    if n.dot(Vector((p.x, p.y, 0.0))) < 0:
+        n = -n
+    return n
+
+bm = bmesh.new()
+ZS = []
+z = 0.900
+while z <= 1.6185:
+    ZS.append(z); z += 0.018
+NT = 64
+rings = []
+for zz in ZS:
+    rings.append([bm.verts.new(torso_pt(zz, 2*math.pi*i/NT)) for i in range(NT)])
+for k in range(len(rings)-1):
+    for i in range(NT):
+        j = (i+1) % NT
+        bm.faces.new([rings[k][i], rings[k][j], rings[k+1][j], rings[k+1][i]])
+bm.faces.new(list(reversed(rings[0])))
+bm.faces.new(rings[-1])
+finish("Sentinel_Cuirass", bm, M_COBALT, "Spine", bevel=0.0, smooth=True)
+# re-bind: split cuirass weights by height so chest/spine/hips deform plausibly
+cur = MESHES[-1]
+cur.vertex_groups.clear()
+vg_c = cur.vertex_groups.new(name="Chest"); vg_u = cur.vertex_groups.new(name="UpperChest")
+vg_s = cur.vertex_groups.new(name="Spine"); vg_h = cur.vertex_groups.new(name="Hips")
+for v in cur.data.vertices:
+    zz = v.co.z
+    if zz >= 1.44:   w = min(1.0, (zz-1.44)/0.12); vg_u.add([v.index], w, 'REPLACE'); vg_c.add([v.index], 1-w, 'REPLACE')
+    elif zz >= 1.24: w = (zz-1.24)/0.20; vg_c.add([v.index], w, 'REPLACE'); vg_s.add([v.index], 1-w, 'REPLACE')
+    elif zz >= 1.06: w = (zz-1.06)/0.18; vg_s.add([v.index], w, 'REPLACE'); vg_h.add([v.index], 1-w, 'REPLACE')
+    else:            vg_h.add([v.index], 1.0, 'REPLACE')
+
+# ---------------------------------------------------------------------
+# WRAPPED ARMOUR PLATES (sit into the cuirass, follow its curvature)
+# ---------------------------------------------------------------------
+def tile_uv(col_, row_, grid=4, pad=0.006):
+    st = 1.0/grid
+    return (col_*st+pad, 1.0-(row_+1)*st+pad, (col_+1)*st-pad, 1.0-row_*st-pad)
+
+def wrap_plate(name, z0, z1, th0, th1, tile, bone, mat, off=-0.007, thick=0.014,
+               nth=10, nz=6, bevel=0.004, mirror_u=None):
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    sx, sy, sz = dims
-    bmesh.ops.transform(bm, matrix=Matrix.Diagonal((sx, sy, sz, 1.0)), verts=bm.verts)
-    uv_layer = bm.loops.layers.uv.new("UVMap")
-    face_tiles = face_tiles or {}
-    solid_uv = tile_solid_corner(*solid_tile)
-    for f in bm.faces:
-        n = f.normal
-        if n.y < -0.5:   key = '-Y'
-        elif n.y > 0.5:  key = '+Y'
-        elif n.x < -0.5: key = '-X'
-        elif n.x > 0.5:  key = '+X'
-        elif n.z > 0.5:  key = '+Z'
-        else:            key = '-Z'
-        if key in face_tiles:
-            col, row, grid, flip_u = face_tiles[key]
-            u0, v0, u1, v1 = tile_uv_bounds(col, row, grid=grid)
-            for loop in f.loops:
-                co = loop.vert.co
-                if key == '-Y':   pu, pv = (co.x / sx) + 0.5, (co.z / sz) + 0.5
-                elif key == '+Y': pu, pv = (-co.x / sx) + 0.5, (co.z / sz) + 0.5
-                elif key == '-X': pu, pv = (-co.y / sy) + 0.5, (co.z / sz) + 0.5
-                elif key == '+X': pu, pv = (co.y / sy) + 0.5, (co.z / sz) + 0.5
-                elif key == '+Z': pu, pv = (co.x / sx) + 0.5, (co.y / sy) + 0.5
-                else:             pu, pv = (co.x / sx) + 0.5, (-co.y / sy) + 0.5
-                if flip_u:
-                    pu = 1.0 - pu
-                loop[uv_layer].uv = (u0 + pu * (u1 - u0), v0 + pv * (v1 - v0))
-        else:
-            for loop in f.loops:
-                loop[uv_layer].uv = solid_uv
-    rot_m = Euler(rot_euler, 'XYZ').to_matrix().to_4x4()
-    bmesh.ops.transform(bm, matrix=Matrix.Translation(center) @ rot_m, verts=bm.verts)
-    return finish_mesh(name, bm, mat, bone_name, bevel_w=bevel_w)
-
-# Faceted hard-surface arm segment with chamfered proximal/distal ends (fixes Opus #8 elbow overlap & #13 blocky arms!)
-def make_arm_uv_shell(name, center, dims, mat, bone_name, s_sign, front_tile, outer_tile=None, solid_tile=None, end_taper=0.80, bevel_w=0.008):
-    bm = bmesh.new()
-    sx, sy, sz = dims
-    hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
-    # 4 lengthwise rings along X: proximal chamfered end -> mid1 -> mid2 -> distal chamfered end
-    xs = [-hx, -hx * 0.78, +hx * 0.78, +hx]
-    scales = [end_taper, 1.0, 1.0, end_taper]
-    # Octagonal hard-surface cross-section (flat front, flat outer, flat back, flat inner + 4 crisp chamfer flats!)
-    c = 0.72
-    oct_yz = [
-        (-hy, -hz*c), (-hy, +hz*c),   # 0-1: FRONT (-Y) flat panel
-        (-hy*c, +hz), (+hy*c, +hz),   # 2-3: OUTER (+Z) flat panel
-        (+hy, +hz*c), (+hy, -hz*c),   # 4-5: BACK (+Y) flat panel
-        (+hy*c, -hz), (-hy*c, -hz),   # 6-7: INNER (-Z) flat panel
-    ]
-    rings = []
-    for xv, sc in zip(xs, scales):
-        rings.append([bm.verts.new((xv, y * sc, z * sc)) for (y, z) in oct_yz])
-    for ri in range(len(rings) - 1):
-        ra, rb = rings[ri], rings[ri + 1]
-        for i in range(8):
-            j = (i + 1) % 8
-            bm.faces.new([ra[i], ra[j], rb[j], rb[i]])
-    bm.faces.new(list(reversed(rings[0])))
-    bm.faces.new(rings[-1])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-
-    uv_layer = bm.loops.layers.uv.new("UVMap")
-    solid_uv = tile_solid_corner(*(solid_tile or front_tile))
-    for f in bm.faces:
-        n = f.normal
-        if n.y < -0.75 and front_tile is not None:
-            u0, v0, u1, v1 = tile_uv_bounds(*front_tile)
+    uv = bm.loops.layers.uv.new("UVMap")
+    u0, v0, u1, v1 = tile_uv(*tile)
+    if mirror_u is None:
+        mirror_u = abs((th0 + th1) / 2.0) > 1.9
+    outer, inner = [], []
+    for i in range(nz+1):
+        rz = z0 + (z1-z0)*i/nz
+        ro, ri = [], []
+        for j in range(nth+1):
+            rt = th0 + (th1-th0)*j/nth
+            p = torso_pt(rz, rt); n = torso_nrm(rz, rt)
+            ro.append(bm.verts.new(p + n*(off+thick)))
+            ri.append(bm.verts.new(p + n*off))
+        outer.append(ro); inner.append(ri)
+    for i in range(nz):
+        for j in range(nth):
+            f = bm.faces.new([outer[i][j], outer[i][j+1], outer[i+1][j+1], outer[i+1][j]])
+            for lp, (ju, iv) in zip(f.loops, [(j, i), (j+1, i), (j+1, i+1), (j, i+1)]):
+                pu = ju/nth
+                if mirror_u: pu = 1.0-pu
+                lp[uv].uv = (u0 + pu*(u1-u0), v0 + (iv/nz)*(v1-v0))
+    # rim walls
+    def rim(a, b, flip=False):
+        for j in range(nth):
+            q = [a[j], a[j+1], b[j+1], b[j]]
+            f = bm.faces.new(list(reversed(q)) if flip else q)
             for lp in f.loops:
-                co = lp.vert.co
-                pv = max(0.0, min(1.0, 0.5 - s_sign * (co.x / sx)))
-                pu = max(0.0, min(1.0, 0.5 + s_sign * (co.z / (sz * c))))
-                lp[uv_layer].uv = (u0 + pu * (u1 - u0), v0 + pv * (v1 - v0))
-        elif n.z > 0.75 and outer_tile is not None:
-            u0, v0, u1, v1 = tile_uv_bounds(*outer_tile)
+                lp[uv].uv = (u0+0.004, v0+0.004)
+    for i in (0, nz):
+        rim(outer[i], inner[i], flip=(i == 0))
+    for j in (0, nth):
+        col_o = [outer[i][j] for i in range(nz+1)]
+        col_i = [inner[i][j] for i in range(nz+1)]
+        for i in range(nz):
+            q = [col_o[i], col_o[i+1], col_i[i+1], col_i[i]]
+            f = bm.faces.new(list(reversed(q)) if j == 0 else q)
             for lp in f.loops:
-                co = lp.vert.co
-                pv = max(0.0, min(1.0, 0.5 - s_sign * (co.x / sx)))
-                pu = max(0.0, min(1.0, 0.5 + s_sign * (co.y / (sy * c))))
-                lp[uv_layer].uv = (u0 + pu * (u1 - u0), v0 + pv * (v1 - v0))
-        else:
+                lp[uv].uv = (u0+0.004, v0+0.004)
+    return finish(name, bm, mat, bone, bevel=bevel, smooth=False)
+
+FR = 0.0
+wrap_plate("Sentinel_ChestSternum", 1.365, 1.545, -FR-0.255, FR+0.255, (0,0), "UpperChest", M_TORSO_T, thick=0.014)
+wrap_plate("Sentinel_Pec_R", 1.390, 1.545, 0.290, 0.985, (1,0), "UpperChest", M_TORSO_T, thick=0.015)
+wrap_plate("Sentinel_Pec_L", 1.390, 1.545, -0.985, -0.290, (2,0), "UpperChest", M_TORSO_T, thick=0.015)
+wrap_plate("Sentinel_Strap_R", 1.545, 1.596, 0.270, 0.930, (3,0), "UpperChest", M_TORSO_T, thick=0.012)
+wrap_plate("Sentinel_Strap_L", 1.545, 1.596, -0.930, -0.270, (3,0), "UpperChest", M_TORSO_T, thick=0.012)
+wrap_plate("Sentinel_Ribs_R", 1.240, 1.362, 0.255, 1.020, (2,2), "Chest", M_TORSO_T, thick=0.014)
+wrap_plate("Sentinel_Ribs_L", 1.240, 1.362, -1.020, -0.255, (2,2), "Chest", M_TORSO_T, thick=0.014)
+# abdomen: three glossy black segmented bands
+for i, (za, zb) in enumerate(((1.150, 1.232), (1.062, 1.146))):
+    wrap_plate(f"Sentinel_Abdomen_{i}", za, zb, -1.05, 1.05, (3,3), "Spine", M_BLACK2, thick=0.011, bevel=0.005)
+wrap_plate("Sentinel_Waist_R", 1.098, 1.196, 0.300, 1.140, (1,1), "Spine", M_TORSO_T, thick=0.015)
+wrap_plate("Sentinel_Waist_L", 1.098, 1.196, -1.140, -0.300, (0,1), "Spine", M_TORSO_T, thick=0.015)
+wrap_plate("Sentinel_WaistSide_R", 1.090, 1.200, 1.200, 2.050, (2,1), "Spine", M_TORSO_T, thick=0.013)
+wrap_plate("Sentinel_WaistSide_L", 1.090, 1.200, -2.050, -1.200, (2,1), "Spine", M_TORSO_T, thick=0.013)
+wrap_plate("Sentinel_Codpiece", 0.930, 1.058, -0.42, 0.42, (0,2), "Hips", M_TORSO_T, thick=0.016, bevel=0.005)
+# upper-back plate under the pack
+wrap_plate("Sentinel_BackPlate", 1.300, 1.560, 2.30, 3.98, (3,3), "UpperChest", M_BLACK2, thick=0.012)
+# fluted rib bands on the abdomen shell (under the chest plates, above the belt)
+for i, (za, zb) in enumerate(((1.246, 1.286), (1.296, 1.336))):
+    wrap_plate(f"Sentinel_RibBand_{i}", za, zb, -1.02, 1.02, (3,3), "Chest", M_NAVY, off=-0.004, thick=0.010, bevel=0.003)
+# dark spine channel so no bright strip shows between the cape halves
+box("Sentinel_SpineChannel", M_BLACK, "Chest", (0, 0.112, 1.180), (0.052, 0.030, 0.560), 0.004)
+
+def torus_arrow(*a, **k):
+    return None
+print("cuirass + wrapped plates built")
+
+# ---------------------------------------------------------------------
+# HEAD: shorter neck, helmet seated as in the reference
+# ---------------------------------------------------------------------
+def uvsp(nm, mat, bone, r=1.0, loc=(0,0,0), scale=(1,1,1), useg=40, vseg=24, smooth=True, uvfn=None):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=useg, v_segments=vseg, radius=r)
+    if uvfn:
+        uvl = bm.loops.layers.uv.new("UVMap")
+        for v in bm.verts:
+            v.co = Vector((v.co.x*scale[0], v.co.y*scale[1], v.co.z*scale[2]))
+        for f in bm.faces:
+            fc = f.calc_center_median()
             for lp in f.loops:
-                lp[uv_layer].uv = solid_uv
-    bmesh.ops.transform(bm, matrix=Matrix.Translation(center), verts=bm.verts)
-    return finish_mesh(name, bm, mat, bone_name, bevel_w=bevel_w, bevel_segs=2, smooth=False)
+                uvfn(lp, lp.vert.co, uvl, fc)
+    else:
+        for v in bm.verts:
+            v.co = Vector((v.co.x*scale[0], v.co.y*scale[1], v.co.z*scale[2]))
+    bmesh.ops.translate(bm, verts=bm.verts, vec=Vector(loc))
+    return finish(nm, bm, mat, bone, bevel=0.0, smooth=smooth)
 
-# Faceted 8-sided hard-surface leg/thigh/shin armor shell with optional rear-knee clearance recess (fixes Opus #7 & #18!)
-def make_faceted_limb(name, p0, p1, r0_xy, r1_xy, mat, bone_name, uv_tile=None, bulge=0.06, rear_cut_top=0.0, rear_cut_bot=0.0, bevel_w=0.003):
-    bm = bmesh.new()
-    v0, v1 = Vector(p0), Vector(p1)
-    z_dir = (v1 - v0).normalized()
-    up_ref = Vector((0, -1, 0)) if abs(z_dir.z) > 0.9 else Vector((0, 0, 1))
-    x_dir = up_ref.cross(z_dir).normalized()
-    y_dir = z_dir.cross(x_dir).normalized() # points toward -Y (front) when vertical!
+def helmet_uv(lp, co, uvl, fc):
+    p = Vector((co.x, co.y, co.z-1.812))
+    ang = math.atan2(p.x, -p.y)
+    u = (ang/(2*math.pi)) % 1.0
+    if u < 0.02 or u > 0.98:
+        u = 0.0 if fc.x >= 0 else 1.0
+    elif fc.y < 0 and fc.x < 0 and u < 0.2: u = 1.0
+    elif fc.y < 0 and fc.x > 0 and u > 0.8: u = 0.0
+    lp[uvl].uv = (u, max(0.01, min(0.99, (co.z-1.812)/0.105*0.5+0.5)))
 
-    # 8-point faceted armor cross-section (flat-beveled front shin/thigh plane + crisp side armor facets + flat rear!)
-    c = 0.70
-    oct_pts = [
-        (-c,  1.0), (+c,  1.0),   # front face (y_dir = -Y)
-        ( 1.0, +c), ( 1.0, -c),   # side 1
-        (+c, -1.0), (-c, -1.0),   # rear face (-y_dir = +Y)
-        (-1.0, -c), (-1.0, +c),   # side 2
-    ]
-    n_steps = 6
-    rings = []
-    for k in range(n_steps + 1):
-        t = k / n_steps
-        mid_b = 1.0 + bulge * math.sin(t * math.pi)
-        rx = (r0_xy[0] * (1 - t) + r1_xy[0] * t) * mid_b
-        ry = (r0_xy[1] * (1 - t) + r1_xy[1] * t) * mid_b
-        c_pos = v0.lerp(v1, t)
-        # Rear-knee flexion relief chamfer!
-        rcut = rear_cut_top * ((1.0 - t) ** 2.2) + rear_cut_bot * (t ** 2.2)
-        ring = []
-        for ox, oy in oct_pts:
-            ly = oy * ry
-            # If on rear face (oy < 0), pull forward by rcut for clean 125-deg deep squat clearance!
-            if oy < -0.5:
-                ly += rcut
-            ring.append(bm.verts.new(c_pos + x_dir * (ox * rx) + y_dir * ly))
-        rings.append(ring)
-
-    uv_layer = bm.loops.layers.uv.new("UVMap")
-    solid_uv = tile_solid_corner(*uv_tile) if uv_tile else (0.01, 0.01)
-    for k in range(n_steps):
-        ra, rb = rings[k], rings[k + 1]
-        for i in range(8):
-            j = (i + 1) % 8
-            f = bm.faces.new([ra[i], ra[j], rb[j], rb[i]])
-            if uv_tile is not None and i in (0, 1, 7):
-                u0, v0t, u1, v1t = tile_uv_bounds(*uv_tile)
-                # Map front + front-side chamfers cleanly across [0..1]
-                u_map = {7: (0.0, 0.22), 0: (0.22, 0.78), 1: (0.78, 1.0)}[i]
-                tk0, tk1 = 1.0 - (k / n_steps), 1.0 - ((k + 1) / n_steps)
-                for lp, (pu, pv) in zip(f.loops, [(u_map[0], tk0), (u_map[1], tk0), (u_map[1], tk1), (u_map[0], tk1)]):
-                    lp[uv_layer].uv = (u0 + pu * (u1 - u0), v0t + pv * (v1t - v0t))
-            else:
-                for lp in f.loops:
-                    lp[uv_layer].uv = solid_uv
-    for cf in (bm.faces.new(list(reversed(rings[0]))), bm.faces.new(rings[-1])):
-        for lp in cf.loops:
-            lp[uv_layer].uv = solid_uv
-    return finish_mesh(name, bm, mat, bone_name, bevel_w=bevel_w, bevel_segs=2, smooth=False)
-
-def make_limb_tube(name, p0, p1, r0_xy, r1_xy, mat, bone_name, segs=20, uv_tile=None, bulge=0.04, smooth=True):
-    bm = bmesh.new()
-    v0, v1 = Vector(p0), Vector(p1)
-    z_dir = (v1 - v0).normalized()
-    up_ref = Vector((0, -1, 0)) if abs(z_dir.z) > 0.9 else Vector((0, 0, 1))
-    x_dir = up_ref.cross(z_dir).normalized()
-    y_dir = z_dir.cross(x_dir).normalized()
-    rings, n_steps = [], 5
-    for k in range(n_steps + 1):
-        t = k / n_steps
-        mb = 1.0 + bulge * math.sin(t * math.pi)
-        rx, ry = (r0_xy[0]*(1-t) + r1_xy[0]*t)*mb, (r0_xy[1]*(1-t) + r1_xy[1]*t)*mb
-        c = v0.lerp(v1, t)
-        rings.append([bm.verts.new(c + x_dir*(rx*math.sin(2*math.pi*i/segs)) + y_dir*(ry*math.cos(2*math.pi*i/segs))) for i in range(segs)])
-    uv_layer = bm.loops.layers.uv.new("UVMap")
-    solid_uv = tile_solid_corner(*uv_tile) if uv_tile else (0.01, 0.01)
-    for k in range(n_steps):
-        ra, rb = rings[k], rings[k+1]
-        for i in range(segs):
-            j = (i + 1) % segs
-            f = bm.faces.new([ra[i], ra[j], rb[j], rb[i]])
-            if uv_tile is not None:
-                u0, v0t, u1, v1t = tile_uv_bounds(*uv_tile)
-                a0 = ((i / segs) + 0.5) % 1.0 - 0.5
-                a1 = (((i + 1) / segs) + 0.5) % 1.0 - 0.5
-                if abs(a0) < 0.22 and abs(a1) < 0.22:
-                    fa0, fa1 = (a0 / 0.44) + 0.5, (a1 / 0.44) + 0.5
-                    tk0, tk1 = 1.0 - (k / n_steps), 1.0 - ((k + 1) / n_steps)
-                    for lp, (pu, pv) in zip(f.loops, [(fa0, tk0), (fa1, tk0), (fa1, tk1), (fa0, tk1)]):
-                        lp[uv_layer].uv = (u0 + pu * (u1 - u0), v0t + pv * (v1t - v0t))
-                else:
-                    for lp in f.loops: lp[uv_layer].uv = solid_uv
-    for cf in (bm.faces.new(list(reversed(rings[0]))), bm.faces.new(rings[-1])):
-        for lp in cf.loops: lp[uv_layer].uv = solid_uv
-    return finish_mesh(name, bm, mat, bone_name, bevel_w=0.0, smooth=smooth)
-
-def make_sphere_joint(name, center, radius, mat, bone_name, scale=(1,1,1)):
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=18, v_segments=12, radius=radius)
-    bmesh.ops.transform(bm, matrix=Matrix.Translation(center) @ Matrix.Diagonal((*scale, 1.0)), verts=bm.verts)
-    return finish_mesh(name, bm, mat, bone_name, bevel_w=0.0, smooth=True)
-
-def make_cylinder(name, center, radius, depth, mat, bone_name, rot_euler=(0,0,0), segs=18, bevel_w=0.0015):
-    bm = bmesh.new()
-    bmesh.ops.create_cone(
-        bm, cap_ends=True, cap_tris=False, segments=segs,
-        radius1=radius, radius2=radius, depth=depth,
-        matrix=Matrix.Translation(center) @ Euler(rot_euler, 'XYZ').to_matrix().to_4x4()
-    )
-    return finish_mesh(name, bm, mat, bone_name, bevel_w=bevel_w, smooth=True)
-
-# ==============================================================================
-# 1. HEAD, HELMET, FLUSH-SEATED NEON-RED FACE GLYPH & RAISED HEAD RIG (Opus #16)
-# ==============================================================================
-bm_helm = bmesh.new()
-bmesh.ops.create_uvsphere(bm_helm, u_segments=48, v_segments=28, radius=1.0)
-for v in bm_helm.verts:
-    x, y, z = v.co.x, v.co.y, v.co.z
-    jaw_taper = 1.0 if z >= 0.0 else (0.80 + 0.20 * (1.0 + z))
-    # Contoured recessed front visor pocket so face glyph seats cleanly INSIDE the helmet silhouette!
+bmh = bmesh.new()
+bmesh.ops.create_uvsphere(bmh, u_segments=48, v_segments=28, radius=1.0)
+for v in bmh.verts:
+    x, y, z = v.co
+    taper = 1.0 if z >= 0 else (0.80+0.20*(1.0+z))
     if y < -0.52 and -0.45 < z < 0.36:
-        y = -0.52 + (y + 0.52) * 0.30
-    v.co = Vector((x * 0.078 * jaw_taper, y * 0.094 * jaw_taper, 1.815 + z * 0.105))
-
-uv_h = bm_helm.loops.layers.uv.new("UVMap")
-for f in bm_helm.faces:
+        y = -0.52 + (y+0.52)*0.30
+    v.co = Vector((x*0.081*taper, y*0.097*taper, 1.782+z*0.112))
+uvl = bmh.loops.layers.uv.new("UVMap")
+for f in bmh.faces:
     fc = f.calc_center_median()
     for lp in f.loops:
-        p = lp.vert.co - Vector((0, 0, 1.815))
-        ang = math.atan2(p.x, -p.y)
-        u = (ang / (2.0 * math.pi)) % 1.0
-        if abs(u) < 0.02 or abs(u - 1.0) < 0.02:
-            u = 0.0 if fc.x >= 0 else 1.0
-        elif fc.y < 0 and fc.x < 0 and u < 0.2:
-            u = 1.0
-        elif fc.y < 0 and fc.x > 0 and u > 0.8:
-            u = 0.0
-        lp[uv_h].uv = (u, max(0.01, min(0.99, (p.z / 0.105) * 0.5 + 0.5)))
-finish_mesh("Sentinel_Helmet_Shell", bm_helm, mat_helmet, "Head", bevel_w=0.0, smooth=True)
+        p = Vector((lp.vert.co.x, lp.vert.co.y, lp.vert.co.z-1.782))
+        ang = math.atan2(p.x, -p.y); u = (ang/(2*math.pi)) % 1.0
+        if u < 0.02 or u > 0.98: u = 0.0 if fc.x >= 0 else 1.0
+        elif fc.y < 0 and fc.x < 0 and u < 0.2: u = 1.0
+        elif fc.y < 0 and fc.x > 0 and u > 0.8: u = 0.0
+        lp[uvl].uv = (u, max(0.01, min(0.99, (p.z)/0.112*0.5+0.5)))
+finish("Sentinel_Helmet", bmh, M_HELMET, "Head", bevel=0.0, smooth=True)
 
-# Flush dark visor seated neatly inside the helmet recess (NOT floating proud!)
-make_uv_box("Sentinel_Visor_Housing", (0.0, -0.072, 1.812), (0.086, 0.016, 0.102), mat_charcoal, "Head", bevel_w=0.002)
+# short thick neck, mostly tucked inside the gorget (reference: helmet sits on the collar)
+def loft_circle(nm, mat, bone, z0, z1, r0, r1, segs=24, smooth=True, yscale=1.0):
+    bm = bmesh.new(); rings = []
+    for k in range(5):
+        t = k/4.0; z = z0+(z1-z0)*t
+        rr = r0+(r1-r0)*t
+        rings.append([bm.verts.new((rr*math.cos(2*math.pi*i/segs), rr*yscale*math.sin(2*math.pi*i/segs), z))
+                      for i in range(segs)])
+    for k in range(4):
+        for i in range(segs):
+            j = (i+1) % segs
+            bm.faces.new([rings[k][i], rings[k][j], rings[k+1][j], rings[k+1][i]])
+    bm.faces.new(list(reversed(rings[0]))); bm.faces.new(rings[-1])
+    return finish(nm, bm, mat, bone, bevel=0.0, smooth=smooth)
 
-# Sleek glowing neon-red 3D 丰 face glyph + thin frame seated tightly against the visor!
-def build_red_face_glyph():
+loft_circle("Sentinel_Neck", M_BLACK2, "Neck", 1.628, 1.724, 0.056, 0.050, segs=24, yscale=0.94)
+loft_circle("Sentinel_Gorget", M_NAVY, "UpperChest", 1.596, 1.664, 0.104, 0.070, segs=28, yscale=0.88)
+
+# front visor recess + glowing face glyph + respirator + chin plate
+def box(nm, mat, bone, c, d, bev=0.003, rot=(0,0,0), tiles=None, solid=(3,3,4)):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    sx, sy, sz = d
+    bmesh.ops.transform(bm, matrix=Matrix.Diagonal((sx, sy, sz, 1.0)), verts=bm.verts)
+    uvl = bm.loops.layers.uv.new("UVMap")
+    u0s, v0s, u1s, v1s = tile_uv(*solid)
+    tiles = tiles or {}
+    for f in bm.faces:
+        n = f.normal
+        key = ('-Y' if n.y < -0.5 else '+Y' if n.y > 0.5 else '-X' if n.x < -0.5 else
+               '+X' if n.x > 0.5 else '+Z' if n.z > 0.5 else '-Z')
+        if key in tiles:
+            c_, r_, flip = tiles[key]
+            u0, v0, u1, v1 = tile_uv(c_, r_)
+            for lp in f.loops:
+                co = lp.vert.co
+                if key == '-Y': pu, pv = co.x/sx+0.5, co.z/sz+0.5
+                elif key == '+Y': pu, pv = -co.x/sx+0.5, co.z/sz+0.5
+                elif key == '-X': pu, pv = -co.y/sy+0.5, co.z/sz+0.5
+                elif key == '+X': pu, pv = co.y/sy+0.5, co.z/sz+0.5
+                elif key == '+Z': pu, pv = co.x/sx+0.5, co.y/sy+0.5
+                else: pu, pv = co.x/sx+0.5, -co.y/sy+0.5
+                if flip: pu = 1.0-pu
+                lp[uvl].uv = (u0+pu*(u1-u0), v0+pv*(v1-v0))
+        else:
+            for lp in f.loops:
+                lp[uvl].uv = (u0s+0.005, v1s-0.005)
+    rm = Euler(rot, 'XYZ').to_matrix().to_4x4()
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(c) @ rm, verts=bm.verts)
+    return finish(nm, bm, mat, bone, bevel=bev)
+
+box("Sentinel_Visor", M_BLACK, "Head", (0, -0.076, 1.780), (0.088, 0.016, 0.104), 0.002)
+bm = bmesh.new(); yp = -0.086; cz = 1.780
+def bar(cx, czb, w, h, dep=0.0030):
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, yp, czb)) @ Matrix.Diagonal((w, dep, h, 1.0)))
+fw, fh, ft = 0.082, 0.096, 0.0034
+bar(0, cz+fh/2, fw+ft, ft); bar(0, cz-fh/2, fw+ft, ft)
+bar(-fw/2, cz, ft, fh); bar(+fw/2, cz, ft, fh)
+bar(0, cz-fh/2-0.014, ft*1.15, 0.028)
+bar(0, cz+0.002, 0.013, 0.080, 0.0040); bar(0, cz+0.026, 0.062, 0.0115, 0.0040)
+bar(0, cz+0.003, 0.046, 0.0115, 0.0040); bar(0, cz-0.021, 0.066, 0.0125, 0.0040)
+finish("Sentinel_FaceGlyph", bm, M_REDGLOW, "Head", bevel=0.0003)
+
+def cyl(nm, mat, bone, c, r, d, rot=(0,0,0), segs=18, bev=0.0015, smooth=True):
     bm = bmesh.new()
-    y_pos = -0.083
-    cz = 1.812
-    fw, fh, ft, depth = 0.082, 0.096, 0.0034, 0.0028
-    def add_bar(cx, cz_b, w, h, d=depth):
-        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, y_pos, cz_b)) @ Matrix.Diagonal((w, d, h, 1.0)))
-    add_bar(0, cz + fh/2, fw + ft, ft)
-    add_bar(0, cz - fh/2, fw + ft, ft)
-    add_bar(-fw/2, cz, ft, fh)
-    add_bar(+fw/2, cz, ft, fh)
-    add_bar(0, cz - fh/2 - 0.014, ft * 1.15, 0.028)
-    add_bar(0, cz + 0.002, 0.013, 0.080, depth * 1.3)
-    add_bar(0, cz + 0.026, 0.062, 0.0115, depth * 1.3)
-    add_bar(0, cz + 0.003, 0.046, 0.0115, depth * 1.3)
-    add_bar(0, cz - 0.021, 0.066, 0.0125, depth * 1.3)
-    finish_mesh("Sentinel_FaceGlyph_Red", bm, mat_red_glow, "Head", bevel_w=0.0003)
-build_red_face_glyph()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=r, radius2=r,
+                          depth=d, matrix=Matrix.Translation(c) @ Euler(rot, 'XYZ').to_matrix().to_4x4())
+    return finish(nm, bm, mat, bone, bevel=bev, smooth=smooth)
 
-# Angled chin respirator + integrated MT. -> chin guard
-make_cylinder("Sentinel_Respirator_Snout", (0.0, -0.092, 1.728), radius=0.017, depth=0.064,
-              mat=mat_charcoal, bone_name="Head", rot_euler=(math.radians(46), 0, 0), segs=18, bevel_w=0.002)
-make_cylinder("Sentinel_Respirator_PortRing", (0.0, -0.116, 1.705), radius=0.011, depth=0.007,
-              mat=mat_joint_grey, bone_name="Head", rot_euler=(math.radians(46), 0, 0), segs=18, bevel_w=0.001)
-make_uv_box("Sentinel_Chin_Plate", (0.0, -0.058, 1.694), (0.092, 0.032, 0.032),
-            mat_torso_atlas, "Head", face_tiles={'-Y': (1, 2, 4, False)}, solid_tile=(3, 3, 4), bevel_w=0.0025)
+cyl("Sentinel_Respirator", M_BLACK, "Head", (0, -0.096, 1.694), 0.017, 0.062, (math.radians(46), 0, 0))
+cyl("Sentinel_RespiratorRing", M_JOINT_G, "Head", (0, -0.120, 1.670), 0.011, 0.008, (math.radians(46), 0, 0))
+box("Sentinel_ChinPlate", M_TORSO_T, "Head", (0, -0.060, 1.658), (0.092, 0.030, 0.030), 0.0025, tiles={'-Y': (1, 2, False)})
 
-# ENLARGED & RAISED Rear/Side Head Rig (matches 09_sides_upper.png height while keeping rear ABD unobstructed!)
-for h_tag, hs in [("L", +1.0), ("R", -1.0)]:
-    make_uv_box(f"Sentinel_HeadRig_Pod_{h_tag}", (hs*0.056, 0.104, 1.832), (0.026, 0.054, 0.142), mat_charcoal, "Head", bevel_w=0.0025)
-    make_uv_box(f"Sentinel_HeadRig_Arm_{h_tag}", (hs*0.064, 0.066, 1.820), (0.022, 0.046, 0.052), mat_charcoal, "Head", bevel_w=0.002)
-    make_cylinder(f"Sentinel_HeadRig_TopPort_{h_tag}", (hs*0.056, 0.116, 1.886), radius=0.013, depth=0.030,
-                  mat=mat_joint_dark, bone_name="Head", rot_euler=(0, math.radians(90), 0), segs=16, bevel_w=0.001)
-    make_cylinder(f"Sentinel_HeadRig_LensRim_{h_tag}", (hs*0.056, 0.116, 1.886), radius=0.008, depth=0.033,
-                  mat=mat_joint_grey, bone_name="Head", rot_euler=(0, math.radians(90), 0), segs=16, bevel_w=0.0008)
-make_uv_box("Sentinel_HeadRig_LowerBridge", (0.0, 0.098, 1.766), (0.116, 0.038, 0.026), mat_charcoal, "Head", bevel_w=0.002)
+# side head rig pods + lower bridge so the rear ABD stripe stays clear
+for tag, hs in (("L", 1.0), ("R", -1.0)):
+    box(f"Sentinel_HeadPod_{tag}", M_BLACK, "Head", (hs*0.058, 0.104, 1.800), (0.026, 0.054, 0.140), 0.0025)
+    box(f"Sentinel_HeadPodArm_{tag}", M_BLACK, "Head", (hs*0.066, 0.066, 1.788), (0.022, 0.046, 0.052), 0.002)
+    cyl(f"Sentinel_HeadPodLens_{tag}", M_JOINT_G, "Head", (hs*0.058, 0.116, 1.854), 0.009, 0.032, (0, math.radians(90), 0), 16)
+box("Sentinel_HeadBridge", M_BLACK, "Head", (0, 0.098, 1.734), (0.116, 0.038, 0.026), 0.002)
 
-for s_c in (-1.0, +1.0):
-    bm_cab = bmesh.new()
-    prev_ring = None
-    for k in range(11):
-        t = k / 10.0
-        cy = 0.122 + 0.024 * math.sin(t * math.pi)
-        cz = 1.772 - 0.075 * math.sin(t * math.pi * 0.85) - 0.025 * t
-        cx = s_c * (0.018 + 0.008 * t)
-        ring = [bm_cab.verts.new((cx + 0.006*math.cos(2*math.pi*i/10), cy + 0.006*math.sin(2*math.pi*i/10), cz)) for i in range(10)]
-        if prev_ring:
-            for i in range(10):
-                j = (i + 1) % 10
-                bm_cab.faces.new([prev_ring[i], prev_ring[j], ring[j], ring[i]])
-        prev_ring = ring
-    finish_mesh(f"Sentinel_HeadRig_Cable_{'L' if s_c>0 else 'R'}", bm_cab, mat_charcoal, "Head", bevel_w=0.0, smooth=True)
+# ---------------------------------------------------------------------
+# JOINTS THAT STAY CLOSED: a ball centred exactly on each pivot, plus
+# armour segments that start inside its radius
+# ---------------------------------------------------------------------
+def joint_ball(nm, bone, pivot, r, mat=M_JOINT, scale=(1, 1, 1)):
+    # interior filler (kept just under the armour caps so a bent joint never shows through)
+    uvsp(nm, mat, bone, r=r, loc=pivot, scale=scale, useg=24, vseg=16)
+    uvsp(nm + "_Filler", mat, bone, r=r*0.90, loc=pivot, scale=scale, useg=18, vseg=12)
 
-# ==============================================================================
-# 2. ARMORED GORGET COLLAR & SHORTENED NECK (fixes Opus #13 bottle-neck look!)
-# ==============================================================================
-make_limb_tube("Sentinel_Neck", (0, 0.005, 1.625), (0, 0.0, 1.725), (0.068, 0.062), (0.052, 0.052),
-               mat_navy, "Neck", segs=22, bulge=0.0, smooth=True)
-# High sculpted dark-navy armored gorget & angled trapezius shoulder-bridge plates!
-make_limb_tube("Sentinel_Collar_Gorget", (0, 0.002, 1.575), (0, 0.004, 1.672), (0.158, 0.088), (0.078, 0.068),
-               mat_torso_atlas, "UpperChest", segs=20, uv_tile=(0, 3, 4), bulge=0.03, smooth=True)
-for side, s in [("L", +1.0), ("R", -1.0)]:
-    make_uv_box(f"Sentinel_TrapArmor_{side}", (s*0.135, 0.005, 1.608), (0.125, 0.135, 0.056),
-                mat_navy, "UpperChest", rot_euler=(0, math.radians(s*14), 0), bevel_w=0.008)
+joint_ball("Joint_Shoulder_L", "LeftUpperArm", (0.212, 0, SH_Z), 0.040, M_BLACK2)
+joint_ball("Joint_Shoulder_R", "RightUpperArm", (-0.212, 0, SH_Z), 0.040, M_BLACK2)
+joint_ball("Joint_Elbow_L", "LeftLowerArm", (0.490, 0, SH_Z), 0.033, M_BLACK2)
+joint_ball("Joint_Elbow_R", "RightLowerArm", (-0.490, 0, SH_Z), 0.033, M_BLACK2)
+joint_ball("Joint_Wrist_L", "LeftHand", (0.760, 0, SH_Z), 0.030, M_JOINT)
+joint_ball("Joint_Wrist_R", "RightHand", (-0.760, 0, SH_Z), 0.030, M_JOINT)
+for side, s in (("Left", 1.0), ("Right", -1.0)):
+    joint_ball(f"Joint_Hip_{side}", f"{side}UpperLeg", (s*0.132, 0, HIP_Z-0.012), 0.044, M_JOINT)
+    joint_ball(f"Joint_Knee_{side}", f"{side}LowerLeg", (s*0.146, 0, KNEE_Z), 0.038, M_BLACK2)
+    joint_ball(f"Joint_Ankle_{side}", f"{side}Foot", (s*0.156, 0.008, ANK_Z), 0.033, M_JOINT)
 
-# ==============================================================================
-# 3. DENSE HARD-SURFACE TORSO, CHEST BLOCKS, WAIST R—S & SLEEK CURVED HOSE (Opus #13, #17)
-# ==============================================================================
-# Dense armored faceted chest & waist chassis (NO smooth mannequin bottle!)
-make_faceted_limb("Sentinel_Torso_UpperCore", (0, 0.005, 1.38), (0, 0.005, 1.60), (0.172, 0.102), (0.188, 0.098),
-                  mat_navy, "UpperChest", bulge=0.04, bevel_w=0.005)
-make_faceted_limb("Sentinel_Torso_MidCore", (0, 0.005, 1.21), (0, 0.005, 1.40), (0.140, 0.092), (0.168, 0.098),
-                  mat_navy, "Chest", bulge=0.02, bevel_w=0.005)
-make_faceted_limb("Sentinel_Torso_WaistCore", (0, 0.008, 1.04), (0, 0.008, 1.22), (0.126, 0.086), (0.136, 0.090),
-                  mat_charcoal, "Spine", bulge=0.0, bevel_w=0.005)
-
-# Back mechanical spine column
-make_uv_box("Sentinel_Back_SpineStrip", (0.0, 0.118, 1.26), (0.044, 0.030, 0.44), mat_charcoal, "Chest", bevel_w=0.003)
-for idx, sz in enumerate([1.36, 1.29, 1.22, 1.15]):
-    make_uv_box(f"Sentinel_Back_SpineRib_{idx}", (0.0, 0.132, sz), (0.026, 0.015, 0.022),
-                mat_joint_grey if idx == 0 else mat_joint_dark, "Chest", bevel_w=0.0015)
-
-# Chest Armor Blocks
-make_uv_box("Sentinel_Chest_Sternum", (0.0, -0.096, 1.462), (0.116, 0.068, 0.164),
-            mat_torso_atlas, "UpperChest", face_tiles={'-Y': (0, 0, 4, False)}, solid_tile=(1, 3, 4), bevel_w=0.004)
-for i in range(5):
-    make_uv_box(f"Sentinel_Chest_RibSlat_{i}", (-0.034 + i*0.017, -0.094, 1.328), (0.011, 0.052, 0.116),
-                mat_cobalt, "Chest", bevel_w=0.0015)
-
-make_uv_box("Sentinel_Chest_Pec_R", (-0.110, -0.084, 1.460), (0.104, 0.094, 0.132),
-            mat_torso_atlas, "UpperChest",
-            face_tiles={'-Y': (1, 0, 4, False), '-X': (3, 2, 4, False)}, solid_tile=(1, 3, 4), bevel_w=0.0045)
-make_uv_box("Sentinel_Chest_Pec_L", (+0.110, -0.084, 1.460), (0.104, 0.094, 0.132),
-            mat_torso_atlas, "UpperChest",
-            face_tiles={'-Y': (2, 0, 4, False), '+X': (3, 2, 4, True)}, solid_tile=(1, 3, 4), bevel_w=0.0045)
-
-make_uv_box("Sentinel_Chest_StrapTab_R", (-0.108, -0.072, 1.566), (0.098, 0.086, 0.076),
-            mat_torso_atlas, "UpperChest", face_tiles={'-Y': (3, 0, 4, False)}, solid_tile=(1, 3, 4), bevel_w=0.004)
-make_uv_box("Sentinel_Chest_StrapTab_L", (+0.108, -0.072, 1.566), (0.098, 0.086, 0.076),
-            mat_torso_atlas, "UpperChest", face_tiles={'-Y': (3, 0, 4, True)}, solid_tile=(1, 3, 4), bevel_w=0.004)
-
-make_uv_box("Sentinel_Ribcage_Plate_R", (-0.096, -0.076, 1.326), (0.110, 0.084, 0.104),
-            mat_torso_atlas, "Chest", face_tiles={'-Y': (2, 2, 4, False)}, solid_tile=(1, 3, 4),
-            rot_euler=(math.radians(-8), 0, math.radians(-10)), bevel_w=0.012)
-make_uv_box("Sentinel_Ribcage_Plate_L", (+0.096, -0.076, 1.326), (0.110, 0.084, 0.104),
-            mat_torso_atlas, "Chest", face_tiles={'-Y': (2, 2, 4, False)}, solid_tile=(1, 3, 4),
-            rot_euler=(math.radians(-8), 0, math.radians(+10)), bevel_w=0.012)
-
-# Waist Belt Blocks ("R—" / "—S")
-make_uv_box("Sentinel_Waist_CenterBridge", (0.0, -0.076, 1.192), (0.084, 0.078, 0.076), mat_cobalt, "Spine", bevel_w=0.004)
-make_uv_box("Sentinel_Waist_Block_R", (-0.098, -0.082, 1.192), (0.122, 0.094, 0.082),
-            mat_torso_atlas, "Spine",
-            face_tiles={'-Y': (0, 1, 4, False), '-X': (2, 1, 4, True)}, solid_tile=(1, 3, 4), bevel_w=0.004)
-make_uv_box("Sentinel_Waist_Block_L", (+0.098, -0.082, 1.192), (0.122, 0.094, 0.082),
-            mat_torso_atlas, "Spine",
-            face_tiles={'-Y': (1, 1, 4, False), '+X': (2, 1, 4, False)}, solid_tile=(1, 3, 4), bevel_w=0.004)
-
-# SLEEK, TUCKED CURVED COBALT WAIST HOSE (half previous thickness: r=0.020m, snug to body, upright "UESC"!)
-def build_waist_hose():
+# ---------------------------------------------------------------------
+# SEGMENTED FACETED LIMB (octagonal, grooves between segments)
+# ---------------------------------------------------------------------
+def facet_limb(nm, bone, p0, p1, r0, r1, mat, tile=None, solid=(3,3,4), taper_end=1.0, bev=0.004):
     bm = bmesh.new()
-    n_path, n_rad, r_tube = 20, 16, 0.020
-    rings, path_pts = [], []
-    for k in range(n_path + 1):
-        t = k / n_path
-        ang = -math.pi * 0.92 + t * math.pi * 0.96
-        px = 0.066 + 0.068 * math.cos(ang)
-        pz = 1.184 + 0.064 * math.sin(ang)
-        py = -0.080 - 0.024 * math.sin(t * math.pi)
-        path_pts.append(Vector((px, py, pz)))
-    for k in range(n_path + 1):
-        p = path_pts[k]
-        tang = (path_pts[min(k+1, n_path)] - path_pts[max(k-1, 0)]).normalized()
-        n_front = Vector((0, -1, 0))
-        n_up = n_front.cross(tang).normalized()
-        if n_up.z < 0: n_up = -n_up
-        n_front = tang.cross(n_up).normalized()
-        if n_front.y > 0: n_front = -n_front
-        ring = []
-        for i in range(n_rad):
-            a = -math.pi + 2 * math.pi * i / n_rad
-            ring.append(bm.verts.new(p + n_front * (r_tube * math.cos(a)) + n_up * (r_tube * math.sin(a))))
-        rings.append(ring)
-    uv_l = bm.loops.layers.uv.new("UVMap")
-    u0, v0t, u1, v1t = tile_uv_bounds(3, 1, grid=4)
-    solid_uv = tile_solid_corner(1, 3, grid=4)
-    for k in range(n_path):
-        ra, rb = rings[k], rings[k+1]
-        for i in range(n_rad):
-            j = (i + 1) % n_rad
-            f = bm.faces.new([ra[i], ra[j], rb[j], rb[i]])
-            a0 = -math.pi + 2 * math.pi * i / n_rad
-            a1 = -math.pi + 2 * math.pi * (i + 1) / n_rad
-            # Front-facing half of tube: a in [-pi/2, +pi/2] (where a=0 is straight toward -Y!)
-            if -math.pi*0.48 <= a0 and a1 <= math.pi*0.48 and 0.16 <= k/n_path <= 0.84:
-                pu0 = (k / n_path - 0.16) / 0.68
-                pu1 = ((k + 1) / n_path - 0.16) / 0.68
-                pv0 = (a0 / (math.pi * 0.96)) + 0.5
-                pv1 = (a1 / (math.pi * 0.96)) + 0.5
-                for lp, (pu, pv) in zip(f.loops, [(pu0, pv0), (pu0, pv1), (pu1, pv1), (pu1, pv0)]):
-                    lp[uv_l].uv = (u0 + pu * (u1 - u0), v0t + pv * (v1t - v0t))
+    v0, v1 = Vector(p0), Vector(p1)
+    dz = (v1-v0).normalized()
+    ref = Vector((0, -1, 0)) if abs(dz.z) > 0.9 else Vector((0, 0, 1))
+    xd = ref.cross(dz).normalized(); yd = dz.cross(xd).normalized()
+    cth = 0.66
+    prof = [(-cth, 1.0), (cth, 1.0), (1.0, cth), (1.0, -cth),
+            (cth, -1.0), (-cth, -1.0), (-1.0, -cth), (-1.0, cth)]
+    n = 4
+    rings = []
+    for k in range(n+1):
+        t = k/n
+        rx = r0[0]+(r1[0]-r0[0])*t; ry = r0[1]+(r1[1]-r0[1])*t
+        if k == 0 or k == n:
+            rx *= taper_end; ry *= taper_end
+        c = v0.lerp(v1, t)
+        rings.append([bm.verts.new(c + xd*(px*rx) + yd*(py*ry)) for px, py in prof])
+    uvl = bm.loops.layers.uv.new("UVMap")
+    u0s, v0s, u1s, v1s = tile_uv(*solid)
+    for k in range(n):
+        for i in range(8):
+            j = (i+1) % 8
+            f = bm.faces.new([rings[k][i], rings[k][j], rings[k+1][j], rings[k+1][i]])
+            if tile and i in (0, 7, 1):
+                u0, v0, u1, v1 = tile_uv(*tile)
+                umap = {7: (0.0, 0.20), 0: (0.20, 0.80), 1: (0.80, 1.0)}[i]
+                k0, k1 = k/n, (k+1)/n
+                for lp, (pu, pv) in zip(f.loops, [(umap[0], 1-k0), (umap[1], 1-k0), (umap[1], 1-k1), (umap[0], 1-k1)]):
+                    lp[uvl].uv = (u0+pu*(u1-u0), v0+pv*(v1-v0))
             else:
                 for lp in f.loops:
-                    lp[uv_l].uv = solid_uv
-    finish_mesh("Sentinel_Waist_Hose", bm, mat_torso_atlas, "Spine", bevel_w=0.0, smooth=True)
-build_waist_hose()
+                    lp[uvl].uv = (u0s+0.005, v1s-0.005)
+    for cf in (bm.faces.new(list(reversed(rings[0]))), bm.faces.new(rings[-1])):
+        for lp in cf.loops:
+            lp[uvl].uv = (u0s+0.005, v1s-0.005)
+    return finish(nm, bm, mat, bone, bevel=bev)
 
-# Compact Pelvis Core (trimmed slightly narrower at lower hips for clean 105-deg deep squat clearance - Opus #7!)
-make_faceted_limb("Sentinel_Pelvis_Core", (0, 0.005, 0.925), (0, 0.005, 1.075), (0.118, 0.072), (0.126, 0.080),
-                  mat_charcoal, "Hips", bulge=0.02, bevel_w=0.005)
-make_uv_box("Sentinel_Pelvis_Codpiece", (0.0, -0.076, 0.985), (0.064, 0.056, 0.158),
-            mat_torso_atlas, "Hips", face_tiles={'-Y': (0, 2, 4, False)}, solid_tile=(1, 3, 4), bevel_w=0.006)
-for side, s in [("L", +1.0), ("R", -1.0)]:
-    make_sphere_joint(f"Sentinel_HipJoint_{side}", (s*0.132, 0.0, 0.960), 0.044, mat_joint_dark, "Hips")
 
-# ==============================================================================
-# 4. PALE-YELLOW BACK / SHOULDER PACK
-# ==============================================================================
-PACK_ROT = (math.radians(-18), 0, 0)
-make_uv_box("Sentinel_Backpack_Center", (0.0, 0.175, 1.495), (0.236, 0.104, 0.250),
-            mat_backpack, "UpperChest",
-            face_tiles={'+Y': (0, 0, 2, False), '-X': (0, 1, 2, False), '+X': (0, 1, 2, True)},
-            solid_tile=(1, 1, 2), rot_euler=PACK_ROT, bevel_w=0.004)
-make_uv_box("Sentinel_Backpack_BlueLatch", (0.0, 0.218, 1.452), (0.048, 0.056, 0.104),
-            mat_cobalt, "UpperChest", rot_euler=PACK_ROT, bevel_w=0.003)
-make_uv_box("Sentinel_Backpack_RedLED", (0.0, 0.248, 1.430), (0.024, 0.010, 0.012),
-            mat_red_glow, "UpperChest", rot_euler=PACK_ROT, bevel_w=0.001)
-make_uv_box("Sentinel_Backpack_TopBar", (0.0, 0.132, 1.628), (0.195, 0.052, 0.044),
-            mat_backpack, "UpperChest",
-            face_tiles={'-Y': (0, 0, 2, False), '+Y': (0, 0, 2, False)},
-            solid_tile=(1, 1, 2), rot_euler=PACK_ROT, bevel_w=0.003)
-make_uv_box("Sentinel_Backpack_TopCenterCap", (0.0, 0.142, 1.646), (0.078, 0.048, 0.036),
-            mat_yellow, "UpperChest", rot_euler=PACK_ROT, bevel_w=0.003)
-
-for side, s in [("L", +1.0), ("R", -1.0)]:
-    make_uv_box(f"Sentinel_Backpack_Strut_{side}", (s*0.072, 0.162, 1.615), (0.026, 0.028, 0.118),
-                mat_yellow, "UpperChest", rot_euler=(math.radians(-24), 0, 0), bevel_w=0.002)
-make_uv_box("Sentinel_Backpack_FinBody", (0.0, 0.232, 1.612), (0.138, 0.056, 0.092),
-            mat_backpack, "UpperChest", face_tiles={'-Y': (1, 1, 2, False)}, solid_tile=(1, 1, 2),
-            rot_euler=(math.radians(22), 0, 0), bevel_w=0.003)
-make_cylinder("Sentinel_Backpack_PivotBoss", (0.0, 0.240, 1.635), radius=0.025, depth=0.148,
-              mat=mat_yellow, bone_name="UpperChest", rot_euler=(0, math.radians(90), 0), segs=20, bevel_w=0.002)
-make_uv_box("Sentinel_Backpack_FinProng", (0.0, 0.254, 1.682), (0.080, 0.018, 0.078),
-            mat_yellow, "UpperChest", rot_euler=(math.radians(32), 0, 0), bevel_w=0.002)
-
-for side, s in [("L", +1.0), ("R", -1.0)]:
-    make_uv_box(f"Sentinel_Backpack_Wing_{side}", (s * 0.168, 0.206, 1.448), (0.124, 0.048, 0.132),
-                mat_backpack, "UpperChest",
-                face_tiles={'+Y': (1, 0, 2, False), '-X': (1, 0, 2, False), '+X': (1, 0, 2, False)},
-                solid_tile=(1, 1, 2),
-                rot_euler=(math.radians(-18), math.radians(s * 7), math.radians(-s * 14)), bevel_w=0.004)
-
-# ==============================================================================
-# 5. NATURAL DRAPED SPLIT COBALT CAPE — CLOSE TO BODY, OVER SHOULDERS, BROAD VERTICAL FOLDS (Opus #15!)
-# ==============================================================================
-def build_cape_panel(side_tag, s_sign, mat_cape):
-    nu, nv = 32, 28
+def capped_limb(nm, bone, pivot, far, r_pivot, r_far, mat, tile=None, solid=(3,3,4), bev=0.004, cap_end=False):
+    """Limb segment whose proximal end is a sphere concentric with the joint pivot:
+    however the child bone rotates, the surface stays sealed against the joint."""
     bm = bmesh.new()
-    grid_verts = []
-
-    for iv in range(nv + 1):
-        v = iv / nv # 0 = bottom hem (Z~0.535), 1 = top shoulder crest wrapping over collarbone!
-        if v <= 0.88:
-            z = 0.535 + (v / 0.88) * (1.592 - 0.535)
-            sh_arch = 0.0
+    v0, v1 = Vector(pivot), Vector(far)
+    axis = (v1-v0); L = axis.length
+    dz = axis.normalized()
+    ref = Vector((0, -1, 0)) if abs(dz.z) > 0.9 else Vector((0, 0, 1))
+    xd = ref.cross(dz).normalized(); yd = dz.cross(xd).normalized()
+    cth = 0.66
+    prof = [(-cth, 1.0), (cth, 1.0), (1.0, cth), (1.0, -cth),
+            (cth, -1.0), (-cth, -1.0), (-1.0, -cth), (-1.0, cth)]
+    rmed = max(r_pivot[0], r_pivot[1])
+    cap_L = min(rmed*1.02, L*0.45)
+    steps = []
+    for phi in (0.0, 34.0, 62.0, 90.0):
+        pr = math.radians(phi)
+        steps.append((math.sin(pr)*cap_L, math.cos(pr)))
+    rem = [(cap_L + (L-cap_L)*t, None) for t in (0.0, 0.34, 0.67, 1.0)]
+    rings, kinds = [], []
+    for off, scale in steps:
+        rings.append(off); kinds.append(('cap', scale))
+    if cap_end:
+        for off, _ in rem[:-1]:
+            rings.append(off); kinds.append(('lin', None))
+        for pr_deg in (62.0, 34.0, 0.0):
+            pr = math.radians(pr_deg)
+            rings.append(L - math.sin(pr)*cap_L); kinds.append(('endcap', math.cos(pr)))
+    else:
+        for off, _ in rem:
+            rings.append(off); kinds.append(('lin', None))
+    verts = []
+    for off, kind in zip(rings, kinds):
+        if kind[0] == 'cap':
+            f0 = kind[1]
+            rx = r_pivot[0]*f0; ry = r_pivot[1]*f0
+        elif kind[0] == 'endcap':
+            f0 = kind[1]
+            rx = r_far[0]*f0; ry = r_far[1]*f0
         else:
-            tv = (v - 0.88) / 0.12
-            # Smooth rounded shoulder-cap drape arching up and curving forward over the shoulder top!
-            z = 1.592 + 0.040 * math.sin(tv * math.pi * 0.65)
-            sh_arch = tv
-
-        # Gentle natural gravity flare (NOT a rigid bell tent — hugs close in side view!)
-        flare = (1.0 - v) ** 1.25
-        row_v = []
-        for iu in range(nu + 1):
-            u = iu / nu # 0 = back spine split, 0.50 = outer side, 1.0 = front outer drape edge
-            if u <= 0.48:
-                tu = u / 0.48
-                x_base = s_sign * (0.014 + tu * (0.245 + 0.140 * flare))
-                # Sleek closer-to-body side profile (Y = 0.135 at top -> 0.235 at hem, matching 02_side_r.png!)
-                y_base = 0.132 + 0.105 * flare - 0.042 * (tu ** 1.6)
+            t = (off-cap_L)/(L-cap_L) if L > cap_L else 1.0
+            rx = r_pivot[0]+(r_far[0]-r_pivot[0])*t
+            ry = r_pivot[1]+(r_far[1]-r_pivot[1])*t
+        c = v0 + dz*off
+        verts.append([bm.verts.new(c + xd*(px*rx) + yd*(py*ry)) for px, py in prof])
+    uvl = bm.loops.layers.uv.new("UVMap")
+    u0s, v0s, u1s, v1s = tile_uv(*solid)
+    nseg = len(verts)-1
+    for k in range(nseg):
+        for i in range(8):
+            j = (i+1) % 8
+            f = bm.faces.new([verts[k][i], verts[k][j], verts[k+1][j], verts[k+1][i]])
+            if tile and i in (0, 1, 7) and k >= 3:
+                u0, v0, u1, v1 = tile_uv(*tile)
+                umap = {7: (0.0, 0.20), 0: (0.20, 0.80), 1: (0.80, 1.0)}[i]
+                k0 = (k-3)/max(1, nseg-3); k1 = (k-2)/max(1, nseg-3)
+                for lp, (pu, pv) in zip(f.loops, [(umap[0], 1-k0), (umap[1], 1-k0), (umap[1], 1-k1), (umap[0], 1-k1)]):
+                    lp[uvl].uv = (u0+pu*(u1-u0), v0+pv*(v1-v0))
             else:
-                tu = (u - 0.48) / 0.52
-                x_outer = 0.259 + 0.140 * flare
-                x_front = 0.248 + 0.185 * flare
-                x_base = s_sign * (x_outer * (1 - tu) + x_front * tu + 0.026 * math.sin(tu * math.pi))
-                y_rear_outer = 0.090 + 0.105 * flare
-                # Above shoulder (v > 0.90), drapes smoothly OVER top of shoulder to front chest edge (Y = -0.055)!
-                # At T-pose arm axis (v in 0.81..0.90), front opening sits cleanly at Y = +0.045 so T-pose arms clear 100%!
-                # Below shoulder (v < 0.81), front edge hangs smoothly down beside the arms!
-                if v > 0.90:
-                    t_top = (v - 0.90) / 0.10
-                    y_front_edge = 0.045 * (1 - t_top) - 0.055 * t_top
-                elif v > 0.81:
-                    y_front_edge = 0.045
+                for lp in f.loops:
+                    lp[uvl].uv = (u0s+0.005, v1s-0.005)
+    for cf in (bm.faces.new(list(reversed(verts[0]))), bm.faces.new(verts[-1])):
+        for lp in cf.loops:
+            lp[uvl].uv = (u0s+0.005, v1s-0.005)
+    return finish(nm, bm, mat, bone, bevel=bev)
+
+for side, s_ in (("Left", 1.0), ("Right", -1.0)):
+    xcyl = None
+    cyl(f"ElbowRing_{side}", M_JOINT, "{}LowerArm".format(side), (s_*0.490, 0, SH_Z), 0.049, 0.020,
+        (0, math.radians(90), 0), 24, 0.002)
+    cyl(f"KneeRing_{side}", M_JOINT, "{}LowerLeg".format(side), (s_*0.146, 0, KNEE_Z), 0.062, 0.026,
+        (0, math.radians(90), 0), 24, 0.002)
+# shoulder yoke binding torso to the arm sockets
+for side, s in (("Left", 1.0), ("Right", -1.0)):
+    box(f"Sentinel_Yoke_{side}", M_BLACK, "UpperChest",
+        (s*0.146, 0.002, 1.552), (0.140, 0.116, 0.058), 0.010,
+        rot=(0, math.radians(-s*9), 0))
+
+# ---- ARMS ----
+for side, s in (("Left", 1.0), ("Right", -1.0)):
+    ua, la, hd = f"{side}UpperArm", f"{side}LowerArm", f"{side}Hand"
+    capped_limb(f"UpperArm_{side}", ua, (s*0.212, 0, SH_Z), (s*0.490, 0, SH_Z), (0.048, 0.051), (0.046, 0.049),
+                M_BLACK, tile=(1, 0) if side == "Left" else (0, 0), bev=0.005, cap_end=True)
+
+    capped_limb(f"Forearm_{side}", la, (s*0.490, 0, SH_Z), (s*0.744, 0, SH_Z), (0.047, 0.049), (0.040, 0.042),
+                M_BLACK, tile=(3, 0) if side == "Left" else (2, 0), bev=0.005)
+    box(f"WristCuff_{side}", M_BLACK2, hd, (s*0.762, 0, SH_Z), (0.030, 0.078, 0.076), 0.006)
+    box(f"Hand_{side}", M_GLOVE, hd, (s*0.808, 0, SH_Z), (0.098, 0.086, 0.044), 0.010)
+    box(f"KnuckleBar_{side}", M_BLACK, hd, (s*0.850, 0, SH_Z+0.008), (0.026, 0.086, 0.030), 0.004)
+    if side == "Left":
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.transform(bm, matrix=Matrix.Diagonal((0.078, 0.074, 0.012, 1.0)), verts=bm.verts)
+        uvl = bm.loops.layers.uv.new("UVMap")
+        u0, v0, u1, v1 = tile_uv(1, 1)
+        for f in bm.faces:
+            for lp in f.loops:
+                if f.normal.z > 0.5:
+                    lp[uvl].uv = (u0+(lp.vert.co.y/0.074+0.5)*(u1-u0), v0+(lp.vert.co.x/0.078+0.5)*(v1-v0))
                 else:
-                    y_front_edge = 0.045 - 0.088 * ((0.81 - v) / 0.81) ** 0.70
-                y_base = y_rear_outer * (1 - tu) + y_front_edge * tu
+                    lp[uvl].uv = (u0+0.01, v0+0.01)
+        bmesh.ops.translate(bm, verts=bm.verts, vec=Vector((0.808, 0, SH_Z+0.019)))
+        finish("HandPlate_Left", bm, M_LIMB_T, hd, bevel=0.002)
+    for bn, r0 in ((f"{side}ThumbMetacarpal", 0.0126), (f"{side}ThumbProximal", 0.0114), (f"{side}ThumbDistal", 0.0102)):
+        b = arm_data.bones[bn]
+        facet_limb(f"Finger_{bn}", bn, b.head_local, b.tail_local, (r0, r0*0.92), (r0*0.9, r0*0.84), M_GLOVE, bev=0.0)
+    for fn in ("Index", "Middle", "Ring", "Little"):
+        for i, seg in enumerate(("Proximal", "Intermediate", "Distal")):
+            bn = f"{side}{fn}{seg}"
+            b = arm_data.bones[bn]
+            r0 = (0.0110 if fn != "Little" else 0.0094) - i*0.0012
+            m = M_YELLOW if (side == "Left" and fn in ("Ring", "Little") and i == 2) else M_GLOVE
+            facet_limb(f"Finger_{bn}", bn, b.head_local, b.tail_local, (r0, r0*0.92), (r0*0.9, r0*0.84), m, bev=0.0)
 
-            # Top shoulder-cap wrap arching inward over the trapezius/collar!
-            if sh_arch > 0.0:
-                x_base *= (1.0 - 0.38 * (sh_arch ** 1.2))
-                y_base = y_base * (1.0 - 0.58 * sh_arch) - 0.015 * sh_arch
+# ---- LEGS ----
+for side, s in (("Left", 1.0), ("Right", -1.0)):
+    ul, ll, ft, to = f"{side}UpperLeg", f"{side}LowerLeg", f"{side}Foot", f"{side}Toes"
+    aspect = 0
+    # hip cuff
+    box(f"HipCuff_{side}", M_LIMB_T if side == "Right" else M_BLACK, ul,
+        (s*0.134, -0.004, 0.908), (0.150, 0.140, 0.100), 0.014,
+        tiles={'-Y': (2, 1, False)} if side == "Right" else None)
+    # thigh
+    capped_limb(f"Thigh_{side}", ul, (s*0.132, 0, HIP_Z), (s*0.146, 0, KNEE_Z),
+                (0.090, 0.092), (0.062, 0.064), M_COBALT2 if side == "Right" else M_NAVY,
+                tile=(0, 2) if side == "Right" else (1, 2), bev=0.005, cap_end=True)
+    if side == "Right":
+        box("ThighPouch_R", M_LIMB_T, ul, (-0.216, 0.006, 0.790), (0.056, 0.094, 0.130), 0.012,
+            tiles={'-X': (3, 1, False), '-Y': (3, 1, False)})
+    # knee guard
+    box(f"KneeGuard_{side}", M_LIMB_T, ll, (s*0.147, -0.052, KNEE_Z-0.006), (0.096, 0.050, 0.118), 0.016,
+        tiles={'-Y': (3, 2, False) if side == "Left" else (2, 2, False)})
+    # shin
+    capped_limb(f"Shin_{side}", ll, (s*0.146, 0, KNEE_Z), (s*0.156, 0.006, 0.250),
+                (0.058, 0.060), (0.042, 0.044),
+                M_LIMB_T if side == "Left" else M_NAVY,
+                tile=(0, 3) if side == "Left" else None, solid=(0, 3), bev=0.004)
+    # calf hydraulics, tucked inboard
+    box(f"CalfBay_{side}", M_BLACK2, ll, (s*0.152, 0.046, 0.430), (0.050, 0.026, 0.088), 0.003)
+    for ci, dx in enumerate((-0.014, 0.0, 0.014)):
+        cyl(f"CalfCable_{side}_{ci}", M_REDCABLE, ll, (s*0.152+dx, 0.058, 0.430), 0.0040, 0.080, segs=10, bev=0.0)
+    # ankle collar
+    box(f"AnkleCollar_{side}", M_BLACK2, ft, (s*0.156, 0.006, 0.238), (0.070, 0.084, 0.040), 0.005)
+    # ---- BOOT: one grounded assembly, flat sole at z=0 ----
+    cxb = s*0.156
+    bm = bmesh.new(); bx = 0.056
+    bprof = [(-0.078, 0.000), (0.050, 0.000), (0.050, 0.140), (0.030, 0.226),
+             (-0.040, 0.226), (-0.078, 0.070)]
+    l_ = [bm.verts.new((cxb+bx, y, z)) for y, z in bprof]
+    r_ = [bm.verts.new((cxb-bx, y, z)) for y, z in bprof]
+    for i in range(6):
+        j = (i+1) % 6
+        bm.faces.new([l_[i], l_[j], r_[j], r_[i]])
+    bm.faces.new(l_); bm.faces.new(list(reversed(r_)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    uvl = bm.loops.layers.uv.new("UVMap")
+    u0s, v0s, u1s, v1s = tile_uv(1, 3)
+    for f in bm.faces:
+        if f.normal.y < -0.75 and f.normal.z > 0.10:
+            for lp in f.loops:
+                co = lp.vert.co
+                lp[uvl].uv = (u0s + max(0, min(1, (co.x-cxb)/(2*bx)+0.5))*(u1s-u0s),
+                              v0s + max(0, min(1, (co.z-0.070)/(0.226-0.070)))*(v1s-v0s))
+        else:
+            for lp in f.loops:
+                lp[uvl].uv = (u0s+0.006, v1s-0.006)
+    finish(f"BootFront_{side}", bm, M_LIMB_T, ft, bevel=0.004)
+    for ti, dx in enumerate((-0.0235, 0.0235)):
+        bm = bmesh.new()
+        x0, x1 = cxb+dx-0.0205, cxb+dx+0.0205
+        tp = [(-0.160, 0.000), (-0.076, 0.000), (-0.076, 0.070), (-0.120, 0.066), (-0.160, 0.030)]
+        tl = [bm.verts.new((x1, y, z)) for y, z in tp]
+        tr = [bm.verts.new((x0, y, z)) for y, z in tp]
+        for i in range(5):
+            j = (i+1) % 5
+            bm.faces.new([tl[i], tl[j], tr[j], tr[i]])
+        bm.faces.new(tl); bm.faces.new(list(reversed(tr)))
+        finish(f"BootToe_{side}_{ti}", bm, M_BLACK, to, bevel=0.003)
+    box(f"BootToeTab_{side}", M_YELLOW, to, (cxb, -0.092, 0.052), (0.014, 0.032, 0.024), 0.001,
+        rot=(math.radians(-18), 0, 0))
+    # light-grey heel block, flush to the sole
+    bm = bmesh.new()
+    hx, hf, hb, ht, hm = 0.058, 0.054, 0.156, 0.162, 0.064
+    hp = [(hf, ht), (hb, ht), (hb, hm), (hb-0.026, 0.0), (hf, 0.0)]
+    rl = [bm.verts.new((cxb+hx, y, z)) for y, z in hp]
+    rr = [bm.verts.new((cxb-hx, y, z)) for y, z in hp]
+    for i in range(5):
+        j = (i+1) % 5
+        bm.faces.new([rl[i], rl[j], rr[j], rr[i]])
+    bm.faces.new(rl); bm.faces.new(list(reversed(rr)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    uvl = bm.loops.layers.uv.new("UVMap")
+    for f in bm.faces:
+        if f.normal.y > 0.45:
+            u0, v0, u1, v1 = tile_uv(2, 3)
+            for lp in f.loops:
+                co = lp.vert.co
+                lp[uvl].uv = (u0+(0.5-(co.x-cxb)/(2*hx))*(u1-u0), v0+max(0, min(1, co.z/ht))*(v1-v0))
+        elif abs(f.normal.x) > 0.7:
+            u0, v0, u1, v1 = tile_uv(3, 3)
+            for lp in f.loops:
+                co = lp.vert.co
+                lp[uvl].uv = (u0+max(0, min(1, (co.y-hf)/(hb-hf)))*(u1-u0), v0+max(0, min(1, co.z/ht))*(v1-v0))
+        else:
+            u0, v0, u1, v1 = tile_uv(3, 3)
+            for lp in f.loops:
+                lp[uvl].uv = (u0+0.01, v0+0.01)
+    finish(f"BootHeel_{side}", bm, M_LIMB_T, ft, bevel=0.003)
+print("head, arms, legs, boots built")
 
-            # Broad, realistic multi-frequency heavy-fabric vertical drapery folds (Opus #15!)
-            v_fade = (1.0 - v) ** 1.25
-            fold_broad = 0.024 * v_fade * math.sin(u * math.pi * 3.0 + (0.45 if s_sign > 0 else 0.0)) * math.sin(u * math.pi)
-            fold_fine  = 0.009 * v_fade * math.sin(u * math.pi * 7.0 + 0.8) * math.sin(u * math.pi)
-            fold = fold_broad + fold_fine
-            y_base += fold
-            x_base += s_sign * fold * 0.35
+# ---------------------------------------------------------------------
+# BACK / SHOULDER PACK (pale yellow, C-1 / chg. / Div. / hazard chevrons)
+# ---------------------------------------------------------------------
+PROT = (math.radians(-18), 0, 0)
+box("Pack_Center", M_PACK, "UpperChest", (0, 0.176, 1.492), (0.236, 0.104, 0.250), 0.004,
+    rot=PROT, tiles={'+Y': (0, 0, False)}, solid=(1, 1, 2))
+box("Pack_Latch", M_COBALT, "UpperChest", (0, 0.218, 1.450), (0.048, 0.056, 0.102), 0.003, rot=PROT)
+box("Pack_LED", M_REDGLOW, "UpperChest", (0, 0.248, 1.428), (0.024, 0.010, 0.012), 0.001, rot=PROT)
+box("Pack_TopBar", M_PACK, "UpperChest", (0, 0.132, 1.626), (0.196, 0.052, 0.044), 0.003,
+    rot=PROT, tiles={'-Y': (0, 0, False), '+Y': (0, 0, False)}, solid=(1, 1, 2))
+box("Pack_TopCap", M_YELLOW, "UpperChest", (0, 0.142, 1.644), (0.078, 0.048, 0.034), 0.003, rot=PROT)
+for side, s in (("L", 1.0), ("R", -1.0)):
+    box(f"Pack_Strut_{side}", M_YELLOW, "UpperChest", (s*0.072, 0.162, 1.612), (0.026, 0.028, 0.116), 0.002,
+        rot=(math.radians(-24), 0, 0))
+    box(f"Pack_Wing_{side}", M_PACK, "UpperChest", (s*0.170, 0.208, 1.446), (0.124, 0.048, 0.132), 0.004,
+        rot=(math.radians(-18), math.radians(s*7), math.radians(-s*14)),
+        tiles={'+Y': (1, 0, False)}, solid=(1, 1, 2))
+box("Pack_Fin", M_PACK, "UpperChest", (0, 0.232, 1.610), (0.138, 0.056, 0.092), 0.003,
+    rot=(math.radians(22), 0, 0), tiles={'-Y': (1, 1, False)}, solid=(1, 1, 2))
+cyl("Pack_Pivot", M_YELLOW, "UpperChest", (0, 0.240, 1.632), 0.025, 0.148, (0, math.radians(90), 0), 20)
+box("Pack_Prong", M_YELLOW, "UpperChest", (0, 0.254, 1.680), (0.080, 0.018, 0.076), 0.002,
+    rot=(math.radians(32), 0, 0))
 
-            # Organic gently sculpted bottom hem undulation (not a ruler-flat edge!)
-            hem_wave = (0.020 * math.cos(u * math.pi * 2.5) + 0.008 * math.sin(u * math.pi * 5.0)) * ((1.0 - v) ** 2.0)
-            z_cur = z + hem_wave
-            row_v.append(bm.verts.new((x_base, y_base, z_cur)))
-        grid_verts.append(row_v)
-
-    uv_l = bm.loops.layers.uv.new("UVMap")
+# ---------------------------------------------------------------------
+# SPLIT CAPE — close to the body, wrapping the shoulders, hem at 0.557
+# ---------------------------------------------------------------------
+def cape_panel(tag, s_sign, mat):
+    nu, nv = 34, 30
+    bm = bmesh.new(); grid = []
+    for iv in range(nv+1):
+        v = iv/nv
+        if v <= 0.88:
+            z = CAPE_HEM + (v/0.88)*(1.590-CAPE_HEM); arch = 0.0
+        else:
+            tv = (v-0.88)/0.12
+            z = 1.590 + 0.042*math.sin(tv*math.pi*0.62); arch = tv
+        flare = (1.0-v)**1.22
+        row = []
+        for iu in range(nu+1):
+            u = iu/nu
+            if u <= 0.48:
+                tu = u/0.48
+                x = s_sign*(0.014 + tu*(0.250 + 0.215*flare))
+                y = 0.132 + 0.120*flare - 0.040*(tu**1.6)
+            else:
+                tu = (u-0.48)/0.52
+                xo = 0.265 + 0.215*flare
+                xf = 0.258 + 0.262*flare
+                x = s_sign*(xo*(1-tu) + xf*tu + 0.024*math.sin(tu*math.pi))
+                yr = 0.094 + 0.120*flare
+                if v > 0.90:
+                    tt = (v-0.90)/0.10; yf = 0.044*(1-tt) - 0.056*tt
+                elif v > 0.81:
+                    yf = 0.044
+                else:
+                    yf = 0.044 - 0.086*((0.81-v)/0.81)**0.70
+                y = yr*(1-tu) + yf*tu
+            if arch > 0:
+                x *= (1.0 - 0.40*(arch**1.2))
+                y = y*(1.0 - 0.58*arch) - 0.016*arch
+            fade = (1.0-v)**1.25
+            fold = (0.034*math.sin(u*math.pi*2.6 + (0.4 if s_sign > 0 else 0.0)) +
+                    0.013*math.sin(u*math.pi*6.4 + 0.7))*fade*math.sin(u*math.pi)
+            y += fold; x += s_sign*fold*0.34
+            zc = z + (0.020*math.cos(u*math.pi*2.5) + 0.008*math.sin(u*math.pi*5.0))*((1.0-v)**2.0)
+            row.append(bm.verts.new((x, y, zc)))
+        grid.append(row)
+    uvl = bm.loops.layers.uv.new("UVMap")
     for iv in range(nv):
         for iu in range(nu):
-            v00, v10 = grid_verts[iv][iu], grid_verts[iv][iu + 1]
-            v11, v01 = grid_verts[iv + 1][iu + 1], grid_verts[iv + 1][iu]
+            a, b, c, d2 = grid[iv][iu], grid[iv][iu+1], grid[iv+1][iu+1], grid[iv+1][iu]
             if s_sign > 0:
-                f = bm.faces.new([v00, v01, v11, v10])
+                f = bm.faces.new([a, d2, c, b])
                 uvs = [(iu/nu, iv/nv), (iu/nu, (iv+1)/nv), ((iu+1)/nu, (iv+1)/nv), ((iu+1)/nu, iv/nv)]
             else:
-                f = bm.faces.new([v00, v10, v11, v01])
+                f = bm.faces.new([a, b, c, d2])
                 uvs = [(iu/nu, iv/nv), ((iu+1)/nu, iv/nv), ((iu+1)/nu, (iv+1)/nv), (iu/nu, (iv+1)/nv)]
             f.material_index = 0
             for lp, uv in zip(f.loops, uvs):
-                lp[uv_l].uv = uv
-
-    obj = finish_mesh(f"Sentinel_Cape_{side_tag}", bm, [mat_cape, mat_cape_inner], bone_name=None, bevel_w=0.0, smooth=True)
-    sol = obj.modifiers.new("Solidify", 'SOLIDIFY')
-    sol.thickness = 0.005
-    sol.offset = -1.0
-    sol.material_offset = 1
-    sol.material_offset_rim = 1
-
-    obj.parent = arm_obj
-    arm_mod = obj.modifiers.new("Armature", 'ARMATURE')
-    arm_mod.object = arm_obj
-
-    bone_names = ["UpperChest"] + [f"Cape_{side_tag}_{i:02d}" for i in range(1, 5)] + [f"Cape_Outer{side_tag}_{i:02d}" for i in range(1, 5)]
-    vgs = {bn: obj.vertex_groups.new(name=bn) for bn in bone_names}
-
-    for iv in range(nv + 1):
-        v = iv / nv
-        for iu in range(nu + 1):
-            u = iu / nu
-            vidx = iv * (nu + 1) + iu
-            w_chest = max(0.0, min(1.0, (v - 0.84) / 0.12))
-            w_cape = 1.0 - w_chest
-            w_outer = max(0.0, min(1.0, (u - 0.25) / 0.50))
-            w_inner = 1.0 - w_outer
-
-            seg_f = (1.0 - min(1.0, v / 0.88)) * 3.0
-            i0 = max(0, min(3, int(math.floor(seg_f))))
-            i1 = max(0, min(3, i0 + 1))
-            frac = seg_f - i0
-
-            weights = {}
-            if w_chest > 0.001: weights["UpperChest"] = w_chest
-            if w_cape > 0.001:
-                for idx_b, wb in [(i0, 1.0 - frac), (i1, frac)]:
+                lp[uvl].uv = uv
+    o = finish(f"Cape_{tag}", bm, [mat, M_CAPE_IN], None, bevel=0.0, smooth=True)
+    so = o.modifiers.new("Solidify", 'SOLIDIFY')
+    so.thickness = 0.005; so.offset = -1.0; so.material_offset = 1; so.material_offset_rim = 1
+    o.parent = arm
+    md = o.modifiers.new("Armature", 'ARMATURE'); md.object = arm
+    names = ["UpperChest"] + [f"Cape_{tag}_{i:02d}" for i in range(1, 5)] + [f"Cape_Outer{tag}_{i:02d}" for i in range(1, 5)]
+    vgs = {n: o.vertex_groups.new(name=n) for n in names}
+    for iv in range(nv+1):
+        v = iv/nv
+        for iu in range(nu+1):
+            u = iu/nu
+            vi = iv*(nu+1)+iu
+            wc = max(0.0, min(1.0, (v-0.84)/0.12)); wcap = 1.0-wc
+            wo = max(0.0, min(1.0, (u-0.25)/0.50)); wi = 1.0-wo
+            sf = (1.0-min(1.0, v/0.88))*3.0
+            i0 = max(0, min(3, int(sf))); i1 = max(0, min(3, i0+1)); fr = sf-i0
+            w = {}
+            if wc > 0.001: w["UpperChest"] = wc
+            if wcap > 0.001:
+                for ib, wb in ((i0, 1-fr), (i1, fr)):
                     if wb > 0.001:
-                        if w_inner > 0.001:
-                            bn = f"Cape_{side_tag}_{idx_b+1:02d}"
-                            weights[bn] = weights.get(bn, 0.0) + w_cape * w_inner * wb
-                        if w_outer > 0.001:
-                            bn = f"Cape_Outer{side_tag}_{idx_b+1:02d}"
-                            weights[bn] = weights.get(bn, 0.0) + w_cape * w_outer * wb
-            top4 = sorted(weights.items(), key=lambda kv: kv[1], reverse=True)[:4]
-            tot = sum(w for _, w in top4)
-            for bn, w in top4:
-                vgs[bn].add([vidx], w / tot, 'REPLACE')
-    return obj
+                        if wi > 0.001:
+                            k = f"Cape_{tag}_{ib+1:02d}"; w[k] = w.get(k, 0)+wcap*wi*wb
+                        if wo > 0.001:
+                            k = f"Cape_Outer{tag}_{ib+1:02d}"; w[k] = w.get(k, 0)+wcap*wo*wb
+            top = sorted(w.items(), key=lambda kv: kv[1], reverse=True)[:4]
+            tot = sum(x[1] for x in top)
+            for k, wv in top:
+                vgs[k].add([vi], wv/tot, 'REPLACE')
+    return o
 
-build_cape_panel("L", +1.0, mat_cape_l)
-build_cape_panel("R", -1.0, mat_cape_r)
+cape_panel("L", 1.0, M_CAPE_L)
+cape_panel("R", -1.0, M_CAPE_R)
+print("pack + cape built")
 
-# ==============================================================================
-# 6. BEEFIER FACETED ARMS, SUNKEN ARMORED JOINTS & CHUNKY TACTICAL GLOVES (Opus #8, #13, #18!)
-# ==============================================================================
-for side, s in [("Left", +1.0), ("Right", -1.0)]:
-    ua_bone, la_bone, hd_bone = f"{side}UpperArm", f"{side}LowerArm", f"{side}Hand"
-
-    # Recessed Shoulder Socket + Armored Deltoid Cap (shrunk ball nested INSIDE armor housing!)
-    make_sphere_joint(f"Sentinel_ShoulderBall_{side}", (s*0.212, 0.0, SH_Z), 0.036, mat_joint_dark, ua_bone)
-    make_arm_uv_shell(f"Sentinel_ShoulderCuff_{side}", (s*0.228, 0.0, SH_Z), (0.072, 0.092, 0.094),
-                      mat_charcoal, ua_bone, s, front_tile=None, solid_tile=(0, 0, 4), end_taper=0.86, bevel_w=0.006)
-
-    # Beefy Faceted Octagonal Upper Arm (chamfered ends for clean >120-deg elbow flexion!)
-    ua_tile = (1, 0, 4) if side == "Left" else (0, 0, 4)
-    make_arm_uv_shell(f"Sentinel_UpperArm_{side}", (s*0.352, 0.0, SH_Z), (0.212, 0.084, 0.086),
-                      mat_limbs_atlas, ua_bone, s, front_tile=ua_tile, solid_tile=(0, 0, 4), end_taper=0.76, bevel_w=0.006)
-
-    # Compact Recessed Elbow Joint (light grey on Right, dark mechanical on Left)
-    elbow_mat = mat_joint_grey if side == "Right" else mat_joint_dark
-    make_sphere_joint(f"Sentinel_ElbowJoint_{side}", (s*0.490, 0.0, SH_Z), 0.031, elbow_mat, la_bone)
-
-    # Beefy Faceted Octagonal Forearm ("N1"+O & outer "UESC" Right; "N2"+O Left)
-    fa_tile = (3, 0, 4) if side == "Left" else (2, 0, 4)
-    fa_outer = (0, 1, 4) if side == "Right" else None
-    fa_solid = (3, 0, 4) if side == "Left" else (2, 0, 4)
-    make_arm_uv_shell(f"Sentinel_Forearm_{side}", (s*0.625, 0.0, SH_Z), (0.214, 0.082, 0.084),
-                      mat_limbs_atlas, la_bone, s, front_tile=fa_tile, outer_tile=fa_outer, solid_tile=fa_solid, end_taper=0.76, bevel_w=0.006)
-
-    # Compact Recessed Wrist Axle
-    make_sphere_joint(f"Sentinel_WristJoint_{side}", (s*0.760, 0.0, SH_Z), 0.022, mat_joint_dark, hd_bone)
-
-    # CHUNKY ARMORED TACTICAL GLOVE PALM + KNUCKLE GUARD + 5 ARTICULATED FINGERS (Opus #18!)
-    make_uv_box(f"Sentinel_Hand_{side}", (s*0.808, 0.0, SH_Z), (0.098, 0.086, 0.042), mat_glove, hd_bone, bevel_w=0.010)
-    make_uv_box(f"Sentinel_HandKnuckleBar_{side}", (s*0.848, 0.0, SH_Z + 0.008), (0.024, 0.084, 0.028), mat_charcoal, hd_bone, bevel_w=0.004)
-    if side == "Left":
-        make_arm_uv_shell("Sentinel_HandBackPlate_Left", (s*0.806, 0.0, SH_Z + 0.018), (0.078, 0.074, 0.012),
-                          mat_limbs_atlas, hd_bone, s, front_tile=None, outer_tile=(1, 1, 4), solid_tile=(1, 1, 4), end_taper=0.92, bevel_w=0.002)
-
-    for bi, bname in enumerate([f"{side}ThumbMetacarpal", f"{side}ThumbProximal", f"{side}ThumbDistal"]):
-        b = arm_data.bones[bname]
-        r = 0.0128 - bi * 0.0014
-        make_limb_tube(f"Sentinel_Finger_{bname}", b.head_local, b.tail_local, (r, r*0.92), (r*0.90, r*0.85),
-                       mat_glove, bname, segs=10, bulge=0.04, smooth=True)
-    for fname in ["Index", "Middle", "Ring", "Little"]:
-        for si, sname in enumerate(["Proximal", "Intermediate", "Distal"]):
-            bname = f"{side}{fname}{sname}"
-            b = arm_data.bones[bname]
-            r = (0.0112 if fname != "Little" else 0.0096) - si * 0.0012
-            f_mat = mat_yellow if (side == "Left" and fname in ("Ring", "Little") and si == 2) else mat_glove
-            make_limb_tube(f"Sentinel_Finger_{bname}", b.head_local, b.tail_local, (r, r*0.92), (r*0.90, r*0.85),
-                           f_mat, bname, segs=10, bulge=0.04, smooth=True)
-
-# ==============================================================================
-# 7. FACETED HARD-SURFACE LEGS, SQUAT-SAFE CLEARANCE & GROUNDED SPLIT-BLOCK BOOTS (Opus #7, #14, #18!)
-# ==============================================================================
-for side, s in [("Left", +1.0), ("Right", -1.0)]:
-    ul_bone, ll_bone, ft_bone, to_bone = f"{side}UpperLeg", f"{side}LowerLeg", f"{side}Foot", f"{side}Toes"
-
-    # Trim tapered matte-black Hip Cuff (angled clearance at inner pelvis so 105-deg squat has ZERO hip-pelvis clipping!)
-    make_uv_box(f"Sentinel_HipCuff_{side}", (s*0.138, -0.008, 0.888), (0.128, 0.126, 0.064),
-                mat_limbs_atlas if side == "Right" else mat_charcoal, ul_bone,
-                face_tiles={'-Y': (2, 1, 4, False)} if side == "Right" else None,
-                solid_tile=(0, 0, 4), bevel_w=0.016)
-
-    # FACETED HARD-SURFACE THIGH ARMOR (with rear lower-thigh relief chamfer for clean 125-deg knee squat!)
-    thigh_mat = mat_cobalt if side == "Right" else mat_navy
-    make_faceted_limb(f"Sentinel_ThighCore_{side}", (s*0.136, 0.0, 0.875), (s*0.146, 0.0, 0.595),
-                      (0.080, 0.082), (0.060, 0.062), thigh_mat, ul_bone, bulge=0.06, rear_cut_bot=0.022, bevel_w=0.004)
-
-    if side == "Right":
-        make_uv_box("Sentinel_ThighStrap_Right", (-0.140, -0.076, 0.745), (0.098, 0.032, 0.244),
-                    mat_limbs_atlas, ul_bone,
-                    face_tiles={'-Y': (0, 2, 4, False)}, solid_tile=(0, 2, 4), bevel_w=0.005)
-        make_uv_box("Sentinel_ThighPouch_Right", (-0.218, 0.006, 0.790), (0.056, 0.096, 0.134),
-                    mat_limbs_atlas, ul_bone,
-                    face_tiles={'-X': (3, 1, 4, False), '-Y': (3, 1, 4, False)}, solid_tile=(3, 1, 4), bevel_w=0.012)
-    else:
-        make_uv_box("Sentinel_ThighStrap_Left", (+0.140, -0.076, 0.740), (0.082, 0.028, 0.256),
-                    mat_limbs_atlas, ul_bone,
-                    face_tiles={'-Y': (1, 2, 4, False)}, solid_tile=(0, 0, 4), bevel_w=0.004)
-
-    # Compact Recessed Knee Hinge + Contoured Beveled Knee Guard ("N3" / "N4")
-    make_cylinder(f"Sentinel_KneeJoint_{side}", (s*0.146, 0.004, 0.545), radius=0.036, depth=0.086,
-                  mat=mat_joint_dark, bone_name=ll_bone, rot_euler=(0, math.radians(90), 0), segs=18, bevel_w=0.002)
-    knee_tile = (3, 2, 4, False) if side == "Left" else (2, 2, 4, False)
-    make_uv_box(f"Sentinel_KneeGuard_{side}", (s*0.147, -0.054, 0.545), (0.098, 0.048, 0.120),
-                mat_limbs_atlas, ll_bone,
-                face_tiles={'-Y': knee_tile}, solid_tile=(3, 2, 4), bevel_w=0.016)
-
-    # FACETED HARD-SURFACE UPPER SHIN (with top-rear flexion relief chamfer so deep squat stays clean!)
-    if side == "Left":
-        make_faceted_limb("Sentinel_ShinUpper_Left", (s*0.149, 0.002, 0.498), (s*0.155, 0.006, 0.278),
-                          (0.066, 0.066), (0.042, 0.046), mat_limbs_atlas, ll_bone,
-                          uv_tile=(0, 3, 4), bulge=0.08, rear_cut_top=0.024, bevel_w=0.004)
-    else:
-        make_faceted_limb("Sentinel_ShinUpper_Right", (s*0.149, 0.002, 0.498), (s*0.155, 0.006, 0.278),
-                          (0.066, 0.066), (0.042, 0.046), mat_navy, ll_bone,
-                          bulge=0.08, rear_cut_top=0.024, bevel_w=0.004)
-
-    # Inboard-tucked Rear Calf Hydraulic Chamber + 3 Red Cables (lowered & tucked inboard to eliminate squat clipping - Opus #7!)
-    make_uv_box(f"Sentinel_CalfRearBay_{side}", (s*0.151, 0.036, 0.398), (0.054, 0.024, 0.096), mat_charcoal, ll_bone, bevel_w=0.003)
-    for ci, cx_off in enumerate([-0.015, 0.0, +0.015]):
-        make_cylinder(f"Sentinel_CalfRedCable_{side}_{ci}", (s*0.151 + cx_off, 0.049, 0.398), radius=0.0042, depth=0.084,
-                      mat=mat_red_cable, bone_name=ll_bone, segs=10, bevel_w=0.0)
-    make_uv_box(f"Sentinel_CalfKneeFin_{side}", (s*0.151, 0.054, 0.422), (0.020, 0.026, 0.018),
-                mat_charcoal, ll_bone, rot_euler=(math.radians(28), 0, 0), bevel_w=0.002)
-
-    # Lower Faceted Matte-Black Ankle Shaft
-    make_faceted_limb(f"Sentinel_AnkleShaft_{side}", (s*0.155, 0.006, 0.285), (s*0.156, 0.008, 0.148),
-                      (0.040, 0.044), (0.036, 0.040), mat_charcoal, ll_bone, bulge=0.0, bevel_w=0.003)
-
-    # Compact Ankle Ball Joint
-    make_sphere_joint(f"Sentinel_AnkleBall_{side}", (s*0.156, 0.008, 0.152), 0.030, mat_joint_dark, ft_bone)
-
-    # ==========================================================================
-    # GROUNDED, COHESIVE SPLIT-BLOCK CYBER-BOOT (Opus #14 HIGH FIX!)
-    # Flat-soled at Z=0.000, ZERO gaps, ZERO rest overlap between Foot and Toes!
-    # ==========================================================================
-    cx_b = s * 0.156
-
-    # 1) Grounded Front Black Boot Body + Angled Pixel-Marked Instep (one solid flat-soled mesh on Foot bone!)
-    #    Bottom sits flat on floor Z=0.000 from Y=-0.070 (flush behind toes!) to Y=+0.042 (flush against heel block!)
-    #    Front face slopes gracefully backward from (-0.070, 0.046) up to (-0.038, 0.152) matching 02_side_r.png!
-    bm_boot = bmesh.new()
-    bx = 0.046
-    boot_prof_yz = [
-        (-0.070, 0.000),  # 0: front-bottom sole corner (flush with toes!)
-        (+0.042, 0.000),  # 1: rear-bottom sole corner (flush with heel block!)
-        (+0.042, 0.116),  # 2: rear-upper ankle heel junction
-        (+0.024, 0.156),  # 3: top-rear ankle collar
-        (-0.034, 0.156),  # 4: top-front instep crest
-        (-0.070, 0.046),  # 5: front-lower instep knuckle (meets top of split toes cleanly!)
-    ]
-    rl = [bm_boot.verts.new((cx_b + bx, y, z)) for (y, z) in boot_prof_yz]
-    rr = [bm_boot.verts.new((cx_b - bx, y, z)) for (y, z) in boot_prof_yz]
-    nb = len(boot_prof_yz)
-    for i in range(nb):
-        j = (i + 1) % nb
-        bm_boot.faces.new([rl[i], rl[j], rr[j], rr[i]])
-    bm_boot.faces.new(rl)
-    bm_boot.faces.new(list(reversed(rr)))
-    bmesh.ops.recalc_face_normals(bm_boot, faces=bm_boot.faces)
-
-    uv_bt = bm_boot.loops.layers.uv.new("UVMap")
-    solid_boot = tile_solid_corner(1, 3, grid=4)
-    for f in bm_boot.faces:
-        n = f.normal
-        # Front angled instep face (between vertices 4 and 5: normal points -Y and slightly +Z!)
-        if n.y < -0.75 and n.z > 0.10:
-            u0, v0t, u1, v1t = tile_uv_bounds(1, 3, grid=4)
-            for lp in f.loops:
-                co = lp.vert.co
-                pu = max(0.0, min(1.0, 0.5 + (co.x - cx_b) / (2 * bx)))
-                pv = max(0.0, min(1.0, (co.z - 0.046) / (0.156 - 0.046)))
-                lp[uv_bt].uv = (u0 + pu * (u1 - u0), v0t + pv * (v1t - v0t))
-        else:
-            for lp in f.loops:
-                lp[uv_bt].uv = solid_boot
-    finish_mesh(f"Sentinel_BootFront_{side}", bm_boot, mat_limbs_atlas, ft_bone, bevel_w=0.004)
-
-    # 2) Grounded Split-Toe Forefoot Sole (bound to Toes bone, flush from Y=-0.156 to Y=-0.072 -> ZERO overlap!)
-    for ti, tx_off in enumerate([-0.0235, +0.0235]):
-        bm_toe = bmesh.new()
-        tx0, tx1 = cx_b + tx_off - 0.0205, cx_b + tx_off + 0.0205
-        # Sleek beveled forefoot sole profile (flat bottom Z=0.000, sloped toe nose!)
-        toe_prof = [(-0.156, 0.000), (-0.072, 0.000), (-0.072, 0.046), (-0.118, 0.044), (-0.156, 0.022)]
-        tl = [bm_toe.verts.new((tx1, y, z)) for (y, z) in toe_prof]
-        tr = [bm_toe.verts.new((tx0, y, z)) for (y, z) in toe_prof]
-        for i in range(len(toe_prof)):
-            j = (i + 1) % len(toe_prof)
-            bm_toe.faces.new([tl[i], tl[j], tr[j], tr[i]])
-        bm_toe.faces.new(tl)
-        bm_toe.faces.new(list(reversed(tr)))
-        finish_mesh(f"Sentinel_BootToe_{side}_{ti}", bm_toe, mat_charcoal, to_bone, bevel_w=0.003)
-
-    make_uv_box(f"Sentinel_BootToeYellowTab_{side}", (cx_b, -0.090, 0.036), (0.014, 0.032, 0.024),
-                mat_yellow, to_bone, rot_euler=(math.radians(-18), 0, 0), bevel_w=0.001)
-
-    # 3) Attached Flat-Bottomed Light-Grey Pixel Heel Block (flush at Y=+0.042, Z=0.000..0.120!)
-    bm_heel = bmesh.new()
-    hx, hy_f, hy_b, hz_t, hz_m, hz_b = 0.047, 0.042, 0.136, 0.120, 0.052, 0.000
-    prof_yz = [(hy_f, hz_t), (hy_b, hz_t), (hy_b, hz_m), (hy_b - 0.024, hz_b), (hy_f, hz_b)]
-    ring_l = [bm_heel.verts.new((cx_b + hx, y, z)) for (y, z) in prof_yz]
-    ring_r = [bm_heel.verts.new((cx_b - hx, y, z)) for (y, z) in prof_yz]
-    for i in range(len(prof_yz)):
-        j = (i + 1) % len(prof_yz)
-        bm_heel.faces.new([ring_l[i], ring_l[j], ring_r[j], ring_r[i]])
-    bm_heel.faces.new(ring_l)
-    bm_heel.faces.new(list(reversed(ring_r)))
-    bmesh.ops.recalc_face_normals(bm_heel, faces=bm_heel.faces)
-
-    uv_hl = bm_heel.loops.layers.uv.new("UVMap")
-    solid_heel = tile_solid_corner(3, 3, grid=4)
-    for f in bm_heel.faces:
-        n = f.normal
-        if n.y > 0.45:
-            u0, v0t, u1, v1t = tile_uv_bounds(2, 3, grid=4)
-            for lp in f.loops:
-                co = lp.vert.co
-                pu = 0.5 - (co.x - cx_b) / (2 * hx)
-                pv = max(0.0, min(1.0, co.z / hz_t))
-                lp[uv_hl].uv = (u0 + pu * (u1 - u0), v0t + pv * (v1t - v0t))
-        elif abs(n.x) > 0.7:
-            u0, v0t, u1, v1t = tile_uv_bounds(3, 3, grid=4)
-            for lp in f.loops:
-                co = lp.vert.co
-                pu = max(0.0, min(1.0, (co.y - hy_f) / (hy_b - hy_f)))
-                pv = max(0.0, min(1.0, co.z / hz_t))
-                lp[uv_hl].uv = (u0 + pu * (u1 - u0), v0t + pv * (v1t - v0t))
-        else:
-            for lp in f.loops:
-                lp[uv_hl].uv = solid_heel
-    finish_mesh(f"Sentinel_BootHeel_{side}", bm_heel, mat_limbs_atlas, ft_bone, bevel_w=0.003)
-
-# ==============================================================================
-# PACK ALL TEXTURES & EXPORT CLEAN T-POSE GLB
-# ==============================================================================
+# ---------------------------------------------------------------------
+# EXPORT
+# ---------------------------------------------------------------------
 bpy.ops.file.pack_all()
-
-glb_path = os.path.join(GRAFT_DIR, "game/assets/characters/sentinel/sentinel.glb")
-with bpy.context.temp_override(**ov):
+glb = os.path.join(GRAFT_DIR, "game/assets/characters/sentinel/sentinel.glb")
+with bpy.context.temp_override(**ovr()):
     bpy.ops.object.select_all(action='DESELECT')
-    arm_obj.select_set(True)
-    for m in all_char_meshes:
+    arm.select_set(True)
+    for m in MESHES:
         m.select_set(True)
-    bpy.context.view_layer.objects.active = arm_obj
-    bpy.ops.export_scene.gltf(
-        filepath=glb_path,
-        export_format='GLB',
-        use_selection=True,
-        export_yup=True,
-        export_apply=True,
-        export_texcoords=True,
-        export_normals=True,
-        export_materials='EXPORT',
-        export_skins=True,
-        export_all_influences=False,
-        export_def_bones=True,
-    )
-print("Exported Pass 4 sentinel GLB:", glb_path, os.path.getsize(glb_path), "bytes")
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True, export_yup=True,
+                              export_apply=True, export_texcoords=True, export_normals=True,
+                              export_materials='EXPORT', export_skins=True, export_def_bones=True)
+print("exported", glb, os.path.getsize(glb))
 
-# ==============================================================================
-# STUDIO RENDER SETUP
-# ==============================================================================
+# ---------------------------------------------------------------------
+# STUDIO + RENDERS
+# ---------------------------------------------------------------------
 scene.render.engine = 'BLENDER_EEVEE'
 scene.view_settings.view_transform = 'Standard'
-scene.view_settings.exposure = -0.32
+scene.view_settings.exposure = -0.30
+world = bpy.data.worlds.new("W"); scene.world = world; world.use_nodes = True
+nt = world.node_tree.nodes; nl = world.node_tree.links; nt.clear()
+wo = nt.new("ShaderNodeOutputWorld"); mix = nt.new("ShaderNodeMixShader"); lp = nt.new("ShaderNodeLightPath")
+bgc = nt.new("ShaderNodeBackground"); bgc.inputs["Color"].default_value = s2l(228, 232, 236)+(1.0,)
+bgc.inputs["Strength"].default_value = 1.25
+bge = nt.new("ShaderNodeBackground"); bge.inputs["Color"].default_value = (0.32, 0.35, 0.40, 1.0)
+bge.inputs["Strength"].default_value = 0.60
+nl.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+nl.new(bge.outputs["Background"], mix.inputs[1]); nl.new(bgc.outputs["Background"], mix.inputs[2])
+nl.new(mix.outputs["Shader"], wo.inputs["Surface"])
 
-world = bpy.data.worlds.new("SentinelStudioWorld")
-scene.world = world
-world.use_nodes = True
-wn = world.node_tree.nodes
-wl = world.node_tree.links
-wn.clear()
-wout = wn.new("ShaderNodeOutputWorld")
-mix_bg = wn.new("ShaderNodeMixShader")
-lp = wn.new("ShaderNodeLightPath")
-bg_cam = wn.new("ShaderNodeBackground")
-bg_cam.inputs["Color"].default_value = srgb_to_lin(228, 232, 236) + (1.0,)
-bg_cam.inputs["Strength"].default_value = 1.25
-bg_env = wn.new("ShaderNodeBackground")
-bg_env.inputs["Color"].default_value = (0.30, 0.33, 0.38, 1.0)
-bg_env.inputs["Strength"].default_value = 0.58
-wl.new(lp.outputs["Is Camera Ray"], mix_bg.inputs["Fac"])
-wl.new(bg_env.outputs["Background"], mix_bg.inputs[1])
-wl.new(bg_cam.outputs["Background"], mix_bg.inputs[2])
-wl.new(mix_bg.outputs["Shader"], wout.inputs["Surface"])
-
-def add_area_light(name, loc, target, energy, size, color=(1.0, 1.0, 1.0)):
-    ld = bpy.data.lights.new(name, 'AREA')
-    ld.energy = energy
-    ld.size = size
-    ld.color = color
-    lo = bpy.data.objects.new(name, ld)
-    lo.location = loc
-    lo.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+def area(nm, loc, tgt, e, sz, colr=(1, 1, 1)):
+    ld = bpy.data.lights.new(nm, 'AREA'); ld.energy = e; ld.size = sz; ld.color = colr
+    lo = bpy.data.objects.new(nm, ld); lo.location = loc
+    lo.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
     col_env.objects.link(lo)
-    return lo
+area("Key", (-2.4, -3.4, 2.5), (0, 0, 1.0), 215, 2.0, (1.0, 0.99, 0.97))
+area("Fill", (2.8, -2.6, 1.8), (0, 0, 1.0), 115, 2.6, (0.90, 0.95, 1.0))
+area("BackKey", (1.4, 3.4, 2.2), (0, 0, 1.0), 190, 2.0, (0.96, 0.98, 1.0))
+area("BackFill", (-2.0, 2.8, 1.4), (0, 0, 1.0), 95, 2.4, (0.92, 0.96, 1.0))
+cd = bpy.data.cameras.new("Cam"); cam = bpy.data.objects.new("Cam", cd); col_env.objects.link(cam)
+scene.camera = cam
 
-add_area_light("KeyLight",   (-2.4, -3.4, 2.5), (0, 0, 1.0), 215.0, 2.0, (1.0, 0.99, 0.97))
-add_area_light("FillLight",  ( 2.8, -2.6, 1.8), (0, 0, 1.0), 115.0, 2.6, (0.90, 0.95, 1.0))
-add_area_light("BackKey",    ( 1.4,  3.4, 2.2), (0, 0, 1.0), 190.0, 2.0, (0.96, 0.98, 1.0))
-add_area_light("BackFill",   (-2.0,  2.8, 1.4), (0, 0, 1.0),  95.0, 2.4, (0.92, 0.96, 1.0))
-
-cam_data = bpy.data.cameras.new("RenderCam")
-cam_obj = bpy.data.objects.new("RenderCam", cam_data)
-col_env.objects.link(cam_obj)
-scene.camera = cam_obj
-
-def render_view(filename, loc, target, ortho=False, ortho_scale=2.10, lens=62, res=(900, 1500)):
-    scene.render.resolution_x = res[0]
-    scene.render.resolution_y = res[1]
-    scene.render.resolution_percentage = 100
+def render(fn, loc, tgt, ortho=False, oscale=2.10, lens=62, res=(900, 1500)):
+    scene.render.resolution_x, scene.render.resolution_y = res
     scene.render.image_settings.file_format = 'PNG'
-    cam_obj.location = loc
-    cam_obj.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-    if ortho:
-        cam_data.type = 'ORTHO'
-        cam_data.ortho_scale = ortho_scale
-    else:
-        cam_data.type = 'PERSP'
-        cam_data.lens = lens
-    out_path = os.path.join(RENDER_DIR, filename)
-    scene.render.filepath = out_path
+    cam.location = loc
+    cam.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    cd.type = 'ORTHO' if ortho else 'PERSP'
+    if ortho: cd.ortho_scale = oscale
+    else: cd.lens = lens
+    scene.render.filepath = os.path.join(RDIR, fn)
     bpy.ops.render.render(write_still=True)
-    print("Rendered:", out_path)
+    print("rendered", fn)
 
-# Save clean T-pose .blend FIRST (and delete any .blend1 backup!)
-blend_path = os.path.join(GRAFT_DIR, "art/blender/sentinel.blend")
-bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-if os.path.exists(blend_path + "1"):
-    os.remove(blend_path + "1")
-print("Saved Pass 4 sentinel blend:", blend_path, os.path.getsize(blend_path), "bytes")
+blend = os.path.join(GRAFT_DIR, "art/blender/sentinel.blend")
+bpy.ops.wm.save_as_mainfile(filepath=blend)
+if os.path.exists(blend+"1"): os.remove(blend+"1")
 
-# ==============================================================================
-# POSE & RENDER SUITE (T-Pose + Turnaround + Closeups + Realistic Squat + Arms Overhead + Sword Swing + Sword Grip Closeup!)
-# ==============================================================================
-def reset_pose():
-    for pb in arm_obj.pose.bones:
-        pb.rotation_mode = 'QUATERNION'
-        pb.location = (0, 0, 0)
-        pb.rotation_quaternion = (1, 0, 0, 0)
-        pb.scale = (1, 1, 1)
+def reset():
+    for pb in arm.pose.bones:
+        pb.rotation_mode = 'QUATERNION'; pb.location = (0,0,0)
+        pb.rotation_quaternion = (1,0,0,0); pb.scale = (1,1,1)
     bpy.context.view_layer.update()
-
-def move_w(bname, delta_world):
-    pb = arm_obj.pose.bones[bname]
-    pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(delta_world)
-
-def rot_w(bname, axis_world, deg):
-    pb = arm_obj.pose.bones[bname]
-    axis_local = pb.bone.matrix_local.to_3x3().inverted() @ Vector(axis_world)
+def mv(bn, dv):
+    pb = arm.pose.bones[bn]; pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(dv)
+def rt(bn, axis, deg):
+    pb = arm.pose.bones[bn]
+    al = pb.bone.matrix_local.to_3x3().inverted() @ Vector(axis)
     pb.rotation_mode = 'QUATERNION'
-    pb.rotation_quaternion = Matrix.Rotation(math.radians(deg), 3, axis_local).to_quaternion() @ pb.rotation_quaternion
+    pb.rotation_quaternion = Matrix.Rotation(math.radians(deg), 3, al).to_quaternion() @ pb.rotation_quaternion
 
-# 1. T-Pose Rest Verification
-reset_pose()
-render_view("sentinel_tpose_front.png", (0, -4.2, 0.96), (0, 0, 0.96), ortho=True, ortho_scale=2.20, res=(1100, 1300))
+reset()
+render("sentinel_tpose_front.png", (0, -4.2, 0.96), (0, 0, 0.96), True, 2.20, res=(1100, 1300))
 
-# 2. Turnaround Standing Pose matching sentinel.webp
-reset_pose()
-rot_w("LeftUpperArm",  (0, 1, 0), +82)
-rot_w("RightUpperArm", (0, 1, 0), -82)
-rot_w("LeftLowerArm",  (1, 0, 0), +6)
-rot_w("RightLowerArm", (1, 0, 0), +6)
-for side, s in [("Left", +1.0), ("Right", -1.0)]:
-    for fname in ["Index", "Middle", "Ring", "Little"]:
-        rot_w(f"{side}{fname}Proximal",     (0, 1, 0), -s * 18)
-        rot_w(f"{side}{fname}Intermediate", (0, 1, 0), -s * 24)
-        rot_w(f"{side}{fname}Distal",       (0, 1, 0), -s * 18)
-    rot_w(f"{side}ThumbProximal", (0, 1, 0), -s * 14)
-    rot_w(f"{side}ThumbDistal",   (0, 1, 0), -s * 18)
-rot_w("Cape_OuterL_01", (1, 0, 0), -16)
-rot_w("Cape_OuterR_01", (1, 0, 0), -16)
-rot_w("Cape_OuterL_02", (1, 0, 0), +8)
-rot_w("Cape_OuterR_02", (1, 0, 0), +8)
+def stand():
+    reset()
+    rt("LeftUpperArm", (0,1,0), 82); rt("RightUpperArm", (0,1,0), -82)
+    rt("LeftLowerArm", (1,0,0), 6); rt("RightLowerArm", (1,0,0), 6)
+    for side, s in (("Left",1.0), ("Right",-1.0)):
+        for fn in ("Index","Middle","Ring","Little"):
+            rt(f"{side}{fn}Proximal", (0,1,0), -s*18)
+            rt(f"{side}{fn}Intermediate", (0,1,0), -s*24)
+            rt(f"{side}{fn}Distal", (0,1,0), -s*18)
+        rt(f"{side}ThumbProximal", (0,1,0), -s*14); rt(f"{side}ThumbDistal", (0,1,0), -s*18)
+    for tag in ("L","R"):
+        rt(f"Cape_Outer{tag}_01", (1,0,0), -16); rt(f"Cape_Outer{tag}_02", (1,0,0), 8)
+    bpy.context.view_layer.update()
+stand()
+render("sentinel_front.png",  (0, -4.5, 0.96), (0, 0, 0.96), True, 2.10, res=(760, 1450))
+render("sentinel_side_r.png", (-4.5, 0, 0.96), (0, 0, 0.96), True, 2.10, res=(680, 1450))
+render("sentinel_side_l.png", (4.5, 0, 0.96), (0, 0, 0.96), True, 2.10, res=(680, 1450))
+render("sentinel_back.png",   (0, 4.5, 0.96), (0, 0, 0.96), True, 2.10, res=(760, 1450))
+render("sentinel_closeup_head_chest.png", (-0.95, -1.65, 1.58), (0, 0, 1.46), lens=68, res=(1000, 1250))
+render("sentinel_closeup_torso.png", (-1.15, -1.85, 1.30), (0, 0, 1.20), lens=72, res=(1000, 1150))
+render("sentinel_closeup_boots.png", (-0.90, -1.28, 0.34), (0, 0, 0.22), lens=62, res=(1000, 950))
+
+# DEEP SQUAT
+reset()
+mv("Hips", (0.0, 0.09, -0.42))
+rt("Spine", (1,0,0), 18); rt("Chest", (1,0,0), 12); rt("Head", (1,0,0), -22)
+for side, s in (("Left",1.0), ("Right",-1.0)):
+    rt(f"{side}UpperLeg", (1,0,0), -100); rt(f"{side}UpperLeg", (0,0,1), s*13)
+    rt(f"{side}LowerLeg", (1,0,0), 118); rt(f"{side}Foot", (1,0,0), -18)
+    rt(f"{side}UpperArm", (0,1,0), s*64); rt(f"{side}UpperArm", (0,0,1), -s*32)
+    rt(f"{side}LowerArm", (1,0,0), -48)
+for tag in ("L","R"):
+    rt(f"Cape_{tag}_01", (1,0,0), -10); rt(f"Cape_{tag}_02", (1,0,0), -12)
+    rt(f"Cape_Outer{tag}_01", (1,0,0), -8)
 bpy.context.view_layer.update()
+render("pose_deep_squat.png", (-2.05, -2.25, 1.00), (0, 0.06, 0.66), lens=50, res=(1050, 1250))
 
-render_view("sentinel_front.png",  ( 0.0, -4.5, 0.96), (0, 0, 0.96), ortho=True, ortho_scale=2.10, res=(760, 1450))
-render_view("sentinel_side_r.png", (-4.5,  0.0, 0.96), (0, 0, 0.96), ortho=True, ortho_scale=2.10, res=(680, 1450))
-render_view("sentinel_side_l.png", (+4.5,  0.0, 0.96), (0, 0, 0.96), ortho=True, ortho_scale=2.10, res=(680, 1450))
-render_view("sentinel_back.png",   ( 0.0, +4.5, 0.96), (0, 0, 0.96), ortho=True, ortho_scale=2.10, res=(760, 1450))
-render_view("sentinel_closeup_head_chest.png", (-0.95, -1.65, 1.58), (0.0, 0.0, 1.46), lens=68, ortho=False, res=(1000, 1250))
-render_view("sentinel_closeup_boots.png",      (-0.90, -1.28, 0.34), (0.0, 0.0, 0.22), lens=62, ortho=False, res=(1000, 950))
-
-# 3A. DEEP SQUAT — true deep ~115-deg knee flexion with cape HANGING NATURALLY behind crouched thighs (Opus #7!)
-reset_pose()
-move_w("Hips", (0.0, 0.09, -0.44))
-rot_w("Spine",         (1, 0, 0), +18)
-rot_w("Chest",         (1, 0, 0), +12)
-rot_w("Head",          (1, 0, 0), -22)
-rot_w("LeftUpperLeg",  (1, 0, 0), -106)
-rot_w("RightUpperLeg", (1, 0, 0), -106)
-rot_w("LeftUpperLeg",  (0, 0, 1), +14)
-rot_w("RightUpperLeg", (0, 0, 1), -14)
-rot_w("LeftLowerLeg",  (1, 0, 0), +124)
-rot_w("RightLowerLeg", (1, 0, 0), +124)
-rot_w("LeftFoot",      (1, 0, 0), -18)
-rot_w("RightFoot",     (1, 0, 0), -18)
-rot_w("LeftUpperArm",  (0, 1, 0), +64)
-rot_w("RightUpperArm", (0, 1, 0), -64)
-rot_w("LeftUpperArm",  (0, 0, 1), -32)
-rot_w("RightUpperArm", (0, 0, 1), +32)
-rot_w("LeftLowerArm",  (1, 0, 0), -48)
-rot_w("RightLowerArm", (1, 0, 0), -48)
-# Natural downward cape drape behind the squat (gentle gravity hang, NOT lifted horizontally!)
-for tag in ("L", "R"):
-    rot_w(f"Cape_{tag}_01",      (1, 0, 0), -12) # cancels torso forward lean so cape hangs naturally down-back!
-    rot_w(f"Cape_{tag}_02",      (1, 0, 0), -14)
-    rot_w(f"Cape_{tag}_03",      (1, 0, 0), +10)
-    rot_w(f"Cape_Outer{tag}_01", (1, 0, 0), -10)
-    rot_w(f"Cape_Outer{tag}_02", (1, 0, 0), -10)
+# ARMS OVERHEAD
+reset()
+rt("Chest", (1,0,0), 6)
+for side, s in (("Left",1.0), ("Right",-1.0)):
+    rt(f"{side}Shoulder", (0,1,0), -s*18); rt(f"{side}UpperArm", (0,1,0), -s*66)
+    rt(f"{side}LowerArm", (0,1,0), -s*14)
 bpy.context.view_layer.update()
-render_view("pose_deep_squat.png", (-2.05, -2.25, 1.00), (0.0, 0.06, 0.66), lens=50, ortho=False, res=(1050, 1250))
+render("pose_arms_overhead.png", (-1.50, -3.55, 1.38), (0, 0, 1.18), lens=50, res=(1050, 1350))
+render("pose_arms_overhead_closeup.png", (-0.85, -1.35, 1.72), (-0.24, 0, 1.80), lens=80, res=(980, 980))
 
-# 3B. ARMS OVERHEAD
-reset_pose()
-rot_w("Chest",         (1, 0, 0), +6)
-rot_w("LeftShoulder",  (0, 1, 0), -18)
-rot_w("RightShoulder", (0, 1, 0), +18)
-rot_w("LeftUpperArm",  (0, 1, 0), -66)
-rot_w("RightUpperArm", (0, 1, 0), +66)
-rot_w("LeftLowerArm",  (0, 1, 0), -14)
-rot_w("RightLowerArm", (0, 1, 0), +14)
-for tag in ("L", "R"):
-    rot_w(f"Cape_{tag}_01",      (1, 0, 0), +8)
-    rot_w(f"Cape_Outer{tag}_01", (1, 0, 0), +10)
+# SWORD SWING
+reset()
+swglb = os.path.join(GRAFT_DIR, "game/assets/weapons/sword/sword.glb")
+before = set(bpy.data.objects)
+with bpy.context.temp_override(**ovr()):
+    bpy.ops.import_scene.gltf(filepath=swglb)
+sword = [o for o in set(bpy.data.objects)-before]
+mv("Hips", (0, -0.06, -0.15)); rt("Hips", (0,0,1), -26)
+rt("Spine", (0,0,1), 18); rt("Chest", (0,0,1), 28); rt("Chest", (1,0,0), -10)
+rt("Head", (0,0,1), -22); rt("Head", (1,0,0), 8)
+rt("RightUpperArm", (0,1,0), -16); rt("RightUpperArm", (0,0,1), 56)
+rt("RightLowerArm", (0,0,1), 24); rt("RightHand", (0,1,0), -18)
+for fn in ("Index","Middle","Ring","Little"):
+    rt(f"Right{fn}Proximal", (0,1,0), 78); rt(f"Right{fn}Intermediate", (0,1,0), 86); rt(f"Right{fn}Distal", (0,1,0), 56)
+rt("RightThumbMetacarpal", (0,0,1), -32); rt("RightThumbProximal", (0,1,0), 48); rt("RightThumbDistal", (0,1,0), 42)
+rt("LeftUpperArm", (0,1,0), 48); rt("LeftUpperArm", (0,0,1), 36); rt("LeftLowerArm", (1,0,0), -36)
+rt("RightUpperLeg", (1,0,0), -42); rt("RightLowerLeg", (1,0,0), 46); rt("RightFoot", (1,0,0), -4)
+rt("LeftUpperLeg", (1,0,0), 24); rt("LeftLowerLeg", (1,0,0), 20); rt("LeftFoot", (1,0,0), -30)
+for tag in ("L","R"):
+    rt(f"Cape_{tag}_01", (1,0,0), 24); rt(f"Cape_{tag}_02", (0,0,1), -24); rt(f"Cape_{tag}_03", (1,0,0), 16)
+    rt(f"Cape_Outer{tag}_01", (1,0,0), 26); rt(f"Cape_Outer{tag}_02", (0,0,1), -20)
 bpy.context.view_layer.update()
-render_view("pose_arms_overhead.png", (-1.50, -3.55, 1.38), (0.0, 0.0, 1.18), lens=50, ortho=False, res=(1050, 1350))
-
-# 3C. SWORD SWING + DEDICATED SWORD GRIP CLOSE-UP (Opus #9!)
-reset_pose()
-sword_glb = os.path.join(GRAFT_DIR, "game/assets/weapons/sword/sword.glb")
-before_objs = set(bpy.data.objects)
-with bpy.context.temp_override(**ov):
-    bpy.ops.import_scene.gltf(filepath=sword_glb)
-sword_objs = list(set(bpy.data.objects) - before_objs)
-for sr in [o for o in sword_objs if o.parent is None]:
-    sr.parent = arm_obj
-    sr.parent_type = 'BONE'
-    sr.parent_bone = "RightHand"
-    # Seat dark grip shaft right inside the curled fingers, with swept white knuckle bow protecting the back of the knuckles!
-    sr.location = (0.0, 0.088, -0.036)
-    sr.rotation_mode = 'XYZ'
-    sr.rotation_euler = (math.radians(90), math.radians(0), math.radians(90))
-
-move_w("Hips", (0.0, -0.06, -0.15))
-rot_w("Hips",          (0, 0, 1), -26)
-rot_w("Spine",         (0, 0, 1), +18)
-rot_w("Chest",         (0, 0, 1), +28)
-rot_w("Chest",         (1, 0, 0), -10)
-rot_w("Head",          (0, 0, 1), -22)
-rot_w("Head",          (1, 0, 0), +8)
-rot_w("RightUpperArm", (0, 1, 0), -16)
-rot_w("RightUpperArm", (0, 0, 1), +56)
-rot_w("RightLowerArm", (0, 0, 1), +24)
-rot_w("RightHand",     (0, 1, 0), -18)
-for fname in ["Index", "Middle", "Ring", "Little"]:
-    rot_w(f"Right{fname}Proximal",     (0, 1, 0), +76)
-    rot_w(f"Right{fname}Intermediate", (0, 1, 0), +84)
-    rot_w(f"Right{fname}Distal",       (0, 1, 0), +52)
-rot_w("RightThumbMetacarpal", (0, 0, 1), -32)
-rot_w("RightThumbProximal",   (0, 1, 0), +48)
-rot_w("RightThumbDistal",     (0, 1, 0), +42)
-rot_w("LeftUpperArm",  (0, 1, 0), +48)
-rot_w("LeftUpperArm",  (0, 0, 1), +36)
-rot_w("LeftLowerArm",  (1, 0, 0), -36)
-rot_w("RightUpperLeg", (1, 0, 0), -42)
-rot_w("RightLowerLeg", (1, 0, 0), +46)
-rot_w("RightFoot",     (1, 0, 0), -4)
-rot_w("LeftUpperLeg",  (1, 0, 0), +24)
-rot_w("LeftLowerLeg",  (1, 0, 0), +20)
-rot_w("LeftFoot",      (1, 0, 0), -30)
-for tag in ("L", "R"):
-    rot_w(f"Cape_{tag}_01",      (1, 0, 0), +24)
-    rot_w(f"Cape_{tag}_02",      (0, 0, 1), -24)
-    rot_w(f"Cape_{tag}_03",      (1, 0, 0), +16)
-    rot_w(f"Cape_Outer{tag}_01", (1, 0, 0), +26)
-    rot_w(f"Cape_Outer{tag}_02", (0, 0, 1), -20)
+pmp = arm.matrix_world @ arm.pose.bones["RightMiddleProximal"].head
+pmd = arm.matrix_world @ arm.pose.bones["RightMiddleDistal"].tail
+fist = (pmp+pmd)*0.5
+p_idx = arm.matrix_world @ arm.pose.bones["RightIndexProximal"].head
+p_lit = arm.matrix_world @ arm.pose.bones["RightLittleProximal"].head
+blade = (p_idx - p_lit).normalized()
+outw = (arm.matrix_world @ arm.pose.bones["RightMiddleProximal"].tail - arm.matrix_world @ arm.pose.bones["RightHand"].head).normalized()
+kn = (outw - blade*outw.dot(blade)).normalized()
+sy = -kn; sz = blade; sx = sy.cross(sz).normalized(); sy = sz.cross(sx).normalized()
+MW = Matrix(((sx.x, sy.x, sz.x, fist.x), (sx.y, sy.y, sz.y, fist.y), (sx.z, sy.z, sz.z, fist.z), (0,0,0,1)))
+for o in sword:
+    if o.parent is None:
+        o.matrix_world = MW
 bpy.context.view_layer.update()
-
-render_view("pose_sword_swing.png", (-2.05, -3.35, 1.38), (-0.12, 0.0, 1.05), lens=48, ortho=False, res=(1150, 1350))
-# Compute exact world position of RightHand for dedicated Sword Grip Close-Up!
-hand_wpos = arm_obj.matrix_world @ arm_obj.pose.bones["RightHand"].tail
-render_view("pose_sword_grip_closeup.png",
-            (hand_wpos.x - 0.35, hand_wpos.y - 0.45, hand_wpos.z + 0.16),
-            (hand_wpos.x, hand_wpos.y, hand_wpos.z), lens=75, ortho=False, res=(950, 950))
-
-# Remove temporary sword import, restore clean T-pose & capture viewport screenshot!
-for o in sword_objs:
+render("pose_sword_swing.png", (-2.05, -3.35, 1.38), (-0.12, 0, 1.05), lens=48, res=(1150, 1350))
+render("pose_sword_grip_closeup.png", (fist.x-0.34, fist.y-0.44, fist.z+0.16), (fist.x, fist.y, fist.z), lens=72, res=(950, 950))
+for o in sword:
     if o.name in bpy.data.objects:
         bpy.data.objects.remove(o, do_unlink=True)
 
-reset_pose()
-if ov:
-    for space in ov["area"].spaces:
-        if space.type == 'VIEW_3D':
-            space.shading.type = 'MATERIAL'
-    with bpy.context.temp_override(**ov):
+reset()
+if ovr():
+    o_ = ovr()
+    for sp in o_["area"].spaces:
+        if sp.type == 'VIEW_3D': sp.shading.type = 'MATERIAL'
+    with bpy.context.temp_override(**o_):
         bpy.ops.object.select_all(action='DESELECT')
-        arm_obj.select_set(True)
-        for m in all_char_meshes:
-            m.select_set(True)
+        arm.select_set(True)
+        for m in MESHES: m.select_set(True)
         bpy.ops.view3d.view_selected()
-        bpy.ops.screen.screenshot(filepath=os.path.join(RENDER_DIR, "blender_viewport.png"))
-
-print("PASS 4 FINAL SENTINEL BUILD COMPLETE")
+        bpy.ops.screen.screenshot(filepath=os.path.join(RDIR, "blender_viewport.png"))
+print("SENTINEL v3 BUILD COMPLETE")
