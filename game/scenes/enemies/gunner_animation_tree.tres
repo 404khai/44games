@@ -13,13 +13,13 @@ animation = &"Gunner_Crouch_Idle"
 animation = &"Gunner_Crouch_F"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_x5epq"]
-animation = &"Gunner_Crouch_B"
-
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_np0a1"]
 animation = &"Gunner_Crouch_L"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_pty1d"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_np0a1"]
 animation = &"Gunner_Crouch_R"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_pty1d"]
+animation = &"Gunner_Crouch_B"
 
 [sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_xkr8l"]
 x_label = "left / right"
@@ -31,14 +31,14 @@ blend_point_1/node = SubResource("AnimationNodeAnimation_kkhs6")
 blend_point_1/pos = Vector2(0, 1)
 blend_point_1/name = &"F"
 blend_point_2/node = SubResource("AnimationNodeAnimation_x5epq")
-blend_point_2/pos = Vector2(0, -1)
-blend_point_2/name = &"B"
+blend_point_2/pos = Vector2(1, 0)
+blend_point_2/name = &"L"
 blend_point_3/node = SubResource("AnimationNodeAnimation_np0a1")
-blend_point_3/pos = Vector2(1, 0)
-blend_point_3/name = &"L"
+blend_point_3/pos = Vector2(-1, 0)
+blend_point_3/name = &"R"
 blend_point_4/node = SubResource("AnimationNodeAnimation_pty1d")
-blend_point_4/pos = Vector2(-1, 0)
-blend_point_4/name = &"R"
+blend_point_4/pos = Vector2(0, -1)
+blend_point_4/name = &"B"
 
 [sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_yx2o0"]
 nodes/move/node = SubResource("AnimationNodeBlendSpace2D_xkr8l")

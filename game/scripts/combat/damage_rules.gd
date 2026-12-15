@@ -13,6 +13,13 @@ const BLADE_MULTIPLIERS := {
 	DamageInfo.Zone.TORSO: 1.15,
 	DamageInfo.Zone.LIMB: 0.7,
 }
+## Electricity cares less about precision than a blade and less about plating than a round: it
+## crawls over the shell, so a limb hit is barely worse and a head hit barely better.
+const SHOCK_MULTIPLIERS := {
+	DamageInfo.Zone.HEAD: 1.4,
+	DamageInfo.Zone.TORSO: 1.0,
+	DamageInfo.Zone.LIMB: 0.8,
+}
 ## Share of a single shot that carries through a plate the same shot breaks.
 const PLATE_OVERFLOW := 0.25
 ## A broken plate stops absorbing; this is the damage scale once its plate is gone.
@@ -20,7 +27,11 @@ const BARE_FRAME_SCALE := 1.0
 
 
 static func multiplier(zone: int, kind: int) -> float:
-	var table: Dictionary = BLADE_MULTIPLIERS if kind == DamageInfo.Kind.BLADE else GUN_MULTIPLIERS
+	var table: Dictionary = GUN_MULTIPLIERS
+	if kind == DamageInfo.Kind.BLADE:
+		table = BLADE_MULTIPLIERS
+	elif kind == DamageInfo.Kind.SHOCK:
+		table = SHOCK_MULTIPLIERS
 	return table.get(zone, 1.0)
 
 

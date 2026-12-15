@@ -38,6 +38,7 @@ var sight: CyberSight
 var deck: CyberDeck
 var cloak: Cloak
 var dagger: Dagger
+var tendril: TendrilLash
 var hud: HackHud
 var debug_overlay: HackDebugOverlay
 var deck_device: Node3D
@@ -77,6 +78,10 @@ func _ready() -> void:
 	dagger.name = "Dagger"
 	add_child(dagger)
 	dagger.bind(player)
+	tendril = TendrilLash.new()
+	tendril.name = "TendrilLash"
+	add_child(tendril)
+	tendril.bind(player, sight)
 	hud = HackHud.new()
 	hud.name = "HackHud"
 	add_child(hud)
@@ -125,6 +130,9 @@ func notify_damage(_amount := 0.0) -> void:
 		cloak.break_cloak(&"damaged")
 	if deck:
 		deck.interrupt()
+	# The tendril lash is the layer's most committed action: being hit mid-wind-up breaks it.
+	if tendril and tendril.busy():
+		tendril.interrupt()
 
 
 ## The runner's health, when the actor publishes it as a property or a health component.
@@ -160,6 +168,13 @@ func weapons_down() -> bool:
 	return (deck != null and (deck.deployed or deck.deploying)) \
 			or (hud != null and hud.is_feed_open()) \
 			or (sight != null and sight.active)
+
+
+## A heavy attack is the one thing that stays live with the optics up, so the lash only waits for
+## the deck or a camera feed to be out of the hands.
+func _hands_full() -> bool:
+	return (deck != null and (deck.deployed or deck.deploying)) \
+			or (hud != null and hud.is_feed_open())
 
 
 ## The game's own HUD owns the quickhack overlay when the level has one: the hacking HUD feeds it
@@ -370,6 +385,14 @@ func _process(_delta: float) -> void:
 			sight.cycle(-1)
 		if Input.is_action_just_pressed(&"reload"):
 			hud.toggle_help()
+	# Tendril lash: the signature attack, on its own key. It spends bandwidth out of the sight's
+	# pool even with the sight down, which is why it is not inside the sight's own input block.
+	# Hands on the deck, or streaming a camera feed: the lash waits, exactly like the trigger does.
+	# A raised sight does not block it — the wires are a physical attack, and the sight is the
+	# mode that reads its telegraph.
+	if Input.is_action_just_pressed(&"tendril_lash") and not _hands_full():
+		if tendril and tendril.trigger():
+			cloak.notify_attack()
 	# Cloak: a toggle, not a hold, and it drops the moment the runner attacks.
 	if Input.is_action_just_pressed(&"hack_cloak"):
 		if cloak.active:
@@ -478,11 +501,16 @@ func _bus_target() -> Dictionary:
 
 
 func _bus_prompts() -> Array:
+	var prompts_first: Array = []
+	if tendril:
+		prompts_first.append({"key": HackInput.keycap(&"tendril_lash"),
+				"label": tendril.hud_tag()})
 	if deck and deck.deployed:
 		return [{"key": "LMB", "label": "RUN HACK"}, {"key": "V", "label": "STOW"}]
 	if sight and sight.active:
-		return [{"key": "LMB", "label": "EXECUTE"}, {"key": "E", "label": "TAG"}, {"key": "F5-F9", "label": "SELECT"}]
-	return []
+		return prompts_first + [{"key": "LMB", "label": "EXECUTE"}, {"key": "E", "label": "TAG"},
+				{"key": "F5-F9", "label": "SELECT"}]
+	return prompts_first
 
 
 func _bus_network() -> Dictionary:
@@ -534,11 +562,17 @@ func _update_devices() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if player == null or not (deck.deployed or (hud and hud.is_feed_open())):
+	if player == null:
 		return
 	if "velocity" in player and player.get("velocity") is Vector3:
 		var velocity: Vector3 = player.get("velocity")
 		var flat := Vector2(velocity.x, velocity.z)
-		if flat.length() > decked_speed:
-			flat = flat.normalized() * decked_speed
+		# The device is out: the runner commits to the shot and cannot keep his run speed.
+		var cap := -1.0
+		if deck.deployed or (hud and hud.is_feed_open()):
+			cap = decked_speed
+		elif tendril and tendril.busy():
+			cap = tendril.strike_speed
+		if cap >= 0.0 and flat.length() > cap:
+			flat = flat.normalized() * cap
 			player.set("velocity", Vector3(flat.x, velocity.y, flat.y))

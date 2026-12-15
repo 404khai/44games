@@ -139,6 +139,16 @@
    ],
    "note": ""
   },
+  "tech": {
+   "peak_dbtp": -3.0,
+   "normalise": "peak",
+   "target": -3.0,
+   "lufs_window": [
+    -34.0,
+    -8.0
+   ],
+   "note": ""
+  },
   "music": {
    "peak_dbtp": -1.0,
    "normalise": "lufs",
@@ -2848,6 +2858,128 @@
    "seconds": [
     45.714
    ]
+  },
+  "tech.tendril.whine": {
+   "family": "tech",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": true,
+   "max_distance": 26.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/tech/tendril_whine.wav"
+   ],
+   "seconds": [
+    0.68
+   ]
+  },
+  "tech.tendril.fire": {
+   "family": "tech",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": true,
+   "max_distance": 34.0,
+   "unit_size": 3.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/tech/tendril_fire_01.wav",
+    "res://assets/audio/tech/tendril_fire_02.wav"
+   ],
+   "seconds": [
+    0.55,
+    0.55
+   ]
+  },
+  "tech.tendril.crackle": {
+   "family": "tech",
+   "bus": "sfx",
+   "gain_db": 0.5,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": true,
+   "max_distance": 44.0,
+   "unit_size": 4.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/tech/tendril_crackle_01.wav",
+    "res://assets/audio/tech/tendril_crackle_02.wav",
+    "res://assets/audio/tech/tendril_crackle_03.wav"
+   ],
+   "seconds": [
+    0.78,
+    0.78,
+    0.78
+   ]
+  },
+  "tech.tendril.ground": {
+   "family": "tech",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": true,
+   "max_distance": 26.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/tech/tendril_ground_01.wav",
+    "res://assets/audio/tech/tendril_ground_02.wav"
+   ],
+   "seconds": [
+    0.416,
+    0.42
+   ]
+  },
+  "tech.tendril.retract": {
+   "family": "tech",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/tech/tendril_retract.wav"
+   ],
+   "seconds": [
+    0.78
+   ]
+  },
+  "tech.tendril.dry": {
+   "family": "tech",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    1.0,
+    1.0
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/tech/tendril_dry.wav"
+   ],
+   "seconds": [
+    0.52
+   ]
   }
  },
  "music": {
@@ -2962,7 +3094,7 @@
   "soil"
  ],
  "disk": {
-  "files": 201,
-  "bytes": 24539180
+  "files": 211,
+  "bytes": 25091364
  }
 }

@@ -8,9 +8,10 @@
 ##
 ## Field meanings, in the order the shader applies them:
 ##   exposure      linear multiply before the grade, on the display-encoded frame.
-##   black_point   the black floor. The frame's [black_point, 1] is remapped to [0, 1], so a value of
-##                 0.012 means nothing the grade outputs sits below 0.012 and the milky bottom of the
-##                 AgX curve is cut away. The style guide's floor is 0.020 mean over the darkest 2%.
+##   black_point   the black toe, and the reason a shadow cannot go milky: [black_point, 1] is remapped
+##                 to [0, 1], so everything below the toe is *cut to black* and nothing the grade emits
+##                 above it is ever lifted. The style guide's floor (darkest 2% of the frame) is what the
+##                 toe is tuned against: ≤ 0.05 exterior day, ≤ 0.03 interior and night.
 ##   lift          shadow offset, added most strongly to blacks (ASC CDL lift).
 ##   gamma         per-channel power with 1/gamma applied: > 1 opens the midtones, < 1 closes them.
 ##   gain          per-channel multiply: the highlight balance.
@@ -132,7 +133,7 @@ const GRADES := {
 		"shoulder": 0.85,
 		"ca": 0.0020,
 		"ca_power": 2.0,
-		"vignette": 0.52,
+		"vignette": 0.42,
 		"vignette_softness": 0.34,
 		"grain": 0.016,
 		"grain_size": 860.0,

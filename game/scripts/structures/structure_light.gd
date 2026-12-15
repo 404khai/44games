@@ -39,8 +39,16 @@ func build_light(offset: Vector3, spot_angle := 42.0) -> void:
 	lamp.position = offset
 	lamp.light_color = colour
 	lamp.light_energy = energy
-	lamp.shadow_enabled = false
-	lamp.light_volumetric_fog_energy = 1.6
+	# A fixture is a practical, not a fog lamp: at 1.6 volumetric energy a deck flood of 2.4 energy
+	# renders as a ball of lit fog (the two white blobs the CAPY-29 review measured on the oil
+	# platform), so the haze gets only what a real fixture scatters. Down-lights cast the shadow that
+	# gives a room its terminator; wash omnis stay shadowless, because a shadow map per omni in a room
+	# with a dozen fittings is the whole frame's budget.
+	lamp.shadow_enabled = spot
+	if spot:
+		lamp.shadow_bias = 0.06
+		lamp.shadow_normal_bias = 1.8
+	lamp.light_volumetric_fog_energy = 0.45
 	add_child(lamp)
 
 

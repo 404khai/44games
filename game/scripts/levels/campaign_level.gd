@@ -215,7 +215,6 @@ func _spawn_player() -> void:
 	player.model_root.rotation.y = _spawn_yaw()
 	player.camera_rig.snap_to(_spawn_yaw(), deg_to_rad(-9.0))
 	player.reset_physics_interpolation()
-	player.action_triggered.connect(_on_player_action)
 
 
 ## The runner as this level plays them: the definition plus the rigged model scene built for it
@@ -251,9 +250,13 @@ func _spawn_anchor() -> Vector3:
 
 
 func _spawn_position() -> Vector3:
-	var at := _spawn_anchor()
-	Game.take_drop_spawn()
-	return at + Vector3(0.0, 1.1, 0.0)
+	# A run that came through the opening lands where the player actually brought the runner down:
+	# the cinematic hands over the touchdown transform, not just "the drop zone". A debug entry or a
+	# checkpoint has no cinematic spawn and uses the level's own anchors.
+	var from_drop := Game.take_drop_spawn() and Game.spawn_set
+	if from_drop:
+		return Game.spawn_transform.origin + Vector3(0.0, 0.35, 0.0)
+	return _spawn_anchor() + Vector3(0.0, 1.1, 0.0)
 
 
 ## Face the facility from the drop zone; face the way the level runs from anywhere else.
@@ -687,6 +690,12 @@ func _wire_mission() -> void:
 	if _pause and _pause.has_signal(&"resumed"):
 		_pause.resumed.connect(_on_resumed)
 	_bind_combat_health()
+	# The director already owns the heal key, so the level must not answer it as well: one press
+	# spends one kit.
+	director.fallback_transform = Transform3D(Basis(Vector3.UP, _spawn_yaw()),
+			_spawn_anchor() + Vector3(0.0, 1.1, 0.0))
+	director.has_fallback = true
+	_apply_continue_point()
 	if Game.cli_flag("debug"):
 		director.debug_enabled = true
 
@@ -694,6 +703,15 @@ func _wire_mission() -> void:
 ## The mission's health model takes over the runner's real combat health, so the HUD, the medkit
 ## and the death path all speak about the same body.
 ## The combat kit builds itself deferred, after the controller has its model; the bind waits for it.
+## A restart and `checkpoint=1` both re-enter at the saved continue point, with the mission graph
+## and the belt the runner had, instead of only standing them on the saved transform.
+func _apply_continue_point() -> void:
+	if director == null:
+		return
+	if Game.take_resume_checkpoint() or Game.cli_flag("checkpoint"):
+		director.load_checkpoint()
+
+
 func _late_wiring() -> void:
 	if not is_inside_tree():
 		return
@@ -797,6 +815,9 @@ func _on_extraction_changed(progress: float, _remaining: float) -> void:
 func _on_belt_changed() -> void:
 	if _hud and director:
 		_hud.set_belt(_belt_slots())
+	# The results row reads used / carried: the belt's high-water mark is what the runner ever held.
+	if director:
+		medkits_found = maxi(medkits_found, director.belt.medkits)
 
 
 func _on_health_changed(health: float, max_health: float, shield: float) -> void:
@@ -825,11 +846,6 @@ func _on_hit_confirmed(result: Dictionary) -> void:
 	hits += 1
 	if String(result.get("zone", "")) == "head":
 		headshots += 1
-
-
-func _on_player_action(action: StringName) -> void:
-	if action == &"heal" and director:
-		director.heal_runner()
 
 
 func _on_player_died() -> void:

@@ -81,22 +81,29 @@ func _intro() -> void:
 	var intro := (load(INTRO) as PackedScene).instantiate() as IntroCinematic
 	# The reel stays in the cinematic: it must not hand the run to the level mid-capture.
 	intro.hold_after_landing = true
+	intro.replay = true
 	add_child(intro)
 	await get_tree().process_frame
-	# Land the film on the drop itself: the two-minute intake and pan are not the point of the reel.
-	intro.intake_seconds = 0.3
-	intro.pan_seconds = 0.6
+	# Land the film on the fall itself: the bay walk-in is not the point of the reel.
+	intro.bay_intro_seconds = 0.4
 	intro.set_physics_process(false)
-	intro.advance(0.35)
-	intro.advance(0.7)
-	intro.advance(0.4)
-	for i in 6:
+	intro.replay = true
+	for i in 8:
 		intro.advance(0.05)
+		await get_tree().process_frame
+	intro.trigger_jump()
+	for i in 10:
+		intro.advance(0.35)
 		await get_tree().process_frame
 	for i in frames:
 		intro.advance(0.8)
 		await get_tree().process_frame
 		await _save("intro")
+	intro.trigger_flare()
+	for i in frames:
+		intro.advance(0.4)
+		await get_tree().process_frame
+		await _save("intro-flare")
 	intro.set_process(false)
 	remove_child(intro)
 	intro.queue_free()

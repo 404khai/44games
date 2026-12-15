@@ -19,6 +19,8 @@ import math
 
 import numpy as np
 
+import locomotion_standard as L
+
 from neuromancer_anim_rig import (
     DEG,
     FPS,
@@ -302,128 +304,84 @@ def crouch_base():
 
 # --- locomotion ---------------------------------------------------------------
 #
-# His leg is 0.73 m hip to ankle with the boot raising the ankle to 0.23 m, so a step reaches about
-# 0.42 m ahead of the hip. Every pace keeps stance travel (speed * duty * cycle) under that, which
-# is what keeps the feet planted. Against Sentinel the cadence is quicker and the stride shorter:
-# he is a light hybrid of an operator and a machine, not a 2 m armoured knight.
+# The shared locomotion standard, dressed in his body. Measured off his own rest skeleton
+# (neuromancer.glb: Hips, LeftUpperLeg, LeftFoot), so the cadence of every cycle is derived from
+# what his leg can actually reach at the speed the controller plays it at.
+SPEEDS = {"Walk": 2.0, "Jog": 3.0, "Run": 4.5, "Sprint": 7.2, "Crouch": 2.1}
+RIG = dict(hip=0.960, ankle=0.230, leg=0.730, hip_x=0.132)
 
-STYLES = {
-    "Walk": dict(frames=20, speed=2.0, duty=0.62, lift=0.055, lean=4.5, arm=0.085, bob=0.018,
-                 sway=0.012, elbow=0.09, shoulder=5.0, hip_yaw=5.0, hip_roll=2.2, drop=0.070),
-    "Jog": dict(frames=16, speed=3.0, duty=0.47, lift=0.100, lean=8.0, arm=0.150, bob=0.026,
-                sway=0.009, elbow=0.17, shoulder=9.0, hip_yaw=7.0, hip_roll=3.0, drop=0.088),
-    "Run": dict(frames=14, speed=4.5, duty=0.37, lift=0.160, lean=12.5, arm=0.215, bob=0.034,
-                sway=0.007, elbow=0.24, shoulder=13.0, hip_yaw=9.0, hip_roll=3.6, drop=0.100),
-    "Sprint": dict(frames=11, speed=7.2, duty=0.30, lift=0.210, lean=18.0, arm=0.265, bob=0.041,
-                   sway=0.005, elbow=0.30, shoulder=17.0, hip_yaw=11.0, hip_roll=4.0, drop=0.112),
-}
-
-DIRECTIONS = {
-    "F": 0.0, "B": 180.0, "L": 90.0, "R": -90.0,
-    "FL": 45.0, "FR": -45.0, "BL": 135.0, "BR": -135.0,
-}
+DIRECTIONS = L.DIRECTIONS
 
 
 class Locomotion:
-    """Parametric directional gait with toe-first contacts and his hands kept near the kit."""
+    """His gait: toe-first contacts, hands on his kit, weight already going forward."""
 
-    def __init__(self, style="Walk", direction="F", crouch=False, hands="kit"):
+    def __init__(self, style="Walk", direction="F", crouch=False, hands="kit", frames=None,
+                 speed=None, duty=None):
         self.style = style
-        self.p = dict(STYLES[style])
-        self.dir = DIRECTIONS[direction]
-        self.d = dir_vector(self.dir)
         self.crouch = crouch
         self.hands = hands
-        T = self.p["frames"] / FPS
-        self.s = self.p["speed"] * self.p["duty"] * T
-        self.crouch_drop = 0.315 if crouch else 0.0
+        self.dir = DIRECTIONS[direction]
+        self.d = np.array([*L.dir_vector(self.dir), 0.0])
+        self.g = L.GaitSpec(
+            base="Crouch" if crouch else style, direction=direction,
+            speed=speed if speed is not None else SPEEDS["Crouch" if crouch else style],
+            frames=frames, duty=duty, side_x=0.142, personality="Neuromancer",
+            name="Neuromancer_%s_%s" % (style, direction), **RIG)
+        self.track = L.Track(self.g)
+        self.frames = self.g.frames
+        self.p = dict(L.GAITS[self.g.base])
+        self.p.update(frames=self.g.frames, speed=self.g.speed, duty=self.g.duty,
+                      lift=self.g.lift, arm=self.g.arm, bob=self.g.bob, lean=self.g.lean,
+                      stride=self.g.stride)
+        self.s = self.g.stride
+        self.crouch_drop = self.g.crouch_drop
 
     def cycle_time(self):
-        return self.p["frames"] / FPS
+        return self.g.T
 
-    def foot_phase(self, t, side, offset=0.0):
-        foot_p = (t + offset + (0.5 if side == "R" else 0.0)) % 1.0
-        duty = self.p["duty"]
-        if foot_p < duty:
-            u = foot_p / duty
-            r = self.s * (0.5 - u)
-            lift = 0.0
-            if u < 0.18:
-                # toe-first: he rolls off the ball instead of slamming a heel down
-                pitch = lerp(6.0, 0.0, smooth(u / 0.18))
-            elif u < 0.66:
-                pitch = 0.0
-            else:
-                pitch = lerp(0.0, 26.0, smooth((u - 0.66) / 0.34))
-        else:
-            u = (foot_p - duty) / (1.0 - duty)
-            r = self.s * (-0.5 + smooth(u))
-            lift = self.p["lift"] * math.sin(math.pi * min(u * 1.05, 1.0)) ** 1.15
-            if u < 0.25:
-                pitch = lerp(26.0, 1.0, smooth(u / 0.25))
-            elif u < 0.75:
-                pitch = lerp(1.0, 5.0, smooth((u - 0.25) / 0.5))
-            else:
-                pitch = lerp(5.0, 6.0, smooth((u - 0.75) / 0.25))
-        return r, lift, pitch
+    def contacts(self):
+        return self.g.contacts()
 
     def state(self, t):
-        p = self.p
-        st = S()
-        c = math.cos(2.0 * math.pi * t)
-        s2 = math.sin(2.0 * math.pi * t)
-        c2 = math.cos(4.0 * math.pi * t)
-        scale = 1.0 if not self.crouch else 0.66
+        g = self.g
+        smp = self.track.sample(t)
+        st = S(
+            hips_x=smp.hips_x, hips_y=smp.hips_y, hips_z=smp.hips_z,
+            hips_pitch=smp.hips_pitch, hips_roll=smp.hips_roll, hips_yaw=smp.hips_yaw,
+            spine_pitch=smp.spine_pitch, spine_roll=smp.spine_roll, spine_yaw=smp.spine_yaw,
+            chest_pitch=smp.chest_pitch, chest_roll=smp.chest_roll, chest_yaw=smp.chest_yaw,
+            neck_pitch=smp.neck_pitch, neck_yaw=smp.neck_yaw,
+            head_pitch=smp.head_pitch, head_yaw=smp.head_yaw,
+            shoulder_l=smp.shoulder_l, shoulder_r=smp.shoulder_r,
+        )
         for side in ("L", "R"):
-            r, lift, pitch = self.foot_phase(t, side)
-            base_x = (0.142 if side == "L" else -0.142) * (1.16 if self.crouch else 1.0)
-            x = base_x + self.d[0] * r
-            y = self.d[1] * r
-            if self.crouch:
-                x = base_x + self.d[0] * r * 0.8
-                y = self.d[1] * r * 0.8 + 0.05
-            set_feet(st, side, x, y, pitch=pitch, lift=lift,
-                     yaw=(8.0 + self.dir * 0.05) * (1.0 if side == "L" else -1.0))
-        st["hips_z"] = -p["drop"] - p["bob"] * c2 - self.crouch_drop
-        st["hips_x"] = p["sway"] * s2 + (self.d[0] * 0.04 * c)
-        st["hips_y"] = p["sway"] * c * self.d[1] * 0.5 + self.d[1] * 0.035 + 0.006
-        st["hips_yaw"] = -p["hip_yaw"] * c + self.dir * 0.09
-        st["hips_roll"] = -p["hip_roll"] * s2
-        st["hips_pitch"] = p["lean"] * 0.3
-        st["spine_pitch"] = p["lean"] * 0.72 + (14.0 if self.crouch else 0.0)
-        st["spine_yaw"] = p["hip_yaw"] * 0.55 * c + self.dir * 0.06
-        st["chest_pitch"] = p["lean"] * 0.22
-        st["chest_yaw"] = p["hip_yaw"] * 0.25 * c
-        st["spine_roll"] = -(p["hip_roll"] * 0.5 * s2) + (-self.d[0] * 5.0)
-        st["neck_pitch"] = -p["lean"] * 0.62 - (14.0 if self.crouch else 0.0)
-        st["head_pitch"] = -p["lean"] * 0.22 + (1.0 if self.crouch else 0.0)
-        st["head_yaw"] = self.dir * 0.16
-        arm = p["arm"] * scale
-        elbow = p["elbow"]
-        for side, sign in (("L", 1.0), ("R", -1.0)):
-            swing = c * sign
-            if abs(self.dir) > 30.0:
-                swing *= 0.55
+            f = smp.foot[side]
+            set_feet(st, side, f.x, f.y, pitch=f.pitch, lift=f.z - ankle_height(f.pitch),
+                     yaw=f.yaw, toe=f.toe)
+        arm = g.arm
+        elbow = g.p["elbow"]
+        for side, swing in (("L", smp.arm_l), ("R", smp.arm_r)):
             wrist = np.array([
                 (0.238 if side == "L" else -0.240) + self.d[0] * 0.04,
-                swing * arm + 0.02 - 0.03,
-                0.995 + elbow + 0.010 * c2 - 0.03,
+                swing + 0.02 - 0.03,
+                0.995 + elbow - 0.03,
             ])
             fingers = np.array([0.15 if side == "L" else -0.15, 0.35 + swing * 0.2, -1.0])
             palm = np.array([-1.0 if side == "L" else 1.0, 0.0, 0.1])
             if self.hands == "tablet" and side == "L":
                 # the slab is carried in the off hand, close in, screen tilted up to him
-                wrist = np.array([0.150, -0.230, 1.145 + 0.010 * c])
+                wrist = np.array([0.150, -0.230, 1.145 + 0.010 * math.cos(4.0 * math.pi * t)])
                 fingers = np.array([0.55, -0.62, -0.55])
                 palm = np.array([-0.55, 0.55, 0.62])
                 set_hand(st, "L", wrist, fingers, palm, grip=0.62, thumb=0.4)
-                st["shoulder_l"] = 2.0 + 1.2 * c
+                st["shoulder_l"] = 2.0 + 1.2 * math.cos(2.0 * math.pi * t)
                 continue
             if self.hands == "dagger" and side == "R":
                 # the blade is live: low guard, tip forward, swinging only a little
-                dagger_hand(st, (-0.235, -0.230 + swing * arm * 0.35, 1.020 + 0.012 * c2),
-                            (-0.22, -1.0, -0.12 + swing * 0.10), (0.0, 0.36, -0.93))
-                st["shoulder_r"] = -1.2 * c
+                dagger_hand(st, (-0.235, -0.230 + swing * 0.35, 1.020 + 0.012 * math.cos(
+                    4.0 * math.pi * t)), (-0.22, -1.0, -0.12 + swing * 0.10), (0.0, 0.36, -0.93))
+                st["shoulder_r"] = -1.2 * math.cos(2.0 * math.pi * t)
                 continue
             if self.crouch:
                 wrist[2] -= 0.26
@@ -433,10 +391,8 @@ class Locomotion:
                 wrist[0] -= 0.020
                 wrist[1] -= 0.045
                 wrist[2] += 0.030
-            set_hand(st, side, wrist, fingers, palm, grip=0.30 + 0.22 * max(0.0, swing),
-                     thumb=0.26)
-        st["shoulder_l"] = p["shoulder"] * 0.38 * c
-        st["shoulder_r"] = -p["shoulder"] * 0.38 * c
+            set_hand(st, side, wrist, fingers, palm,
+                     grip=0.30 + 0.22 * max(0.0, swing / max(1e-3, arm) * 0.11), thumb=0.26)
         return st
 
 
@@ -503,39 +459,135 @@ def _window(t, lo, hi):
     return smooth(min(u * 4.0, 1.0)) * smooth(min((1.0 - u) * 4.0, 1.0))
 
 
+def crouch_pose(armed=False, drop=None, lean=28.0):
+    """His crouch: hips back and down, chest over the knees, head up, hands on the kit.
+
+    Same construction as Sentinel's (a real fold, not a scaled idle) but lighter and further
+    forward - his spine bias already tips him over his toes, so the fold is 2 deg shallower and the
+    weight starts 4 mm ahead of where the armoured runner puts it."""
+    cs = L.crouch_stance(drop=drop if drop is not None else L.CROUCH_DROP * 0.90, lean=lean,
+                         side_x=0.150, lead=0.165, trail=0.125)
+    cs["hips_y"] += 0.012
+    st = S(hips_x=cs["hips_x"], hips_y=cs["hips_y"], hips_z=cs["hips_z"],
+           hips_pitch=cs["hips_pitch"] + 2.0, hips_roll=cs["hips_roll"],
+           hips_yaw=cs["hips_yaw"] + 2.0,
+           spine_pitch=cs["spine_pitch"], spine_roll=cs["spine_roll"], spine_yaw=cs["spine_yaw"],
+           chest_pitch=cs["chest_pitch"], chest_roll=cs["chest_roll"],
+           chest_yaw=cs["chest_yaw"],
+           neck_pitch=cs["neck_pitch"], neck_yaw=cs["neck_yaw"],
+           head_pitch=cs["head_pitch"], head_yaw=cs["head_yaw"],
+           shoulder_l=cs["shoulder_l"], shoulder_r=cs["shoulder_r"])
+    lx, ly, lp, lyaw = cs["lfoot"]
+    rx, ry, rp, ryaw = cs["rfoot"]
+    set_feet(st, "L", lx, ly, pitch=lp, yaw=lyaw)
+    set_feet(st, "R", rx, ry, pitch=rp, yaw=ryaw)
+    if armed:
+        dagger_hand(st, (-0.215, -0.255, 0.760), (-0.18, -1.0, -0.30), (0.0, 0.32, -0.95))
+        set_hand(st, "L", (0.190, -0.395, 0.735), (0.55, -0.75, -0.35), (-0.9, 0.25, 0.3),
+                 grip=0.55, thumb=0.4)
+    else:
+        # left forearm on the deck cradle, right hand down between the knees
+        set_hand(st, "L", (0.165, -0.300, 0.755), (0.55, -0.72, -0.42), (-1.0, 0.0, 0.28),
+                 grip=0.48, thumb=0.34)
+        set_hand(st, "R", (-0.215, -0.245, 0.720), (-0.28, -0.72, -0.63), (1.0, 0.0, 0.12),
+                 grip=0.42, thumb=0.32)
+    return st
+
+
 def crouch_clips():
     out = []
-    base = crouch_base()
+    base = crouch_pose()
 
     def idle(t):
         st = dict(base)
         breathe = math.sin(2.0 * math.pi * t)
-        st["hips_z"] += 0.007 * breathe
-        st["spine_pitch"] += 1.1 * breathe
-        st["head_yaw"] += 6.0 * math.sin(2.0 * math.pi * (t * 0.5 + 0.1))
+        scan = math.sin(2.0 * math.pi * (t * 0.5 + 0.1))
+        st["hips_z"] += 0.006 * breathe
+        st["spine_pitch"] += 1.0 * breathe
+        st["head_yaw"] += 6.0 * scan
+        st["chest_yaw"] += 1.2 * scan
         st["hlx"] += 0.005 * breathe
+        st["hlz"] += 0.004 * breathe
+        st["hrx"] += 0.004 * breathe
         return st
 
     out.append(Clip("Neuromancer_Crouch_Idle", 96, loop=True, tag="locomotion", fn=idle))
-    for d, frames in (("F", 26), ("B", 30), ("L", 28), ("R", 28)):
-        loc = Locomotion("Walk", d, crouch=True)
-        loc.p["frames"] = frames
-        loc.p["speed"] = 1.7
-        loc.p["duty"] = 0.66
-        loc.p["lift"] = 0.045
-        loc.p["bob"] = 0.010
-        T = frames / FPS
-        loc.s = 1.7 * 0.66 * T * (0.62 if abs(loc.dir) < 1 else 0.5)
+    for d in ("F", "B", "L", "R", "FL", "FR", "BL", "BR"):
+        loc = Locomotion("Crouch", d, crouch=True)
 
         def fn(t, loc=loc, base=base):
             st = loc.state(t)
-            st.update({k: v for k, v in base.items() if k.startswith(("hl", "hr"))})
-            st["spine_pitch"] = base["spine_pitch"] + 1.5
-            st["neck_pitch"] = base["neck_pitch"]
-            st["head_pitch"] = base["head_pitch"]
+            for k in ("hlx", "hly", "hlz", "hlfx", "hlfy", "hlfz", "hlpx", "hlpy", "hlpz",
+                      "hlg", "hlt", "hrx", "hry", "hrz", "hrfx", "hrfy", "hrfz", "hrpx",
+                      "hrpy", "hrpz", "hrg", "hrt"):
+                st[k] = base[k]
             return st
 
-        out.append(Clip("Neuromancer_Crouch_%s" % d, frames, loop=True, tag="locomotion", fn=fn))
+        out.append(Clip("Neuromancer_Crouch_%s" % d, loc.frames, loop=True, tag="locomotion",
+                        fn=fn, events=[(f, "footstep") for f, _ in loc.contacts()]))
+
+    # crouched with the dagger live: the guard is up, the blade tracks the sight line
+    combat = crouch_pose(armed=True)
+
+    def combat_idle(t):
+        st = dict(combat)
+        breathe = math.sin(2.0 * math.pi * t * 2.0)
+        drift = math.sin(2.0 * math.pi * (t + 0.12))
+        st["hips_z"] += 0.005 * breathe
+        st["spine_pitch"] += 0.8 * breathe
+        st["head_yaw"] += 2.5 * drift
+        st["hrz"] += 0.005 * breathe
+        return st
+
+    out.append(Clip("Neuromancer_Crouch_Dagger_Idle", 84, loop=True, tag="combat",
+                    fn=combat_idle))
+    for d in ("F", "B", "L", "R"):
+        loc = Locomotion("Crouch", d, crouch=True, hands="dagger")
+
+        def fn(t, loc=loc, combat=combat):
+            st = loc.state(t)
+            for k in ("hrx", "hry", "hrz", "hrfx", "hrfy", "hrfz", "hrpx", "hrpy", "hrpz",
+                      "hrg", "hrt", "hlx", "hly", "hlz", "hlfx", "hlfy", "hlfz", "hlpx",
+                      "hlpy", "hlpz", "hlg", "hlt"):
+                st[k] = combat[k]
+            return st
+
+        out.append(Clip("Neuromancer_Crouch_Dagger_%s" % d, loc.frames, loop=True, tag="combat",
+                        fn=fn))
+
+    # crouched turns
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        k0 = crouch_pose(armed=True)
+        k1 = with_(k0, hips_yaw=-11.0 * sign, spine_yaw=9.0 * sign, head_yaw=22.0 * sign,
+                   hips_z=k0["hips_z"] - 0.018)
+        set_feet(k1, "L" if side == "L" else "R", 0.150 * sign, -0.165, pitch=5.0,
+                 yaw=17.0 * sign)
+        k2 = with_(k0, hips_yaw=-24.0 * sign, spine_yaw=15.0 * sign, head_yaw=32.0 * sign,
+                   hips_z=k0["hips_z"] - 0.032, hips_x=0.018 * sign)
+        set_feet(k2, "L" if side == "L" else "R", 0.150 * sign, -0.15, pitch=13.0,
+                 yaw=25.0 * sign)
+        set_feet(k2, "R" if side == "L" else "L", -0.14 * sign, 0.13, pitch=2.0, lift=0.04,
+                 yaw=-8.0 * sign)
+        k3 = with_(k0, hips_yaw=-4.0 * sign, head_yaw=7.0 * sign)
+        out.append(keys_clip("Neuromancer_Crouch_Turn_%s" % side, 24,
+                             [(0.0, k0), (0.26, k1, "smooth"), (0.55, k2, "in"),
+                              (0.80, k3, "out"), (1.0, k0, "smooth")], tag="locomotion"))
+
+    # down and up
+    stand = globals()["stand"]()
+    drop_k = with_(base, hips_z=-0.16, hips_y=0.045, spine_pitch=14.0, neck_pitch=-12.0)
+    set_feet(drop_k, "L", 0.145, -0.075, pitch=-2.0, yaw=8.0)
+    set_feet(drop_k, "R", -0.142, 0.06, pitch=6.0, yaw=-9.0)
+    out.append(keys_clip("Neuromancer_Stand_To_Crouch", 16,
+                         [(0.0, stand), (0.42, drop_k, "in"), (0.75, base, "snap"),
+                          (1.0, base, "smooth")], tag="locomotion"))
+    rise = with_(base, hips_z=-0.15, spine_pitch=15.0, hips_pitch=6.0)
+    set_feet(rise, "L", 0.142, -0.06, pitch=-4.0, yaw=7.0)
+    set_feet(rise, "R", -0.142, 0.045, pitch=8.0, yaw=-8.0)
+    out.append(keys_clip("Neuromancer_Crouch_To_Stand", 20,
+                         [(0.0, base), (0.30, rise, "out"),
+                          (0.72, with_(stand, hips_z=-0.05, spine_pitch=6.0), "smooth"),
+                          (1.0, stand, "smooth")], tag="locomotion"))
     return out
 
 
@@ -1376,6 +1428,91 @@ def dagger_clips():
     return out
 
 
+# --- the tendril lash ---------------------------------------------------------
+
+
+def tendril_clips():
+    """The right-forearm wire launcher: the outreach that opens the port, the live hold while the
+    wires are out, the recoil when they reel in, and the stowed idle the arm settles into.
+
+    The port itself is modelled geometry on the arm (`art/scripts/neuromancer/nm_tendrils.py`): the
+    open happens on the device, so what the clips own is the arm that presents it — wrist turned so
+    the muzzle points where he is looking, elbow level, weight on the back foot."""
+    out = []
+    stowed = with_(stand(), hips_yaw=4.0, spine_yaw=-3.0, shoulder_r=2.0)
+    set_hand(stowed, "R", (-0.286, -0.052, 1.058), (0.10, -0.34, -1.0), (1.0, 0.05, 0.18),
+             grip=0.22, thumb=0.22)
+
+    # outreach: hand forward, palm down, so the port's face points down the line of the arm
+    reach = with_(stand(), hips_z=-0.072, hips_y=-0.030, hips_pitch=1.0, hips_yaw=-15.0,
+                  spine_pitch=6.0, spine_yaw=13.0, chest_pitch=2.0, chest_yaw=7.0,
+                  neck_pitch=-6.0, neck_yaw=-4.0, head_pitch=-2.0, head_yaw=-3.0,
+                  shoulder_r=-12.0)
+    set_feet(reach, "L", 0.184, -0.132, yaw=23.0)
+    set_feet(reach, "R", -0.166, 0.088, yaw=-15.0)
+    set_hand(reach, "R", (-0.246, -0.452, 1.196), (0.02, -1.0, -0.14), (0.12, 0.16, -1.0),
+             grip=0.14, thumb=0.18)
+    set_hand(reach, "L", (0.214, -0.196, 1.118), (0.46, -0.62, -0.62), (-1.0, 0.0, 0.18),
+             grip=0.5, thumb=0.38)
+
+    # the coil before the shot: elbow drawn back, shoulder loaded
+    coil = with_(reach, hips_y=0.026, hips_z=-0.098, hips_pitch=-3.0, spine_pitch=-1.0,
+                 chest_pitch=-4.0, neck_pitch=3.0, head_pitch=3.0, shoulder_r=-18.0)
+    set_hand(coil, "R", (-0.232, -0.286, 1.312), (0.14, -0.92, 0.34), (0.10, 0.10, -1.0),
+             grip=0.16, thumb=0.2)
+    out.append(keys_clip("Neuromancer_Tendril_React", 20,
+                         [(0.0, stowed), (0.42, coil, "in"), (0.62, coil, "smooth"),
+                          (1.0, reach, "out")],
+                         tag="tendril", events=[(6, "tendril_port"), (19, "tendril_fire")]))
+
+    def live(t):
+        st = dict(reach)
+        tremor = math.sin(2.0 * math.pi * t * 3.0)
+        breathe = math.sin(2.0 * math.pi * t)
+        st["hips_z"] += 0.004 * breathe
+        st["spine_pitch"] += 0.8 * breathe
+        st["hrz"] += 0.006 * tremor
+        st["hry"] += 0.008 * breathe
+        st["hrx"] += 0.004 * math.sin(2.0 * math.pi * t * 2.0 + 1.1)
+        st["head_pitch"] += 0.7 * tremor
+        st["head_yaw"] += 0.9 * breathe
+        st["shoulder_r"] += 0.8 * tremor
+        return st
+
+    out.append(Clip("Neuromancer_Tendril_Fire", 60, loop=True, tag="tendril", fn=live))
+
+    # recoil: the current throws the arm back before the wires are home
+    recoil = with_(reach, hips_y=0.062, hips_z=-0.126, hips_pitch=-7.0, spine_pitch=-11.0,
+                   chest_pitch=-6.0, neck_pitch=9.0, head_pitch=9.0, head_yaw=-5.0,
+                   shoulder_r=-6.0)
+    set_feet(recoil, "L", 0.196, -0.086, pitch=-9.0, yaw=26.0)
+    set_feet(recoil, "R", -0.178, 0.116, pitch=5.0, yaw=-18.0)
+    set_hand(recoil, "R", (-0.318, -0.212, 1.294), (-0.34, -0.60, 0.62), (1.0, 0.0, 0.25),
+             grip=0.18, thumb=0.22)
+    set_hand(recoil, "L", (0.238, -0.128, 1.196), (0.42, -0.50, -0.72), (-1.0, 0.0, 0.2),
+             grip=0.45, thumb=0.35)
+    out.append(keys_clip("Neuromancer_Tendril_Retract", 24,
+                         [(0.0, reach), (0.18, recoil, "snap"), (0.42, recoil, "smooth"),
+                          (1.0, stowed, "smooth")],
+                         tag="tendril", events=[(2, "tendril_retract"), (21, "tendril_stow")]))
+
+    def stow_idle(t):
+        st = dict(stowed)
+        breathe = math.sin(2.0 * math.pi * t)
+        shift = math.sin(2.0 * math.pi * t + 0.7)
+        st["hips_z"] += 0.005 * breathe
+        st["spine_pitch"] += 1.0 * breathe
+        st["chest_pitch"] += 0.5 * breathe
+        st["neck_pitch"] += -0.6 * breathe
+        st["head_yaw"] += 1.4 * shift
+        st["hrz"] += 0.005 * breathe
+        st["hlz"] += 0.004 * shift
+        return st
+
+    out.append(Clip("Neuromancer_Tendril_Idle", 96, loop=True, tag="tendril", fn=stow_idle))
+    return out
+
+
 # --- reactions ----------------------------------------------------------------
 
 
@@ -1554,6 +1691,7 @@ def all_clips():
         "traversal": traversal_clips(),
         "devices": deck_clips() + tablet_clips(),
         "hacks": sight_clips() + cloak_clips(),
+        "tendril": tendril_clips(),
         "combat": dagger_clips(),
         "reactions": reaction_clips(),
     }
