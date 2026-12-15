@@ -79,10 +79,14 @@ func _ready() -> void:
 
 
 ## The level owns the lighting split; a camera on the service deck has to ask for the interior
-## preset the same way a runner standing there would.
+## preset the same way a runner standing there would. It also has to hold it: the level re-applies the
+## player's area every physics frame, and the capture camera is not the player, so without the hold
+## every sub-level still came out lit by the island sun from 32 m above the deck.
 func _apply_area_lighting(at: Vector3) -> void:
 	for node in get_children():
 		if node.has_method(&"apply_area_environment"):
+			if "hold_area_lighting" in node:
+				node.set("hold_area_lighting", true)
 			node.apply_area_environment(at)
 			return
 

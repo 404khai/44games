@@ -55,6 +55,10 @@ func _build_views() -> Array[Dictionary]:
 		# The bomb chamber: the cradle, the hazard floor, the one warm light.
 		{"name": "11_chamber", "eye": O + Vector3(57.0, DeepLevels.U2 + 2.4, 31.0),
 			"target": O + Vector3(62.0, DeepLevels.U2 + 0.9, 26.0), "fov": 68.0},
+		# The works interior at L1: the same kit and the same practicals the sub-levels use, so a
+		# cone or wash change can be judged above ground as well as below it.
+		{"name": "14_works_l1", "eye": O + Vector3(5.0, -8.0 + 1.9, 6.5),
+			"target": O + Vector3(14.0, -8.0 + 1.5, 2.5), "fov": 74.0},
 		# The lift head from the yard: the way down reads from the whole compound.
 		{"name": "12_lift_head", "eye": O + Vector3(36.0, 6.0, 18.0),
 			"target": O + Vector3(42.0, 8.0, 34.0), "fov": 66.0},

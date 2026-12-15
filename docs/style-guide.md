@@ -131,7 +131,7 @@ applied twice.
 |---|---|---|---|---|---|---|
 | **exterior_haze**: island by day | 1.02 | sky ×0.50 | `#FFE7C2` ×2.55 at −27° / 143°, 4 splits, 180 m, haze energy 2.4 | colour `#29535E` (luma 0.30), exp `0.0028`, sun scatter 0.14, height 2 m @ 0.05, sky affect **0** | density `0.0055`, albedo `#2E5A62`, anisotropy 0.50, length 120 m, GI inject 0.15, sky affect **0** | shadow marine teal-navy · midtone sea cyan · highlight warm haze |
 | **drop_storm**: night storm, airship and freefall | 1.04 | sky ×0.62 | `#9FD6EA` ×1.45 at −15° / 72°, 4 splits, 160 m, haze energy 3.0 | colour `#1B3A44` (luma 0.21), exp `0.009`, sun scatter 0.16, height 6 m @ 0.10, sky affect **0** | density `0.026`, albedo `#1E353D`, anisotropy 0.42, length 90 m, sky affect **0** | shadow storm navy-black · midtone cold steel teal · highlight cyan-white |
-| **interior_facility**: dark voids, hard practicals | 1.00 | colour `#141C33` ×0.20 | none (practicals only) | off | density `0.020`, albedo `#35464D`, anisotropy 0.72, length 60 m, GI inject 0.18, SSIL 0.7 @ 4 m | shadow graphite-violet · midtone cobalt-teal · highlight tinted cyan-white |
+| **interior_facility**: dark voids, hard practicals | 1.00 | colour `#141C33` ×0.24 | none (practicals only) | off | density `0.0065`, albedo `#22333A`, anisotropy 0.78, length 22 m, GI inject 0.06, SSIL 0.7 @ 4 m | shadow graphite-violet · midtone cobalt-teal · highlight tinted cyan-white |
 | **menu**: character stage | 0.94 | colour `#161D26` ×0.30 | `#F4F6F2` ×2.1 at −33° / 20°, 30 m, haze energy 1.0 (the stage builds this key itself; the preset keeps a matching sun for scenes that instance it directly) | off | density `0.014`, albedo `#2A3444`, length 20 m | shadow void navy · midtone graphite · highlight bone + acid rim |
 
 Two things in that table are load-bearing and were the whole bug in the old look:
@@ -148,8 +148,13 @@ Lighting rules:
 - **Practicals carry the colour, and they point somewhere.** An interior "practical" is a spot aimed
   down with shadows on (`RoomBuilder.light()`), so every room has a pool on the floor and a terminator
   on its walls. Omnis are for washes only, at low energy.
-- **Light shafts are a feature.** Openings get `spot()`s with `light_volumetric_fog_energy` 3.4 and the
-  interior preset's 0.72 anisotropy, so the beam reads as a solid cone through the haze.
+- **Light shafts are a feature.** Openings get `spot()`s with `light_volumetric_fog_energy` 3.4, room
+  practicals 3.2, and the interior preset's 0.78 anisotropy, so a lamp reads as a solid cone of its own
+  colour. The volume itself is thin and reach-limited (22 m) because the decks it serves are 3–4 m
+  high: at the old `0.020` over 60 m the near field was fully in-scattered at 4 m and every sub-level
+  flattened into one grey panel. Fog shows where light is, never as a floor of haze. The 22 m reach
+  is a hard depth: a practical further than that from the camera shows no cone, so a shaft down the
+  works' stairwells or the 30 m lift shaft is a floor-and-wall read, not a beam.
 - **Interiors get darker paint, not brighter lights.** `InteriorMaterials.for_kit()` scales the
   facility kit's albedo to 0.62 (structure kits: 0.72) and clamps its emissives to 1.9. Rooms are lit
   by fewer, sharper fixtures over darker surfaces.

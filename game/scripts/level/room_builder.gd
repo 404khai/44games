@@ -254,23 +254,40 @@ func world(cell: Vector2i, y: float) -> Vector3:
 ## A practical light: a fixture in the ceiling aimed down, which is what an interior practical is.
 ## Omnis used to hang here at 2.6x the authored energy, which lit every bay evenly and left no shadow
 ## anywhere -- the flat interior the lighting brief calls out. A downward spot with shadows gives the
-## room a floor pool, a wall terminator and something for the haze to shape.
+## room a floor pool, a wall terminator and something for the haze to shape. The volumetric energy is
+## what puts the lamp's own colour into the room's air: with the interior preset's thin fog a lamp at
+## 2.0 leaves no cone at all, and the deck goes back to being a box with a bright floor.
 func light(at: Vector3, colour := Color("DCE6EA"), energy := 2.4, range := 11.0,
 		shadows := true) -> void:
 	var lamp := SpotLight3D.new()
 	lamp.light_color = colour
 	lamp.light_energy = energy
 	lamp.spot_range = range
-	lamp.spot_angle = 58.0
-	lamp.spot_angle_attenuation = 0.9
-	lamp.spot_attenuation = 1.25
-	lamp.light_volumetric_fog_energy = 2.0
+	# A 58 degree cone on a 3 m ceiling covers a 1.7 m pool and never touches the walls, which is why
+	# a sub-level's rooms were black above the floor even once their practicals were in the right
+	# place: the paint only reads where the cone lands. Wide and soft, so a lamp lights its room.
+	lamp.spot_angle = 78.0
+	lamp.spot_angle_attenuation = 0.55
+	lamp.spot_attenuation = 0.9
+	lamp.light_volumetric_fog_energy = 3.2
 	lamp.shadow_enabled = shadows
 	lamp.shadow_bias = 0.08
 	lamp.shadow_normal_bias = 2.5
 	lamp.rotation_degrees = Vector3(-90, 0, 0)
 	lamp.transform = Transform3D(lamp.transform.basis, grid_origin + at)
 	parent.add_child(lamp)
+	# A low-energy omni at the fixture is the room's wash: the spot paints the floor and the walls
+	# inside its cone, and without a wash of the same colour the ceiling above the lamp and the
+	# corners outside the cone stay at the black floor and the room reads as a hole with a puddle.
+	var wash := OmniLight3D.new()
+	wash.light_color = colour
+	wash.light_energy = 1.0
+	wash.omni_range = 5.5
+	wash.omni_attenuation = 1.2
+	wash.light_volumetric_fog_energy = 0.55
+	wash.shadow_enabled = false
+	wash.transform = Transform3D(Basis.IDENTITY, grid_origin + at - Vector3(0.0, 0.35, 0.0))
+	parent.add_child(wash)
 
 
 func spot(at: Vector3, colour := Color("DCE6EA"), energy := 4.0, range := 14.0,
@@ -287,6 +304,20 @@ func spot(at: Vector3, colour := Color("DCE6EA"), energy := 4.0, range := 14.0,
 	lamp.shadow_normal_bias = 2.5
 	lamp.rotation_degrees = Vector3(-90, 0, 0)
 	lamp.transform = Transform3D(lamp.transform.basis, grid_origin + at)
+	parent.add_child(lamp)
+
+
+## A bare omni: a room's wash or a prop's glow, at low energy. Never the room's key -- a room's key is
+## the shadowed spot in `light()` -- but the light that keeps the paint between the pools readable.
+func omni(at: Vector3, colour := Color("DCE6EA"), energy := 1.2, range := 8.0) -> void:
+	var lamp := OmniLight3D.new()
+	lamp.light_color = colour
+	lamp.light_energy = energy
+	lamp.omni_range = range
+	lamp.omni_attenuation = 1.3
+	lamp.light_volumetric_fog_energy = 0.6
+	lamp.shadow_enabled = false
+	lamp.transform = Transform3D(Basis.IDENTITY, grid_origin + at)
 	parent.add_child(lamp)
 
 

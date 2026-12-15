@@ -15,6 +15,10 @@ const DOOR_HALF_WIDTH := 2.05
 const DOOR_HEIGHT := 2.45
 
 const HULL_WHITE := Color("#D9DCD6")
+## The bay's inside paint: hull white taken down a step, the way the facility kit is darkened at
+## assembly. The compartment is lit by its own practicals, so its paint is what makes the walls read
+## as walls instead of as the same value as the light on them.
+const PANEL := Color("#A8ADA6")
 const ORANGE := Color("#E5541C")
 const GRAPHITE := Color("#1C1E21")
 const GUNMETAL := Color("#34383D")
@@ -22,11 +26,15 @@ const STEEL := Color("#8E9499")
 const HAZARD := Color("#FFD21F")
 const ACID := Color("#C8FF1E")
 const AMBER := Color("#EDDD5C")
+const AMBER_LAMP := Color("#FFB066")
 
 var jumpmaster_light: MeshInstance3D
 var jumpmaster_clear := false
 var flag: BayFlag
 var _amber: Array[OmniLight3D] = []
+## Authored energy per amber practical, in the order they are built: the two aft wall lamps carry the
+## bench the squad stands on, the two forward lamps carry the ramp threshold.
+var _amber_energy: Array[float] = []
 var _band_lights: Array[MeshInstance3D] = []
 var _ship: Node3D
 var _deck_body: StaticBody3D
@@ -99,21 +107,21 @@ func set_wind(speed: float) -> void:
 func update_lights(t: float, power: float) -> void:
 	for i in _amber.size():
 		var flicker := 0.92 + 0.08 * sin(t * (7.0 + float(i) * 1.7) + float(i))
-		_amber[i].light_energy = (1.35 + 0.5 * float(i % 2)) * power * flicker
+		_amber[i].light_energy = _amber_energy[i] * power * flicker
 	if jumpmaster_light:
 		var pulse := 0.65 + 0.35 * sin(t * 5.4)
 		var mat := jumpmaster_light.material_override as StandardMaterial3D
 		if mat:
-			# A jump light, not a hole in the frame: 2.6 still blooms the acid through AgX with
-			# its colour intact (style guide §3.5).
-			mat.emission_energy_multiplier = (2.6 if jumpmaster_clear else 1.3) * (0.75 + 0.25 * pulse)
+			# A jump light, not a hole in the frame: 1.6 still blooms the acid through AgX with its
+			# colour intact (style guide §3.5) without washing the threshold green.
+			mat.emission_energy_multiplier = (1.6 if jumpmaster_clear else 0.6) * (0.75 + 0.25 * pulse)
 			mat.emission = ACID if jumpmaster_clear else Color("#4A5023")
 
 
 # --- Interior ---------------------------------------------------------------
 
 func _build_interior() -> void:
-	var hull := _material(HULL_WHITE, 0.62)
+	var hull := _material(PANEL, 0.62)
 	var deck := _material(Color("#26292D"), 0.45)
 	var dark := _material(GUNMETAL, 0.35, 0.4)
 	var orange := _material(ORANGE, 0.45)
@@ -127,9 +135,12 @@ func _build_interior() -> void:
 	for z in [-1.9, -0.6, 0.7, 2.0]:
 		_box(Vector3(HALF_WIDTH * 2.0 - 0.5, 0.012, 0.06), Vector3(0, 0.006, z), dark)
 
-	# Ceiling with a recessed spine, walls with panel seams.
-	_box(Vector3(HALF_WIDTH * 2.0, 0.12, HALF_LENGTH * 2.0), Vector3(0, HEIGHT + 0.06, 0), hull)
-	_box(Vector3(0.9, 0.14, HALF_LENGTH * 2.0 - 0.6), Vector3(0, HEIGHT - 0.02, 0), dark)
+	# Ceiling: a graphite lid with a recessed bone spine. A hull-white ceiling over a hull-white room
+	# is the same value everywhere the camera looks; the dark lid is what gives the compartment a top
+	# and lets the amber strips read as sources against it.
+	_box(Vector3(HALF_WIDTH * 2.0, 0.12, HALF_LENGTH * 2.0), Vector3(0, HEIGHT + 0.06, 0),
+			_material(Color("#2A2D31"), 0.45))
+	_box(Vector3(0.9, 0.14, HALF_LENGTH * 2.0 - 0.6), Vector3(0, HEIGHT - 0.02, 0), hull)
 	_wall(Vector3(-HALF_WIDTH, 0, 0), Vector3(0.12, HEIGHT, HALF_LENGTH * 2.0), hull, 0.45)
 	_wall(Vector3(HALF_WIDTH, 0, 0), Vector3(0.12, HEIGHT, HALF_LENGTH * 2.0), hull, 0.45)
 	_wall(Vector3(0, 0, -HALF_LENGTH), Vector3(HALF_WIDTH * 2.0, HEIGHT, 0.12), hull, 0.0)
@@ -155,11 +166,11 @@ func _build_interior() -> void:
 	# Ramp lip and threshold: steel plate, hazard chevrons, acid jump chevrons.
 	_box(Vector3(DOOR_HALF_WIDTH * 2.0, 0.06, 0.6), Vector3(0, 0.02, HALF_LENGTH - 0.32), _material(STEEL, 0.32, 0.9))
 	_hazard_chevrons(HALF_LENGTH - 0.06)
-	_box(Vector3(DOOR_HALF_WIDTH * 2.0 - 0.4, 0.02, 0.05), Vector3(0, 0.055, HALF_LENGTH - 0.62), _glow(ACID, 2.0))
+	_box(Vector3(DOOR_HALF_WIDTH * 2.0 - 0.4, 0.02, 0.05), Vector3(0, 0.055, HALF_LENGTH - 0.62), _glow(ACID, 1.2))
 	# Acid jump marks on the deck: three short bars pointing out of the ramp.
 	for i in 3:
 		_box(Vector3(1.5 - float(i) * 0.3, 0.01, 0.09),
-				Vector3(0, 0.062, HALF_LENGTH - 0.75 - float(i) * 0.34), _glow(ACID, 1.8), true)
+				Vector3(0, 0.062, HALF_LENGTH - 0.75 - float(i) * 0.34), _glow(ACID, 1.1), true)
 
 	# Benches, lockers and the aft bulkhead furniture that says "troop bay, not corridor".
 	for side in [-1.0, 1.0]:
@@ -167,7 +178,7 @@ func _build_interior() -> void:
 		_box(Vector3(0.14, 0.62, 2.4), Vector3(side * (HALF_WIDTH - 0.16), 0.9, -0.5), hull)
 		for z in [-1.4, 0.4]:
 			_box(Vector3(0.42, 0.5, 0.12), Vector3(side * (HALF_WIDTH - 0.4), 0.26, z), dark)
-	_box(Vector3(0.7, 1.5, 1.6), Vector3(-HALF_WIDTH + 0.5, 0.75, -1.95), _material(HULL_WHITE, 0.55))
+	_box(Vector3(0.7, 1.5, 1.6), Vector3(-HALF_WIDTH + 0.5, 0.75, -1.95), _material(PANEL, 0.55))
 	_box(Vector3(0.06, 0.28, 1.6), Vector3(-HALF_WIDTH + 0.16, 1.18, -1.95), _material(ORANGE, 0.45))
 
 	# The runner's drop crate rack, under the back wall.
@@ -306,37 +317,44 @@ func tick(delta: float) -> void:
 
 
 func _build_lights() -> void:
-	# Amber spill down each wall, one acid strip over the ramp, one white work light inside.
+	# The bay is a lit compartment, not a softbox: four amber practicals down the walls are the
+	# dominant source, one narrow warm work spot puts a pool on the deck, and the acid jump strip is
+	# an accent on the threshold. Every white surface here used to sit at the same value as the light
+	# on it (three unshaded ceiling slabs at 2.4, a white key omni and a 5.5 rim), which is what made
+	# the walls disappear and the squad read as flat cutouts.
 	for side in [-1.0, 1.0]:
 		for z in [-1.5, 0.6]:
 			var strip := _box(Vector3(0.09, 0.05, 0.8),
-					Vector3(side * (HALF_WIDTH - 0.2), 2.62, z), _glow(AMBER, 2.1), true)
+					Vector3(side * (HALF_WIDTH - 0.2), 2.62, z), _glow(AMBER, 1.9), true)
 			_band_lights.append(strip)
 			var light := OmniLight3D.new()
 			light.position = Vector3(side * (HALF_WIDTH - 0.5), 2.35, z)
-			light.light_color = Color("#F6D8A8")
-			light.light_energy = 1.9
-			light.omni_range = 4.6
-			light.omni_attenuation = 1.7
-			light.shadow_enabled = false
+			light.light_color = AMBER_LAMP
+			light.light_energy = 3.2 if z < 0.0 else 2.6
+			_amber_energy.append(light.light_energy)
+			light.omni_range = 4.2
+			light.omni_attenuation = 1.8
+			# All four cast: the frames, the benches and the squad break the walls into pools, which
+			# is what makes the bay read as an enclosed compartment rather than a lit box.
+			light.shadow_enabled = true
 			add_child(light)
 			_amber.append(light)
 	for z in [-1.5, 0.0, 1.5]:
-		_box(Vector3(1.1, 0.05, 0.1), Vector3(0, HEIGHT - 0.06, z), _glow(Color("#E6E8E3"), 2.4), true)
+		_box(Vector3(1.1, 0.05, 0.1), Vector3(0, HEIGHT - 0.06, z), _glow(Color("#F2E4CE"), 1.5), true)
 	var key := OmniLight3D.new()
 	key.position = Vector3(0.0, HEIGHT - 0.45, 0.4)
-	key.light_color = Color("#E9EDE8")
-	key.light_energy = 1.7
-	key.omni_range = 5.5
+	key.light_color = Color("#E8D6BE")
+	key.light_energy = 0.35
+	key.omni_range = 5.0
 	add_child(key)
 
 	var work := SpotLight3D.new()
 	work.position = Vector3(0, HEIGHT - 0.1, -1.2)
 	work.rotation.x = deg_to_rad(-90)
-	work.light_color = Color("#E6E8E3")
-	work.light_energy = 2.4
+	work.light_color = Color("#F1E3CC")
+	work.light_energy = 1.3
 	work.spot_range = 7.0
-	work.spot_angle = 42.0
+	work.spot_angle = 34.0
 	work.light_volumetric_fog_energy = 0.55
 	work.shadow_enabled = true
 	add_child(work)
@@ -344,7 +362,7 @@ func _build_lights() -> void:
 	var rim := SpotLight3D.new()
 	rim.position = Vector3(1.6, HEIGHT + 1.2, HALF_LENGTH + 2.4)
 	rim.light_color = Color("#CFE4F2")
-	rim.light_energy = 5.5
+	rim.light_energy = 3.2
 	rim.spot_range = 12.0
 	rim.spot_angle = 34.0
 	rim.light_volumetric_fog_energy = 0.7
@@ -352,14 +370,15 @@ func _build_lights() -> void:
 	rim.look_at(to_global(Vector3(0.0, 1.1, HALF_LENGTH - 0.4)))
 
 	jumpmaster_light = _box(Vector3(DOOR_HALF_WIDTH * 1.4, 0.08, 0.1),
-			Vector3(0, DOOR_HEIGHT - 0.04, HALF_LENGTH - 0.2), _glow(Color("#4A5023"), 1.6), true)
+			Vector3(0, DOOR_HEIGHT - 0.04, HALF_LENGTH - 0.2), _glow(Color("#4A5023"), 1.0), true)
 	var jump := OmniLight3D.new()
 	jump.position = Vector3(0, DOOR_HEIGHT - 0.25, HALF_LENGTH - 0.4)
 	jump.light_color = ACID
-	jump.light_energy = 0.6
-	jump.omni_range = 3.0
+	jump.light_energy = 0.35
+	jump.omni_range = 2.4
 	add_child(jump)
 	_amber.append(jump)
+	_amber_energy.append(jump.light_energy)
 
 
 func _build_ship() -> void:
