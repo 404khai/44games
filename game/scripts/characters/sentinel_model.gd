@@ -106,7 +106,7 @@ const CLIP_ALIASES := {
 func _ready() -> void:
 	_tree = $AnimationTree as AnimationTree
 	_player = $AnimationPlayer as AnimationPlayer
-	_fill_missing_clips()
+	AnimationClipFill.fill(_player, _tree, CLIP_ALIASES)
 	_playback = _tree.get(&"parameters/playback") as AnimationNodeStateMachinePlayback
 	skeleton = model_root.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skeleton == null:
@@ -128,48 +128,6 @@ func _ready() -> void:
 	if not _sword_in_hand:
 		_apply_sword_visibility()
 	_travel(&"locomotion")
-
-
-func _fill_missing_clips() -> void:
-	if _player == null or _tree == null or _tree.tree_root == null:
-		return
-	var library := _player.get_animation_library(&"")
-	if library == null:
-		return
-	var wanted: Array[StringName] = []
-	_collect_clips(_tree.tree_root, wanted)
-	for clip in wanted:
-		if library.has_animation(clip):
-			continue
-		var stand_in: StringName = CLIP_ALIASES.get(clip, &"")
-		if stand_in == &"" or not library.has_animation(stand_in):
-			continue
-		library.add_animation(clip, library.get_animation(stand_in).duplicate())
-
-
-## Every clip the state machine can ask for, through blend spaces and nested trees.
-func _collect_clips(node: AnimationNode, out: Array[StringName]) -> void:
-	if node == null:
-		return
-	if node is AnimationNodeAnimation:
-		out.append((node as AnimationNodeAnimation).animation)
-	elif node is AnimationNodeStateMachine:
-		var machine := node as AnimationNodeStateMachine
-		for name in machine.get_node_list():
-			_collect_clips(machine.get_node(name), out)
-	elif node is AnimationNodeBlendSpace1D:
-		var space := node as AnimationNodeBlendSpace1D
-		for i in space.get_blend_point_count():
-			_collect_clips(space.get_blend_point_node(i), out)
-	elif node is AnimationNodeBlendSpace2D:
-		var space := node as AnimationNodeBlendSpace2D
-		for i in space.get_blend_point_count():
-			_collect_clips(space.get_blend_point_node(i), out)
-	elif node is AnimationNodeBlendTree:
-		var tree := node as AnimationNodeBlendTree
-		for name in tree.get_node_list():
-			if name != &"output":
-				_collect_clips(tree.get_node(name), out)
 
 
 func _find_controller() -> ThirdPersonCharacter:

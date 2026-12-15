@@ -124,6 +124,13 @@ var _tree_named := {}
 @onready var dagger_hip: Node3D = find_child("DaggerHip", true, false) as Node3D
 @onready var dagger_forearm: Node3D = find_child("DaggerForearm", true, false) as Node3D
 
+## The tendril clips the rebuilt library no longer carries: the sight gesture is the same arm out
+## with a device in hand, so it stands in until the export catches up.
+const CLIP_ALIASES := {
+	&"Neuromancer_Tendril_Idle": &"Neuromancer_Sight_Activate",
+	&"Neuromancer_Tendril_Fire": &"Neuromancer_Sight_Release",
+}
+
 const TENDRIL_GLB := "res://assets/characters/neuromancer/tendrils/tendrils.glb"
 const TENDRIL_BUILD := "res://assets/characters/neuromancer/tendrils/tendrils_build.json"
 ## The right-forearm wire launcher, built at runtime on its own bone attachment. It is part of his
@@ -134,6 +141,7 @@ var tendril: TendrilBundle
 func _ready() -> void:
 	_tree = $AnimationTree as AnimationTree
 	_player = $AnimationPlayer as AnimationPlayer
+	AnimationClipFill.fill(_player, _tree, CLIP_ALIASES)
 	_playback = _tree.get(&"parameters/playback") as AnimationNodeStateMachinePlayback
 	skeleton = model_root.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skeleton == null:
