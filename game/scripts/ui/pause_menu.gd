@@ -13,15 +13,19 @@ var _stage: CharacterStage
 var _runner_name: Label
 var _runner_meta: Label
 var _clock: Label
+var _restart_button: DropMenuButton
+var _checkpoint := ""
 var _view: StringName = &"menu"
 var _settings: SettingsPanel
 var _loadout: LoadoutPanel
+var _runner_block: Control
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
 	visible = false
+	add_to_group(&"pause_overlay")
 	_build()
 
 
@@ -41,7 +45,7 @@ func _build() -> void:
 	var backdrop := DropUi.build_backdrop(_root, true)
 	backdrop.modulate.a = 0.55
 
-	var kicker := DropUi.mono_bold("// MISSION PAUSED  -  DROP-01  -  LINK HELD", 13, DropUi.ACID)
+	var kicker := DropUi.mono_bold("// MISSION PAUSED  -  OPERATION DROP-01  -  LINK HELD", 13, DropUi.ACID)
 	kicker.position = Vector2(DropUi.MENU_MARGIN, 84)
 	_root.add_child(kicker)
 	var heading := DropUi.display("PAUSED", 96, DropUi.BONE)
@@ -71,7 +75,11 @@ func _build() -> void:
 		button.pressed.connect(_on_row.bind(rows[i].action))
 		_menu_column.add_child(button)
 		_rows.append(button)
+		if rows[i].action == &"restart":
+			_restart_button = button
 
+	# The runner block lives under the turntable, not under the rows: the menu can gain a row without
+	# the block covering it, and the right column had the room.
 	_build_runner_block()
 
 	_panel_host = Control.new()
@@ -94,10 +102,19 @@ func _build() -> void:
 	_root.add_child(_stage)
 
 
+## Names the checkpoint the RESTART row goes back to. The mission banks a checkpoint on every cleared
+## hook and tells the overlay, so the row says where it will put the runner back.
+func set_checkpoint(tag: String) -> void:
+	_checkpoint = tag
+	if _restart_button and is_instance_valid(_restart_button):
+		_restart_button.caption = "CHECKPOINT  //  %s" % tag.to_upper() if tag != "" else "CHECKPOINT"
+
+
 func _build_runner_block() -> void:
 	var panel := PanelContainer.new()
-	panel.position = Vector2(DropUi.MENU_MARGIN, 716)
-	panel.custom_minimum_size = Vector2(478, 168)
+	_runner_block = panel
+	panel.position = Vector2(920, 872)
+	panel.custom_minimum_size = Vector2(560, 156)
 	panel.add_theme_stylebox_override(&"panel", DropUi.chamfer(Color(DropUi.PANEL, 0.9), DropUi.LINE_BRIGHT, 1, 18, Vector4(20, 16, 20, 16)))
 	_root.add_child(panel)
 	var column := VBoxContainer.new()
@@ -106,7 +123,7 @@ func _build_runner_block() -> void:
 	column.add_child(DropUi.mono_bold("ACTIVE RUNNER", 11, DropUi.STEEL))
 	_runner_name = DropUi.display("KILLSHOT", 40, DropUi.BONE)
 	column.add_child(_runner_name)
-	_runner_meta = DropUi.mono("KR-01 // KIRCHOFF FRAME", 11, DropUi.STEEL)
+	_runner_meta = DropUi.mono("KR-01 // KIRCHHOFF FRAME", 11, DropUi.STEEL)
 	column.add_child(_runner_meta)
 	_clock = DropUi.mono("MISSION TIME  00:00", 12, DropUi.BONE)
 	column.add_child(_clock)
@@ -150,6 +167,8 @@ func _clear_panel() -> void:
 	_loadout = null
 	_menu_column.visible = true
 	_stage.visible = true
+	if _runner_block:
+		_runner_block.visible = true
 
 
 func _show_menu() -> void:
@@ -163,6 +182,8 @@ func _open_loadout() -> void:
 	_clear_panel()
 	_menu_column.visible = false
 	_stage.visible = false
+	if _runner_block:
+		_runner_block.visible = false
 	_panel_host.visible = true
 	_loadout = LoadoutPanel.new()
 	_loadout.position = Vector2(DropUi.MENU_MARGIN, 250)
@@ -183,6 +204,8 @@ func _open_settings() -> void:
 	_clear_panel()
 	_menu_column.visible = false
 	_stage.visible = false
+	if _runner_block:
+		_runner_block.visible = false
 	_panel_host.visible = true
 	_settings = SettingsPanel.new()
 	_settings.position = Vector2(80, 60)

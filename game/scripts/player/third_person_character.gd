@@ -914,6 +914,17 @@ func reset_movement_state() -> void:
 	state = &"idle"
 
 
+## How hidden the plants around the runner make them (0..1), and how loud they are being right now
+## (0..1). Both are read by `EnemyPerception` through these two method names, so perception does not
+## need to know that vegetation exists; a body with no such methods is simply always exposed.
+func stealth_concealment() -> float:
+	return Vegetation.concealment_at(global_position, is_crouching, get_horizontal_speed())
+
+
+func stealth_noise() -> float:
+	return Vegetation.noise_at(global_position, is_crouching, get_horizontal_speed())
+
+
 func get_horizontal_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
 
@@ -983,6 +994,10 @@ func _load_model() -> void:
 	model_root.add_child(model)
 	if definition:
 		model.scale = Vector3.ONE * definition.model_scale
+		if definition.model_scene:
+			# The shipped rigs are authored facing +Z (Blender's -Y forward); the controller's forward
+			# is -Z, so an unflipped rig runs backwards and holds its sidearm over the wrong shoulder.
+			model.rotation_degrees.y = 180.0
 		if model.has_method(&"apply_definition"):
 			model.call(&"apply_definition", definition)
 	if model.has_method(&"set_height"):

@@ -25,6 +25,10 @@ class Family:
     lufs_window: tuple[float, float] | None = None  # consistency gate for peak families
     note: str = ""
     ogg_quality: float = 6.0
+    # Headroom kept under `peak_dbtp`. 0.15 dB covers 16-bit dither and Vorbis; a family of very
+    # impulsive sounds (a twig snap, a bush push) needs more, because the inter-sample peak that
+    # ffmpeg's oversampled meter sees sits up to a quarter of a decibel above ours.
+    peak_margin: float = 0.15
 
 
 FAMILIES: dict[str, Family] = {
@@ -43,6 +47,9 @@ FAMILIES: dict[str, Family] = {
     "footsteps.player": Family("Player footsteps", -6.0, "peak", -6.0, (-46.0, -16.0), ""),
     "footsteps.enemy": Family("Enemy footsteps", -8.0, "peak", -8.0, (-50.0, -18.0),
                               "enemies sit under the player"),
+    "contact": Family("Vegetation contact", -8.0, "peak", -8.0, (-52.0, -14.0),
+                      "a body pushing through foliage: bush, branch, cape and grass brush",
+                      peak_margin=0.4),
     "movement": Family("Jumps and landings", -3.0, "peak", -3.0, (-34.0, -8.0), ""),
     "takedown": Family("Takedowns", -2.0, "peak", -2.0, (-34.0, -8.0), ""),
     "ambience.loop": Family("Ambience beds", -6.0, "lufs", -28.0, None,
@@ -178,12 +185,24 @@ _add("sword.parry", family="impacts.sword", path="impacts/sword_parry", variants
 
 PLAYER_RUNNERS = ("killshot", "sentinel")
 FOOT_SURFACES = ("concrete", "metal", "soil")
+# Vegetation surfaces (docs/vegetation-interaction.md). `grass` and `leaf` are tall cover the player
+# walks *through*; `gravel`, `water` and `mud` are ground the island paints but the old resolver
+# could only call "soil". Enemy sets stay to the three the WARDENs actually patrol in.
+VEG_SURFACES = ("grass", "leaf", "gravel", "water", "mud")
+ENEMY_VEG_SURFACES = ("grass", "leaf", "mud")
 for _runner in PLAYER_RUNNERS:
     for _surface in FOOT_SURFACES:
         _add(f"footstep.{_runner}.{_surface}", family="footsteps.player",
              path=f"footsteps/{_runner}_{_surface}", variants=3,
              gain_db=0.0 if _runner == "killshot" else -3.0,
              pitch=(0.94, 1.06), max_distance=18.0, unit_size=1.6)
+    for _surface in VEG_SURFACES:
+        _add(f"footstep.{_runner}.{_surface}", family="footsteps.player",
+             path=f"footsteps/{_runner}_{_surface}", variants=3,
+             gain_db=(-1.5 if _surface in ("grass", "leaf") else 0.0)
+                     + (0.0 if _runner == "killshot" else -3.0),
+             pitch=(0.93, 1.07), max_distance=18.0, unit_size=1.6,
+             note="vegetation swallows the step, so it carries less than concrete")
 
 ENEMY_ARCHETYPES = ("scout", "gunner", "marksman", "officer")
 for _arch in ENEMY_ARCHETYPES:
@@ -192,6 +211,11 @@ for _arch in ENEMY_ARCHETYPES:
              path=f"footsteps/enemy_{_arch}_{_surface}", variants=2,
              gain_db={"scout": -4.0, "gunner": -2.0, "marksman": -3.0, "officer": -1.0}[_arch],
              pitch=(0.94, 1.06), max_distance=22.0, unit_size=1.8)
+    for _surface in ENEMY_VEG_SURFACES:
+        _add(f"footstep.{_arch}.{_surface}", family="footsteps.enemy",
+             path=f"footsteps/enemy_{_arch}_{_surface}", variants=2,
+             gain_db={"scout": -5.0, "gunner": -3.0, "marksman": -4.0, "officer": -2.0}[_arch],
+             pitch=(0.92, 1.08), max_distance=22.0, unit_size=1.8)
 
 for _runner in PLAYER_RUNNERS:
     _add(f"movement.{_runner}.jump", family="movement", path=f"movement/{_runner}_jump",
@@ -209,6 +233,33 @@ _add("takedown.drop", family="takedown", path="takedown/body_drop", variants=2, 
      pitch=(0.94, 1.06), max_distance=30.0, unit_size=3.0)
 _add("takedown.impact", family="takedown", path="takedown/takedown_impact", variants=2, gain_db=0.0,
      pitch=(0.94, 1.06), max_distance=26.0, unit_size=2.5)
+
+# ---------------------------------------------------------------------------------------------
+# 2b. Vegetation contact: what foliage does when a body leans on it
+#
+# These are the sounds a mover makes *because* it is inside a bush or a stand of grass, as opposed
+# to the footfalls above which are the ground under the boot. VegetationMovers picks them by cover
+# kind and by speed, so a sprint through reeds is a different event from a crouched creep.
+# ---------------------------------------------------------------------------------------------
+
+_add("contact.grass_brush", family="contact", path="contact/grass_brush", variants=3,
+     gain_db=-2.0, pitch=(0.92, 1.08), max_distance=14.0, unit_size=1.4,
+     note="a cape or coat dragging through tall grass; the long loop-like swish")
+_add("contact.bush_light", family="contact", path="contact/bush_light", variants=3,
+     gain_db=-2.0, pitch=(0.9, 1.1), max_distance=16.0, unit_size=1.6,
+     note="shoulder into a shrub at a walk")
+_add("contact.bush_heavy", family="contact", path="contact/bush_heavy", variants=3,
+     gain_db=-1.0, pitch=(0.9, 1.1), max_distance=20.0, unit_size=2.0,
+     note="sprint through a shrub: leaves, twigs, the whole branch moving")
+_add("contact.branch", family="contact", path="contact/branch", variants=2,
+     gain_db=-3.0, pitch=(0.94, 1.06), max_distance=20.0, unit_size=2.2,
+     note="a low branch taking a body and springing back")
+_add("contact.twig_snap", family="contact", path="contact/twig_snap", variants=3,
+     gain_db=-4.0, pitch=(0.92, 1.08), max_distance=14.0, unit_size=1.4,
+     note="one dead twig going under a boot, layered occasionally on leaf litter")
+_add("movement.land_vegetation", family="movement", path="movement/land_vegetation", variants=3,
+     gain_db=-1.0, pitch=(0.93, 1.07), max_distance=26.0, unit_size=2.6,
+     note="an arrival into foliage: soft body impact, then the stand shedding it")
 
 # ---------------------------------------------------------------------------------------------
 # 3. Ambience

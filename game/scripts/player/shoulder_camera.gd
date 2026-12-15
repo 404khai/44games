@@ -202,6 +202,10 @@ func get_yaw() -> float:
 	return _yaw
 
 
+func get_pitch() -> float:
+	return _pitch
+
+
 ## Point the camera at a world yaw without smoothing (spawns, cutscene hand-offs).
 func snap_to(yaw: float, pitch: float = -0.12) -> void:
 	_yaw = yaw

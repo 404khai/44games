@@ -3,7 +3,7 @@
 ## Two skins, driven by the selected CharacterDefinition: Killshot's optics are a hard-edged
 ## technical frame in ice blue with a pitch ladder and a data rail; Sentinel's are an arched lens
 ## with the red face glyph as a watermark and acid tick marks around a rotating ring. Both follow
-## the DROP HUD rules in the style guide: 40 px margins, 16 px grid, mono microtext, acid for
+## the SECTOR 44 HUD rules in the style guide: 40 px margins, 16 px grid, mono microtext, acid for
 ## what matters, and the CONTAINED state colouring from effects.gif.
 class_name VisorHud
 extends Control

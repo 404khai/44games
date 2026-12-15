@@ -1,4 +1,4 @@
-## Writes the DROP input map into project.godot.
+## Writes the SECTOR 44 input map into project.godot.
 ## Run: tools/run_tool.sh build_input_map
 extends RefCounted
 

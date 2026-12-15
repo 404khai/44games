@@ -92,6 +92,16 @@
    ],
    "note": "enemies sit under the player"
   },
+  "contact": {
+   "peak_dbtp": -8.0,
+   "normalise": "peak",
+   "target": -8.0,
+   "lufs_window": [
+    -52.0,
+    -14.0
+   ],
+   "note": "a body pushing through foliage: bush, branch, cape and grass brush"
+  },
   "movement": {
    "peak_dbtp": -3.0,
    "normalise": "peak",
@@ -1479,6 +1489,121 @@
     0.375
    ]
   },
+  "footstep.killshot.grass": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": -1.5,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/killshot_grass_01.wav",
+    "res://assets/audio/footsteps/killshot_grass_02.wav",
+    "res://assets/audio/footsteps/killshot_grass_03.wav"
+   ],
+   "seconds": [
+    0.441,
+    0.448,
+    0.454
+   ]
+  },
+  "footstep.killshot.leaf": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": -1.5,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/killshot_leaf_01.wav",
+    "res://assets/audio/footsteps/killshot_leaf_02.wav",
+    "res://assets/audio/footsteps/killshot_leaf_03.wav"
+   ],
+   "seconds": [
+    0.415,
+    0.422,
+    0.412
+   ]
+  },
+  "footstep.killshot.gravel": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/killshot_gravel_01.wav",
+    "res://assets/audio/footsteps/killshot_gravel_02.wav",
+    "res://assets/audio/footsteps/killshot_gravel_03.wav"
+   ],
+   "seconds": [
+    0.403,
+    0.37,
+    0.394
+   ]
+  },
+  "footstep.killshot.water": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/killshot_water_01.wav",
+    "res://assets/audio/footsteps/killshot_water_02.wav",
+    "res://assets/audio/footsteps/killshot_water_03.wav"
+   ],
+   "seconds": [
+    0.414,
+    0.4,
+    0.421
+   ]
+  },
+  "footstep.killshot.mud": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": 0.0,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/killshot_mud_01.wav",
+    "res://assets/audio/footsteps/killshot_mud_02.wav",
+    "res://assets/audio/footsteps/killshot_mud_03.wav"
+   ],
+   "seconds": [
+    0.433,
+    0.446,
+    0.431
+   ]
+  },
   "footstep.sentinel.concrete": {
    "family": "footsteps.player",
    "bus": "sfx",
@@ -1548,6 +1673,121 @@
     0.36
    ]
   },
+  "footstep.sentinel.grass": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": -4.5,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/sentinel_grass_01.wav",
+    "res://assets/audio/footsteps/sentinel_grass_02.wav",
+    "res://assets/audio/footsteps/sentinel_grass_03.wav"
+   ],
+   "seconds": [
+    0.441,
+    0.463,
+    0.449
+   ]
+  },
+  "footstep.sentinel.leaf": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": -4.5,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/sentinel_leaf_01.wav",
+    "res://assets/audio/footsteps/sentinel_leaf_02.wav",
+    "res://assets/audio/footsteps/sentinel_leaf_03.wav"
+   ],
+   "seconds": [
+    0.408,
+    0.435,
+    0.425
+   ]
+  },
+  "footstep.sentinel.gravel": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/sentinel_gravel_01.wav",
+    "res://assets/audio/footsteps/sentinel_gravel_02.wav",
+    "res://assets/audio/footsteps/sentinel_gravel_03.wav"
+   ],
+   "seconds": [
+    0.36,
+    0.383,
+    0.375
+   ]
+  },
+  "footstep.sentinel.water": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/sentinel_water_01.wav",
+    "res://assets/audio/footsteps/sentinel_water_02.wav",
+    "res://assets/audio/footsteps/sentinel_water_03.wav"
+   ],
+   "seconds": [
+    0.419,
+    0.433,
+    0.409
+   ]
+  },
+  "footstep.sentinel.mud": {
+   "family": "footsteps.player",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 18.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/sentinel_mud_01.wav",
+    "res://assets/audio/footsteps/sentinel_mud_02.wav",
+    "res://assets/audio/footsteps/sentinel_mud_03.wav"
+   ],
+   "seconds": [
+    0.426,
+    0.416,
+    0.451
+   ]
+  },
   "footstep.scout.concrete": {
    "family": "footsteps.enemy",
    "bus": "sfx",
@@ -1609,6 +1849,69 @@
    "seconds": [
     0.364,
     0.364
+   ]
+  },
+  "footstep.scout.grass": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -5.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_scout_grass_01.wav",
+    "res://assets/audio/footsteps/enemy_scout_grass_02.wav"
+   ],
+   "seconds": [
+    0.448,
+    0.448
+   ]
+  },
+  "footstep.scout.leaf": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -5.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_scout_leaf_01.wav",
+    "res://assets/audio/footsteps/enemy_scout_leaf_02.wav"
+   ],
+   "seconds": [
+    0.419,
+    0.417
+   ]
+  },
+  "footstep.scout.mud": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -5.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_scout_mud_01.wav",
+    "res://assets/audio/footsteps/enemy_scout_mud_02.wav"
+   ],
+   "seconds": [
+    0.433,
+    0.428
    ]
   },
   "footstep.gunner.concrete": {
@@ -1674,6 +1977,69 @@
     0.359
    ]
   },
+  "footstep.gunner.grass": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_gunner_grass_01.wav",
+    "res://assets/audio/footsteps/enemy_gunner_grass_02.wav"
+   ],
+   "seconds": [
+    0.435,
+    0.455
+   ]
+  },
+  "footstep.gunner.leaf": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_gunner_leaf_01.wav",
+    "res://assets/audio/footsteps/enemy_gunner_leaf_02.wav"
+   ],
+   "seconds": [
+    0.421,
+    0.402
+   ]
+  },
+  "footstep.gunner.mud": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_gunner_mud_01.wav",
+    "res://assets/audio/footsteps/enemy_gunner_mud_02.wav"
+   ],
+   "seconds": [
+    0.433,
+    0.443
+   ]
+  },
   "footstep.marksman.concrete": {
    "family": "footsteps.enemy",
    "bus": "sfx",
@@ -1737,6 +2103,69 @@
     0.352
    ]
   },
+  "footstep.marksman.grass": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_marksman_grass_01.wav",
+    "res://assets/audio/footsteps/enemy_marksman_grass_02.wav"
+   ],
+   "seconds": [
+    0.446,
+    0.452
+   ]
+  },
+  "footstep.marksman.leaf": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_marksman_leaf_01.wav",
+    "res://assets/audio/footsteps/enemy_marksman_leaf_02.wav"
+   ],
+   "seconds": [
+    0.405,
+    0.425
+   ]
+  },
+  "footstep.marksman.mud": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_marksman_mud_01.wav",
+    "res://assets/audio/footsteps/enemy_marksman_mud_02.wav"
+   ],
+   "seconds": [
+    0.432,
+    0.435
+   ]
+  },
   "footstep.officer.concrete": {
    "family": "footsteps.enemy",
    "bus": "sfx",
@@ -1798,6 +2227,69 @@
    "seconds": [
     0.34,
     0.384
+   ]
+  },
+  "footstep.officer.grass": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_officer_grass_01.wav",
+    "res://assets/audio/footsteps/enemy_officer_grass_02.wav"
+   ],
+   "seconds": [
+    0.449,
+    0.444
+   ]
+  },
+  "footstep.officer.leaf": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_officer_leaf_01.wav",
+    "res://assets/audio/footsteps/enemy_officer_leaf_02.wav"
+   ],
+   "seconds": [
+    0.397,
+    0.414
+   ]
+  },
+  "footstep.officer.mud": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_officer_mud_01.wav",
+    "res://assets/audio/footsteps/enemy_officer_mud_02.wav"
+   ],
+   "seconds": [
+    0.433,
+    0.434
    ]
   },
   "movement.killshot.jump": {
@@ -2017,6 +2509,142 @@
    "seconds": [
     0.79,
     0.771
+   ]
+  },
+  "contact.grass_brush": {
+   "family": "contact",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 14.0,
+   "unit_size": 1.4,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/contact/grass_brush_01.wav",
+    "res://assets/audio/contact/grass_brush_02.wav",
+    "res://assets/audio/contact/grass_brush_03.wav"
+   ],
+   "seconds": [
+    0.806,
+    0.809,
+    0.815
+   ]
+  },
+  "contact.bush_light": {
+   "family": "contact",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 16.0,
+   "unit_size": 1.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/contact/bush_light_01.wav",
+    "res://assets/audio/contact/bush_light_02.wav",
+    "res://assets/audio/contact/bush_light_03.wav"
+   ],
+   "seconds": [
+    0.717,
+    0.725,
+    0.711
+   ]
+  },
+  "contact.bush_heavy": {
+   "family": "contact",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.9,
+    1.1
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.0,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/contact/bush_heavy_01.wav",
+    "res://assets/audio/contact/bush_heavy_02.wav",
+    "res://assets/audio/contact/bush_heavy_03.wav"
+   ],
+   "seconds": [
+    1.077,
+    1.11,
+    1.047
+   ]
+  },
+  "contact.branch": {
+   "family": "contact",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 20.0,
+   "unit_size": 2.2,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/contact/branch_01.wav",
+    "res://assets/audio/contact/branch_02.wav"
+   ],
+   "seconds": [
+    0.873,
+    0.878
+   ]
+  },
+  "contact.twig_snap": {
+   "family": "contact",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.92,
+    1.08
+   ],
+   "spatial": true,
+   "max_distance": 14.0,
+   "unit_size": 1.4,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/contact/twig_snap_01.wav",
+    "res://assets/audio/contact/twig_snap_02.wav",
+    "res://assets/audio/contact/twig_snap_03.wav"
+   ],
+   "seconds": [
+    0.25,
+    0.251,
+    0.246
+   ]
+  },
+  "movement.land_vegetation": {
+   "family": "movement",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.93,
+    1.07
+   ],
+   "spatial": true,
+   "max_distance": 26.0,
+   "unit_size": 2.6,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/movement/land_vegetation_01.wav",
+    "res://assets/audio/movement/land_vegetation_02.wav",
+    "res://assets/audio/movement/land_vegetation_03.wav"
+   ],
+   "seconds": [
+    1.109,
+    1.165,
+    1.139
    ]
   },
   "ambience.island.wind": {
@@ -3091,10 +3719,15 @@
  "footstep_surfaces": [
   "concrete",
   "metal",
-  "soil"
+  "soil",
+  "grass",
+  "leaf",
+  "gravel",
+  "water",
+  "mud"
  ],
  "disk": {
-  "files": 211,
-  "bytes": 25091364
+  "files": 282,
+  "bytes": 28329216
  }
 }

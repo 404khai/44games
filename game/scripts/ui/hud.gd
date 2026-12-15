@@ -1,4 +1,4 @@
-## The shared HUD both runners and the mission use, in the DROP interface language
+## The shared HUD both runners and the mission use, in the SECTOR 44 interface language
 ## (docs/style-guide.md §6.2). Gameplay never mutates nodes here: it emits signals, and the HUD
 ## binds to them with bind(source). See game/ui/README.md for the signal contract.
 ##
@@ -34,6 +34,7 @@ var tracked_threats: Array[Dictionary] = []
 var _bound: Array[Object] = []
 var _mission_time := 0.0
 var _clock_external := false
+var _blur: MotionBlur
 var _vignette_amount := 0.0
 var _vignette_target := 0.0
 var _extraction_progress := 0.0
@@ -110,6 +111,13 @@ func _exit_tree() -> void:
 # --- Construction --------------------------------------------------------------
 
 func _build() -> void:
+	# The motion-blur pass is the first child, so it sits under every HUD element: the world streaks
+	# and the interface stays crisp.
+	var blur := MotionBlur.new()
+	add_child(blur)
+	move_child(blur, 0)
+	_blur = blur
+
 	_vignette = ColorRect.new()
 	_vignette.name = "Vignette"
 	var mat := ShaderMaterial.new()
@@ -153,6 +161,7 @@ func _build() -> void:
 	_build_interact()
 	_build_extraction()
 	_build_subtitles()
+	_build_product_mark()
 
 	_boot = BootSequence.new()
 	add_child(_boot)
@@ -189,12 +198,34 @@ func _build_top_left() -> void:
 	column.position = Vector2(DropUi.HUD_MARGIN, 32.0)
 	column.add_theme_constant_override(&"separation", 2)
 	_scale.add_child(column)
-	_zone_label = DropUi.shadowed(DropUi.mono_bold("// 01  //  DROP  -  GRAYBOX", 13, DropUi.ACID))
+	_zone_label = DropUi.shadowed(DropUi.mono_bold("// 01  //  MARSH  -  GRAYBOX", 13, DropUi.ACID))
 	column.add_child(_zone_label)
 	_zone_sub = DropUi.shadowed(DropUi.mono("SECTOR ENTRY  -  NO THREAT", 15, DropUi.BONE))
 	column.add_child(_zone_sub)
 	_clock = DropUi.shadowed(DropUi.mono("00:00", 13, DropUi.BONE))
 	column.add_child(_clock)
+
+
+## The product mark: the game's name and the operation on it, bottom-centre of the field, small
+## enough to stay out of the way and always the same string as the shell's wordmark.
+func _build_product_mark() -> void:
+	var mark := DropUi.shadowed(DropUi.mono_bold("SECTOR 44", 11, Color(DropUi.STEEL, 0.9)))
+	mark.name = "ProductMark"
+	mark.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	mark.offset_left = -120.0
+	mark.offset_right = 20.0
+	mark.offset_top = -32.0
+	mark.offset_bottom = -16.0
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_scale.add_child(mark)
+	var operation := DropUi.shadowed(DropUi.mono("//  OPERATION DROP-01", 11, Color(DropUi.STEEL, 0.55)))
+	operation.name = "ProductOperation"
+	operation.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	operation.offset_left = 14.0
+	operation.offset_right = 220.0
+	operation.offset_top = -32.0
+	operation.offset_bottom = -16.0
+	_scale.add_child(operation)
 
 
 func _build_top_right() -> void:
@@ -482,6 +513,9 @@ func _on_settings_changed() -> void:
 	apply_scale()
 	for plate in _plates:
 		plate.visible = DropSettings.high_contrast
+	if _blur:
+		_blur.refresh()
+	DropSettings.apply_particle_budget(get_tree())
 
 
 # --- Binding (signals, not mutation) ---------------------------------------------
@@ -580,7 +614,7 @@ func bind_player(target: ThirdPersonCharacter) -> void:
 		return
 	set_runner(player.definition)
 	player.action_triggered.connect(_on_action)
-	_on_zone("// 01  //  DROP  -  FIELD", "SECTOR ENTRY")
+	_on_zone("// 01  //  MARSH  -  FIELD", "SECTOR ENTRY")
 
 
 func vitals_health() -> float:

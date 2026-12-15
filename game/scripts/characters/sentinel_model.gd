@@ -83,9 +83,30 @@ var _crouch_combat_ready := false
 @onready var sword_hip: Node3D = hip_attachment.get_node_or_null("Sword") if hip_attachment else null
 
 
+## The runner's exported library can lag the shared state machine (Killshot's is built from Sentinel's
+## set). A clip the machine names but the library lacks leaves that blend point with nothing to play, so
+## the nearest authored clip stands in until the export carries the real one: delete a line when it does.
+const CLIP_ALIASES := {
+	&"Sentinel_Crouch_FL": &"Sentinel_Crouch_F",
+	&"Sentinel_Crouch_FR": &"Sentinel_Crouch_F",
+	&"Sentinel_Crouch_BL": &"Sentinel_Crouch_B",
+	&"Sentinel_Crouch_BR": &"Sentinel_Crouch_B",
+	&"Sentinel_Crouch_Turn_L": &"Sentinel_Crouch_L",
+	&"Sentinel_Crouch_Turn_R": &"Sentinel_Crouch_R",
+	&"Sentinel_Stand_To_Crouch": &"Sentinel_Crouch_Idle",
+	&"Sentinel_Crouch_To_Stand": &"Sentinel_Crouch_Idle",
+	&"Sentinel_Crouch_Combat_Idle": &"Sentinel_Crouch_Idle",
+	&"Sentinel_Crouch_Combat_F": &"Sentinel_Crouch_F",
+	&"Sentinel_Crouch_Combat_B": &"Sentinel_Crouch_B",
+	&"Sentinel_Crouch_Combat_L": &"Sentinel_Crouch_L",
+	&"Sentinel_Crouch_Combat_R": &"Sentinel_Crouch_R",
+}
+
+
 func _ready() -> void:
 	_tree = $AnimationTree as AnimationTree
 	_player = $AnimationPlayer as AnimationPlayer
+	AnimationClipFill.fill(_player, _tree, CLIP_ALIASES)
 	_playback = _tree.get(&"parameters/playback") as AnimationNodeStateMachinePlayback
 	skeleton = model_root.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skeleton == null:

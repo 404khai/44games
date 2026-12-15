@@ -225,7 +225,11 @@ func _on_action(action: StringName) -> void:
 		&"interact":
 			_interact()
 		&"heal":
-			health.heal(25.0)
+			# Medicine belongs to the mission director (med kits on the belt, the heal clip and its
+			# commitment). Only a runner with no mission behind it heals off this press, so a heal
+			# never tops the runner up for free while the belt is empty.
+			if MissionDirector.find(player) == null:
+				health.heal(25.0)
 
 
 func _melee() -> void:
