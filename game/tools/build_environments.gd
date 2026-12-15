@@ -221,16 +221,22 @@ func _drop_storm() -> int:
 	})
 
 
-## Inside the facility: no sky, almost no ambient, and a fog dark enough that a shaft of light reads
-## as a solid, coloured shape. The practicals are the level's; this preset only says how dark the room
-## is and how the light in it behaves.
+## Inside the facility: no sky, almost no ambient, and a thin fog dark enough that a shaft of light
+## reads as a solid, coloured shape. The practicals are the level's; this preset only says how dark the
+## room is and how the light in it behaves.
+##
+## The volume is authored for the decks the game actually ships -- 3 m utility levels, a 4 m gallery,
+## a 3.6 m chamber -- not for a hall. At 0.020 density over a 60 m volume the near field was already
+## fully in-scattered at four metres, so every sub-level read as one grey panel with its walls gone;
+## the fog is now a third as dense, reach-limited to one room's length, and darker than the surfaces,
+## so it only shows where a practical puts light into it.
 func _interior_facility() -> int:
 	var env := _base(1.0)
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("04070A")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("141C33")
-	env.ambient_light_energy = 0.20
+	env.ambient_light_energy = 0.24
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.ssao_enabled = true
 	env.ssao_intensity = 2.5
@@ -239,12 +245,12 @@ func _interior_facility() -> int:
 	env.ssil_radius = 4.0
 	env.ssil_intensity = 0.7
 	env.fog_enabled = false
-	env.volumetric_fog_density = 0.020
-	env.volumetric_fog_albedo = Color("35464D")
-	env.volumetric_fog_gi_inject = 0.18
-	env.volumetric_fog_anisotropy = 0.72
-	env.volumetric_fog_length = 60.0
-	env.volumetric_fog_ambient_inject = 0.03
+	env.volumetric_fog_density = 0.0065
+	env.volumetric_fog_albedo = Color("22333A")
+	env.volumetric_fog_gi_inject = 0.06
+	env.volumetric_fog_anisotropy = 0.78
+	env.volumetric_fog_length = 22.0
+	env.volumetric_fog_ambient_inject = 0.006
 	env.volumetric_fog_sky_affect = 0.0
 	env.set("glow_intensity", 0.70)
 	env.set("glow_bloom", 0.03)

@@ -88,6 +88,10 @@ var _exterior_env: Environment
 var _interior_env: Environment
 var _inside := false
 var _preset_index := 0
+## A capture rig holds the area lighting still so a still of a sub-level is rendered under the
+## interior preset: `_physics_process` otherwise re-applies the player's own area every frame and the
+## camera's view of the gallery would be lit by the island sun it is 32 m under.
+var hold_area_lighting := false
 
 @onready var _hud: RunnerHud = get_node_or_null(^"UI/HUD")
 @onready var _pause: CanvasLayer = get_node_or_null(^"PauseMenu")
@@ -1068,7 +1072,7 @@ func _apply_debug_objective() -> void:
 func _physics_process(_delta: float) -> void:
 	if player and player.global_position.y < kill_height:
 		_respawn()
-	if player == null:
+	if player == null or hold_area_lighting:
 		return
 	apply_area_environment(player.global_position)
 
