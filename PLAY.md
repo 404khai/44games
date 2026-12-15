@@ -15,10 +15,11 @@ Godot's runtime — no editor — so it always plays the code as it is right now
 If macOS refuses to open it the first time, right-click it and choose **Open**, or run
 `chmod +x PLAY.command` once. To use a different Godot, set `GODOT=/path/to/Godot ./PLAY.command`.
 
-**The first launch waits a minute.** A checkout that has never been opened has no import cache, and
-the runtime cannot load a font or a model without one, so `PLAY.command` runs one headless editor pass
-to build it before the window opens. It prints `first run, importing assets` while it does, and every
-launch after that is immediate.
+**The first launch waits a minute.** The runtime loads imported assets and global class names from
+`game/.godot`, which only the editor writes, so `PLAY.command` runs one headless editor pass first
+when that cache is missing or older than the newest script, scene or model. It prints
+`refreshing the import cache` while it does. Every launch after that, with nothing changed since,
+goes straight to the window.
 
 ## 2. The built app (frozen copy)
 
