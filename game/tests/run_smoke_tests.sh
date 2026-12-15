@@ -29,8 +29,10 @@ step() {
 step import no-gate --import
 step editor gate --editor --quit
 step smoke gate res://tests/smoke_test.tscn
+step hacking gate res://tests/hacking_smoke.tscn
 step levels gate res://levels/tests/level_smoke.tscn
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
+grep -E "^  FAIL|^checks:|^HACKING SMOKE" "$LOG_DIR/hacking.log"
 grep -E "^  FAIL|^checks:|^LEVEL SMOKE" "$LOG_DIR/levels.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"
 exit $status
