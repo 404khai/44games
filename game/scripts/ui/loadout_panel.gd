@@ -71,9 +71,9 @@ func _build() -> void:
 	if not compact:
 		_rule(column)
 		column.add_child(DropUi.mono_bold("PROFILE", 11, DropUi.STEEL))
-	_stats_box = VBoxContainer.new()
-	_stats_box.add_theme_constant_override(&"separation", 6)
 	if not compact:
+		_stats_box = VBoxContainer.new()
+		_stats_box.add_theme_constant_override(&"separation", 6)
 		column.add_child(_stats_box)
 
 	if not compact:
@@ -145,8 +145,9 @@ func show_runner(source: CharacterDefinition) -> void:
 		chip_holder.add_child(stack)
 		_belt_row.add_child(chip_holder)
 
-	for child in _stats_box.get_children():
-		child.queue_free()
+	if _stats_box:
+		for child in _stats_box.get_children():
+			child.queue_free()
 	if not compact:
 		_stat("MOBILITY", definition.stat_mobility, definition.primary_color)
 		_stat("ARMOUR", definition.stat_armor, definition.primary_color)
