@@ -203,6 +203,9 @@ func _capture_runner(id: StringName) -> void:
 	world.add_child(floor_body)
 
 	var player: ThirdPersonCharacter = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
+	# player.tscn ships with a definition baked in, so the level and this capture both have to hand
+	# the runner they want to the body before it enters the tree.
+	player.definition = Game.selected
 	world.add_child(player)
 	player.global_position = Vector3(0.0, 0.05, 0.0)
 	player.model_root.rotation.y = 0.0
