@@ -62,6 +62,10 @@ var visuals: CyberSightVisuals
 
 var _cast_target: Node3D
 var _cooldowns: Dictionary = {}
+## Routed strength to the locked node, keyed by instance id and refreshed four times a second: the
+## target panel reads this instead of rebuilding the whole reachability graph every frame.
+var lock_route: Dictionary = {}
+var _route_t := 0.0
 var _tagged: Dictionary = {}
 var _recharge_wait := 0.0
 var _sector: StringName = &"A"
@@ -118,6 +122,19 @@ func bandwidth_fraction() -> float:
 	return clampf(bandwidth / maxf(bandwidth_max, 1.0), 0.0, 1.0)
 
 
+## Spend from the shared pool and hold the recharge off. Everything that draws bandwidth (the sight
+## itself, quickhacks, the cloak, the deck) goes through here, so nothing can hand back what it
+## spends in the same frame the sight is idle.
+func draw_pool(amount: float) -> void:
+	bandwidth = maxf(bandwidth - maxf(amount, 0.0), 0.0)
+	_recharge_wait = maxf(_recharge_wait, recharge_delay)
+
+
+## Is there enough pool for a cost right now?
+func has_pool(amount: float) -> bool:
+	return bandwidth >= amount
+
+
 ## Current trace in the sector the runner is standing in, for the HUD's read-beside-the-bar.
 func sector_trace() -> float:
 	return Hacknet.trace(_sector_now())
@@ -146,16 +163,17 @@ func current_hack() -> QuickhackDefinition:
 	return library[clampi(selected, 0, library.size() - 1)]
 
 
-## READY / TRACED / TAGGED for the list's state chip.
+## READY / TRACED / TAGGED / COOLING / LOW BW for the list's state chip. "Traced" means the sector
+## is tracking the runner; a hack that is merely on cooldown or too expensive is not the same thing.
 func status_of(hack: QuickhackDefinition) -> String:
 	if hack == null:
 		return "READY"
 	if is_tagged(hack):
 		return "TAGGED"
 	if cooldown_left(hack) > 0.0:
-		return "TRACED"
+		return "COOLING"
 	if bandwidth < hack.bandwidth:
-		return "TRACED"
+		return "LOW BW"
 	return "READY"
 
 
@@ -265,10 +283,27 @@ func _process(delta: float) -> void:
 			return
 		_update_lock(delta)
 		_update_cast(delta)
+		_refresh_route(delta)
 	else:
 		_recharge_wait = maxf(_recharge_wait - delta, 0.0)
 		if _recharge_wait <= 0.0:
 			bandwidth = minf(bandwidth + recharge_per_second * delta, bandwidth_max)
+
+
+## Cache the route to a locked node (and drop it the moment the lock changes).
+func _refresh_route(delta: float) -> void:
+	_route_t -= delta
+	if _route_t > 0.0:
+		return
+	_route_t = 0.25
+	lock_route.clear()
+	if lock_target == null or lock_kind == &"enemy" or not is_inside_tree():
+		return
+	var network := get_tree().get_first_node_in_group(&"hack_network") as HackNetwork
+	if network == null:
+		return
+	var route := network.route_to(lock_target, _eye(), exclude_rids())
+	lock_route[lock_target.get_instance_id()] = float(route.get("strength", 0.0))
 
 
 func _update_lock(delta: float) -> void:

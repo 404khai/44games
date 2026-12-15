@@ -73,6 +73,29 @@ static func make_water(host: Node3D) -> MeshInstance3D:
 	return water
 
 
+## Sky and scale: the gas giant, its moon and ring, and the megastructures on the horizon. Kept
+## behind a helper so the interior scene never pays for it.
+static func make_sky(host: Node3D) -> ExteriorSky:
+	var sky := ExteriorSky.new()
+	sky.name = "Sky"
+	host.add_child(sky)
+	sky.build()
+	return sky
+
+
+## One hard key, warmed and pushed: the sun is the rim on every silhouette in the exterior, and the
+## preset's 2.8 energy is a daylight value, not a dramatic one.
+static func tune_sun(host: Node3D) -> void:
+	for node in host.find_children("*", "DirectionalLight3D", true, false):
+		var sun := node as DirectionalLight3D
+		if sun == null:
+			continue
+		sun.light_energy *= 1.35
+		sun.light_color = Color("FFE7C2")
+		sun.light_volumetric_fog_energy = 2.9
+		return
+
+
 static func make_exterior(host: Node3D, terrain: IslandTerrain) -> Dictionary:
 	var dressing := ExteriorDressing.new()
 	dressing.name = "ExteriorDressing"
@@ -81,6 +104,9 @@ static func make_exterior(host: Node3D, terrain: IslandTerrain) -> Dictionary:
 	dressing.asm = builder
 	var hooks := dressing.build(terrain, builder)
 	make_water(host)
+	# No `make_sky` / `tune_sun` here: the sky, the key and the grade belong to the preset (style guide
+	# §3). `ExteriorSky` and `tune_sun` stay in the class for a level that needs a one-off, but the island
+	# reads the same shader sky as every other level, so the world has exactly one planet.
 	return hooks
 
 

@@ -34,7 +34,8 @@ func _build() -> void:
 	feed.name = "FeedViewport"
 	feed.size = FEED_SIZE
 	feed.own_world_3d = false
-	feed.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# Rendered only while a feed is open: the camera viewports are in the tree all level.
+	feed.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	feed.transparent_bg = false
 	feed.msaa_3d = Viewport.MSAA_4X
 	add_child(feed)
@@ -105,6 +106,7 @@ func open(cam: SecurityCamera) -> bool:
 	view_camera.fov = cam.feed_fov
 	_sync_camera()
 	visible = true
+	feed.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_labels["id"].text = "CCTV // %s  SECTOR %s" % [cam.cam_label, String(cam.sector)]
 	_labels["signal"].text = "LINK \u2588\u2588\u2588\u2588  //  PAN LIMITS 220\u00b0  //  ZOOM 18-90\u00b0"
 	_set_pointer_mode()
@@ -115,6 +117,7 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
+	feed.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if camera and is_instance_valid(camera) and camera.feed_camera:
 		camera.feed_camera.current = false
 		camera.feed_camera.position = Vector3(0, 0, -0.46)

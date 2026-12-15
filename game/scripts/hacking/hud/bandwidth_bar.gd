@@ -32,14 +32,16 @@ func _draw() -> void:
 	var font_mono := load(HackKit.FONT_MONO)
 	var width := 640.0
 	var origin := Vector2((size.x - width) * 0.5, 36.0)
+	# A void plate under the whole read: the bar sits over the level, and a bright ceiling eats the
+	# numbers without it (style guide §6.2).
+	draw_rect(Rect2(origin + Vector2(-16, -26), Vector2(width + 32, 88)), Color(HackKit.VOID, 0.62), true)
 	# Label row: pool name on the left, trace and alert on the right.
-	draw_string(font_mono, origin + Vector2(0, 0), "BANDWIDTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HackKit.BONE)
+	_text(font_mono, origin + Vector2(0, 0), "BANDWIDTH", HackKit.BONE, 18)
 	var trace := sight.sector_trace()
 	var alert := sight.sector_alert()
-	draw_string(font_mono, origin + Vector2(width - 260, 0), "TRACE  %.2f" % trace, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
-			HackKit.MAGENTA)
-	draw_string(font_mono, origin + Vector2(width - 110, 0), HackTypes.alert_name(alert), HORIZONTAL_ALIGNMENT_LEFT,
-			-1, 18, HackKit.SIGNAL_RED if alert > 0 else HackKit.STEEL)
+	_text(font_mono, origin + Vector2(width - 260, 0), "TRACE  %.2f" % trace, HackKit.MAGENTA, 18)
+	_text(font_mono, origin + Vector2(width - 110, 0), HackTypes.alert_name(alert),
+			HackKit.SIGNAL_RED if alert > 0 else HackKit.STEEL, 18)
 
 	# Segmented pool.
 	var segment_width := (width - (SEGMENTS - 1) * 3.0) / SEGMENTS
@@ -59,18 +61,31 @@ func _draw() -> void:
 		if sweep_x >= rect.position.x and sweep_x <= rect.end.x:
 			draw_rect(rect, Color(HackKit.BONE, 0.5), true)
 	draw_rect(Rect2(origin + Vector2(0, 8.0), Vector2(width, 18.0)), Color(HackKit.STEEL, 0.35), false, 1.0)
-	draw_string(font_mono, origin + Vector2(0, 48), "%03d / %03d" % [roundi(sight.bandwidth), roundi(sight.bandwidth_max)],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HackKit.BONE)
+	_text(font_mono, origin + Vector2(0, 48), "%03d / %03d" % [roundi(sight.bandwidth), roundi(sight.bandwidth_max)],
+			HackKit.BONE, 18)
 
 	# Cast progress: the read sits right where the eye already is.
 	if sight.cast_hack:
 		var progress := sight.cast_progress
 		draw_rect(Rect2(origin + Vector2(0, 56.0), Vector2(width, 4.0)), Color(HackKit.GRAPHITE, 0.9), true)
 		draw_rect(Rect2(origin + Vector2(0, 56.0), Vector2(width * progress, 4.0)), sight.cast_hack.colour, true)
-		draw_string(font_display, origin + Vector2(width * 0.5 - 90, 92), sight.cast_hack.hack_name,
-				HORIZONTAL_ALIGNMENT_CENTER, 180, 26, sight.cast_hack.colour)
-		draw_string(font_mono, origin + Vector2(width * 0.5 - 90, 112), "%02d%%  //  LINK HELD" % roundi(progress * 100.0),
-				HORIZONTAL_ALIGNMENT_CENTER, 180, 15, HackKit.STEEL)
-	else:
-		draw_string(font_mono, origin + Vector2(width * 0.5 - 130, 84), "%s" % ("SIGHT UP  //  X RELEASE TO STOW" if sight.active else ""),
-				HORIZONTAL_ALIGNMENT_CENTER, 260, 15, Color(HackKit.STEEL, 0.8))
+		_text_centre(font_display, origin + Vector2(width * 0.5, 92), sight.cast_hack.hack_name,
+				sight.cast_hack.colour, 26)
+		_text_centre(font_mono, origin + Vector2(width * 0.5, 112), "%02d%%  //  LINK HELD" % roundi(progress * 100.0),
+				HackKit.STEEL, 15)
+	elif sight.active:
+		_text_centre(font_mono, origin + Vector2(width * 0.5, 84), "SIGHT UP  //  X RELEASE TO STOW",
+				Color(HackKit.STEEL, 0.8), 15)
+
+
+## One pixel of void shadow under every string, so text never sits straight on the frame.
+func _text(font: Font, at: Vector2, text: String, colour: Color, font_size: int) -> void:
+	draw_string(font, at + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
+			Color(HackKit.VOID, 0.85 * colour.a))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
+
+
+func _text_centre(font: Font, at: Vector2, text: String, colour: Color, font_size: int) -> void:
+	draw_string(font, at + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_CENTER, 0, font_size,
+			Color(HackKit.VOID, 0.85 * colour.a))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 0, font_size, colour)
