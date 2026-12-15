@@ -177,6 +177,10 @@ func _build_stage() -> void:
 	var plate := BoxMesh.new()
 	plate.size = Vector3(2.2, 1.9, 0.12)
 	_add_mesh(plate, _mat(STEEL, 1.0, 0.35), Vector3(3.5, 1.25, -5.86))
+	# Graphite target panel: impacts read best against a dark, matte surface.
+	var panel := BoxMesh.new()
+	panel.size = Vector3(1.9, 1.7, 0.1)
+	_add_mesh(panel, _mat(GRAPHITE, 0.2, 0.55), Vector3(3.5, 1.3, -5.82))
 	var torso := BoxMesh.new()
 	torso.size = Vector3(0.72, 0.9, 0.36)
 	_add_mesh(torso, _mat(GRAPHITE, 0.1, 0.3), Vector3(-3.1, 1.15, -5.7))
@@ -538,13 +542,13 @@ func _apply_shot() -> void:
 		"muzzle_rifle":
 			_move_camera(Vector3(0.5, 1.5, 1.6), Vector3(1.45, 1.5, -2.6), 32.0)
 		"muzzle_pistol":
-			_move_camera(Vector3(-1.0, 1.42, 1.5), Vector3(-1.55, 1.42, -2.6), 30.0)
+			_move_camera(Vector3(0.1, 1.45, 1.5), Vector3(-1.7, 1.38, -2.6), 38.0)
 		"impact":
-			_move_camera(Vector3(0.6, 1.55, -3.0), Vector3(0.6, 1.95, -5.95), 40.0)
+			_move_camera(Vector3(3.6, 1.5, -3.5), Vector3(3.5, 1.28, -5.85), 46.0)
 		"sword":
 			_move_camera(Vector3(0.15, 1.5, 0.5), Vector3(-0.35, 1.25, -1.35), 44.0)
 		"melee":
-			_move_camera(Vector3(-2.1, 1.35, -3.4), Vector3(-3.1, 1.1, -5.6), 46.0)
+			_move_camera(Vector3(-1.5, 1.65, 0.9), Vector3(-2.0, 1.0, -3.6), 52.0)
 		"world":
 			_move_camera(Vector3(0.0, 1.5, 3.2), Vector3(0, 1.05, -2.0), 55.0)
 			_ash.set_active(true)
@@ -623,7 +627,7 @@ func _spawn_impact_at(index: int) -> void:
 	var surfaces := [VFX.Surface.METAL, VFX.Surface.CONCRETE, VFX.Surface.ARMOR,
 			VFX.Surface.CONCRETE, VFX.Surface.METAL, VFX.Surface.PUDDLE]
 	var surface: VFX.Surface = surfaces[index % surfaces.size()]
-	var at := Vector3(0.6, 1.95, -5.9)
+	var at := Vector3(3.5, 1.28, -5.72)
 	var normal := Vector3(0, 0, 1)
 	if surface == VFX.Surface.PUDDLE:
 		at = Vector3(2.5, 0.02, 0.5)
