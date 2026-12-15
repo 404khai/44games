@@ -21,12 +21,12 @@ signal failed(reason: int)
 
 ## How long the deck takes to come up and go away, in seconds.
 @export var deploy_seconds := 0.35
-## Movement is clamped to this while the deck is out.
-@export var decked_speed := 1.1
 ## Signal multiplies the time cost: a link at half strength takes this much longer.
 @export var weak_signal_time_penalty := 1.15
 ## Each alert step multiplies the risk.
 @export var alert_risk_step := 0.28
+## How long a node refuses the deck after the attempt tripped counter-intrusion.
+@export var lockout_seconds := 8.0
 ## Linked cameras switch the deck into a feed instead of just closing.
 @export var auto_feed := true
 
@@ -37,10 +37,13 @@ var selected := 0
 var session: Dictionary = {}
 var player: Node3D
 var network: HackNetwork
+## The one bandwidth pool the deck shares with the sight and the cloak.
+var pool: CyberSight
 
 var _refresh_t := 0.0
 var _deploy_t := 0.0
 var _last_session: Dictionary = {}
+var _refusal: Dictionary = {}
 
 
 func _ready() -> void:
@@ -51,6 +54,15 @@ func _ready() -> void:
 func bind_player(target: Node3D) -> void:
 	player = target
 	network = _find_network()
+
+
+func bind_pool(sight: CyberSight) -> void:
+	pool = sight
+
+
+## The node the deck is aimed at and cannot reach, with the reason. Empty when nothing is aimed at.
+func refusal() -> Dictionary:
+	return _refusal
 
 
 func _find_network() -> HackNetwork:
@@ -120,11 +132,48 @@ func refresh_candidates() -> void:
 		candidates_changed.emit([])
 		return
 	entries = network.reachable_from(_eye(), _exclude())
+	_refusal = _diagnose()
 	if selected >= entries.size():
 		selected = maxi(entries.size() - 1, 0)
 	candidates_changed.emit(entries)
 	if not entries.is_empty():
 		selection_changed.emit(entries[selected], selected)
+
+
+## What the deck is aimed at but cannot act on, and why: the panel's refusal line, so a shielded
+## store reads "FARADAY SHIELD" instead of a silent gap in the graph.
+func _diagnose() -> Dictionary:
+	var aim := _aim_node(network.nodes() if network else [])
+	if aim == null or aim.state == HackTypes.NodeState.COMPROMISED:
+		return {}
+	for entry in entries:
+		if entry.node == aim:
+			return {}
+	return {"node": aim, "reason": network.unreachable_reason(aim, _eye(), _exclude())}
+
+
+## The node nearest the camera centre inside a generous cone, from any list.
+func _aim_node(list: Array) -> HackableNode:
+	var camera := _camera()
+	if camera == null:
+		return null
+	var forward := -camera.global_basis.z
+	var threshold := cos(deg_to_rad(9.0))
+	var best: HackableNode = null
+	var best_dot := threshold
+	for candidate in list:
+		var node := candidate as HackableNode
+		if node == null or not is_instance_valid(node):
+			continue
+		var to := node.anchor_position() - camera.global_position
+		var distance := to.length()
+		if distance < 0.1:
+			continue
+		var dot := forward.dot(to / distance)
+		if dot > best_dot:
+			best_dot = dot
+			best = node
+	return best
 
 
 func cycle(step: int) -> void:
@@ -165,9 +214,23 @@ func select_by_aim(cone_deg := 9.0) -> void:
 
 
 func selected_entry() -> Dictionary:
+	prune_entries()
 	if entries.is_empty():
 		return {}
 	return entries[clampi(selected, 0, entries.size() - 1)]
+
+
+## Drop candidates the level has destroyed since the last refresh: a combat kill must not leave the
+## HUD drawing a freed node between two graph refreshes.
+func prune_entries() -> void:
+	var kept: Array[Dictionary] = []
+	for entry in entries:
+		var node: HackableNode = entry.get("node")
+		if node != null and is_instance_valid(node):
+			kept.append(entry)
+	if kept.size() != entries.size():
+		entries = kept
+		selected = clampi(selected, 0, maxi(entries.size() - 1, 0))
 
 
 func selected_node() -> HackableNode:
@@ -205,8 +268,14 @@ func execute() -> float:
 	var strength: float = entry.strength
 	var seconds := hack_seconds(node, strength)
 	var risk := hack_risk(node, strength)
+	var cost := node.def().bandwidth
+	if pool != null and cost > 0.0:
+		if not pool.has_pool(cost):
+			_fail(HackTypes.Failure.NO_BANDWIDTH)
+			return 0.0
+		pool.draw_pool(cost)
 	_last_session = {"node": node, "seconds": seconds, "risk": risk, "strength": strength,
-			"elapsed": 0.0, "tripped": false, "suppress": 0.0}
+			"elapsed": 0.0, "tripped": false, "suppress": 0.0, "cost": cost}
 	session = _last_session
 	node.busy = true
 	Hacknet.ensure().hack_started.emit(node, seconds)
@@ -236,6 +305,7 @@ func cancel_session(reason: int) -> void:
 	var node: HackableNode = session.node
 	if node and is_instance_valid(node):
 		node.busy = false
+	_refund(session)
 	session = {}
 	session_progress.emit(0.0)
 	session_cancelled.emit(reason)
@@ -289,6 +359,9 @@ func _finish(node: HackableNode) -> void:
 	if tripped:
 		Hacknet.ensure().raise_alert(node.sector, 1)
 		Hacknet.ensure().add_trace(node.sector, float(_last_session.get("risk", 0.0)) * 0.5)
+		# The sector noticed: this node refuses the deck for a while, so the runner has to move on.
+		node.set_locked_out(lockout_seconds)
+		_fail(HackTypes.Failure.TRIPPED)
 		session_landed.emit(node, true)
 		return
 	node.compromise()
@@ -303,6 +376,15 @@ func _finish(node: HackableNode) -> void:
 
 
 # --- helpers ------------------------------------------------------------------------------------
+
+## An abandoned session hands its bandwidth back: the pool is spent by the hack, not by the attempt.
+func _refund(finished: Dictionary) -> void:
+	if pool == null:
+		return
+	var cost := float(finished.get("cost", 0.0))
+	if cost > 0.0:
+		pool.bandwidth = minf(pool.bandwidth + cost, pool.bandwidth_max)
+
 
 func _fail(reason: int) -> void:
 	Hacknet.ensure().fail(reason, selected_node())

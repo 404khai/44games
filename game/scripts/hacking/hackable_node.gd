@@ -12,6 +12,8 @@ extends Node3D
 signal state_changed(state: int)
 signal compromised(node: HackableNode)
 signal restored(node)
+## The node is leaving the tree (a level unloading, or combat destroying the device it controls).
+signal removed(node)
 
 ## Stable id used for persistence and for the network graph. Defaults to the node path.
 @export var node_id := ""
@@ -37,6 +39,10 @@ var state: int = HackTypes.NodeState.SECURE
 var busy := false
 var receiver: Node
 var compromise_count := 0
+## Until when this node refuses the deck after a tripped attempt (0 = never locked out).
+var lockout_until_msec := 0
+
+
 
 
 func _ready() -> void:
@@ -44,17 +50,20 @@ func _ready() -> void:
 		node_id = str(get_path()).trim_prefix("/root/")
 	add_to_group(&"hackable")
 	receiver = _resolve_receiver()
+	# A node the runner already owns comes back owned, with its consequence applied again: a
+	# re-instantiated door is open and a re-instantiated camera is still feeding us.
 	if Hacknet.is_compromised(node_id):
-		state = HackTypes.NodeState.COMPROMISED
-		_receiver_call([&"hack_restore", &"restore"], true)
+		compromise(true)
 	_apply_visual_state()
 	var bus := Hacknet.ensure()
 	if not bus.sector_power_changed.is_connected(_on_sector_power):
 		bus.sector_power_changed.connect(_on_sector_power)
 	_sync_power()
+	set_process(false)
 
 
 func _exit_tree() -> void:
+	removed.emit(self)
 	var bus := Hacknet.instance
 	if is_instance_valid(bus) and bus.sector_power_changed.is_connected(_on_sector_power):
 		bus.sector_power_changed.disconnect(_on_sector_power)
@@ -137,33 +146,54 @@ func faraday_blocked(from: Vector3) -> bool:
 # --- compromise ---------------------------------------------------------------------------------
 
 ## Apply the hack. Returns true when the state changed.
-func compromise(silent := false) -> bool:
+func compromise(_silent := false) -> bool:
 	if state == HackTypes.NodeState.COMPROMISED:
 		return false
 	state = HackTypes.NodeState.COMPROMISED
 	compromise_count += 1
-	_receiver_call([&"hack_compromise", &"on_hacked"], silent)
+	_receiver_call([&"hack_compromise", &"on_hacked"])
 	_apply_visual_state()
 	state_changed.emit(state)
 	compromised.emit(self)
 	Hacknet.ensure().mark_compromised(node_id, self)
-	if not silent:
-		var seconds := 0.0
-		Hacknet.ensure().hack_completed.emit(self, seconds)
 	return true
 
 
 ## Put the node back under the sector's control.
-func restore(silent := false) -> bool:
+func restore(_silent := false) -> bool:
 	if state != HackTypes.NodeState.COMPROMISED:
 		return false
 	state = HackTypes.NodeState.SECURE
-	_receiver_call([&"hack_restore", &"restore"], silent)
+	_receiver_call([&"hack_restore", &"restore"])
 	_apply_visual_state()
 	state_changed.emit(state)
 	restored.emit(self)
 	Hacknet.ensure().mark_restored(node_id, self)
 	return true
+
+
+## The sector caught our attempt on this node: it refuses us until the lockout expires.
+func set_locked_out(seconds: float) -> void:
+	if state == HackTypes.NodeState.OFFLINE:
+		return
+	state = HackTypes.NodeState.LOCKED_OUT
+	lockout_until_msec = Time.get_ticks_msec() + int(maxf(seconds, 0.0) * 1000.0)
+	set_process(true)
+	_apply_visual_state()
+	state_changed.emit(state)
+
+
+func _process(_delta: float) -> void:
+	if state != HackTypes.NodeState.LOCKED_OUT or lockout_until_msec == 0:
+		return
+	if Time.get_ticks_msec() < lockout_until_msec:
+		return
+	lockout_until_msec = 0
+	set_process(false)
+	state = HackTypes.NodeState.COMPROMISED if Hacknet.is_compromised(node_id) \
+			else HackTypes.NodeState.SECURE
+	_apply_visual_state()
+	state_changed.emit(state)
 
 
 func set_offline(offline: bool) -> void:
@@ -172,14 +202,19 @@ func set_offline(offline: bool) -> void:
 		_apply_visual_state()
 		state_changed.emit(state)
 	elif not offline and state == HackTypes.NodeState.OFFLINE:
-		state = HackTypes.NodeState.SECURE
+		# Mains coming back restores what the node was: a device we already own stays ours (and its
+		# consequence is re-applied, because the receiver rebooted into its default state).
+		state = HackTypes.NodeState.COMPROMISED if Hacknet.is_compromised(node_id) \
+				else HackTypes.NodeState.SECURE
+		if state == HackTypes.NodeState.COMPROMISED:
+			_receiver_call([&"hack_compromise", &"on_hacked"])
 		_apply_visual_state()
 		state_changed.emit(state)
 
 
 ## The receiver contract: my own actors implement hack_compromise/hack_restore; anything else
 ## falls back to the documented per-kind methods so level-thread doors and turrets work unchanged.
-func _receiver_call(preferred: Array, silent: bool) -> void:
+func _receiver_call(preferred: Array) -> void:
 	if receiver == null:
 		return
 	for method in preferred:
@@ -206,8 +241,6 @@ func _receiver_call(preferred: Array, silent: bool) -> void:
 			if state == HackTypes.NodeState.COMPROMISED:
 				if not receiver.has_method(&"cut_power"):
 					_blackout_sector()
-	if silent:
-		return
 
 
 func _fallback(methods: Array, args: Array) -> bool:

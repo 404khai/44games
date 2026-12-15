@@ -18,14 +18,14 @@ extends Resource
 @export var risk := 0.0
 ## Metres at which this node reads at full signal. Beyond twice this, no link at all.
 @export var reach := 0.0
-## Bandwidth the deck holds while the hack runs (the cyber sight and the deck share one pool).
+## Bandwidth the deck spends from the shared pool to start the hack (the sight, the quickhacks and
+## the deck all draw on one pool; the deck reserves this for the session and refunds it if the run
+## is abandoned).
 @export var bandwidth := 6.0
 ## UI accent for this hack.
 @export var colour := Color("#C8FF1E")
 ## Short line under the node name in the deck, e.g. "take the feed".
 @export var detail := ""
-## Optional scene spawned by the receiver on compromise (a feed camera, a spark burst).
-@export var effect_scene: PackedScene
 
 
 ## A definition with every field filled from HackTypes, so a node is never half-configured.

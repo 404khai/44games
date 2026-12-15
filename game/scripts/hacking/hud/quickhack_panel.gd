@@ -35,7 +35,10 @@ func _draw() -> void:
 		var selected := i == sight.selected
 		var status := sight.status_of(hack)
 		var rect := Rect2(Vector2(0, y), Vector2(360, _row_height))
-		var fill := Color(HackKit.GRAPHITE, 0.92) if not selected else Color(HackKit.ACID, 0.14)
+		var fill := Color(HackKit.GRAPHITE, 0.92)
+		if selected:
+			# Opaque enough to hold the text against a lit wall, tinted with the ability accent.
+			fill = Color(HackKit.GRAPHITE, 0.95).lerp(Color(HackKit.ACID, 0.95), 0.16)
 		# Chamfered frame: square top-left and bottom-right, cut the other two corners.
 		_chamfer(rect, fill, Color(HackKit.STEEL, 0.35) if not selected else HackKit.ACID)
 		if selected:
@@ -44,11 +47,15 @@ func _draw() -> void:
 				HackKit.ACID if selected else HackKit.STEEL)
 		draw_string(font_display, rect.position + Vector2(46, 34), hack.hack_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26,
 				HackKit.BONE if selected else Color(HackKit.BONE, 0.75))
-		draw_string(font_mono, rect.position + Vector2(46, 54), "%s  %s" % [hack.code, hack.description.substr(0, 24)],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(HackKit.STEEL, 0.9))
-		# Cost sits on the name line, so the description can run the width of the row.
-		draw_string(font_mono, rect.position + Vector2(rect.size.x - 82, 30), "%03d BW" % roundi(hack.bandwidth),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, HackKit.CYAN)
+		var chip_rect := Rect2(rect.position + Vector2(rect.size.x - 156, 42), Vector2(84, 17))
+		# The description is fitted to the space left between the name column and the state chip.
+		var room := chip_rect.position.x - 8.0 - (rect.position.x + 46.0)
+		var sub := "%s  %s" % [hack.code, hack.description]
+		draw_string(font_mono, rect.position + Vector2(46, 54), _fit(sub, font_mono, room),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(HackKit.STEEL, 0.95))
+		# Cost sits on the name line, hard right against the glyph box so the two never collide.
+		draw_string(font_mono, rect.position + Vector2(rect.size.x - 124.0, 30), "%03d BW" % roundi(hack.bandwidth),
+				HORIZONTAL_ALIGNMENT_RIGHT, 72.0, 13, HackKit.CYAN)
 		# Glyph box.
 		var glyph_rect := Rect2(rect.position + Vector2(rect.size.x - 56, 8), Vector2(22, 22))
 		draw_rect(glyph_rect, Color(hack.colour, 0.18), true)
@@ -59,16 +66,27 @@ func _draw() -> void:
 		var chip := status
 		var chip_colour := HackKit.ACID
 		if chip == "TRACED":
-			chip_colour = HackKit.SAFETY_ORANGE
+			chip_colour = HackKit.SIGNAL_RED
 		elif chip == "TAGGED":
 			chip_colour = HackKit.CYAN
-		var chip_rect := Rect2(rect.position + Vector2(rect.size.x - 156, 42), Vector2(84, 17))
+		elif chip == "COOLING" or chip == "LOW BW":
+			chip_colour = HackKit.STEEL
 		draw_rect(chip_rect, Color(chip_colour, 0.9), true)
 		draw_string(font_mono, chip_rect.position + Vector2(7, 12), chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, HackKit.VOID)
 		y += _row_height + _row_gap
 	# Selection hint in the keycap language.
-	draw_string(font_mono, Vector2(0, y + 18), "[ 1-5 ]  SELECT     LMB  EXECUTE     E  TAG",
+	draw_string(font_mono, Vector2(0, y + 18), "[ F5-F9 ]  SELECT     LMB  EXECUTE     E  TAG",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 14, HackKit.STEEL)
+
+
+## Fit `text` into `width` pixels, with an ellipsis when it does not.
+func _fit(text: String, font: Font, width: float) -> String:
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x <= width:
+		return text
+	var body := text
+	while body.length() > 3 and font.get_string_size(body + "\u2026", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > width:
+		body = body.substr(0, body.length() - 1)
+	return body + "\u2026"
 
 
 func _chamfer(rect: Rect2, fill: Color, border: Color) -> void:
