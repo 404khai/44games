@@ -1,0 +1,315 @@
+## Builds Sentinel's AnimationLibrary and AnimationTree state machine from the exported
+## animation .glb, so the graph is reproducible and the clip names stay a single source of truth.
+##
+## Run: tools/run_tool.sh build_sentinel_anim_graph
+##
+## Outputs
+##   assets/characters/sentinel/animations/sentinel_animation_library.tres
+##   scenes/characters/sentinel_animation_tree.tres
+##
+## Track paths in the exported .glb are relative to the animation scene's own root; here they are
+## rewritten to sit under the character scene's instanced model ("Model/...").
+extends RefCounted
+
+const ANIM_DIR := "res://assets/characters/sentinel/animations"
+const GLB := "sentinel_animations.glb"
+const SKELETON_PATH := "Model/Sentinel_Armature/Skeleton3D"
+const MANIFEST := ANIM_DIR + "/sentinel_animations.json"
+const LIBRARY := ANIM_DIR + "/sentinel_animation_library.tres"
+const TREE := "res://scenes/characters/sentinel_animation_tree.tres"
+const MODEL_PREFIX := "Model/"
+
+## blend-space speed = speed / sprint_speed (sentinel.tres: walk 2.0, jog 3.1, run 4.6, sprint 7.4)
+const SPEED_WALK := 0.27
+const SPEED_JOG := 0.42
+const SPEED_RUN := 0.62
+
+const EIGHT_WAY := {
+	&"F": Vector2(0.0, 1.0),
+	&"FL": Vector2(1.0, 1.0),
+	&"FR": Vector2(-1.0, 1.0),
+	&"L": Vector2(1.0, 0.0),
+	&"R": Vector2(-1.0, 0.0),
+	&"BL": Vector2(1.0, -1.0),
+	&"BR": Vector2(-1.0, -1.0),
+	&"B": Vector2(0.0, -1.0),
+}
+
+var manifest: Array = []
+var animations: Dictionary = {}
+
+
+func run() -> int:
+	manifest = _load_manifest()
+	var library := _build_library()
+	if library == null:
+		return 1
+	var err := ResourceSaver.save(library, LIBRARY)
+	if err != OK:
+		printerr("could not save library: %s" % error_string(err))
+		return 1
+	print("wrote %s (%d animations)" % [LIBRARY, library.get_animation_list().size()])
+	var tree := _build_tree()
+	err = ResourceSaver.save(tree, TREE)
+	if err != OK:
+		printerr("could not save tree: %s" % error_string(err))
+		return 1
+	print("wrote %s" % TREE)
+	_dump_tree(tree, "")
+	return 0
+
+
+func _dump_tree(node: AnimationNode, prefix: String) -> void:
+	if node is AnimationNodeStateMachine:
+		var sm := node as AnimationNodeStateMachine
+		print("%sstates (%d): %s" % [prefix, _names(sm).size(), ", ".join(_names(sm))])
+		for state: String in _names(sm):
+			_dump_tree(sm.get_node(state), prefix + "  ")
+	elif node is AnimationNodeBlendTree:
+		var bt := node as AnimationNodeBlendTree
+		print("%sblend tree: %s" % [prefix, ", ".join(_names(bt))])
+		for child: String in _names(bt):
+			_dump_tree(bt.get_node(child), prefix + "  ")
+
+
+func _names(container: AnimationNode) -> PackedStringArray:
+	var out: PackedStringArray = []
+	if container is AnimationNodeStateMachine:
+		var sm := container as AnimationNodeStateMachine
+		out = sm.get_node_list()
+	elif container is AnimationNodeBlendTree:
+		var bt := container as AnimationNodeBlendTree
+		out = bt.get_node_list()
+	return out
+
+
+func _load_manifest() -> Array:
+	var file := FileAccess.open(MANIFEST, FileAccess.READ)
+	if file == null:
+		printerr("missing manifest %s (run the Blender build first)" % MANIFEST)
+		return []
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	if data is Array:
+		return data
+	if data is Dictionary:
+		var out: Array = []
+		for group: String in data:
+			out.append_array(data[group])
+		return out
+	return []
+
+
+func _clip(name: StringName) -> AnimationNodeAnimation:
+	var node := AnimationNodeAnimation.new()
+	node.animation = name
+	return node
+
+
+func _loops(clip_name: String) -> bool:
+	for entry: Dictionary in manifest:
+		if String(entry.get("name", "")) == clip_name:
+			return bool(entry.get("loop", false))
+	return false
+
+
+func _build_library() -> AnimationLibrary:
+	var events := {}
+	for entry: Dictionary in manifest:
+		events[String(entry.get("name", ""))] = entry.get("events", [])
+	var library := AnimationLibrary.new()
+	for file: String in [GLB]:
+		var path := ANIM_DIR + "/" + file
+		var scene: PackedScene = load(path)
+		if scene == null:
+			printerr("missing %s" % path)
+			continue
+		var root := scene.instantiate()
+		var player := root.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if player == null:
+			printerr("no AnimationPlayer in %s" % path)
+			root.free()
+			continue
+		for anim_name: StringName in player.get_animation_list():
+			var anim := player.get_animation(anim_name).duplicate(true) as Animation
+			for i in anim.get_track_count():
+				var type := anim.track_get_type(i)
+				if type != Animation.TYPE_ROTATION_3D and type != Animation.TYPE_POSITION_3D:
+					continue
+				var text := String(anim.track_get_path(i))
+				if not text.contains(":"):
+					continue
+				var bone := text.get_slice(":", 1)
+				anim.track_set_path(i, NodePath("%s:%s" % [SKELETON_PATH, bone]))
+			anim.step = 1.0 / 30.0
+			anim.loop_mode = Animation.LOOP_LINEAR if _loops(String(anim_name)) else Animation.LOOP_NONE
+			for event: Array in events.get(String(anim_name), []):
+				var frame := int(event[0])
+				var label := StringName(event[1])
+				var track := anim.add_track(Animation.TYPE_METHOD)
+				anim.track_set_path(track, NodePath("."))
+				anim.track_insert_key(track, frame / 30.0, {"method": &"_anim_event", "args": [label]})
+			library.add_animation(anim_name, anim)
+			animations[anim_name] = anim
+		var count := library.get_animation_list().size()
+		root.free()
+		print("  %s: %d clips" % [file, count])
+	print("library: %d clips" % library.get_animation_list().size())
+	return library
+
+
+func _directory_space(prefix: String) -> AnimationNodeBlendSpace2D:
+	var space := AnimationNodeBlendSpace2D.new()
+	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
+	space.x_label = "left / right"
+	space.y_label = "forward / back"
+	var style := String(prefix)
+	for dir: StringName in EIGHT_WAY:
+		var name := StringName("Sentinel_%s_%s" % [style, dir])
+		if not animations.has(name):
+			continue
+		space.add_blend_point(_clip(name), EIGHT_WAY[dir] * 1.0, -1, String(dir))
+	return space
+
+
+func _locomotion_tree(style_prefixes: Array, idle_clip: StringName) -> AnimationNodeBlendTree:
+	var tree := AnimationNodeBlendTree.new()
+	# the blend tree already owns its "output" node: connect into it instead of adding one
+	var speed := AnimationNodeBlendSpace1D.new()
+	tree.add_node("speed", speed, Vector2(380, 0))
+	tree.connect_node("output", 0, "speed")
+	speed.add_blend_point(_clip(idle_clip), 0.0, -1, "idle")
+	var layers := ["walk", "jog", "run", "sprint"]
+	var heights := [SPEED_WALK, SPEED_JOG, SPEED_RUN, 1.0]
+	for i in mini(style_prefixes.size(), layers.size()):
+		var space := _directory_space(style_prefixes[i])
+		if space.get_blend_point_count() == 0:
+			continue
+		var node_name := String(layers[i])
+		if tree.has_node(node_name):
+			printerr("duplicate blend tree node %s in %s" % [node_name, idle_clip])
+			node_name = "%s_%d" % [node_name, i]
+		tree.add_node(node_name, space, Vector2(120, -300 + i * 200))
+		speed.add_blend_point(tree.get_node(node_name), heights[i], -1, node_name)
+	return tree
+
+
+func _crouch_tree() -> AnimationNodeBlendTree:
+	var tree := AnimationNodeBlendTree.new()
+	var space := AnimationNodeBlendSpace2D.new()
+	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
+	tree.add_node("move", space, Vector2(150, 0))
+	tree.connect_node("output", 0, "move")
+	space.add_blend_point(_clip(&"Sentinel_Crouch_Idle"), Vector2.ZERO, -1, "idle")
+	var crouch_dirs := {
+		&"F": Vector2(0, 1), &"B": Vector2(0, -1), &"L": Vector2(1, 0), &"R": Vector2(-1, 0),
+	}
+	for dir: StringName in crouch_dirs:
+		var name := StringName("Sentinel_Crouch_%s" % dir)
+		if animations.has(name):
+			space.add_blend_point(_clip(name), crouch_dirs[dir], -1, String(dir))
+	return tree
+
+
+func _freefall_tree() -> AnimationNodeBlendSpace1D:
+	var space := AnimationNodeBlendSpace1D.new()
+	space.add_blend_point(_clip(&"Sentinel_Freefall_Spread"), 0.0, -1, "spread")
+	if animations.has(&"Sentinel_Freefall_Dive"):
+		space.add_blend_point(_clip(&"Sentinel_Freefall_Dive"), 1.0, -1, "dive")
+	return space
+
+
+func _air_space() -> AnimationNodeBlendSpace1D:
+	var space := AnimationNodeBlendSpace1D.new()
+	space.add_blend_point(_clip(&"Sentinel_Airborne"), 0.0, -1, "airborne")
+	if animations.has(&"Sentinel_Jump_Start"):
+		space.add_blend_point(_clip(&"Sentinel_Jump_Start"), 1.0, -1, "takeoff")
+	return space
+
+
+func _build_tree() -> AnimationNodeStateMachine:
+	var sm := AnimationNodeStateMachine.new()
+	sm.add_node("locomotion", _locomotion_tree(["Walk", "Jog", "Run", "Sprint"], &"Sentinel_Idle"), Vector2(0, 0))
+	sm.add_node("crouch", _crouch_tree(), Vector2(0, 200))
+	sm.add_node("air", _air_space(), Vector2(0, 400))
+	sm.add_node("freefall", _freefall_tree(), Vector2(0, 600))
+	sm.add_node("combat_move", _locomotion_tree(["Combat_Walk", "Combat_Jog", "Combat_Run"],
+			&"Sentinel_Combat_Idle"), Vector2(320, 0))
+
+	var singles := {
+		&"jump": &"Sentinel_Jump_Start",
+		&"land_soft": &"Sentinel_Land_Soft",
+		&"land_hard": &"Sentinel_Land_Hard",
+		&"vault": &"Sentinel_Vault",
+		&"mantle": &"Sentinel_Mantle",
+		&"slide": &"Sentinel_Sprint_Slide",
+		&"hang": &"Sentinel_Ledge_Hang_Idle",
+		&"climb": &"Sentinel_Climb_Up",
+		&"draw": &"Sentinel_Draw",
+		&"sheathe": &"Sentinel_Sheathe",
+		&"attack_l1": &"Sentinel_Attack_L1",
+		&"attack_l2": &"Sentinel_Attack_L2",
+		&"attack_l3": &"Sentinel_Attack_L3",
+		&"heavy_overhead": &"Sentinel_Attack_Heavy_Overhead",
+		&"heavy_thrust": &"Sentinel_Attack_Heavy_Thrust",
+		&"block": &"Sentinel_Block_Idle",
+		&"block_impact": &"Sentinel_Block_Impact",
+		&"parry": &"Sentinel_Parry",
+		&"riposte": &"Sentinel_Riposte",
+		&"dodge_roll": &"Sentinel_Dodge_Roll",
+		&"backstep": &"Sentinel_Backstep",
+		&"takedown_front": &"Sentinel_Takedown_Front",
+		&"takedown_back": &"Sentinel_Takedown_Back",
+		&"hit_front": &"Sentinel_Hit_Front",
+		&"hit_back": &"Sentinel_Hit_Back",
+		&"stagger": &"Sentinel_Stagger",
+		&"knockdown": &"Sentinel_Knockdown",
+		&"get_up": &"Sentinel_Get_Up",
+	}
+	var y := 0.0
+	for state: StringName in singles:
+		var clip_name: StringName = singles[state]
+		if not animations.has(clip_name):
+			printerr("missing clip %s for state %s" % [clip_name, state])
+			continue
+		sm.add_node(state, _clip(clip_name), Vector2(680, y))
+		y += 90.0
+
+	# crossfades: a short fade in and out of every core state, longer between stances
+	var core: Array[StringName] = [&"locomotion", &"crouch", &"air", &"combat_move"]
+	for a in core:
+		for b in core:
+			if a != b:
+				_add_transition(sm, a, b, 0.16)
+	for state: StringName in singles:
+		for base in core:
+			_add_transition(sm, base, state, 0.08)
+			_add_transition(sm, state, base, 0.18)
+	for a: StringName in [&"attack_l1", &"attack_l2", &"attack_l3"]:
+		for b: StringName in [&"attack_l1", &"attack_l2", &"attack_l3"]:
+			if a != b:
+				_add_transition(sm, a, b, 0.06)
+	_add_transition(sm, &"jump", &"air", 0.10)
+	_add_transition(sm, &"air", &"land_soft", 0.05)
+	_add_transition(sm, &"air", &"land_hard", 0.05)
+	_add_transition(sm, &"hang", &"climb", 0.1)
+	_add_transition(sm, &"climb", &"locomotion", 0.18)
+	_add_transition(sm, &"knockdown", &"get_up", 0.12)
+	_add_transition(sm, &"get_up", &"combat_move", 0.18)
+	_add_transition(sm, &"draw", &"combat_move", 0.18)
+	_add_transition(sm, &"sheathe", &"locomotion", 0.18)
+	_add_transition(sm, &"freefall", &"air", 0.2)
+	return sm
+
+
+func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName, fade: float) -> void:
+	if not sm.has_node(String(from)) or not sm.has_node(String(to)):
+		return
+	if from == to:
+		return
+	for i in sm.get_transition_count():
+		if sm.get_transition_from(i) == String(from) and sm.get_transition_to(i) == String(to):
+			return
+	var t := AnimationNodeStateMachineTransition.new()
+	t.xfade_time = fade
+	t.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
+	sm.add_transition(String(from), String(to), t)
