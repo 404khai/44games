@@ -75,6 +75,9 @@ const TRIGGERS := {
 	&"parameters/conditions/cloak": &"cloak",
 }
 
+## How long the stowed idle holds before the arm gives the device back on its own: one loop of
+## `Tendril_Idle`, so a runner who never fires again still walks normally.
+@export var tendril_idle_seconds := 3.2
 @export var freefall := false
 @export var ledge_hanging := false
 @export var autodrive := true
@@ -96,6 +99,7 @@ var blocking := false
 var tendriled := false
 ## The settle after a shot: the arm is home and the port is sealing.
 var tendril_stowed := false
+var _tendril_idle_left := 0.0
 var freefall_speed := 0.0
 var _combo_step := 0
 var _variant_index := 0
@@ -173,6 +177,7 @@ func _physics_process(_delta: float) -> void:
 	if skeleton == null or not autodrive:
 		return
 	_consume_triggers()
+	_update_tendril_idle(_delta)
 	if freefall:
 		if controller != null and "velocity" in controller:
 			freefall_speed = -float(controller.get("velocity").y)
@@ -215,6 +220,12 @@ func _physics_process(_delta: float) -> void:
 		return
 	if dagger_drawn:
 		_travel(&"dagger_move")
+		return
+	if tendriled:
+		_travel(&"tendril_fire")
+		return
+	if tendril_stowed and _is_still():
+		_travel(&"tendril_idle")
 		return
 	if c != null and c.is_crouching:
 		_travel(&"crouch")
@@ -382,7 +393,7 @@ func _base_state() -> StringName:
 		return &"dagger_move"
 	if tendriled:
 		return &"tendril_fire"
-	if tendril_stowed:
+	if tendril_stowed and _is_still():
 		return &"tendril_idle"
 	if controller and controller.is_crouching:
 		return &"crouch"
@@ -592,6 +603,8 @@ func _tendril_attach() -> Transform3D:
 ## The wind-up: the arm comes out and the port opens.
 func tendril_react() -> bool:
 	tendriled = true
+	tendril_stowed = false
+	_tendril_idle_left = 0.0
 	return play(&"tendril_react")
 
 
@@ -607,6 +620,7 @@ func tendril_fire() -> bool:
 func tendril_retract() -> bool:
 	tendriled = false
 	tendril_stowed = true
+	_tendril_idle_left = tendril_idle_seconds
 	return play(&"tendril_retract")
 
 
@@ -622,6 +636,25 @@ func tendril_idle() -> void:
 func end_tendril() -> void:
 	tendriled = false
 	tendril_stowed = false
+	_tendril_idle_left = 0.0
+
+
+## The stowed idle is a pose for a runner who is standing: the moment he moves, his legs are the
+## locomotion state's business and the device simply stays stowed until the hold runs out.
+func _is_still() -> bool:
+	if controller == null or not "velocity" in controller:
+		return true
+	var velocity: Vector3 = controller.get("velocity")
+	return Vector2(velocity.x, velocity.z).length() < 0.4
+
+
+## The stowed idle is a hold, not a stance: it runs one loop and then puts the device away.
+func _update_tendril_idle(delta: float) -> void:
+	if _tendril_idle_left <= 0.0:
+		return
+	_tendril_idle_left -= delta
+	if _tendril_idle_left <= 0.0:
+		end_tendril()
 
 
 ## Hides the port entirely (the animation lab and the character stage can want a bare arm).

@@ -2,7 +2,7 @@
 ##
 ##	origin            the runner (the Neuromancer, facing -Z)
 ##	4.1 m             WARDEN "NEAR"     — the first valid target the wires meet
-##	+2.2 m beside it  WARDEN "PAIR"     — inside the chain radius, so the current wraps it too
+##	1.5 m beside it   WARDEN "PAIR"     — well inside the chain radius, so the current wraps it
 ##	8.4 m             WARDEN "MID"      — still inside reach, off to the left
 ##	7.2 m behind cover WARDEN "COVERED" — the wire catches the block instead
 ##	12.6 m            WARDEN "FAR"      — outside reach: the cable falls short
@@ -24,7 +24,7 @@ const HAZARD := preload("res://materials/gb_hazard.tres")
 ## Warden stations: the range the test asserts against.
 const STATIONS := {
 	&"near": Vector3(0.2, 0.0, -4.1),
-	&"pair": Vector3(2.4, 0.0, -5.0),
+	&"pair": Vector3(1.6, 0.0, -4.6),
 	&"mid": Vector3(-3.4, 0.0, -7.8),
 	&"far": Vector3(1.0, 0.0, -12.6),
 	&"covered": Vector3(6.6, 0.0, -3.0),

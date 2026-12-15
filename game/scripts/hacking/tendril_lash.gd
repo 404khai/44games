@@ -95,6 +95,7 @@ var _space: PhysicsDirectSpaceState3D
 var _discharge_count := 0
 var _last_tenths := -1
 var _sector_cache: StringName = &"A"
+var _model_cache: Node
 
 
 func _ready() -> void:
@@ -112,6 +113,7 @@ func _ready() -> void:
 func bind(target: Node3D, pool: CyberSight = null) -> void:
 	player = target
 	sight = pool
+	_model_cache = null
 	if pool == null and player:
 		var rig := player.get_node_or_null("HackingRig") as HackerRig
 		if rig:
@@ -192,6 +194,9 @@ func trigger() -> bool:
 	_travelled = 0.0
 	_target = null
 	_set_phase(Phase.WINDUP)
+	if bundle:
+		# The whine is the wind-up's own cue: the drum spins up while nothing is out yet.
+		bundle.set_state(TendrilBundle.State.WINDUP)
 	_model(&"react")
 	return true
 
@@ -203,6 +208,7 @@ func interrupt() -> void:
 	if phase == Phase.CONTACT or phase == Phase.TRAVEL:
 		_begin_retract()
 		return
+	_clear_telegraph()
 	_set_phase(Phase.RETRACT)
 	_timer = retract_seconds * 0.5
 	if bundle:
@@ -391,13 +397,13 @@ func _step_retract(delta: float) -> void:
 		_contact_point = Vector3.ZERO
 		_target = null
 		_set_phase(Phase.READY)
-		_model(&"stow")
 
 
 func _begin_retract() -> void:
 	_timer = 0.0
 	_clear_telegraph()
 	_set_phase(Phase.RETRACT)
+	_model(&"retract")
 	_model(&"retract")
 
 
@@ -439,6 +445,8 @@ func _chain(origin: Node3D, point: Vector3) -> void:
 		var centre := QuickhackEffects.centre(enemy as Node3D)
 		if not _line_clear(point, centre):
 			continue
+		if FaradayZone.blocks(self, point, centre):
+			continue
 		var result := _apply_shock(enemy as Node3D, centre, damage * chain_damage_scale,
 				stagger * chain_damage_scale, stun_seconds * chain_stun_scale)
 		if result:
@@ -464,7 +472,7 @@ func _apply_shock(enemy: Node3D, point: Vector3, amount: float, posture: float,
 		return false
 	var health := _health_of(enemy)
 	if health:
-		var info := DamageInfo.make(amount, DamageInfo.Zone.TORSO, DamageInfo.Kind.SHOCK,
+		var info := DamageInfo.make(amount, _zone_for(enemy, point), DamageInfo.Kind.SHOCK,
 				CombatTeam.Team.RUNNER, player, (point - _origin()).normalized(), point, &"tendril")
 		info.stagger = posture
 		health.apply_damage(info)
@@ -540,6 +548,7 @@ func _ground(point: Vector3) -> void:
 	if bundle:
 		bundle.set_state(TendrilBundle.State.OUT)
 		bundle.push_tip(point)
+	_clear_telegraph()
 	_contact_point = point
 	_cooldown_left = cooldown * 0.5
 	grounded.emit(point)
@@ -553,6 +562,10 @@ func _refuse_at(zone: Node, point: Vector3, reason: int) -> void:
 	if bundle:
 		bundle.set_state(TendrilBundle.State.OUT)
 		bundle.push_tip(point)
+	_clear_telegraph()
+	# A shell that shakes the current off costs the runner nothing but the attempt: the bandwidth
+	# the trigger drew goes straight back into the pool.
+	_refund(bandwidth_cost)
 	_contact_point = point
 	_cooldown_left = cooldown * 0.6
 	last_failure = reason
@@ -644,15 +657,8 @@ func _kick(strength: float) -> void:
 ## Drives the runner's own arm through the animation pipeline (docs/neuromancer-animation.md).
 ## The model is optional: a level with a different runner still gets the attack and its VFX.
 func _model(beat: StringName) -> void:
-	var model: Node = player.get("model_root") if player and "model_root" in player else null
-	if model == null and player:
-		model = player.find_child("NeuromancerModel", true, false)
-	if model == null and player:
-		for child in player.get_children():
-			if child.get_script() != null and child.has_method(&"tendril_react"):
-				model = child
-				break
-	if model == null or not model.has_method(&"tendril_react"):
+	var model := _model_node()
+	if model == null:
 		return
 	match beat:
 		&"react":
@@ -663,6 +669,47 @@ func _model(beat: StringName) -> void:
 			model.call(&"tendril_retract")
 		&"stow":
 			model.call(&"end_tendril")
+
+
+## The runner's own model. `model_root` is the rig's attachment container, not the model itself, so
+## the lookup walks underneath it rather than trusting it to answer for the arm.
+func _model_node() -> Node:
+	if is_instance_valid(_model_cache):
+		return _model_cache
+	if player == null:
+		return null
+	var root: Node = player.get("model_root") if "model_root" in player else null
+	var searched: Array[Node] = [player]
+	if root:
+		searched.append(root)
+		searched.append_array(root.find_children("*", "", true, false))
+	searched.append_array(player.find_children("*", "", true, false))
+	for node in searched:
+		if node.has_method(&"tendril_react"):
+			_model_cache = node
+			return node
+	return null
+
+
+## Gives the pool back what a refused attempt drew (the sight owns the pool, not the attack).
+func _refund(amount: float) -> void:
+	if sight and "bandwidth" in sight:
+		sight.set("bandwidth", minf(float(sight.get("bandwidth")) + amount,
+				float(sight.get("bandwidth_max"))))
+
+
+## Where on the body the wires landed: a strand that wraps an ankle reads as a limb, one that
+## catches the head takes the head multiplier.
+func _zone_for(enemy: Node3D, point: Vector3) -> int:
+	var height := 1.8
+	if enemy.has_method(&"height"):
+		height = float(enemy.call(&"height"))
+	var t := clampf((point.y - enemy.global_position.y) / maxf(height, 0.5), 0.0, 1.0)
+	if t >= 0.82:
+		return DamageInfo.Zone.HEAD
+	if t <= 0.34:
+		return DamageInfo.Zone.LIMB
+	return DamageInfo.Zone.TORSO
 
 
 ## Which sector the runner is standing in, for the trace (levels expose `sector_at`).

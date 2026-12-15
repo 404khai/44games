@@ -28,8 +28,10 @@ var jitter := 0.035
 var kinks := 4
 ## Short arcs that leave the wire and fade out.
 var forks := 1
-## Re-roll the kinks this many times a second (0 = static).
+## Re-roll the kinks this many times a second (0 = rebuild the moment the path changes).
 var crackle_hz := 18.0
+## How often the ribbon is reswept at most, whatever the path is doing.
+var mesh_hz := 30.0
 ## Fade of the whole strand (alpha on both materials), for retracts and afterimages.
 var fade := 1.0
 
@@ -38,7 +40,7 @@ var _core := StandardMaterial3D.new()
 var _mesh := ArrayMesh.new()
 var _points := PackedVector3Array()
 var _rng := RandomNumberGenerator.new()
-var _reroll := 0.0
+var _mesh_wait := 0.0
 var _dirty := false
 
 
@@ -76,10 +78,15 @@ func _material(colour: Color, energy: float, alpha: float) -> StandardMaterial3D
 	return m
 
 
-## The wire the current runs along, in this node's local space.
+## The wire the current runs along, in this node's local space. The path is stored every call but
+## only rebuilt when the clock allows it, so a wire that is held on a body costs `mesh_hz` meshes a
+## second rather than one a frame: the kinks need re-rolling, not sixty ribbon sweeps.
 func set_path(points: PackedVector3Array) -> void:
 	_points = points
-	rebuild()
+	_dirty = true
+	if crackle_hz <= 0.0 or _mesh_wait <= 0.0:
+		_mesh_wait = 1.0 / maxf(mesh_hz, 1.0)
+		rebuild()
 
 
 func set_fade(value: float) -> void:
@@ -90,16 +97,20 @@ func set_fade(value: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if crackle_hz <= 0.0 or _points.size() < 2:
+	if _points.size() < 2:
 		return
-	_reroll -= delta
-	if _reroll <= 0.0:
-		_reroll = 1.0 / crackle_hz
-		rebuild()
+	_mesh_wait = maxf(_mesh_wait - delta, 0.0)
+	if not _dirty or _mesh_wait > 0.0:
+		return
+	_mesh_wait = 1.0 / maxf(mesh_hz, 1.0)
+	_dirty = false
+	rebuild()
 
 
-## Re-rolls the kinks along the current path. Cheap enough to run at `crackle_hz` for a few wires.
+## Re-rolls the kinks along the current path. Cheap enough to run a few times a frame's worth of
+## wires at `mesh_hz`, which is what `set_path` throttles it to.
 func rebuild() -> void:
+	_dirty = false
 	if _points.size() < 2:
 		return
 	var st := SurfaceTool.new()
