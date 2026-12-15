@@ -189,7 +189,7 @@ def cabin_roof():
               bevel=0.006)
     p.box((0.9, 0.7, 0.34), loc=(1.2, -1.2, 0.33), material="SteelDark", bevel=0.01)
     p.cyl(0.28, 0.2, loc=(1.2, -1.2, 0.58), segments=14, material="Graphite")
-    p.cyl(1.05, 1.05, loc=(-1.0, 1.0, 0.30), segments=18, material="Rust", radius_top=0.92)
+    p.cyl(1.05, 1.05, loc=(-1.0, 1.0, 0.62), segments=18, material="Rust", radius_top=0.92)
     for i in range(3):
         p.box((1.2, 1.2, 0.04), loc=(0.2, 0.4, 0.17 + i * 0.02), material="Hull", bevel=0.004)
     return p
