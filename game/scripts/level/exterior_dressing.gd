@@ -18,6 +18,7 @@ func build(with_terrain: IslandTerrain, builder: RoomBuilder) -> Dictionary:
 	asm = builder
 	asm.grid_origin = Vector3.ZERO
 	_drop_zone()
+	_landmarks()
 	_wayfinding()
 	_marsh_crossing()
 	_facility_approach()
@@ -32,6 +33,49 @@ func _ground(x: float, z: float) -> Vector3:
 
 
 # --- drop landing zone ---------------------------------------------------------------------------
+
+## Tall silhouette landmarks: basalt spires that bracket the route so the traverse reads from any
+## viewpoint, plus the warm sodium wash on the facility facade that marks the goal. The spires are
+## near-black basalt against the pale haze: the style guide's rule that distant landmarks carry the
+## silhouette, not the mid greys the terrain bands already use.
+func _landmarks() -> void:
+	var spires := [
+		[Vector2(-104.0, -150.0), 5.2, 0.5], [Vector2(-88.0, -128.0), 3.4, 2.1],
+		[Vector2(-124.0, -196.0), 4.2, 1.7],
+		[Vector2(-59.0, -54.0), 4.6, 1.2], [Vector2(-40.0, -30.0), 2.9, 3.7],
+		[Vector2(-96.0, -60.0), 3.6, 0.3],
+		[Vector2(96.0, 96.0), 5.8, 0.9], [Vector2(112.0, 84.0), 3.8, 2.6],
+		[Vector2(146.0, 96.0), 4.4, 2.2],
+	]
+	var rock := _load_mesh("res://assets/environment/vegetation/rock_a.glb", "rock_a")
+	var rock2 := _load_mesh("res://assets/environment/vegetation/rock_b.glb", "rock_b")
+	var i := 0
+	for s in spires:
+		var p: Vector3 = _ground(s[0].x, s[0].y)
+		var mesh := rock if i % 2 == 0 else rock2
+		if mesh == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.position = p + Vector3(0, -0.6, 0)
+		mi.rotation.y = s[2]
+		mi.scale = Vector3(s[1] * 0.7, s[1], s[1] * 0.7)
+		mi.material_override = _basalt(0.9 + 0.06 * float(i % 3))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(mi)
+		i += 1
+
+
+## Wet basalt: the darkest value in the exterior palette, so a spire holds its shape at 90 m while
+## the terrain bands stay mid-key. Per-spire value variation keeps the group from reading as clones.
+func _basalt(value: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.030, 0.036, 0.046) * value
+	mat.roughness = 0.68
+	mat.metallic = 0.0
+	mat.specular = 0.5
+	return mat
+
 
 func _drop_zone() -> void:
 	var c := Vector2(-96.0, -208.0)
@@ -142,7 +186,32 @@ func _facility_approach() -> void:
 	asm.prop("spur_rusted", Vector3(cx - 18.0, y, cz - 34.0), 0.2)
 	asm.prop("terminal_console", Vector3(cx + 0.0, y, cz - 22.0), PI)
 	asm.sign("L96 // GATE 02", Vector3(cx - 22.0, y + 3.4, cz - 26.0), PI, 96, Color("FF6A1A"))
+	_facade_wash(Vector3(cx, y, cz), Vector3(cx - 22.0, y + 0.2, cz - 26.0))
 	hooks["approach"] = Vector3(cx - 22.0, y + 0.2, cz - 26.0)
+
+
+## Two warm sodium uplights on the blast-door face: the only warm light in a cold, fog-lit
+## exterior, so the goal reads as a lit object down the last stretch of the approach.
+func _facade_wash(wall: Vector3, player_side: Vector3) -> void:
+	for side in [-1.0, 1.0]:
+		var lamp := SpotLight3D.new()
+		lamp.position = wall + Vector3(side * 9.0, 1.2, 0.0)
+		lamp.rotation = Vector3(deg_to_rad(-32.0), 0.0, 0.0)
+		lamp.light_color = Color("FFA45C")
+		lamp.light_energy = 7.0
+		lamp.spot_range = 30.0
+		lamp.spot_angle = 46.0
+		lamp.spot_angle_attenuation = 0.9
+		lamp.shadow_enabled = false
+		add_child(lamp)
+	var glow := _glow(Color("FFA45C"), 2.4)
+	var strip := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.5, 0.12, 12.0)
+	strip.mesh = box
+	strip.position = wall + Vector3(0.0, 3.6, 0.0)
+	strip.material_override = glow
+	add_child(strip)
 
 
 func _extraction() -> void:

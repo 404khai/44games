@@ -113,19 +113,28 @@ func _railed_cell(cell: Vector2i, y: float) -> void:
 # --- shell --------------------------------------------------------------------------------------
 
 func _build_shell() -> void:
-	var concrete := "wall_4x4_concrete"
+	# The visible skin is colour-blocked by construction rather than by decal: L0 is the only storey
+	# above the pad, so it carries the cobalt, and the parapet over the approach carries the orange
+	# band (style guide §8.1; reference: the yellow storey block on the facility in
+	# marsh-exterior-teal-fog.jpg). Colour changes land on module seams; the buried storeys stay
+	# concrete.
 	for level in ["L0", "L1", "L2", "L3"]:
 		var y := _y(level)
+		var skin := "wall_4x4_cobalt" if level == "L0" else "wall_4x4_concrete"
 		# Exterior skin: north and south faces, then east and west faces.
-		_wall_x(0, 0, 9, y, concrete, [3] if level == "L0" else [])
+		_wall_x(0, 0, 9, y, skin, [3] if level == "L0" else [])
 		for i in range(9):
-			asm.wall_at(Vector2i(i, 7), RoomBuilder.Side.SOUTH, y, concrete)
-		_wall_z(0, 0, 8, y, concrete)
+			asm.wall_at(Vector2i(i, 7), RoomBuilder.Side.SOUTH, y, skin)
+		_wall_z(0, 0, 8, y, skin)
 		for j in range(8):
-			asm.wall_at(Vector2i(8, j), RoomBuilder.Side.EAST, y, concrete)
+			asm.wall_at(Vector2i(8, j), RoomBuilder.Side.EAST, y, skin)
 	# The main entrance: blast door frame plus its open leaf, signage and hazard striping.
 	asm.doorway(Vector2i(3, 0), RoomBuilder.Side.NORTH, _y("L0"), false)
 	hooks["entrance"] = asm.grid_origin + Vector3(14.0, _y("L0") + 0.1, 1.2)
+	# Parapet over the north face: a four-metre orange band on the approach side, the one signal
+	# colour in the exterior vista and the piece that still reads at 90 m through the haze (§8.3).
+	for i in range(1, 8):
+		asm.wall_at(Vector2i(i, 0), RoomBuilder.Side.NORTH, _y("L0") + ROOM_HEIGHT, "wall_4x4_orange")
 	# Roof.
 	for j in range(9):
 		for i in range(9):
@@ -147,14 +156,15 @@ func _build_stairwell(cell: Vector2i, from_level: String, to_level: String, gate
 	var z_lane_b := z0 + 6.0
 	var x_west := cell.x * 4.0 + 1.2
 	var x_east := cell.x * 4.0 + 7.6
-	# Flight A: enters on the west at the upper level, drops 4 m towards the east.
-	asm.place_at("stair_flight", Vector3(x_east, y_top - 4.0, z_lane_a), -PI * 0.5)
+	# Flight A: enters on the west at the upper level, drops 4 m towards the east. The module rises
+	# toward its local -Z, so the yaw that makes it climb toward -X (+PI/2) puts the low end east.
+	asm.stair_at(Vector3(x_east, y_top - 4.0, z_lane_a), PI * 0.5)
 	# Mid landing against the east wall.
 	asm.place_at("catwalk_4m", Vector3(x_east - 0.2, y_top - 4.05, z0 + 4.0), PI * 0.5)
 	# Flight B: returns west, dropping the last 4 m to the level floor.
-	asm.place_at("stair_flight", Vector3(x_west, y_top - 8.0, z_lane_b), PI * 0.5)
-	# Level landing: the pad the doorway opens onto.
-	asm.place_at("catwalk_4m", Vector3(x_west - 0.2, y_top + 0.02, z0 + 4.0), PI * 0.5)
+	asm.stair_at(Vector3(x_west, y_top - 8.0, z_lane_b), -PI * 0.5)
+	# Level landing: the pad the doorway opens onto, on the same line as the door at z0 + 6.
+	asm.place_at("catwalk_4m", Vector3(x_west - 0.2, y_top + 0.02, z0 + 6.0), PI * 0.5)
 	# Rails around the open well.
 	for zz in [z_lane_a - 1.6, z_lane_b + 1.6]:
 		asm.place_at("rail_4m", Vector3(cell.x * 4.0 + 4.0, y_top + 0.02, zz), 0.0)
@@ -237,6 +247,7 @@ func _build_l0() -> void:
 	_door_x(4, 3, y)
 	# Core wall along x = 28.
 	_wall_z(7, 0, 8, y, "wall_4x4_concrete", [1, 4])
+	_door_z(7, 1, y)
 	_door_z(7, 4, y)
 	hooks["shaft_door"] = asm.grid_origin + Vector3(28.0, y + 1.0, 18.0)
 	# Entry hall dressing: reception desk, cover crates, a catwalk gallery over the north side.
@@ -415,7 +426,8 @@ func _build_l3() -> void:
 	var y := _y("L3")
 	_floor_except(L3_CHAMBER, y, [Rect2i(7, 2, 2, 2)])
 	_ceiling_except(L3_CHAMBER, y + 8.0, [])
-	_wall_z(7, 0, 8, y, "wall_4x4_concrete", [])
+	_wall_z(7, 0, 8, y, "wall_4x4_concrete", [3])
+	_door_z(7, 3, y)
 	# Two-storey chamber: a ring of catwalk above, a cradle in the middle, hazard everywhere.
 	for side in [0, 1]:
 		for i in 4:

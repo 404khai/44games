@@ -63,6 +63,7 @@ var _look_yaw := 0.0
 var _look_pitch := 0.0
 var _fall_origin := Vector3.ZERO
 var _door_dir := Vector3.FORWARD
+var _fall_offset := Vector3.ZERO
 var _drift := FastNoiseLite.new()
 var _pose_target: Array = []
 var _pose_origin: Array = []
@@ -268,6 +269,9 @@ func _enter_beat(next: Beat, restoring := false) -> void:
 			wind.set_speed(12.0)
 			_update_pose(RunnerPoses.braced(), 1.0)
 		Beat.DROP:
+			# A live hand-over keeps the runner where the pan left them; a resume puts them back
+			# on the stand mark first, so both start the leap from the same place.
+			_place_runner_at_door()
 			_begin_drop()
 		Beat.LANDED:
 			_handoff()
@@ -301,14 +305,16 @@ func _begin_drop() -> void:
 	beat_time = 0.0
 	fall_speed = 0.0
 	_model.visible = true
-	_fall_origin = bay.door_mouth() + Vector3(0.0, 0.25, 0.0)
-	player.global_position = _fall_origin
+	# The leap starts from where the runner was standing, so the pull-out and the jump share a
+	# position instead of teleporting the body between beats.
+	_fall_origin = player.global_position
 	player.model_root.transform.basis = Basis(Vector3.UP, _door_yaw())
 	player.reset_physics_interpolation()
 	hud.set_phase(&"drop")
 	hud.set_glass(0.0)
 	_update_pose(RunnerPoses.leap(), 1.0)
 	_look_yaw = 0.0
+	_fall_offset = cam.global_position - player.global_position
 
 
 func _step_drop(delta: float) -> void:
@@ -318,7 +324,7 @@ func _step_drop(delta: float) -> void:
 	var launch := clampf(beat_time / leap_hold, 0.0, 1.0)
 	var outward := 2.6 * (1.0 - smoothstep(0.0, 1.0, launch))
 	if beat_time < leap_hold:
-		player.global_position += Vector3(0.0, 1.1 * delta, 0.0) + _door_dir * outward * delta
+		player.global_position += Vector3(0.0, 0.4 * delta, 0.0) + _door_dir * outward * delta
 		fall_speed = 0.0
 		altitude = remaining
 		_update_pose(RunnerPoses.leap(), 1.0)
@@ -405,9 +411,9 @@ func _place_visor_camera() -> void:
 	var look := basis * Basis.from_euler(Vector3(_look_pitch, _look_yaw, 0.0))
 	var forward := look.z
 	cam.global_position = eye + basis * Vector3(0.0, 0.05, -0.95)
-	_look_at(cam.global_position + forward * 40.0, 0.0)
+	_look_at(cam.global_position + forward * 40.0, 0.55)
 	cam.fov = 54.0
-	_set_focus(1.6, 0.06, 0.05)
+	_set_focus(1.6, 0.0, 0.03)
 
 
 func _place_pan_camera(t: float) -> void:
@@ -419,17 +425,19 @@ func _place_pan_camera(t: float) -> void:
 		bay.to_global(Vector3(1.05, 2.1, 4.3)),
 		bay.to_global(Vector3(1.3, 2.6, 6.3)),
 	]
-	var eased := smootherstep(0.0, 1.0, t)
-	var position := _spline(points, eased)
+	# The move settles by ~86% of the beat and holds on the door frame after that.
+	var eased := smootherstep(0.0, 1.0, clampf(t / 0.86, 0.0, 1.0))
+	var position := _spline_weighted(points, eased)
 	# Hold on the island first, then find the runner: the reveal beats the cut.
 	var horizon := bay.eye_point() + basis * Vector3(0.0, 0.4, 120.0)
 	var chest := player.global_position + Vector3(0.0, 1.25, 0.0)
 	var look := horizon.lerp(chest, smoothstep(0.1, 0.72, t))
 	look = look.lerp(player.global_position + Vector3(0.0, 1.15, 0.0), smoothstep(0.55, 1.0, t) * 0.6)
 	cam.global_position = position
-	_look_at(look, 0.35 + 0.9 * t)
-	cam.fov = lerpf(54.0, 38.0, smootherstep(0.0, 1.0, t))
-	_set_focus(cam.global_position.distance_to(chest), 0.14, 0.05)
+	_look_at(look, 0.3 + 1.0 * eased)
+	cam.fov = lerpf(54.0, 38.0, eased)
+	# Focus what the shot is looking at, not the runner we have not framed yet.
+	_set_focus(cam.global_position.distance_to(look), 0.12, 0.05)
 	hud.set_glass(clampf(1.0 - smoothstep(0.1, 0.55, t), 0.0, 1.0))
 
 
@@ -440,8 +448,8 @@ func _place_leap_camera() -> void:
 	var settle := clampf(beat_time / leap_hold, 0.0, 1.0)
 	cam.global_position = anchor + basis * Vector3(0.0, 0.35 * settle, 0.5 * settle)
 	var look := player.global_position + Vector3(0.0, 1.0, 0.0)
-	_look_at(look, 0.5)
-	cam.fov = lerpf(43.0, 52.0, settle)
+	_look_at(look, 0.45)
+	cam.fov = lerpf(38.0, 40.0, settle)
 	_set_focus(cam.global_position.distance_to(look), 0.16, 0.05)
 
 
@@ -451,19 +459,21 @@ func _place_drop_camera(remaining: float, delta: float) -> void:
 	var yaw := player.model_root.rotation.y
 	var basis := Basis(Vector3.UP, yaw)
 	var azimuth := lerpf(deg_to_rad(26.0), deg_to_rad(0.0), t)
-	var elevation := lerpf(deg_to_rad(58.0), deg_to_rad(4.0), t)
-	var distance := lerpf(3.9, 2.5, t)
+	# Ends exactly on the shoulder rig's framing, so the handoff frame is a continuation.
+	var elevation := lerpf(deg_to_rad(54.0), deg_to_rad(2.0), t)
+	var distance := lerpf(4.4, 3.4, t)
 	var focus := player.global_position + Vector3(0.0, 1.1, 0.0)
-	var offset := basis * Vector3(
-		sin(azimuth) * cos(elevation) * distance,
-		sin(elevation) * distance + 0.15,
+	var target_offset := basis * Vector3(
+		sin(azimuth) * cos(elevation) * distance + 0.6 * t,
+		sin(elevation) * distance + lerpf(0.15, 0.5, t),
 		-cos(azimuth) * cos(elevation) * distance)
-	# Lag the camera behind the runner so the fall reads as speed rather than a rigid rig.
-	var ahead := player.global_position + Vector3(0.0, 2.6 * (1.0 - t), 0.0)
-	cam.global_position = cam.global_position.lerp(ahead + offset, 1.0 - exp(-5.5 * delta))
-	_look_at(focus, lerpf(1.2, 0.28, t))
-	cam.fov = lerpf(42.0, 62.0, smoothstep(0.5, 1.0, swing))
-	_set_focus(cam.global_position.distance_to(focus), 0.22, 0.05)
+	# Damp the offset, never the camera: a world-space lerp against a 52 m/s fall would park the
+	# camera 10 m above the runner and turn the crane into a top-down shot.
+	_fall_offset = _fall_offset.lerp(target_offset, 1.0 - exp(-4.5 * delta))
+	cam.global_position = player.global_position + _fall_offset
+	_look_at(focus, lerpf(1.0, 0.25, t))
+	cam.fov = lerpf(40.0, 70.0, smoothstep(0.35, 1.0, swing))
+	_set_focus(cam.global_position.distance_to(focus), lerpf(0.18, 0.0, t), 0.05)
 	# The lens clears as the fog bank breaks: the suit HUD comes back for the landing.
 	hud.set_glass(smoothstep(150.0, 40.0, remaining) * 0.55)
 
@@ -507,6 +517,27 @@ func _set_focus(distance: float, amount: float, near_amount: float) -> void:
 	attributes.dof_blur_near_distance = 0.35
 	attributes.dof_blur_near_transition = 0.5
 	attributes.dof_blur_amount = amount
+
+
+## Re-parameterises the spline by segment length so the camera covers each leg of the arc at a
+## steady rate instead of accelerating through the short ones.
+func _spline_weighted(points: Array, t: float) -> Vector3:
+	var lengths: Array[float] = [0.0]
+	var total := 0.0
+	for i in range(1, points.size()):
+		total += (points[i] as Vector3).distance_to(points[i - 1])
+		lengths.append(total)
+	if total < 0.001:
+		return points[0]
+	var want := clampf(t, 0.0, 1.0) * total
+	for i in range(1, lengths.size()):
+		if want <= lengths[i]:
+			var span: float = lengths[i] - lengths[i - 1]
+			var local: float = 0.0 if span < 0.0001 else (want - lengths[i - 1]) / span
+			var index := i - 1
+			var seg_t := (float(index) + local) / float(points.size() - 1)
+			return _spline(points, seg_t)
+	return points[points.size() - 1]
 
 
 func _spline(points: Array, t: float) -> Vector3:
@@ -590,7 +621,7 @@ func _fall_duration() -> float:
 	var accel_time := SKIN_FALL_SPEED / SKIN_ACCEL
 	var accel_distance := 0.5 * SKIN_ACCEL * accel_time * accel_time
 	var coast := maxf(drop_height - accel_distance - FLARE_HEIGHT, 0.0) / SKIN_FALL_SPEED
-	return leap_hold + accel_time + coast + FLARE_HEIGHT / SKIN_FALL_SPEED
+	return leap_hold + accel_time + coast + FLARE_HEIGHT / 32.0
 
 
 func smootherstep(edge0: float, edge1: float, x: float) -> float:
