@@ -66,7 +66,7 @@ func place(piece: String, xform: Transform3D, collide := true) -> void:
 		dynamic_root.add_child(node)
 		node.transform = xform
 		if collide:
-			_attach_leaf_body(node, piece, xform)
+			_attach_leaf_body(node, piece, xform, true)
 		return
 	_merge(mesh, xform)
 	if collide:
@@ -196,6 +196,7 @@ func door(leaf_piece: String, hinge: Transform3D, opts := {}) -> StructureDoor:
 	door.starts_open = bool(opts.get("starts_open", false))
 	door.label = String(opts.get("label", ""))
 	dynamic_root.add_child(door)
+	door.transform = Transform3D(Basis(), hinge.origin)
 	door.bind()
 	return door
 

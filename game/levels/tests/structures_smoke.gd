@@ -145,6 +145,13 @@ func _level_checks(kit: String, path: String) -> void:
 	_check(doors.size() == pivots.size(), "%s every door pivot has its logic (%d/%d)"
 			% [kit, doors.size(), pivots.size()])
 	if doors.size() > 0:
+		# A door must stand at its hinge, or the trigger radius is measured from the level origin.
+		for node in doors:
+			var placed := node as Node3D
+			var hinge := (node as StructureDoor).pivot
+			_check(placed.global_position.distance_to(hinge.global_position) < 0.01,
+					"%s door stands at its hinge (%.2f m off)" % [kit,
+					placed.global_position.distance_to(hinge.global_position)])
 		var door := doors[0] as StructureDoor
 		var before_yaw := door.pivot.rotation.y
 		door.set_open(true, true)

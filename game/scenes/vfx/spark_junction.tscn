@@ -8,5 +8,5 @@ piece = "conduit_junction_box"
 emitter_points = PackedVector3Array(0, 0.42, -0.14)
 interval = Vector2(2.2, 6.0)
 tint = Color(0.133333, 0.878431, 0.839216, 1)
-light_energy = 5.5
+light_energy = 4.2
 light_range = 6.5
