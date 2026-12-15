@@ -60,18 +60,18 @@ func _muzzle(name: String, kind: VFX.Weapon) -> void:
 	root.name = name
 	root.set_script(load(FX + "muzzle_flash.gd"))
 	root.set("duration", 0.09 if rifle else 0.07)
-	root.set("light_energy", 6.0 if rifle else 4.0)
+	root.set("light_energy", 4.0 if rifle else 2.8)
 	var flash := _node(root, root, "Flash", Node3D.new())
 	var core_size := 0.50 if rifle else 0.34
 	_mesh(root, flash, "Core", _quad(Vector2(core_size, core_size)),
 			_sm("fx_star.gdshader", {
-				"tint": tint, "intensity": 5.2, "spikes": 6.0 if rifle else 4.0,
-				"spike_sharpness": 2.4, "core_radius": 0.30, "reach": 0.95,
+				"tint": tint, "intensity": 4.6, "spikes": 6.0 if rifle else 4.0,
+				"spike_sharpness": 5.0, "core_radius": 0.24, "reach": 0.95,
 				"stretch": Vector2(1.25, 1.0) if rifle else Vector2(1.0, 1.0)}))
 	_mesh(root, flash, "Cross", _quad(Vector2(core_size * 0.75, core_size * 0.75)),
 			_sm("fx_star.gdshader", {
-				"tint": Color.WHITE, "intensity": 3.2, "spikes": 4.0,
-				"spike_sharpness": 3.5, "core_radius": 0.22, "reach": 0.85,
+				"tint": Color.WHITE, "intensity": 2.6, "spikes": 4.0,
+				"spike_sharpness": 4.5, "core_radius": 0.20, "reach": 0.85,
 				"stretch": Vector2(0.55, 1.6)}), Vector3(0, 0, 0.01), Vector3(0, 0, 0.785))
 	var streak_len := 0.46 if rifle else 0.28
 	var cone := CylinderMesh.new()
@@ -82,7 +82,7 @@ func _muzzle(name: String, kind: VFX.Weapon) -> void:
 	cone.rings = 1
 	var cone_mesh := _mesh(root, flash, "Cone", cone,
 			_sm("fx_cone.gdshader", {
-				"tint": tint, "intensity": 1.7, "falloff": 2.4, "rim": 0.9}),
+				"tint": tint, "intensity": 1.3, "falloff": 2.4, "rim": 0.9}),
 			Vector3(0, streak_len * 0.31, 0))
 	cone_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# 2-3 frames of flicker: the particles spin and vary the star card per shot.
@@ -102,8 +102,8 @@ func _muzzle(name: String, kind: VFX.Weapon) -> void:
 	root.add_child(light)
 	light.owner = root
 	light.light_color = tint if not rifle else Color("#FFB067")
-	light.light_energy = 6.0 if rifle else 4.0
-	light.omni_range = 5.0 if rifle else 4.0
+	light.light_energy = 4.0 if rifle else 2.8
+	light.omni_range = 4.2 if rifle else 3.4
 	light.shadow_enabled = false
 	light.visible = false
 	_save(name, root)
@@ -182,20 +182,20 @@ func _impact(name: String, surface: VFX.Surface) -> void:
 	root.set("duration", 0.6)
 	match surface:
 		VFX.Surface.METAL:
-			_spark_streaks(root, root, 14, VFX.STEEL, 7.0, 17.0, 0.011, 0.20)
-			_sparks(root, root, 6, Color.WHITE, 4.0, 9.0, 0.018, 0.26)
+			_spark_streaks(root, root, 16, VFX.STEEL, 4.0, 9.5, 0.012, 0.34)
+			_sparks(root, root, 6, Color.WHITE, 3.0, 7.0, 0.02, 0.36)
 			_chips(root, root, 3, VFX.STEEL, 3.0, 6.0, Vector3(0.026, 0.01, 0.032), 0.5)
 			_flash(root, root, 0.10, Color("#FFF4DC"))
-			_light(root, root, Color("#FFE6B8"), 0.55, 1.5)
+			_light(root, root, Color("#FFE6B8"), 0.32, 1.1)
 			root.set("light_energy", 1.2)
 			root.set("duration", 0.5)
 		VFX.Surface.CONCRETE:
-			_spark_streaks(root, root, 6, Color("#FFF3DC"), 5.0, 12.0, 0.010, 0.2)
+			_spark_streaks(root, root, 7, Color("#FFF3DC"), 3.5, 8.0, 0.011, 0.3)
 			_sparks(root, root, 4, Color.WHITE, 3.0, 7.0, 0.02, 0.24)
 			_chips(root, root, 8, VFX.CONCRETE, 2.6, 6.5, Vector3(0.042, 0.034, 0.042), 0.7)
 			_dust(root, root, 10, Color("#C4C0B4"), 0.16, 0.34, 1.2, 2.6, 0.62)
 			_flash(root, root, 0.12, Color("#F2EEE2"))
-			_light(root, root, Color("#E6E0D2"), 0.45, 1.4)
+			_light(root, root, Color("#E6E0D2"), 0.28, 1.0)
 			root.set("light_energy", 0.9)
 			root.set("duration", 0.8)
 		VFX.Surface.PUDDLE:
@@ -207,15 +207,15 @@ func _impact(name: String, surface: VFX.Surface) -> void:
 			_dust(root, root, 4, Color("#3E5546"), 0.08, 0.16, 0.5, 1.2, 0.6)
 			root.set("duration", 0.85)
 		VFX.Surface.ARMOR:
-			_spark_streaks(root, root, 18, VFX.SIGNAL_RED, 7.0, 16.0, 0.012, 0.22)
-			_sparks(root, root, 5, Color.WHITE, 3.4, 8.0, 0.022, 0.22)
+			_spark_streaks(root, root, 20, VFX.SIGNAL_RED, 4.5, 10.0, 0.013, 0.34)
+			_sparks(root, root, 5, Color.WHITE, 2.8, 6.5, 0.024, 0.3)
 			_chips(root, root, 3, VFX.SIGNAL_RED, 2.6, 5.0, Vector3(0.03, 0.014, 0.042), 0.55)
 			_flash(root, root, 0.13, Color.WHITE)
 			var glow := _mesh(root, root, "Glow", _quad(Vector2(0.34, 0.34)),
 					_sm("fx_glow.gdshader", {
 						"tint": VFX.SIGNAL_RED, "intensity": 0.0, "falloff": 2.4}))
 			glow.visible = false
-			_light(root, root, VFX.SIGNAL_RED, 0.8, 1.8)
+			_light(root, root, VFX.SIGNAL_RED, 0.5, 1.4)
 			root.set("light_energy", 0.8)
 			root.set("glow_duration", 0.16)
 			root.set("duration", 0.5)
@@ -271,8 +271,8 @@ func _heavy_hit() -> void:
 	root.set("glow_duration", 0.14)
 	_sparks(root, root, 18, VFX.SIGNAL_RED, 5.0, 12.0, 0.026, 0.36)
 	_sparks(root, root, 8, Color.WHITE, 4.0, 9.0, 0.02, 0.25)
-	var glow := _mesh(root, root, "Glow", _quad(Vector2(0.5, 0.5)),
-			_sm("fx_glow.gdshader", {"tint": VFX.SIGNAL_RED, "intensity": 0.0, "falloff": 1.8}))
+	var glow := _mesh(root, root, "Glow", _quad(Vector2(0.28, 0.28)),
+			_sm("fx_glow.gdshader", {"tint": VFX.SIGNAL_RED, "intensity": 0.0, "falloff": 2.4}))
 	glow.visible = false
 	var star := _mesh(root, root, "Flash", _quad(Vector2(0.4, 0.4)),
 			_sm("fx_star.gdshader", {
@@ -327,11 +327,11 @@ func _explosion() -> void:
 	root.name = "Explosion"
 	root.set_script(load(FX + "explosion.gd"))
 	root.set("duration", 2.6)
-	root.set("flash_energy", 6.0)
+	root.set("flash_energy", 4.5)
 	root.set("core_size", 1.0)
 	var core := _mesh(root, root, "Core", _quad(Vector2(1.6, 1.6)),
 			_sm("fx_glow.gdshader", {
-				"tint": Color("#FFE7B0"), "intensity": 4.0, "falloff": 1.8}))
+				"tint": Color("#FFE7B0"), "intensity": 2.4, "falloff": 2.2}))
 	core.scale = Vector3.ONE * 0.4
 	var ring := _mesh(root, root, "Ring", _quad(Vector2(1.0, 1.0), QuadMesh.FACE_Y),
 			_sm("fx_ring.gdshader", {
@@ -394,7 +394,7 @@ func _explosion() -> void:
 		"ramp": _ramp([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.0)],
 				[0.0, 0.15, 1.0]),
 	})
-	var light := _light(root, root, Color("#FFF2D6"), 6.0, 11.0)
+	var light := _light(root, root, Color("#FFF2D6"), 4.5, 9.0)
 	light.position = Vector3(0, 1.2, 0)
 	_save("explosion", root)
 
@@ -560,7 +560,7 @@ func _airship_wash() -> void:
 		"scale_min": 0.5, "scale_max": 1.5, "angle_min": 0.0, "angle_max": 360.0,
 		"mesh": _quad(Vector2(0.5, 0.5)),
 		"material": _sm("fx_soft.gdshader", {
-			"tint": Color("#C6D6DD"), "intensity": 1.1, "edge_softness": 0.75, "near_fade": 1.2}),
+			"tint": Color("#D4E4EA"), "intensity": 1.7, "edge_softness": 0.75, "near_fade": 1.2}),
 		"ramp": _ramp([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0.0)],
 				[0.0, 0.25, 1.0]),
 		"emitting": true,
@@ -571,8 +571,9 @@ func _airship_wash() -> void:
 				_sm("fx_heat_haze.gdshader", {
 					"strength": 0.009, "speed": 6.0 + i * 2.0, "density": 0.6, "alpha": 0.5}))
 		quad.position = Vector3(0, -1.4 - i * 0.8, 0)
-	var light := _light(root, root, Color("#7FC8D8"), 1.6, 8.0)
+	var light := _light(root, root, Color("#7FC8D8"), 2.4, 9.0)
 	light.position = Vector3(0, -0.8, 0)
+	light.visible = true
 	_save("airship_wash", root)
 
 
@@ -667,8 +668,8 @@ func _light(root: Node, parent: Node, color: Color, energy: float, range_m: floa
 func _flash(root: Node, parent: Node, size: float, tint: Color) -> MeshInstance3D:
 	var flash := _mesh(root, parent, "Flash", _quad(Vector2(size, size)),
 			_sm("fx_star.gdshader", {
-				"tint": tint, "intensity": 4.2, "spikes": 4.0, "core_radius": 0.34,
-				"spike_sharpness": 2.8, "reach": 1.0}))
+				"tint": tint, "intensity": 3.2, "spikes": 4.0, "core_radius": 0.26,
+				"spike_sharpness": 5.0, "reach": 1.0}))
 	flash.visible = false
 	return flash
 

@@ -1,3 +1,6 @@
 .DS_Store
+.smoke-logs/
+.sandbox-home/
+harness.log
 __pycache__/
 *.pyc

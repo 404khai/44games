@@ -113,19 +113,28 @@ func _railed_cell(cell: Vector2i, y: float) -> void:
 # --- shell --------------------------------------------------------------------------------------
 
 func _build_shell() -> void:
-	var concrete := "wall_4x4_concrete"
+	# The visible skin is colour-blocked by construction rather than by decal: L0 is the only storey
+	# above the pad, so it carries the cobalt, and the parapet over the approach carries the orange
+	# band (style guide §8.1; reference: the yellow storey block on the facility in
+	# marsh-exterior-teal-fog.jpg). Colour changes land on module seams; the buried storeys stay
+	# concrete.
 	for level in ["L0", "L1", "L2", "L3"]:
 		var y := _y(level)
+		var skin := "wall_4x4_cobalt" if level == "L0" else "wall_4x4_concrete"
 		# Exterior skin: north and south faces, then east and west faces.
-		_wall_x(0, 0, 9, y, concrete, [3] if level == "L0" else [])
+		_wall_x(0, 0, 9, y, skin, [3] if level == "L0" else [])
 		for i in range(9):
-			asm.wall_at(Vector2i(i, 7), RoomBuilder.Side.SOUTH, y, concrete)
-		_wall_z(0, 0, 8, y, concrete)
+			asm.wall_at(Vector2i(i, 7), RoomBuilder.Side.SOUTH, y, skin)
+		_wall_z(0, 0, 8, y, skin)
 		for j in range(8):
-			asm.wall_at(Vector2i(8, j), RoomBuilder.Side.EAST, y, concrete)
+			asm.wall_at(Vector2i(8, j), RoomBuilder.Side.EAST, y, skin)
 	# The main entrance: blast door frame plus its open leaf, signage and hazard striping.
 	asm.doorway(Vector2i(3, 0), RoomBuilder.Side.NORTH, _y("L0"), false)
 	hooks["entrance"] = asm.grid_origin + Vector3(14.0, _y("L0") + 0.1, 1.2)
+	# Parapet over the north face: a four-metre orange band on the approach side, the one signal
+	# colour in the exterior vista and the piece that still reads at 90 m through the haze (§8.3).
+	for i in range(1, 8):
+		asm.wall_at(Vector2i(i, 0), RoomBuilder.Side.NORTH, _y("L0") + ROOM_HEIGHT, "wall_4x4_orange")
 	# Roof.
 	for j in range(9):
 		for i in range(9):
