@@ -57,6 +57,17 @@ func _build() -> void:
 	_runner_line = DropUi.mono("", 13, DropUi.BONE)
 	stamp_column.add_child(_runner_line)
 
+	# The runner who earned the rank stands in the card: the same stage the menu and the select screen
+	# use, so the report carries his own body, palette and skin rather than a name alone.
+	var stage := CharacterStage.new()
+	stage.name = "RunnerStage"
+	stage.position = Vector2(302, 30)
+	stage.size = Vector2(290, 330)
+	stage.preview_width = 580
+	stage.preview_height = 660
+	stamp.add_child(stage)
+	stage.set_runner(Game.selected, false)
+
 	var notes := DropUi.mono("rank weighs extraction time, hostiles cleared and shots that connected.\nsector records stay on the ship.", 12, DropUi.STEEL)
 	notes.position = Vector2(1180, content_y + 420.0)
 	notes.custom_minimum_size.x = 560

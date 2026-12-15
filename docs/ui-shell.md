@@ -46,7 +46,7 @@ flowchart TD
     results --> briefing
     results --> mission
 
-    pause["PAUSE OVERLAY<br/>resume / loadout / settings / menu / quit"] -.->|over the mission| mission
+    pause["PAUSE OVERLAY<br/>resume / restart / loadout / settings / menu / quit"] -.->|over the mission| mission
     pause -.-> loadout
     pause -.-> settings
 
@@ -71,12 +71,18 @@ returns to the main menu. `Tests` and `Controls` set it explicitly.
 | Settings | `scenes/ui/settings_screen.tscn` | main menu, pause overlay, controls | `return_path` | tab row, mouse, pad focus, esc back |
 | Controls | `scenes/ui/controls_help.tscn` | main menu | settings, main menu | esc back |
 | Credits | `scenes/ui/credits.tscn` | main menu | main menu | esc back |
-| Pause overlay | `scenes/ui/pause_menu.tscn` | the mission, focus loss | resume, loadout, settings, menu, quit | esc/pad start resume, ↑ ↓ select |
+| Pause overlay | `scenes/ui/pause_menu.tscn` | the mission, focus loss | resume, restart from the named checkpoint, loadout, settings, menu, quit | esc/pad start resume, ↑ ↓ select |
 | Mission results | `scenes/ui/mission_results.tscn` | the mission | mission, briefing, main menu | esc main menu |
+
+The pause overlay is not a `ScreenNav` route: it is a `CanvasLayer` in each level's own scene that
+registers in the `pause_overlay` group, so the graph above draws it as an overlay over the mission
+rather than as a node the router can navigate to. It carries the same rows the router knows how to
+follow (loadout, settings, main menu) plus resume, restart and quit, which the level owns.
 
 Every screen: full-bleed backdrop (`grid_backdrop.gdshader` + hazard band), corner registration
 marks, a kicker, one glitch-accented hero title, a lowercase mono note and an acid rule, staged in with
-`BootSequence`. Every screen takes a focus on entry (`DropUi.focus_first`), so keyboard and controller
+`BootSequence` (the first-run setup and the loadout build their columns while the screen is already up,
+so they fade in as a whole rather than element by element). Every screen takes a focus on entry (`DropUi.focus_first`), so keyboard and controller
 navigation always have a starting point, and mouse hover lights the same acid state as focus.
 
 ## Shipping checklist
@@ -103,15 +109,17 @@ navigation always have a starting point, and mouse hover lights the same acid st
 
 | Tab | Setting | Drives |
 |---|---|---|
-| Graphics | Lighting preset (P-01 … P-04) | `environments/preset_*.tscn`, the live preview stage and the mission |
+| Graphics | Lighting preset (P-01 … P-04) | `environments/preset_*.tscn`: the live preview stage and `campaign_level.apply_preset`, which is what the mission loads |
 | Graphics | Window mode | `DisplayServer.window_set_mode` (windowed, borderless, fullscreen) |
 | Graphics | Resolution | `DisplayServer.window_set_size` and the centred window position |
 | Graphics | Vertical sync | `DisplayServer.window_set_vsync_mode` |
 | Graphics | FPS cap | `Engine.max_fps` |
 | Graphics | Render scale | root `Viewport.scaling_3d_scale` |
-| Graphics | MSAA, quality | root `Viewport.msaa_3d`, environment SSAO and fog density |
-| Graphics | Volumetric fog, bloom | `Environment.volumetric_fog_enabled` / `glow_enabled` |
-| Graphics | Particles | `GPUParticles3D.amount_ratio` on every emitter in the tree |
+| Graphics | MSAA | root `Viewport.msaa_3d` |
+| Graphics | Render preset | the scale and MSAA pair together, so the two cannot drift |
+| Graphics | Quality | environment SSAO and the fog density multiplier on the live environment |
+| Graphics | Volumetric fog, bloom | `Environment.volumetric_fog_enabled` / `glow_enabled`, over every environment the level swaps between (applied on level load, not only in the preview) |
+| Graphics | Particles | `GPUParticles3D.amount_ratio` on every emitter, re-applied once a level's emitters exist |
 | Graphics | Motion blur | `MotionBlur` pass mounted under the HUD, strength from camera turn |
 | Audio | Master / music / SFX / UI / ambience / voice | the six buses of `audio/default_bus_layout.tres`, plus a generated reference tone per bus |
 | Controls | Every action, keyboard and pad slot | `InputMap`, with conflict detection and a restore-defaults |

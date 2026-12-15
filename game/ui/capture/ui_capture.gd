@@ -73,6 +73,10 @@ func _ready() -> void:
 
 	if opts.has("record"):
 		await _record(String(opts.record), opts)
+	elif opts.has("level"):
+		for id in RUNNER_SHOTS:
+			if wanted.is_empty() or wanted.has(String(id)):
+				await _capture_in_level(id)
 	elif opts.has("runners"):
 		for id in RUNNER_SHOTS:
 			if wanted.is_empty() or wanted.has(String(id)):
@@ -179,6 +183,37 @@ func _capture_hud(shot: Array) -> void:
 	await get_tree().process_frame
 
 
+## The runner in the campaign level itself: the real level builds, the real player spawns as the chosen
+## runner, and the camera sits behind his shoulder. This is the strongest per-runner proof the shell
+## can produce -- the same scene the player plays.
+func _capture_in_level(id: StringName) -> void:
+	Game.select_character(id)
+	var level := (load("res://scenes/levels/campaign.tscn") as PackedScene).instantiate()
+	add_child(level)
+	for i in 90:
+		await get_tree().process_frame
+	var player: ThirdPersonCharacter = null
+	for node in level.find_children("*", "ThirdPersonCharacter", true, false):
+		player = node as ThirdPersonCharacter
+		break
+	if player == null:
+		print("  no player in the level")
+		level.queue_free()
+		return
+	var cam := Camera3D.new()
+	cam.fov = 52.0
+	level.add_child(cam)
+	var head := player.global_position + Vector3(0.0, 1.45, 0.0)
+	var behind := head + Vector3(1.5, 0.35, 2.9)
+	cam.look_at_from_position(behind, head, Vector3.UP)
+	cam.current = true
+	await _settle(12)
+	await _save("%s/level_%s.png" % [_dir, id])
+	print("  shot level_%s" % id)
+	level.queue_free()
+	await get_tree().process_frame
+
+
 ## The runner in the field, seen from behind at a three-quarter angle the way gameplay shows it: the
 ## model, its palette and the sidearm the level equips. Aiming is left off, so this is the idle pose.
 func _capture_runner(id: StringName) -> void:
@@ -232,7 +267,8 @@ func _populate_hud(hud: RunnerHud, state: StringName) -> void:
 		{"id": "04", "text": "extract to pad 02", "state": &"optional", "meta": ""},
 	])
 	hud.set_vitals(0.72, 3, 4)
-	hud.set_ammo(24, 30, 3, "" if RosterMeta.is_netrunner(Game.selected) else "QDC LONGARM  //  RIFLE")
+	var kit := "" if RosterMeta.is_netrunner(Game.selected) else RosterMeta.kit_title(Game.selected)
+	hud.set_ammo(24, 30, 3, kit)
 	if RosterMeta.is_netrunner(Game.selected):
 		hud.set_bandwidth(5, 12)
 		hud.set_tool_ready(0, true)

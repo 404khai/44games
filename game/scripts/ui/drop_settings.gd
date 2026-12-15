@@ -340,8 +340,9 @@ static func environment_for_preset(index: int) -> Environment:
 	return (load(preset.env) as Environment).duplicate(true)
 
 
-## Applies scale/AA/fog/glow to a live environment. Levels and the menu stages call this so the
-## graphics tab means something in-engine rather than only in a config file.
+## Applies fog/glow/quality to a live environment. Levels and the menu stages call this so the graphics
+## tab means something in-engine rather than only in a config file. Idempotent: the fog density is
+## measured from the preset it started with, so applying twice does not thin it twice.
 static func apply_to_environment(env: Environment) -> void:
 	if env == null:
 		return
@@ -349,7 +350,9 @@ static func apply_to_environment(env: Environment) -> void:
 	env.glow_enabled = glow
 	env.ssao_enabled = quality_index >= 1
 	env.ssil_enabled = false
-	env.volumetric_fog_density = env.volumetric_fog_density * (1.0 if quality_index >= 2 else 1.35)
+	if not env.has_meta(&"drop_base_fog"):
+		env.set_meta(&"drop_base_fog", env.volumetric_fog_density)
+	env.volumetric_fog_density = float(env.get_meta(&"drop_base_fog")) * (1.0 if quality_index >= 2 else 1.35)
 
 
 # --- Display -------------------------------------------------------------------
