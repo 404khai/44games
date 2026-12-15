@@ -79,7 +79,9 @@ func _setup_lighting() -> void:
 		break
 	if _world_env:
 		_exterior_env = _world_env.environment
-		_interior_env = load(LevelParts.ENV_INTERIOR)
+		_interior_env = (load(LevelParts.ENV_INTERIOR) as Environment).duplicate()
+		for key in LevelParts.INTERIOR_FOG:
+			_interior_env.set(key, LevelParts.INTERIOR_FOG[key])
 
 
 func _setup_director() -> void:
@@ -125,8 +127,10 @@ func _physics_process(_delta: float) -> void:
 		player.global_position = _start_position()
 		player.velocity = Vector3.ZERO
 	if player and _world_env:
-		var should_be_inside := player.global_position.y < 17.0 and player.global_position.distance_to(
-				LevelParts.FACILITY_ORIGIN + Vector3(18, 0, 16)) < 30.0
+		var p := player.global_position
+		var local := p - LevelParts.FACILITY_ORIGIN
+		var should_be_inside := local.y < 1.5 and absf(local.x - 18.0) < 22.0 \
+				and absf(local.z - 16.0) < 20.0
 		if should_be_inside != _inside:
 			_inside = should_be_inside
 			_world_env.environment = _interior_env if _inside else _exterior_env
