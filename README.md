@@ -71,6 +71,7 @@ checklist.
 - [docs/animation-pipeline.md](docs/animation-pipeline.md) — rig, reference and retarget contract.
 - [docs/audio-guide.md](docs/audio-guide.md), [docs/audio-levels.md](docs/audio-levels.md) — event catalogue and mix targets.
 - [docs/movement-tuning.md](docs/movement-tuning.md), [docs/combat-animation.md](docs/combat-animation.md) — gameplay feel.
+- [docs/vegetation-interaction.md](docs/vegetation-interaction.md) — grass that bends around movers, footsteps through cover, and stealth in tall grass.
 - [docs/neuromancer.md](docs/neuromancer.md), [docs/hacking-contracts.md](docs/hacking-contracts.md) — the third runner and her systems.
 
 ## Cloud toolchain

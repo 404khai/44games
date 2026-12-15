@@ -10,7 +10,7 @@ extends Node
 
 const ErrorCapture := preload("res://tests/error_capture.gd")
 const AUDIO_DIR := "res://assets/audio"
-const DISK_BUDGET_BYTES := 26_000_000
+const DISK_BUDGET_BYTES := 29_000_000
 
 var capture := ErrorCapture.new()
 var _last_event: StringName = &""

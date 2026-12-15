@@ -4,7 +4,7 @@ The soundtrack is synthesised, not sampled. Every sound in `game/assets/audio/` 
 scripts in `scripts/audio/`, so the whole game's audio rebuilds from source in half a minute, and
 the mixer, the event catalogue and the level targets all come from the same catalogue file.
 
-- **139 events, 211 files, 25.1 MB** on disk (budget: 26 MB).
+- **167 events, 282 files, 28.3 MB** on disk (budget: 29 MB).
 - It reads as one product with the art: restrained, physical, high contrast, no cartoon sounds.
   Impacts are material (metal rings, concrete dusts, water swallows), weapons are machinery with
   real weight, and the music is industrial rhythm rather than melody.
@@ -49,7 +49,6 @@ scripts/audio/
   gen_ambience.py        island and facility beds, ambience one-shots
   gen_ui.py              menu, HUD, clearance, mission stings
   gen_music.py           the three pieces, arranged on one grid
-  gen_tech.py            the tech devices: the tendril lash's whine, launch, discharge and winch
   build_audio.py         orchestration: synthesise -> conform -> write -> manifest
   measure_audio.py       independent ffmpeg verification of the committed files
   make_contact_sheet.py  waveform and spectral evidence sheets
@@ -280,7 +279,10 @@ imports it:
 
 Footsteps are driven by distance travelled (1.05 m stride, ×1.25 sprinting, 0.72 m crouched) and
 the surface is resolved from a downward raycast: `node.set_meta("surface", "metal")` on any
-collider overrides it, otherwise the node's name decides, and concrete is the fallback.
+collider overrides it, otherwise the node's name decides, and concrete is the fallback. Vegetation is
+asked first: `Vegetation.surface_hint()` answers `grass`, `leaf`, `gravel`, `water` or `mud` from the
+planted stands and the island's own waterline, and a step in cover fires the contact ambience and the
+dulled bus as well — see `docs/vegetation-interaction.md`.
 
 ### Hooks that wait for other threads
 
