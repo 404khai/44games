@@ -20,29 +20,34 @@ from dsp import SR
 
 
 def _k_filters(sr: int = SR) -> tuple[np.ndarray, np.ndarray]:
-    # stage 1: high shelf (analog prototype, bilinear via RBJ)
+    """K-weighting as ITU-R BS.1770-4 Annex 1 defines it, built the way libebur128 does it.
+
+    Stage 1 is a +4 dB high shelf at 1681.97 Hz (Q 0.70718), stage 2 a 38.14 Hz high-pass
+    (Q 0.50033), both by the bilinear transform at the running sample rate. Getting these
+    coefficients exactly right matters: with the wrong shelf shape the error is ~0.35 dB at 1 kHz
+    and over 0.7 dB at 2 kHz, which is enough to drift a loudness target.
+    """
+    # stage 1: high shelf
     f0, gain_db, q = 1681.974450955533, 3.999843853973347, 0.7071752369554196
-    a_lin = 10.0 ** (gain_db / 40.0)
-    w0 = 2.0 * math.pi * f0 / sr
-    alpha = math.sin(w0) / (2.0 * q) * math.sqrt(2.0)
-    cosw = math.cos(w0)
-    sa = math.sqrt(a_lin)
-    b1 = np.array([a_lin * ((a_lin + 1) + (a_lin - 1) * cosw + 2 * sa * alpha),
-                   -2 * a_lin * ((a_lin - 1) + (a_lin + 1) * cosw),
-                   a_lin * ((a_lin + 1) + (a_lin - 1) * cosw - 2 * sa * alpha)])
-    a1 = np.array([(a_lin + 1) - (a_lin - 1) * cosw + 2 * sa * alpha,
-                   2 * ((a_lin - 1) - (a_lin + 1) * cosw),
-                   (a_lin + 1) - (a_lin - 1) * cosw - 2 * sa * alpha])
-    b1, a1 = b1 / a1[0], a1 / a1[0]
+    k = math.tan(math.pi * f0 / sr)
+    vh = 10.0 ** (gain_db / 20.0)
+    vb = vh ** 0.4996667741545416
+    a0 = 1.0 + k / q + k * k
+    b1 = np.array([(vh + vb * k / q + k * k) / a0,
+                   2.0 * (k * k - vh) / a0,
+                   (vh - vb * k / q + k * k) / a0])
+    a1 = np.array([1.0,
+                   2.0 * (k * k - 1.0) / a0,
+                   (1.0 - k / q + k * k) / a0])
 
     # stage 2: high-pass
     f0, q = 38.13547087602444, 0.5003270373238773
-    w0 = 2.0 * math.pi * f0 / sr
-    alpha = math.sin(w0) / (2.0 * q)
-    cosw = math.cos(w0)
-    b2 = np.array([(1 + cosw) / 2, -(1 + cosw), (1 + cosw) / 2])
-    a2 = np.array([1 + alpha, -2 * cosw, 1 - alpha])
-    b2, a2 = b2 / a2[0], a2 / a2[0]
+    k = math.tan(math.pi * f0 / sr)
+    a0 = 1.0 + k / q + k * k
+    b2 = np.array([1.0, -2.0, 1.0])
+    a2 = np.array([1.0,
+                   2.0 * (k * k - 1.0) / a0,
+                   (1.0 - k / q + k * k) / a0])
     return (b1, a1), (b2, a2)
 
 

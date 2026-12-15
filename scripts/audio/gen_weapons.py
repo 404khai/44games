@@ -88,11 +88,14 @@ PROFILES: dict[str, ShotProfile] = {
 # ---------------------------------------------------------------------------------------------
 
 def _transient(n: int, rng: np.random.Generator, p: ShotProfile) -> np.ndarray:
+    """The crack. This is the layer that makes a shot read as a shot on a small speaker."""
     click = dsp.bp(dsp.white(n, rng), 2500.0, min(p.crack_hi, 16000.0)) * dsp.transient(n, 0.0025)
     crack = dsp.bp(dsp.white(n, rng), p.crack_lo, p.crack_hi) * dsp.env_exp(n, 0.0004,
-                                                                          p.crack_decay, -60)
+                                                                          p.crack_decay * 1.5, -60)
+    crack = dsp.shelf(crack, 1800.0, 3.0)
     air = dsp.hp(dsp.white(n, rng), p.air_lo) * dsp.env_exp(n, 0.0012, 0.030, -60)
-    return dsp.norm_unit(1.25 * click + crack + p.air * air)
+    bark = dsp.bp(dsp.white(n, rng), 700.0, 3200.0) * dsp.env_exp(n, 0.0005, 0.045, -60)
+    return dsp.norm_unit(1.35 * click + 1.9 * crack + p.air * air + 0.8 * bark)
 
 
 def _body(n: int, rng: np.random.Generator, p: ShotProfile) -> np.ndarray:
@@ -102,10 +105,12 @@ def _body(n: int, rng: np.random.Generator, p: ShotProfile) -> np.ndarray:
     phase = 2.0 * np.pi * np.cumsum(f) / SR
     pulse = np.sin(phase) * np.exp(-tt / p.body_decay)
     thump = dsp.membrane(n, p.body_lo * 1.35, rng, decay=p.body_decay * 1.5, count=4)
-    mid = dsp.bp(dsp.white(n, rng), p.mid_lo, p.mid_hi) * dsp.env_exp(n, 0.0008, p.mid_decay, -60)
+    mid = dsp.bp(dsp.white(n, rng), p.mid_lo, p.mid_hi * 1.8) * dsp.env_exp(n, 0.0008,
+                                                                          p.mid_decay, -60)
     low = dsp.lp(dsp.pink(n, rng), 320.0) * dsp.env_exp(n, 0.0015, p.body_decay * 2.6, -60)
-    body = p.sub * (0.9 * pulse + 0.45 * thump + 0.35 * low) + 0.75 * mid
-    return dsp.norm_unit(body)
+    # the blast's weight is carried by 60–250 Hz, not by a 40 Hz thump nothing can reproduce
+    body = p.sub * 0.42 * (0.9 * pulse + 0.45 * thump + 0.22 * low) + 1.9 * mid
+    return dsp.norm_unit(dsp.hp(body, 48.0, 2))
 
 
 def _mechanical(n: int, rng: np.random.Generator, p: ShotProfile) -> np.ndarray:
@@ -147,8 +152,8 @@ def shot(name: str, weapon_id: str, rng: np.random.Generator) -> np.ndarray:
 
     # a shot is a hard attack followed by a decay; give each layer its real offset
     out = np.zeros(n)
-    t_len = dsp.nsamp(min(0.045, p.length * 0.2))
-    out[:t_len] += layers[0][:t_len] * 0.85
+    t_len = dsp.nsamp(min(0.055, p.length * 0.2))
+    out[:t_len] += layers[0][:t_len] * 1.05
     out += layers[1] * 1.0
     out += layers[2]
     out = dsp.saturate(out, drive=p.drive, asym=0.06)
@@ -176,20 +181,22 @@ def distant_shot(name: str, weapon_id: str, rng: np.random.Generator) -> np.ndar
     p = PROFILES[weapon_id]
     dry = shot(name + "|base", weapon_id, rng)
     # a shot heard across the island has no attack left: smear the transient before it travels
-    body = dsp.reverb(dry, decay=0.09, wet=0.75, damp=2600.0, predelay=0.02, rng=rng)
-    body = dsp.lp(body, 2400.0, 2)
+    body = dsp.reverb(dry, decay=0.09, wet=0.75, damp=6000.0, predelay=0.02, rng=rng)
     body = dsp.hp(body, 55.0, 2)
-    body = dsp.peak_eq(body, 380.0, 0.9, 3.5)
-    tail = dsp.reverb(dsp.norm_unit(body), decay=p.tail_decay * 4.2, wet=1.0, damp=2400.0,
+    body = dsp.peak_eq(body, 380.0, 0.9, 2.5)
+    tail = dsp.reverb(dsp.norm_unit(body), decay=p.tail_decay * 4.2, wet=1.0, damp=5600.0,
                       predelay=0.045, rng=rng)
     out = np.zeros(max(len(body), len(tail)))
-    out[: len(body)] += 0.30 * dsp.norm_unit(body)
+    out[: len(body)] += 0.34 * dsp.norm_unit(body)
     out += 1.0 * dsp.norm_unit(tail)
+    # the crack that carries across the water: a dry-ish 1–6 kHz layer over the diffuse tail
+    crack = dsp.bp(dsp.hp(dry, 900.0), 1200.0, 6000.0) * dsp.env_exp(len(dry), 0.004, 0.09, -60)
+    out = dsp.place(out, 0.22 * dsp.norm_unit(crack), 0.0, 1.0)
     # two distinct slapbacks: cliff face, then tree line
     for at, gain in ((0.19, 0.22), (0.47, 0.12)):
         sl = np.zeros(len(out))
         d = dsp.nsamp(at)
-        sl[d:] = dsp.lp(out[: len(out) - d], 1400.0) * gain
+        sl[d:] = dsp.lp(out[: len(out) - d], 2400.0) * gain
         out += sl
     return dsp.fade_edges(dsp.norm_unit(out), 0.002, 0.06)
 
@@ -215,13 +222,14 @@ def _slide(rng: np.random.Generator, dur: float, lo: float, hi: float, grit: flo
 
 
 def mag_out(rng: np.random.Generator, heavy: bool = False) -> np.ndarray:
-    n = dsp.nsamp(0.42)
+    n = dsp.nsamp(0.46 if heavy else 0.36)
     out = np.zeros(n)
     out = dsp.place(out, _metal_tick(rng, 1150.0, 0.010), 0.004, 1.0)
     out = dsp.place(out, _slide(rng, 0.16, 900.0, 3400.0), 0.012, 0.42)
     out = dsp.place(out, _metal_tick(rng, 720.0, 0.016, count=6), 0.17, 0.7)
-    out = dsp.place(out, dsp.membrane(dsp.nsamp(0.2), 130.0, rng, decay=0.05) * 0.4, 0.18, 0.5)
-    out = dsp.lp(out, 9000.0)
+    out = dsp.place(out, dsp.membrane(dsp.nsamp(0.2), 104.0 if heavy else 132.0, rng,
+                                      decay=0.05) * (0.7 if heavy else 0.4), 0.18, 0.7)
+    out = dsp.lp(out, 7000.0 if heavy else 9000.0)
     out = dsp.reverb(dsp.norm_unit(out), decay=0.25, wet=0.10, rng=rng)
     return dsp.fade_edges(dsp.norm_unit(out), 0.001, 0.03)
 
@@ -251,33 +259,33 @@ def bolt(rng: np.random.Generator, base: float = 1450.0) -> np.ndarray:
     return dsp.fade_edges(dsp.norm_unit(out), 0.0005, 0.02)
 
 
-def dry_fire(rng: np.random.Generator) -> np.ndarray:
+def dry_fire(rng: np.random.Generator, scale: float = 1.0) -> np.ndarray:
     n = dsp.nsamp(0.14)
-    out = dsp.place(np.zeros(n), _metal_tick(rng, 2300.0, 0.006, count=5, dur=0.04), 0.0, 1.0)
+    out = dsp.place(np.zeros(n), _metal_tick(rng, 2300.0 * scale, 0.006, count=5, dur=0.04), 0.0, 1.0)
     out = dsp.place(out, dsp.membrane(dsp.nsamp(0.08), 210.0, rng, decay=0.02, count=3), 0.0, 0.35)
     out = dsp.hp(out, 260.0)
     out = dsp.reverb(dsp.norm_unit(out), decay=0.12, wet=0.06, rng=rng)
     return dsp.fade_edges(dsp.norm_unit(out), 0.0003, 0.01)
 
 
-def draw(rng: np.random.Generator, cloth_only: bool = False) -> np.ndarray:
+def draw(rng: np.random.Generator, cloth_only: bool = False, scale: float = 1.0) -> np.ndarray:
     n = dsp.nsamp(0.46)
     out = np.zeros(n)
     out = dsp.place(out, _slide(rng, 0.14, 600.0, 2400.0, grit=1.4), 0.0, 0.30)
     if not cloth_only:
-        out = dsp.place(out, _metal_tick(rng, 860.0, 0.018, count=6), 0.02, 0.55)
-        out = dsp.place(out, _metal_tick(rng, 1520.0, 0.010, count=5), 0.19, 0.75)
-        out = dsp.place(out, _metal_tick(rng, 1180.0, 0.012, count=5), 0.27, 0.30)
+        out = dsp.place(out, _metal_tick(rng, 860.0 * scale, 0.018, count=6), 0.02, 0.55)
+        out = dsp.place(out, _metal_tick(rng, 1520.0 * scale, 0.010, count=5), 0.19, 0.75)
+        out = dsp.place(out, _metal_tick(rng, 1180.0 * scale, 0.012, count=5), 0.27, 0.30)
     cloth = dsp.bp(dsp.pink(n, rng), 400.0, 2600.0) * dsp.env_ar(n, 0.03, 0.3, 0.05)
     out += 0.16 * dsp.norm_unit(cloth)
     return dsp.fade_edges(dsp.norm_unit(dsp.reverb(out, decay=0.2, wet=0.08, rng=rng)), 0.002, 0.04)
 
 
-def holster(rng: np.random.Generator) -> np.ndarray:
+def holster(rng: np.random.Generator, scale: float = 1.0) -> np.ndarray:
     n = dsp.nsamp(0.34)
     out = np.zeros(n)
     out = dsp.place(out, _slide(rng, 0.09, 500.0, 2000.0, grit=1.2), 0.0, 0.26)
-    out = dsp.place(out, _metal_tick(rng, 700.0, 0.014, count=5), 0.1, 0.55)
+    out = dsp.place(out, _metal_tick(rng, 700.0 * scale, 0.014, count=5), 0.1, 0.55)
     out = dsp.place(out, dsp.membrane(dsp.nsamp(0.10), 150.0, rng, decay=0.03, count=3), 0.11, 0.4)
     return dsp.fade_edges(dsp.norm_unit(dsp.reverb(out, decay=0.16, wet=0.07, rng=rng)), 0.002, 0.03)
 
@@ -349,13 +357,18 @@ def build() -> dict[str, list[np.ndarray]]:
         rng = dsp.rng_for(f"weapon.{w.id}")
         out[f"weapon.{w.id}.fire"] = [shot(f"{w.id}{i}", w.id, rng) for i in range(w.shots)]
         out[f"weapon.{w.id}.fire_distant"] = [distant_shot(w.id, w.id, rng)]
-        heavy = w.id in ("enemy_heavy", "rifle")
+        heavy = w.id in ("enemy_heavy", "rifle", "enemy_marksman")
         out[f"weapon.{w.id}.mag_out"] = [mag_out(rng, heavy)]
         out[f"weapon.{w.id}.mag_in"] = [mag_in(rng, heavy)]
-        out[f"weapon.{w.id}.bolt"] = [bolt(rng, 1500.0), bolt(rng, 1250.0)]
-        out[f"weapon.{w.id}.dry"] = [dry_fire(rng)]
-        out[f"weapon.{w.id}.draw"] = [draw(rng)]
-        out[f"weapon.{w.id}.holster"] = [holster(rng)]
+        base = {"pistol": 1850.0, "rifle": 1420.0, "enemy_rifle": 1620.0,
+                "enemy_heavy": 1080.0, "enemy_marksman": 1980.0}[w.id]
+        out[f"weapon.{w.id}.bolt"] = [bolt(rng, base), bolt(rng, base * 0.84)]
+        # every weapon's own action sounds: the longarm's springs are slower and lower
+        scale = {"pistol": 1.12, "rifle": 0.92, "enemy_rifle": 1.02, "enemy_heavy": 0.78,
+                 "enemy_marksman": 1.18}[w.id]
+        out[f"weapon.{w.id}.dry"] = [dry_fire(rng, scale)]
+        out[f"weapon.{w.id}.draw"] = [draw(rng, scale=scale)]
+        out[f"weapon.{w.id}.holster"] = [holster(rng, scale)]
         out[f"weapon.{w.id}.shell"] = [casing(rng), casing(rng)]
 
     rng = dsp.rng_for("weapon.sword")

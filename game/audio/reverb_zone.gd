@@ -11,7 +11,7 @@ class_name AudioReverbZone
 extends Area3D
 
 @export_enum("outdoor", "room", "hall") var zone: String = "room"
-@export var wet_db := -6.0
+@export var wet_scale := 1.0
 ## Optional ambience set to switch to while the player is inside (island, facility, ...).
 @export var ambience_set: StringName = &""
 @export var duck_db := 0.0
@@ -33,7 +33,7 @@ func _on_body_entered(body: Node3D) -> void:
 	var audio := _audio()
 	if audio == null:
 		return
-	audio.set_reverb_zone(StringName(zone), wet_db)
+	audio.enter_reverb_zone(StringName("%d" % get_instance_id()), StringName(zone))
 	if not ambience_set.is_empty():
 		audio.ambience.play_set(ambience_set)
 	if duck_db != 0.0:
@@ -49,7 +49,7 @@ func _on_body_exited(body: Node3D) -> void:
 	var audio := _audio()
 	if audio == null:
 		return
-	audio.set_reverb_zone(&"outdoor", 0.0)
+	audio.exit_reverb_zone(StringName("%d" % get_instance_id()))
 	if duck_db != 0.0:
 		audio.unduck("ambience")
 

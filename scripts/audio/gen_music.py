@@ -216,7 +216,7 @@ def render_explore(seconds: float) -> np.ndarray:
     m = Mix(seconds)
 
     d2, a2, f2 = hz("D2"), hz("A2"), hz("F2")
-    m.add(drone((d2, a2), seconds, rng, cutoff=980.0), 0.0, 0.48)
+    m.add(drone((d2, a2), seconds, rng, cutoff=980.0), 0.0, 0.30)
     m.add(drone((f2, hz("C3")), seconds, rng, cutoff=900.0), 0.0, 0.13)
 
     # the noise field: filtered, slowly opening and closing on a bar-rate LFO
@@ -225,7 +225,7 @@ def render_explore(seconds: float) -> np.ndarray:
     bed_r = dsp.bp(dsp.coloured_noise(n_bed, rng, 0.6), 220.0, 2600.0)
     tt = dsp.t_axis(n_bed)
     swell = 0.4 + 0.6 * np.clip(np.sin(2.0 * np.pi * tt / (bar * 4.0)) ** 2, 0.0, 1.0)
-    m.add(np.stack([dsp.norm_unit(bed_l) * swell, dsp.norm_unit(bed_r) * swell]), 0.0, 0.14)
+    m.add(np.stack([dsp.norm_unit(bed_l) * swell, dsp.norm_unit(bed_r) * swell]), 0.0, 0.09)
     air_l = dsp.hp(dsp.white(n_bed, rng), 1500.0) * 0.10
     air_r = dsp.hp(dsp.white(n_bed, rng), 1500.0) * 0.10
     m.add(np.stack([air_l, air_r]), 0.0, 1.0)
@@ -238,15 +238,25 @@ def render_explore(seconds: float) -> np.ndarray:
     )):
         m.add(metal_hit(rng, hz(note) * 4.0), at, 0.42 - 0.01 * i, pan=float(rng.uniform(-0.3, 0.3)))
 
-    # kick: enters in waves
+    # kick: enters in waves and never stops once it has arrived
     kicks = []
-    for b in (4, 6, 8, 10, 12, 13, 14, 15):
+    for b in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
         kicks.append(bar * b)
-        if b >= 12:
+        if b >= 8:
             kicks.append(bar * b + beat * 2.0)
-    kicks.append(bar * 15 + beat * 3.5)
+        if b >= 12:
+            kicks.append(bar * b + beat * 3.5)
     for at in kicks:
-        m.add(kick(rng, weight=0.85), at, 0.52)
+        m.add(kick(rng, weight=0.8), at, 0.80 if at >= bar * 8 else 0.62)
+
+    # a greased 8th pulse from the halfway point: the grid the motif rides on
+    for b in range(8, 16):
+        for e in range(8):
+            if e % 2 == 1:
+                m.add(tock(rng), bar * b + beat * e * 0.5, 0.16, pan=0.2 if e % 4 else -0.2)
+    # and a clang accent closing every other bar
+    for b in range(1, 16, 2):
+        m.add(metal_hit(rng, hz("D3") * 3.0), bar * b + beat * 3.5, 0.18, pan=-0.35)
 
     # sub: D pedal, dropping to Bb at bar 12
     for b in range(16):
@@ -254,9 +264,9 @@ def render_explore(seconds: float) -> np.ndarray:
         m.add(sub_note(root, beat * 3.4, rng), bar * b, 0.20 if b < 8 else 0.26)
 
     # hats: sparse 8ths in the back half
-    for b in range(8, 16):
+    for b in range(4, 16):
         for e in range(8):
-            if e % 2 == 1 and rng.uniform() < 0.55:
+            if e % 2 == 1 and rng.uniform() < 0.6:
                 m.add(hat(rng), bar * b + beat * e * 0.5, 0.16, pan=float(rng.uniform(-0.5, 0.5)))
 
     # the motif: three notes, wide delay, very quiet
@@ -271,7 +281,7 @@ def render_explore(seconds: float) -> np.ndarray:
     m.add(metal_hit(rng, d2 * 8.0), seconds - bar * 0.05, 0.12)
     tone = dsp.bp(dsp.coloured_noise(n_bed, rng, 0.5), 500.0, 2600.0) * 0.09
     m.add(dsp.norm_unit(tone), 0.0, 1.0)
-    return m.master(seconds, reverb_wet=0.18, bright_db=2.2)
+    return m.master(seconds, reverb_wet=0.12, bright_db=2.2)
 
 
 def render_combat(seconds: float) -> np.ndarray:
