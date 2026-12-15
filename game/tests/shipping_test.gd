@@ -43,6 +43,7 @@ func _run() -> void:
 	await _settings_reach_the_level()
 	await _interact_spam()
 	await _medkit_economy()
+	await _ammo_economy()
 	await _ammunition_exhaustion()
 	await _shooting_registers()
 	await _charge_under_fire()
@@ -238,6 +239,72 @@ func _medkit_economy() -> void:
 	await _physics(2)
 
 
+# --- 4b. The gunner's resupply on the real level --------------------------------
+
+## The release sweep's N1: a dry runner had no way back. The plan's magazines are in the world at
+## their anchors, one fills the pouch, the HUD reads the new reserve, and a full pouch refuses one.
+func _ammo_economy() -> void:
+	var placed: Array[MagazinePickup] = []
+	var rifle_mags := 0
+	var pistol_mags := 0
+	for node in level.find_children("*", "MagazinePickup", true, false):
+		var pickup := node as MagazinePickup
+		if pickup == null or pickup.source != &"placed":
+			continue
+		placed.append(pickup)
+		if pickup.ammo_type == &"heavy":
+			rifle_mags += 1
+		else:
+			pistol_mags += 1
+	_check(placed.size() >= 8, "the ammo plan places magazines through the whole route (%d)" % placed.size())
+	_check(rifle_mags >= 4 and pistol_mags >= 3,
+			"both calibres are placed (rifle %d, pistol %d)" % [rifle_mags, pistol_mags])
+	var combat := level.player.get_node_or_null(^"Combat")
+	if not _check(combat != null, "the runner still has a kit"):
+		return
+	var inventory: WeaponInventory = combat.get(&"inventory")
+	var rifle_index := -1
+	for i in inventory.weapons.size():
+		if inventory.weapons[i].definition.ammo_type == &"heavy":
+			rifle_index = i
+	if not _check(rifle_index >= 0, "the gunner carries a rifle"):
+		return
+	inventory.equip(rifle_index)
+	for i in 60:
+		await get_tree().physics_frame
+		if not inventory.is_swapping():
+			break
+	var mag: MagazinePickup = null
+	for pickup in placed:
+		if pickup.ammo_type == &"heavy" and is_instance_valid(pickup) and pickup.visible:
+			mag = pickup
+			break
+	if not _check(mag != null, "a placed rifle magazine is still in the world"):
+		return
+	var hud: RunnerHud = level.get_node_or_null(^"UI/HUD")
+	var before := inventory.reserve_for(&"heavy")
+	level.player.global_position = mag.global_position + Vector3(0.0, 0.0, 0.5)
+	mag.interact(level.player)
+	await _physics(3)
+	_check(inventory.reserve_for(&"heavy") == before + 30,
+			"a placed magazine fills the rifle pouch (%d -> %d)" % [before, inventory.reserve_for(&"heavy")])
+	_check(hud != null and hud.reserve_text() == "x%d" % inventory.reserve_for(&"heavy"),
+			"the HUD reads the new reserve (%s)" % (hud.reserve_text() if hud else "no HUD"))
+	# A full pouch refuses the next one without eating it.
+	inventory.reserve[&"heavy"] = inventory.cap_for(&"heavy")
+	var spare: MagazinePickup = null
+	for pickup in placed:
+		if pickup.ammo_type == &"heavy" and is_instance_valid(pickup) and pickup.visible:
+			spare = pickup
+			break
+	if spare:
+		level.player.global_position = spare.global_position + Vector3(0.0, 0.0, 0.5)
+		_check(not spare.interact(level.player), "a full pouch refuses a placed magazine")
+		_check(spare.visible, "the refused magazine stays in the world")
+		_check(inventory.reserve_for(&"heavy") == inventory.cap_for(&"heavy"),
+				"the reserve holds at its cap (%d)" % inventory.cap_for(&"heavy"))
+
+
 # --- 5. Running dry: ammunition and the blade ---------------------------------
 
 func _ammunition_exhaustion() -> void:
@@ -284,6 +351,11 @@ func _shooting_registers() -> void:
 	var combat := level.player.get_node_or_null(^"Combat")
 	if not _check(combat != null, "the runner still has a kit"):
 		return
+	# Ammunition is carried, not conjured: the live shot below needs rounds in the gun. (Before the
+	# ammo economy, a weapon swap minted a full magazine, so this section never had to load one.)
+	var held: WeaponInstance = (combat.get(&"inventory") as WeaponInventory).current()
+	held.mag_ammo = held.definition.magazine_size
+	await _physics(2)
 	var hits_before := level.hits
 	var heads_before := level.headshots
 	level._on_hit_confirmed({&"zone": DamageInfo.Zone.HEAD})

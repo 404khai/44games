@@ -38,6 +38,12 @@ enum Role { SKIRMISHER, ANCHOR, MARKSMAN, OFFICER }
 @export var has_id_chip := false
 @export var chip_id: StringName = &"captain"
 @export var accent_color := Color("#ff2a3d")
+@export_group("Ammunition")
+## What a gunshot kill can shake loose: the reserve the magazine feeds, the rounds it carries and
+## how often it drops at all. Empty ammo_drop_type means this WARDEN never drops ammunition.
+@export var ammo_drop_type: StringName = &""
+@export var ammo_drop_rounds := 0
+@export var ammo_drop_chance := 0.0
 @export var bark_lines: PackedStringArray = PackedStringArray([
 	"CONTACT",
 	"MOVING",

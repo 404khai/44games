@@ -1,9 +1,11 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/characters/sentinel_model.gd" id="1_p6a36"]
+[ext_resource type="Script" path="res://scripts/characters/killshot_model.gd" id="1_p6a36"]
 [ext_resource type="PackedScene" path="res://assets/characters/killshot/killshot.glb" id="2_rvwnx"]
 [ext_resource type="AnimationLibrary" path="res://assets/characters/killshot/killshot_animation_library.tres" id="3_0sjh2"]
-[ext_resource type="AnimationNodeStateMachine" path="res://scenes/characters/sentinel_animation_tree.tres" id="4_3c5a3"]
+[ext_resource type="AnimationNodeBlendTree" path="res://scenes/characters/killshot_animation_tree.tres" id="4_3c5a3"]
+[ext_resource type="AnimationLibrary" path="res://characters/killshot/killshot_clips.tres" id="5_stance"]
+[ext_resource type="Script" path="res://scripts/player/killshot_animation_tree.gd" id="6_tree"]
 
 [node name="Killshot" type="Node3D" unique_id=2092893238]
 script = ExtResource("1_p6a36")
@@ -12,9 +14,11 @@ script = ExtResource("1_p6a36")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1821899782]
 libraries/ = ExtResource("3_0sjh2")
+libraries/stance = ExtResource("5_stance")
 
 [node name="AnimationTree" type="AnimationTree" parent="." unique_id=597070339]
 tree_root = ExtResource("4_3c5a3")
+script = ExtResource("6_tree")
 anim_player = NodePath("../AnimationPlayer")
 parameters/air/blend_position = 0.0
 parameters/combat_move/speed/blend_position = 0.0

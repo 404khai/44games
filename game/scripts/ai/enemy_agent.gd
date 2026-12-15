@@ -579,8 +579,25 @@ func _on_died(info: DamageInfo) -> void:
 	say("SHELL DOWN")
 	if squad:
 		squad.notify_death(self)
+	_drop_magazine(info)
 	_collapse(info)
 	died.emit(self)
+
+
+## A gunshot kill can shake a magazine loose. Anything else — the blade cone, a takedown, a blast,
+## a fall — leaves the pouch with the body, which is what keeps a melee run from farming ammunition.
+func _drop_magazine(info: DamageInfo) -> void:
+	if archetype == null or info == null:
+		return
+	if info.kind != DamageInfo.Kind.BALLISTIC:
+		return
+	if archetype.ammo_drop_type == &"" or archetype.ammo_drop_rounds <= 0:
+		return
+	if archetype.ammo_drop_chance <= 0.0 or rng.randf() > archetype.ammo_drop_chance:
+		return
+	var at := global_position + Vector3.UP * AmmoDrop.DROP_HEIGHT + get_facing() * 0.45
+	AmmoDrop.spawn(get_parent(), at, archetype.ammo_drop_type, archetype.ammo_drop_rounds,
+			archetype.id)
 
 
 func _collapse(info: DamageInfo) -> void:

@@ -51,6 +51,9 @@ step facility gate res://levels/tests/facility_smoke.tscn
 step structures gate res://levels/tests/structures_smoke.tscn
 step lighting gate res://tests/lighting_smoke.tscn
 step mission gate res://tests/mission_test.tscn
+# The gunner's ammunition economy: magazine pickups feed the right reserve and the HUD, the pouch cap
+# holds, gunshot kills drop magazines (melee kills do not), and the dry butt-stroke still hurts.
+step ammo gate res://tests/ammo_economy_test.tscn
 step flow gate res://tests/flow_test.tscn
 # The release sweep: settings persistence and application, interact spam, the med-kit economy, a dry
 # gun, the charge under fire, death with the charge, the kill floor, pause at any moment, the opening
@@ -59,6 +62,10 @@ step shipping gate res://tests/shipping_test.tscn
 step audio gate res://tests/audio_test.tscn
 step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+# The interface's own geometry: every HUD cluster at both supported resolutions and all five UI
+# scales, and the facility map against the level it draws (rooms, marker, gates, checkpointed fog).
+step hud_layout gate res://tests/hud_layout_test.tscn
+step facility_map gate res://tests/facility_map_test.tscn
 
 # The locomotion gate: every gait of every character, measured off the exported .glb - stride
 # against the speed the controller plays it at, foot contact time, how far a planted sole corner
@@ -88,11 +95,14 @@ grep -E "^  FAIL|^checks:|^FACILITY SMOKE|^works |^Compound|^SubLevels" "$LOG_DI
 grep -E "^  FAIL|^checks:|^STRUCTURES SMOKE" "$LOG_DIR/structures.log"
 grep -E "^  FAIL|^LIGHTING SMOKE" "$LOG_DIR/lighting.log"
 grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
+grep -E "^  FAIL|^AMMO ECONOMY" "$LOG_DIR/ammo.log"
 grep -E "^  FAIL|^checks:|^FLOW TESTS" "$LOG_DIR/flow.log"
 grep -E "^  FAIL|^checks:|^SHIPPING TESTS" "$LOG_DIR/shipping.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
 grep -E "^  FAIL|^checks:|^VEGETATION TESTS|^  buffer:" "$LOG_DIR/vegetation.log"
 grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
 grep -E "^  FAIL|^checks:|^TENDRIL SMOKE" "$LOG_DIR/tendril.log"
+grep -E "^  FAIL|^checks:|^HUD LAYOUT" "$LOG_DIR/hud_layout.log"
+grep -E "^  FAIL|^checks:|^FACILITY MAP" "$LOG_DIR/facility_map.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"
 exit $status

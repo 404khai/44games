@@ -33,6 +33,7 @@ var holder: WeaponHolder
 var inventory: WeaponInventory
 var gun: GunController
 var sword: SwordCombat
+var butt: GunMelee
 var recoil: RecoilController
 var takedown: TakedownSystem
 var feedback: Node
@@ -97,6 +98,13 @@ func _build_nodes() -> void:
 	gun.recoil_requested.connect(_on_recoil)
 	gun.ammo_changed.connect(_on_ammo_changed)
 
+	butt = GunMelee.new()
+	butt.name = "Butt"
+	add_child(butt)
+	butt.recoil_hint.connect(func(strength: float) -> void:
+		if recoil:
+			recoil.nudge(randf_range(-1.0, 1.0) * strength, -strength * 0.6))
+
 	sword = SwordCombat.new()
 	sword.name = "Sword"
 	add_child(sword)
@@ -157,19 +165,33 @@ func _apply_loadout() -> void:
 
 func _equip(definition: WeaponDefinition) -> void:
 	_definition = definition
-	holder.equip(definition.model_scene, definition.model_scale)
+	var weapon := holder.equip(definition.model_scene, definition.model_scale)
+	# The camera aims through whatever is in the hand: a weapon with sight markers gets the
+	# first-person sight picture, a weapon without them keeps the shoulder framing.
+	if player and player.camera_rig:
+		player.camera_rig.sights = WeaponSights.find(weapon)
+		player.camera_rig.sight_time = definition.ads_time
+		if definition.sight_relief > 0.0:
+			player.camera_rig.sight_relief = definition.sight_relief
 	if definition.is_blade():
 		gun.stop()
 		gun.definition = null
+		butt.definition = null
 		sword.configure(definition, player, animator)
 		animator.weapon_kind = WeaponDefinition.Kind.BLADE
 	else:
 		sword.definition = null
+		butt.configure(definition, player, animator)
 		gun.configure(definition, holder, player, inventory, animator, 11)
 		gun.aim_camera = player.camera_rig
 		if inventory.is_swapping():
 			gun.begin_swap(inventory.swap_timer)
 		animator.weapon_kind = WeaponDefinition.Kind.GUN
+		# Killshot's own blend tree carries a pistol stance next to the rifle one; tell it which
+		# sidearm is in the hand so the aim clips match the weapon being sighted.
+		if player and player.animation_tree and player.animation_tree.has_method(&"set_weapon"):
+			var scene_path := definition.model_scene.resource_path if definition.model_scene else ""
+			player.animation_tree.call(&"set_weapon", scene_path.contains("pistol"))
 	loadout_changed.emit(definition)
 
 
@@ -238,6 +260,8 @@ func _melee() -> void:
 		return
 	if sword.definition:
 		sword.attack(false)
+	elif gun.definition and butt:
+		butt.attack()
 
 
 func _interact() -> void:
@@ -323,6 +347,22 @@ func revive() -> void:
 	if inventory.current():
 		_equip(inventory.current().definition)
 	revived.emit()
+
+
+## Put a named weapon in the runner's hands without a swap animation — the intro hands the player the
+## weapon it is already holding so the handoff has nothing to pop.
+func equip_named(id: StringName) -> bool:
+	if inventory == null:
+		return false
+	for i in inventory.weapons.size():
+		if inventory.weapons[i].definition.id != id:
+			continue
+		if inventory.index == i:
+			return true
+		inventory.index = i
+		_equip(inventory.weapons[i].definition)
+		return true
+	return false
 
 
 func get_health() -> HealthComponent:

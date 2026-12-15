@@ -11,11 +11,16 @@ extends Node3D
 signal level_ready
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+## Metres of slack on the interior test once the interior preset is in force, so the environment
+## cannot flip back and forth while the runner stands on a doorway threshold.
+const HYSTERESIS := 1.5
 const SECTOR_DOOR := preload("res://scenes/mission/sector_door.tscn")
 const BOMB := preload("res://scenes/mission/bomb_cradle.tscn")
 const MEDKIT := preload("res://scenes/mission/pickup_medkit.tscn")
 const CHIP := preload("res://scenes/mission/pickup_chip.tscn")
 const SHARD := preload("res://scenes/mission/pickup_shard.tscn")
+const MAGAZINE := preload("res://scenes/mission/pickup_magazine.tscn")
+const AMMO_PLAN_PATH := "res://resources/mission/ammo_plan.tres"
 const ENEMY := preload("res://scenes/combat/enemy.tscn")
 const CRATE_STD := preload("res://assets/props/crate_std/crate_std.glb")
 const CRATE_TALL := preload("res://assets/props/crate_tall/crate_tall.glb")
@@ -49,6 +54,8 @@ const AREAS := {
 ## The camera settles on the mission report this long after extraction; 0 skips straight to it.
 @export var results_delay := 2.2
 @export var spawn_enemies := true
+## Where the route's magazines sit. The default plan is the campaign's own; a level can pass another.
+@export var ammo_plan: AmmoPlan
 @export var objective_debug := false
 
 var player: ThirdPersonCharacter
@@ -313,6 +320,7 @@ func _build_mission_world() -> void:
 	_build_triggers()
 	_build_checkpoints()
 	_build_pickups()
+	_build_ammo_pickups()
 	_build_officer()
 	_build_door()
 	_build_vault()
@@ -485,6 +493,29 @@ func _build_pickups() -> void:
 	]:
 		_pickup(MEDKIT, _at(String(entry[0]), entry[1] as Vector3), PickupItem.Kind.MEDKIT,
 				&"medkit", "M-2")
+
+
+## Magazines along the intended route, straight out of the plan resource: the level thread moves a
+## pickup by editing the plan's anchor and offset, never this file.
+func _build_ammo_pickups() -> void:
+	var plan: AmmoPlan = ammo_plan if ammo_plan else load(AMMO_PLAN_PATH) as AmmoPlan
+	if plan == null:
+		return
+	var placed := 0
+	for entry in plan.placements():
+		var anchor := String(entry.anchor)
+		if not hooks.has(anchor):
+			push_warning("AmmoPlan: no anchor %s for a %s magazine" % [anchor, entry.label()])
+			continue
+		var node := MAGAZINE.instantiate() as MagazinePickup
+		node.name = "Ammo_%s_%02d" % [String(entry.ammo_type()), placed]
+		node.ammo_type = entry.ammo_type()
+		node.count = entry.rounds
+		node.source = &"placed"
+		node.lifetime = 0.0
+		node.position = _at(anchor, entry.offset)
+		_mission_world.add_child(node)
+		placed += 1
 
 
 func _build_officer() -> void:
@@ -785,7 +816,10 @@ func _wire_mission() -> void:
 	director.fallback_transform = Transform3D(Basis(Vector3.UP, _spawn_yaw()),
 			_spawn_anchor() + Vector3(0.0, 1.1, 0.0))
 	director.has_fallback = true
+	# The map's fog is per run: cleared here, restored below only when this entry is a continue.
+	MapReveal.reset()
 	_apply_continue_point()
+	_sync_map()
 	if Game.cli_flag("debug"):
 		director.debug_enabled = true
 
@@ -831,6 +865,10 @@ func _bind_combat_health() -> void:
 	var gun: Node = combat.get(&"gun")
 	if gun and gun.has_signal(&"fired"):
 		gun.fired.connect(_on_shot_fired)
+	# The ammunition readout is fed by the same signal the gun already emits, so a magazine pickup
+	# shows on the HUD the frame it lands.
+	if _hud:
+		_hud.bind_ammo(combat)
 
 
 func _bind_hud() -> void:
@@ -873,6 +911,7 @@ func _on_objective_changed(_id: StringName, state: int) -> void:
 		if focus == &"" and objective_state == MissionState.State.ACTIVE:
 			focus = definition.id
 	_hud.set_objectives(list)
+	_sync_map()
 	if focus != &"":
 		var definition := director.mission.objective(focus)
 		if definition:
@@ -1052,13 +1091,16 @@ func apply_area_environment(at: Vector3) -> void:
 		return
 	var local := at - LevelParts.FACILITY_ORIGIN
 	# Underground (below the yard) or inside one of the works' buildings: the compound's yards
-	# stay in the exterior preset.
-	var underground := local.y < -1.0
-	var in_works := local.y < 1.5 and local.x > -0.5 and local.x < 36.5 \
-			and local.z > -0.5 and local.z < 32.5
-	var in_annex := local.y < 1.5 and ((local.x > -32.5 and local.x < -11.5 \
-			and local.z > -0.5 and local.z < 20.5) or (local.x > 43.5 and local.x < 64.5 \
-			and local.z > -0.5 and local.z < 20.5))
+	# stay in the exterior preset. The test band widens by `HYSTERESIS` once the interior preset is
+	# in force: standing exactly on a threshold while the body idles would otherwise flip the
+	# environment and the sun every frame, and a whole-frame flash reads as the floor strobing.
+	var slack := HYSTERESIS if _inside else 0.0
+	var underground := local.y < -1.0 - slack
+	var in_works := local.y < 1.5 + slack and local.x > -0.5 - slack and local.x < 36.5 + slack \
+			and local.z > -0.5 - slack and local.z < 32.5 + slack
+	var in_annex := local.y < 1.5 + slack and ((local.x > -32.5 - slack and local.x < -11.5 + slack \
+			and local.z > -0.5 - slack and local.z < 20.5 + slack) or (local.x > 43.5 - slack \
+			and local.x < 64.5 + slack and local.z > -0.5 - slack and local.z < 20.5 + slack))
 	var inside := underground or in_works or in_annex
 	if inside != _inside:
 		_inside = inside
@@ -1092,14 +1134,92 @@ func _respawn() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"pause") and _pause and _pause.has_method(&"open"):
+	if event.is_action_pressed(&"pause") and _hud and _hud.map_open():
+		_hud.set_map_open(false)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"pause") and _pause and _pause.has_method(&"open"):
 		_pause.call(&"open")
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"tablet") and _hud and not _is_netrunner():
+		# On a pad, the sheet is the tablet: BACK brings it up for the two runners who have no
+		# cyberdeck. Neuromancer's BACK belongs to his rig, so he keeps the keyboard key.
+		_hud.toggle_map()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"facility_map") and _hud:
+		_hud.toggle_map()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"objective_log") and _hud:
+		_hud.toggle_objectives()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"debug_cycle_environment"):
 		apply_preset((_preset_index + 1) % PRESETS.size())
 	elif event is InputEventMouseButton and event.pressed \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not get_tree().paused:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Everything the facility map draws that the level owns: the works' own origin, the live clearance
+## doors (so a gate on the sheet states the clearance the door actually enforces), the objective
+## waypoints the mission is on, every pickup the level placed, and the extraction pad. The plan's
+## rooms come from `FacilityPlan`, which quotes the layout constants the geometry is built with.
+func _sync_map() -> void:
+	if _hud == null:
+		return
+	var map := _hud.map_node()
+	if map == null:
+		return
+	var waypoints: Array[Dictionary] = []
+	if director:
+		for definition in director.mission.objectives:
+			if director.state.state_of(definition.id) != MissionState.State.ACTIVE:
+				continue
+			var marker: MissionMarker = _markers.get(definition.id)
+			if marker == null:
+				continue
+			waypoints.append({"position": marker.global_position, "kind": &"objective",
+					"label": short_label(definition.title)})
+	var gates: Array[Dictionary] = []
+	for door: SectorDoor in [_door, _vault]:
+		if door == null:
+			continue
+		gates.append({"id": StringName(door.name), "position": door.global_position,
+				"clearance": door.required_clearance, "title": door.clearance_label})
+	var amenities: Array[Dictionary] = []
+	for node in _mission_world.get_children():
+		var item := node as PickupItem
+		if item == null:
+			continue
+		amenities.append({"id": StringName(item.name), "position": item.global_position,
+				"kind": _amenity_kind(item.kind)})
+	map.set_world({
+		"origin": hooks.get("origin", Vector3.ZERO),
+		"gates": gates,
+		"amenities": amenities,
+		"extraction": _extraction.global_position if _extraction else Vector3(INF, INF, INF),
+		"waypoints": waypoints,
+	})
+
+
+## A waypoint's label as the map has room for it: the objective's own words, cut at the first
+## clause so a long mission line does not run across the sheet.
+func short_label(title: String) -> String:
+	var text := title.to_upper()
+	for separator in [" // ", " - ", "  "]:
+		if text.find(separator) > 0:
+			text = text.substr(0, text.find(separator))
+	return text.substr(0, 18)
+
+
+func _amenity_kind(kind: PickupItem.Kind) -> StringName:
+	match kind:
+		PickupItem.Kind.SHARD:
+			return &"shard"
+		PickupItem.Kind.MAGAZINE:
+			return &"magazine"
+		PickupItem.Kind.CHIP:
+			return &"chip"
+		_:
+			return &"medkit"
 
 
 ## The runner HUD's belt strip: one entry per belt item, in the order the belt holds them.

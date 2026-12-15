@@ -48,6 +48,9 @@ enum FireMode { SINGLE, BURST, AUTO }
 @export var ammo_type: StringName = &"light"
 @export_group("Handling")
 @export var ads_time := 0.16
+## Metres behind the rear sight the player's eye sits when aiming down this weapon. A screen optic is
+## looked through from further back than a notch and post; 0 means "whatever the camera's default is".
+@export var sight_relief := 0.0
 @export var swap_time := 0.42
 @export_group("Blade")
 @export var light_damage := 26.0
@@ -60,6 +63,16 @@ enum FireMode { SINGLE, BURST, AUTO }
 @export var parry_window := 0.22
 @export var guard_absorb := 0.8
 @export var finisher_damage := 120.0
+@export_group("Butt-stroke")
+## A gun's close-range strike: the rifle butt or the pistol whip. It costs no ammunition, so it is
+## the answer to an empty magazine or a WARDEN inside the muzzle.
+@export var butt_damage := 24.0
+@export var butt_stagger := 30.0
+@export var butt_reach := 1.75
+@export var butt_cone_degrees := 60.0
+@export var butt_max_targets := 1
+## Authored clip for the strike (the character's own animation set).
+@export var butt_clip: StringName = &""
 
 
 func shot_interval() -> float:

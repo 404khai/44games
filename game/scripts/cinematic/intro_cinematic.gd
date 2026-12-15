@@ -33,6 +33,13 @@ const MODELS := {
 	&"sentinel": "res://scenes/cinematic/runner_sentinel.tscn",
 	&"neuromancer": "res://scenes/cinematic/runner_neuromancer.tscn",
 }
+## What each runner brings through the door. The netrunner's deck is part of his body, so he has no
+## prop: he carries it on his forearm like he does everywhere else.
+const WEAPONS := {
+	&"killshot": &"rifle",
+	&"sentinel": &"sword",
+	&"neuromancer": &"",
+}
 const PRESETS: Array[Dictionary] = [
 	{"name": "Exterior Haze", "scene": "res://environments/preset_exterior_haze.tscn"},
 	{"name": "Drop Storm", "scene": "res://environments/preset_drop_storm.tscn"},
@@ -78,6 +85,7 @@ var hud: VisorHud
 var cam: Camera3D
 var wind: WindFx
 var pose: ProceduralPose
+var carry: CarryPose
 var definition: CharacterDefinition
 var dive := FallSim.new()
 var zone: LandingZone
@@ -93,6 +101,8 @@ var _model: Node3D
 var _hooks: Dictionary = {}
 var _squad: Array[Node3D] = []
 var _squad_poses: Array[ProceduralPose] = []
+var _squad_carries: Array[CarryPose] = []
+var _squad_mate_ids: Array[StringName] = []
 var _squad_phase := 0.0
 var _door_dir := Vector3.FORWARD
 var _door_yaw := 0.0
@@ -349,6 +359,52 @@ func _build_runner() -> void:
 		if skeleton:
 			pose = ProceduralPose.new(skeleton)
 	_update_pose(RunnerPoses.braced(), 1.0)
+	_bind_carry()
+
+
+## What the runner is holding, every frame of the intro. The player's runner drops with the weapon the
+## level will hand him (so nothing pops at the handoff), and the squad carries its own.
+func _bind_carry() -> void:
+	var runner := definition.id if definition != null else &"killshot"
+	var combat := player.get_node_or_null("Combat") as PlayerCombat
+	var weapon: Node3D = null
+	if combat:
+		var wanted: StringName = WEAPONS.get(runner, &"")
+		if wanted != &"":
+			combat.equip_named(wanted)
+		if combat.holder:
+			weapon = combat.holder.current_model
+	carry = CarryPose.adopt(_model, weapon) if weapon else \
+			CarryPose.attach(_model, _weapon_scene(runner))
+
+
+func _weapon_scene(runner: StringName) -> PackedScene:
+	var wanted: StringName = WEAPONS.get(runner, &"")
+	if wanted == &"":
+		return null
+	var path := "res://assets/weapons/%s/%s.glb" % [wanted, wanted]
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as PackedScene
+
+
+## Solve the arms onto the weapon for the state the runner is in, or let them hang if he has none.
+func _update_carry(state: StringName) -> void:
+	if carry == null:
+		return
+	if carry.ready():
+		carry.hold(RunnerPoses.carry_frame(state) if _carries_rifle() else RunnerPoses.blade_frame(), 1.0)
+	else:
+		carry.hang()
+
+
+func _carries_rifle() -> bool:
+	return definition != null and definition.id == &"killshot"
+
+
+## Whether squad mate `i` is the gunner (the rifle carry) or the blade.
+func _carries_rifle_mate(i: int) -> bool:
+	return i < _squad_mate_ids.size() and _squad_mate_ids[i] == &"killshot"
 
 
 func _build_camera() -> void:
@@ -401,6 +457,9 @@ func _build_squad() -> void:
 			var squad_pose := ProceduralPose.new(skel)
 			squad_pose.apply(RunnerPoses.braced(), 1.0)
 			_squad_poses.append(squad_pose)
+		var mate_id: StringName = others[i]
+		_squad_mate_ids.append(mate_id)
+		_squad_carries.append(CarryPose.attach(mate, _weapon_scene(mate_id)))
 		_squad.append(mate)
 
 
@@ -444,6 +503,7 @@ func _enter_beat(next: Beat, restoring := false) -> void:
 			wind.set_speed(11.0)
 			bay.set_wind(11.0)
 			_update_pose(RunnerPoses.braced(), 1.0)
+			_update_carry(&"bay")
 		Beat.EDGE:
 			_hand_over_at_ramp()
 		Beat.DIVE, Beat.FLARE:
@@ -476,6 +536,7 @@ func _step_bay(delta: float) -> void:
 	hud.set_glass(1.0 - smoothstep(0.18, 0.78, t) * 0.34)
 	hud.set_readout(bay.global_position.y - IslandTerrain.SEA_LEVEL, 11.0, "JUMPMASTER  HOLD")
 	_update_pose(RunnerPoses.braced(), 1.0)
+	_update_carry(&"bay")
 	bay.set_wind(11.0)
 	wind.set_speed(11.0)
 	if t >= 1.0:
@@ -508,6 +569,7 @@ func _step_edge(delta: float) -> void:
 	if at_edge and not _jump_requested:
 		hud.set_prompt("JUMP  //  GO")
 	hud.set_readout(0.0, player.get_horizontal_speed(), "SEAL  02  OPEN")
+	_update_carry(&"edge")
 	_squad_step(delta)
 	if _jump_requested:
 		_jump_requested = false
@@ -547,6 +609,7 @@ func _begin_dive() -> void:
 	_model.visible = true
 	player.model_root.transform.basis = _dive_basis()
 	_update_pose(RunnerPoses.leap(), 1.0)
+	_update_carry(&"leap")
 	# Start the dive camera where the shoulder rig was, so the jump swings the view instead of
 	# cutting to it, and carry the rig's fov into the dive curve.
 	_fall_offset = player.camera_rig.camera.global_position - player.global_position
@@ -635,6 +698,7 @@ func _touch_down() -> void:
 	var heavy := clampf((impact_speed - 12.0) / 48.0, 0.0, 1.0)
 	_impact_pose = RunnerPoses.land_absorb() if heavy < 0.45 else RunnerPoses.kneel()
 	_update_pose(_impact_pose, 1.0)
+	_update_carry(&"land")
 	hud.set_phase(&"landed")
 	_impact_flash = 0.35 + 0.65 * heavy
 	hud.set_impact(_impact_flash)
@@ -668,6 +732,7 @@ func _step_landed(delta: float) -> void:
 	if pose != null and _landing_clock < 1.6:
 		var rise := clampf((_landing_clock - landing_hold) / 0.9, 0.0, 1.0)
 		pose.apply_blend(_impact_pose, RunnerPoses.stand_up(), rise)
+		_update_carry(&"land")
 
 
 func _place_runner_on_ground() -> void:
@@ -745,6 +810,7 @@ func _land(skipped: bool) -> void:
 	_place_runner_on_ground()
 	_impact_pose = RunnerPoses.land_absorb()
 	_update_pose(_impact_pose, 1.0)
+	_update_carry(&"land")
 	hud.set_phase(&"landed")
 	hud.set_glass(0.0)
 	hud.set_impact(0.0)
@@ -758,6 +824,13 @@ func _squad_step(delta: float) -> void:
 	_squad_phase += delta
 	for i in _squad_poses.size():
 		_squad_poses[i].tick(delta, 9.0, 0.6, 0.4)
+	for i in _squad_carries.size():
+		var squad_carry: CarryPose = _squad_carries[i]
+		if squad_carry.ready():
+			squad_carry.hold(RunnerPoses.carry_frame(&"squad") if _carries_rifle_mate(i)
+					else RunnerPoses.blade_frame(), 1.0)
+		else:
+			squad_carry.hang()
 	if not _nudging:
 		return
 	_nudge_clock += delta
@@ -897,8 +970,10 @@ func _update_fall_pose() -> void:
 	if beat == Beat.FLARE:
 		pose.apply_blend(RunnerPoses.dive(0.0, buffet * 0.4), RunnerPoses.flare_brake(),
 				clampf(beat_time / 0.35, 0.0, 1.0))
+		_update_carry(&"flare")
 	else:
 		pose.apply(RunnerPoses.dive(clock, buffet), 1.0)
+		_update_carry(&"dive")
 	pose.tick(get_process_delta_time() if is_processing() else 1.0 / 60.0, dive.speed, 2.2, 0.8)
 
 
