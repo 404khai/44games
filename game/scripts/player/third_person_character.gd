@@ -994,6 +994,10 @@ func _load_model() -> void:
 	model_root.add_child(model)
 	if definition:
 		model.scale = Vector3.ONE * definition.model_scale
+		if definition.model_scene:
+			# The shipped rigs are authored facing +Z (Blender's -Y forward); the controller's forward
+			# is -Z, so an unflipped rig runs backwards and holds its sidearm over the wrong shoulder.
+			model.rotation_degrees.y = 180.0
 		if model.has_method(&"apply_definition"):
 			model.call(&"apply_definition", definition)
 	if model.has_method(&"set_height"):

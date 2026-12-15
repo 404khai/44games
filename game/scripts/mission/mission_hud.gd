@@ -1,5 +1,5 @@
 ## Mission HUD: the objective log, the med belt, the carry state, the extraction hold and the state
-## banner, in the DROP interface language (chamfered panels, mono microtext, acid signal colour).
+## banner, in the SECTOR 44 interface language (chamfered panels, mono microtext, acid signal colour).
 class_name MissionHud
 extends Control
 

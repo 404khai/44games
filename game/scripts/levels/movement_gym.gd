@@ -12,7 +12,7 @@ const PRESETS: Array[Dictionary] = [
 
 @export var kill_height := -22.0
 @export var start_preset := 0
-@export var title := "// DROP  -  MOVEMENT GYM"
+@export var title := "// SECTOR 44  -  MOVEMENT GYM"
 
 var player: ThirdPersonCharacter
 var preset_index := 0

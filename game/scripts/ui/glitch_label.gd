@@ -64,7 +64,7 @@ func pulse(duration := 0.14) -> void:
 
 
 func _process(delta: float) -> void:
-	var damped := DropSettings.loaded and DropSettings.reduced_glitch
+	var damped := DropSettings.loaded and DropSettings.reduce_motion
 	if not damped:
 		_timer -= delta
 		if _timer <= 0.0:
@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 
 
 func _set_visible(glitching: bool) -> void:
-	var damped := DropSettings.loaded and DropSettings.reduced_glitch
+	var damped := DropSettings.loaded and DropSettings.reduce_motion
 	_ghost_a.visible = glitching
 	_ghost_b.visible = glitching
 	_ghost_a.modulate.a = 0.45 if damped else 0.75

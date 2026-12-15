@@ -35,7 +35,7 @@ func _process(delta: float) -> void:
 
 
 func _flicker() -> void:
-	_flicker_left = 0.14 if not DropSettings.reduced_glitch else 0.06
+	_flicker_left = 0.14 if not DropSettings.reduce_motion else 0.06
 	_flash = 1.0
 
 

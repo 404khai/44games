@@ -21,6 +21,10 @@ var characters: Array[CharacterDefinition] = [
 	preload("res://characters/neuromancer.tres"),
 ]
 var selected: CharacterDefinition = characters[0]
+## True once something in this session has chosen a runner (the shell, the character select, a test
+## driver). The main menu only restores the persisted pick while nothing has chosen yet, so returning
+## to the shell never overwrites a pick made since boot.
+var runner_chosen := false
 
 ## How far the opening sequence has run (IntroCinematic.Beat: 0 intake, 1 pan, 2 drop, 3 landed),
 ## so a quit mid-sequence resumes at the beat it stopped on instead of replaying from the bay.
@@ -67,6 +71,7 @@ func select_character(id: StringName) -> void:
 	for definition in characters:
 		if definition.id == id:
 			selected = definition
+			runner_chosen = true
 			return
 	push_warning("Unknown character id: %s" % id)
 

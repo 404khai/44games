@@ -1,6 +1,6 @@
 # Structure kits
 
-Four modular environment kits for DROP, built in Blender and assembled in Godot. They exist so the
+Four modular environment kits for SECTOR 44, built in Blender and assembled in Godot. They exist so the
 island's facility is not the only architecture in the game: the oil platform, the derelict towers,
 the Wardens' facility towers and the futuristic skyline pieces all follow the same graphic-realism
 language as [style-guide.md](style-guide.md) and all assemble into real interiors — rooms you can

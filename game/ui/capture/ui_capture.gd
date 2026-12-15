@@ -8,27 +8,39 @@
 extends Node
 
 const SCREENS := {
+	"boot": "res://scenes/ui/boot_screen.tscn",
+	"first_boot": "res://scenes/ui/first_boot.tscn",
 	"main_menu": "res://scenes/ui/main_menu.tscn",
 	"character_select": "res://scenes/ui/character_select.tscn",
 	"briefing": "res://scenes/ui/mission_briefing.tscn",
 	"settings": "res://scenes/ui/settings_screen.tscn",
+	"controls": "res://scenes/ui/controls_help.tscn",
+	"credits": "res://scenes/ui/credits.tscn",
 	"loadout": "res://scenes/ui/loadout_screen.tscn",
 	"results": "res://scenes/ui/mission_results.tscn",
 }
 
 ## name -> [screen, runner, setup]
 const SHOTS := [
-	["main_menu", "main_menu", &"killshot", ""],
-	["character_select_killshot", "character_select", &"killshot", ""],
-	["character_select_sentinel", "character_select", &"sentinel", ""],
-	["character_select_neuromancer", "character_select", &"neuromancer", ""],
-	["briefing_sentinel", "briefing", &"sentinel", ""],
-	["loadout_killshot", "loadout", &"killshot", ""],
-	["results", "results", &"killshot", ""],
-	["settings_graphics", "settings", &"killshot", "tab:0"],
-	["settings_audio", "settings", &"killshot", "tab:1"],
-	["settings_controls", "settings", &"killshot", "tab:2"],
-	["settings_accessibility", "settings", &"killshot", "tab:3"],
+	["01_boot", "boot", &"killshot", ""],
+	["02_first_boot_display", "first_boot", &"killshot", "step:0"],
+	["03_first_boot_audio", "first_boot", &"killshot", "step:1"],
+	["04_first_boot_confirm", "first_boot", &"killshot", "step:2"],
+	["05_main_menu", "main_menu", &"killshot", ""],
+	["06_character_select_killshot", "character_select", &"killshot", ""],
+	["07_character_select_sentinel", "character_select", &"sentinel", ""],
+	["08_character_select_neuromancer", "character_select", &"neuromancer", ""],
+	["09_briefing_killshot", "briefing", &"killshot", ""],
+	["10_briefing_sentinel", "briefing", &"sentinel", ""],
+	["11_loadout_killshot", "loadout", &"killshot", ""],
+	["12_loadout_neuromancer", "loadout", &"neuromancer", ""],
+	["13_settings_graphics", "settings", &"killshot", "tab:0"],
+	["14_settings_audio", "settings", &"killshot", "tab:1"],
+	["15_settings_controls", "settings", &"killshot", "tab:2"],
+	["16_settings_accessibility", "settings", &"killshot", "tab:3"],
+	["17_controls_help", "controls", &"killshot", ""],
+	["18_credits", "credits", &"killshot", ""],
+	["19_results", "results", &"killshot", ""],
 ]
 
 const HUD_SHOTS := [
@@ -41,6 +53,10 @@ const HUD_SHOTS := [
 ]
 
 const PAUSE_SHOTS := ["pause", "pause_loadout", "pause_settings"]
+
+## The three runners as the level actually renders them: the real player scene, its own model, the
+## sidearm the level equips, on the same exterior ground as the HUD shots.
+const RUNNER_SHOTS := [&"killshot", &"sentinel", &"neuromancer"]
 
 var _dir := "/tmp/ui-shots"
 
@@ -57,6 +73,10 @@ func _ready() -> void:
 
 	if opts.has("record"):
 		await _record(String(opts.record), opts)
+	elif opts.has("runners"):
+		for id in RUNNER_SHOTS:
+			if wanted.is_empty() or wanted.has(String(id)):
+				await _capture_runner(id)
 	elif opts.has("hud_only"):
 		for shot in HUD_SHOTS:
 			if wanted.is_empty() or wanted.has(String(shot[0])):
@@ -91,6 +111,9 @@ func _capture_screen(shot: Array) -> void:
 	if setup.begins_with("tab:"):
 		var panel: SettingsPanel = screen.call(&"panel")
 		panel.call(&"_show_tab", int(setup.substr(4)))
+		await _settle(6)
+	elif setup.begins_with("step:"):
+		screen.call(&"_show_step", int(setup.substr(5)))
 		await _settle(6)
 	if name.ends_with("sentinel") and screen.has_method(&"_preview"):
 		screen.call(&"_preview", Game.characters[1], false)
@@ -153,6 +176,50 @@ func _capture_hud(shot: Array) -> void:
 	print("  shot %s" % shot[0])
 	world.queue_free()
 	hud.queue_free()
+	await get_tree().process_frame
+
+
+## The runner in the field, seen from behind at a three-quarter angle the way gameplay shows it: the
+## model, its palette and the sidearm the level equips. Aiming is left off, so this is the idle pose.
+func _capture_runner(id: StringName) -> void:
+	Game.select_character(id)
+	var world := Node3D.new()
+	add_child(world)
+	var preset := (load("res://environments/preset_exterior_haze.tscn") as PackedScene).instantiate()
+	world.add_child(preset)
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(60, 60)
+	ground.mesh = plane
+	world.add_child(ground)
+	var floor_body := StaticBody3D.new()
+	floor_body.collision_layer = 1
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60.0, 1.0, 60.0)
+	shape.shape = box
+	shape.position = Vector3(0.0, -0.5, 0.0)
+	floor_body.add_child(shape)
+	world.add_child(floor_body)
+
+	var player: ThirdPersonCharacter = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
+	# player.tscn ships with a definition baked in, so the level and this capture both have to hand
+	# the runner they want to the body before it enters the tree.
+	player.definition = Game.selected
+	world.add_child(player)
+	player.global_position = Vector3(0.0, 0.05, 0.0)
+	player.model_root.rotation.y = 0.0
+	for i in 45:
+		await get_tree().process_frame
+
+	var cam := Camera3D.new()
+	cam.fov = 46.0
+	world.add_child(cam)
+	cam.look_at_from_position(Vector3(2.35, 1.62, 2.9), Vector3(0.0, 1.02, 0.0), Vector3.UP)
+	await _settle(8)
+	await _save("%s/runner_%s.png" % [_dir, id])
+	print("  shot runner_%s" % id)
+	world.queue_free()
 	await get_tree().process_frame
 
 

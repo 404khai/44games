@@ -18,6 +18,7 @@ func _ready() -> void:
 	add_child(boot)
 	boot.stage(_panel, 0.0, 14.0)
 	boot.play()
+	DropUi.focus_first.call_deferred(_panel)
 
 
 func _back() -> void:
