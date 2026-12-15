@@ -4,12 +4,12 @@
 [ext_resource type="PackedScene" path="res://environments/post/grade_layer.tscn" id="2_m6nja"]
 [ext_resource type="Script" path="res://scripts/lighting/grade_layer.gd" id="3_kilq0"]
 
-[node name="Preset_Menu" type="Node3D" unique_id=1848575633]
+[node name="Preset_Menu" type="Node3D" unique_id=1659965373]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=296430884]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=137056970]
 environment = ExtResource("1_7q8s5")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=539191813]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=79249021]
 transform = Transform3D(0.8290376, -0.29632708, 0.47422248, 0, 0.8480481, 0.52991927, -0.5591929, -0.439323, 0.7030638, 0, 0, 0)
 light_color = Color(0.95686275, 0.9647059, 0.9490196, 1)
 light_energy = 1.7
@@ -20,7 +20,7 @@ shadow_normal_bias = 1.0
 directional_shadow_blend_splits = true
 directional_shadow_max_distance = 30.0
 
-[node name="Grade" type="CanvasLayer" parent="." unique_id=1315304957 instance=ExtResource("2_m6nja")]
+[node name="Grade" type="CanvasLayer" parent="." unique_id=917478514 instance=ExtResource("2_m6nja")]
 layer = -1
 script = ExtResource("3_kilq0")
 preset = "menu"

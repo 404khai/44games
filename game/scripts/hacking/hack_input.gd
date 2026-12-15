@@ -2,7 +2,7 @@
 ## threads own that file). Existing bindings win: if a level or the project already defines an
 ## action, nothing is overwritten.
 ##
-##	Cyber sight   hold X        Cyberdeck  hold V      Tablet   hold T
+##	Cyber sight   hold X        Cyberdeck  hold V      Tablet   hold T     Tendril  H
 ##	Quickhack     LMB (fire)    Tag        E           Help     R
 ##	Select hack   F5-F9, wheel Debug net  F3
 ##
@@ -23,6 +23,7 @@ const ACTIONS := {
 	&"hack_prev": [KEY_BRACKETLEFT],
 	&"hack_debug": [KEY_F3],
 	&"hack_cloak": [KEY_Z],
+	&"tendril_lash": [KEY_H],
 }
 
 const PAD_ACTIONS := {
@@ -30,6 +31,7 @@ const PAD_ACTIONS := {
 	&"cyberdeck": [JOY_BUTTON_RIGHT_STICK],
 	&"tablet": [JOY_BUTTON_BACK],
 	&"hack_debug": [JOY_BUTTON_DPAD_UP],
+	&"tendril_lash": [JOY_BUTTON_DPAD_RIGHT],
 }
 
 const KEYCAPS := {
@@ -41,6 +43,7 @@ const KEYCAPS := {
 	&"reload": "R",
 	&"hack_debug": "F3",
 	&"hack_cloak": "Z",
+	&"tendril_lash": "H",
 	&"hack_select_1": "F5",
 	&"hack_select_2": "F6",
 	&"hack_select_3": "F7",
@@ -61,6 +64,8 @@ static func ensure() -> void:
 			event.physical_keycode = key
 			InputMap.action_add_event(action, event)
 		for button in PAD_ACTIONS.get(action, []):
+			if _pad_taken(action, button):
+				continue
 			var pad := InputEventJoypadButton.new()
 			pad.button_index = button
 			InputMap.action_add_event(action, pad)
@@ -70,12 +75,31 @@ static func ensure() -> void:
 ## That is why the quickhack row is F5-F9 and not 1-5 (weapon_swap owns 1).
 static func _key_taken(action: StringName, key: int) -> bool:
 	for other in InputMap.get_actions():
-		if other == action:
+		if other == action or _is_ui_nav(other):
 			continue
 		for event in InputMap.action_get_events(other):
 			if event is InputEventKey and (event as InputEventKey).physical_keycode == key:
 				return true
 	return false
+
+
+## Same rule for the pad: a button the game already uses (A jumps, L1 interacts) stays with it.
+static func _pad_taken(action: StringName, button: int) -> bool:
+	for other in InputMap.get_actions():
+		if other == action or _is_ui_nav(other):
+			continue
+		for event in InputMap.action_get_events(other):
+			if event is InputEventJoypadButton \
+					and (event as InputEventJoypadButton).button_index == button:
+				return true
+	return false
+
+
+## Godot's own `ui_*` actions own the dpad and the face buttons for menu navigation. They are not
+## game bindings: a gameplay action may share a button with the UI layer, which only reads it while
+## the tree is unpaused and a menu has focus.
+static func _is_ui_nav(action: StringName) -> bool:
+	return String(action).begins_with("ui_")
 
 
 static func keycap(action: StringName) -> String:

@@ -33,7 +33,7 @@ func tick(delta: float, intensity := 1.0) -> void:
 	_clock += delta
 	var pulse := 0.65 + 0.35 * sin(_clock * 3.1)
 	if _ring_material:
-		_ring_material.emission_energy_multiplier = (1.6 + 2.4 * pulse) * intensity
+		_ring_material.emission_energy_multiplier = (1.3 + 1.8 * pulse) * intensity
 	if _beam_material:
 		_beam_material.albedo_color.a = (0.05 + 0.05 * pulse) * intensity
 	if _head:
@@ -43,7 +43,9 @@ func tick(delta: float, intensity := 1.0) -> void:
 
 
 func _build() -> void:
-	_ring_material = _glow(ACID, 3.0)
+	# Acid at 2.4: bright enough to be the one marker in the haze, low enough that AgX keeps its
+	# colour instead of clipping it to white (the level threads' lesson on emissive values).
+	_ring_material = _glow(ACID, 2.4)
 	_ring = MeshInstance3D.new()
 	_ring.name = "Ring"
 	var torus := TorusMesh.new()
@@ -132,7 +134,7 @@ func _build() -> void:
 	pip.radius = 0.26
 	pip.height = 0.52
 	_head.mesh = pip
-	_head.material_override = _glow(ORANGE, 4.0)
+	_head.material_override = _glow(ORANGE, 2.0)
 	_head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_head.position.y = 2.4
 	add_child(_head)

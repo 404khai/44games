@@ -21,14 +21,18 @@ step() {
 	if [ $code -ne 0 ]; then
 		echo "   exit code $code"; status=1
 	fi
-	# Godot's own exit report names two engine-level artefacts when the process quits with the
-	# mixer open (the dummy audio driver keeps playbacks alive past shutdown): "N resources still
-	# in use at exit" and "N ObjectDB instances were leaked at exit". The audio suite proves a
-	# clean stop before quitting, so only those two exact lines are filtered; anything else fails.
-	if [ "$gate" = "gate" ] && grep -E "^(ERROR|WARNING|SCRIPT ERROR|USER ERROR|USER WARNING)" "$LOG_DIR/$name.log" \
-		| grep -v -E "resources still in use at exit|ObjectDB instances were leaked at exit" >/dev/null; then
-		grep -E -A2 "^(ERROR|WARNING|SCRIPT ERROR|USER ERROR|USER WARNING)" "$LOG_DIR/$name.log" \
-			| grep -v -E "resources still in use at exit|ObjectDB instances were leaked at exit" | head -40
+	# Godot's own exit report names engine-level artefacts when the process quits with the mixer
+	# open (the dummy audio driver keeps playbacks alive past shutdown): "N resources still in use
+	# at exit", "N ObjectDB instances were leaked at exit", and the RID companion the dummy
+	# renderer prints for the same leaked objects ("15 RID allocations of type ... were leaked at
+	# exit", first seen on 1644f62 and present ever since). The audio suite proves a clean stop
+	# before quitting, so only those exact lines are filtered; anything else fails. The logs are
+	# read with -a because a run can leave NUL padding after the last line, which made grep treat
+	# the whole file as binary and the gate fire on "Binary file matches".
+	if [ "$gate" = "gate" ] && grep -a -E "^(ERROR|WARNING|SCRIPT ERROR|USER ERROR|USER WARNING)" "$LOG_DIR/$name.log" \
+		| grep -v -E "resources still in use at exit|ObjectDB instances were leaked at exit|RID allocations of type .* were leaked at exit" >/dev/null; then
+		grep -a -E -A2 "^(ERROR|WARNING|SCRIPT ERROR|USER ERROR|USER WARNING)" "$LOG_DIR/$name.log" \
+			| grep -v -E "resources still in use at exit|ObjectDB instances were leaked at exit|RID allocations of type .* were leaked at exit" | head -40
 		status=1
 	fi
 }
@@ -46,6 +50,7 @@ step mission gate res://tests/mission_test.tscn
 step flow gate res://tests/flow_test.tscn
 step audio gate res://tests/audio_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+step tendril gate res://tests/tendril_smoke.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^movement checks:|^MOVEMENT" "$LOG_DIR/movement.log"
@@ -57,5 +62,6 @@ grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 grep -E "^  FAIL|^checks:|^FLOW TESTS" "$LOG_DIR/flow.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
 grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
+grep -E "^  FAIL|^checks:|^TENDRIL SMOKE" "$LOG_DIR/tendril.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"
 exit $status

@@ -327,7 +327,12 @@ func _build_runner() -> void:
 			definition = custom_definition
 	else:
 		runner_id = definition.id if definition != null else &"killshot"
-	var model_scene: PackedScene = load(MODELS.get(runner_id, MODELS[&"killshot"]))
+	# A runner without a cinematic model keeps the null scene so the player falls back to the
+	# placeholder, the same way character select does; falling back to Killshot's body put another
+	# runner inside Killshot's rig whenever a third runner was selected.
+	var model_scene: PackedScene = null
+	if MODELS.has(runner_id):
+		model_scene = load(MODELS[runner_id])
 	var custom := definition.duplicate() as CharacterDefinition
 	custom.model_scene = model_scene
 	player = PLAYER_SCENE.instantiate() as ThirdPersonCharacter
