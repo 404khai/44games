@@ -3,6 +3,7 @@
 extends Node
 
 const ErrorCapture := preload("res://tests/error_capture.gd")
+const AnimationSuite := preload("res://tests/animation_suite.gd")
 const SCAN_DIRS := ["res://scenes", "res://environments", "res://characters", "res://materials", "res://ui", "res://scripts"]
 const SCENE_DIRS := ["res://scenes", "res://environments"]
 const GRAYBOX := "res://scenes/levels/graybox.tscn"
@@ -26,6 +27,7 @@ func _run() -> void:
 		await _smoke_scene(path)
 	await _controller_suite()
 	await _cinematic_suite()
+	await _animation_suite()
 
 
 func _smoke_scene(path: String) -> void:
@@ -178,6 +180,11 @@ func _controller_suite() -> void:
 
 	level.queue_free()
 	await get_tree().process_frame
+
+
+func _animation_suite() -> void:
+	var suite := AnimationSuite.new(get_tree())
+	await suite.run(_check)
 
 
 func _vault_check(player: ThirdPersonCharacter, from: Vector3, height: float, expect: bool) -> void:
