@@ -1,8 +1,9 @@
-[gd_scene format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/third_person_character.gd" id="1_ctrl"]
 [ext_resource type="Script" path="res://scripts/player/shoulder_camera.gd" id="2_cam"]
 [ext_resource type="Resource" path="res://characters/killshot.tres" id="3_def"]
+[ext_resource type="Script" path="res://scripts/combat/player_combat.gd" id="4_combat"]
 
 [node name="Player" type="CharacterBody3D" groups=["player"]]
 collision_layer = 2
@@ -33,3 +34,6 @@ current = true
 fov = 70.0
 near = 0.05
 far = 600.0
+
+[node name="Combat" type="Node" parent="."]
+script = ExtResource("4_combat")

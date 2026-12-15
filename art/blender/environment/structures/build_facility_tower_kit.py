@@ -100,11 +100,10 @@ def wall(name: str, feature: str = None, stencil: str = None):
     if feature:
         p.box((BAY - 1.4, 0.05, WALL_H - 1.5), loc=(0, -WALL_T / 2 - 0.02, WALL_H / 2 - 0.2),
               material=feature, bevel=0.006)
-        p.quad(1.5, 1.5, loc=(1.5, -WALL_T / 2 - 0.06, WALL_H / 2 + 0.1),
-               material=kit.decal("decal_bay_07.png", 1.2))
+        p.mark(1.5, 1.5, (1.5, 0.0, WALL_H / 2 + 0.1), kit.decal("decal_bay_07.png", 1.2),
+               WALL_T + 0.05)
     if stencil:
-        p.quad(3.2, 1.6, loc=(-0.9, -WALL_T / 2 - 0.007, WALL_H * 0.55),
-               material=kit.decal(stencil, 1.2))
+        p.mark(3.2, 1.6, (-0.9, 0.0, WALL_H * 0.55), kit.decal(stencil, 1.2), WALL_T)
     p.box((BAY, WALL_T + 0.02, 0.12), loc=(0, 0, 0.06), material="SteelDark", bevel=0.004)
     return p
 
@@ -128,10 +127,9 @@ def antechamber():
           bevel=0.006)
     p.box((0.30, 0.30, 0.10), loc=(2.05, -WALL_T / 2 - 0.28, 1.54), material="Graphite",
           bevel=0.006)
-    p.quad(2.4, 1.2, loc=(-0.2, -WALL_T / 2 - 0.007, 3.9), material=kit.decal("decal_wardens_stencil.png", 1.2))
+    p.mark(2.4, 1.2, (-0.2, 0.0, 3.9), kit.decal("decal_wardens_stencil.png", 1.2), WALL_T)
     for sx in (-1, 1):
-        p.quad(0.5, 0.7, loc=(sx * 2.0, -WALL_T / 2 - 0.007, 1.9),
-               material=kit.decal("decal_clearance_c2.png", 1.1))
+        p.mark(0.5, 0.7, (sx * 2.0, 0.0, 1.9), kit.decal("decal_clearance_c2.png", 1.1), WALL_T)
     return p
 
 

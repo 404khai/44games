@@ -248,8 +248,12 @@ def uplink_shell():
         door.box((0.36, 0.26, 3.4), loc=(sx * 1.48, -0.02, 1.7), material="Acid", bevel=0.004)
     door.box((3.8, 0.3, 0.22), loc=(0, 0, 3.42), material="SteelDark", bevel=0.006)
     door.box((3.4, 0.06, 0.08), loc=(0, -0.14, 3.28), material="StripAcid", bevel=0.0)
-    door.quad(2.6, 1.3, loc=(0, -0.11, 3.85), material=kit.decal("decal_uplink_mark.png", 1.2))
-    door.quad(0.6, 0.9, loc=(1.9, -0.15, 1.7), material=kit.decal("decal_clearance_c2.png", 1.1))
+    # The wall is placed with a half turn, which mirrors the decal's own U axis: mirror the UVs
+    # back so the lettering reads from the approach instead of backwards.
+    door.quad(2.6, 1.3, loc=(0, -0.11, 3.85), mirror=True,
+              material=kit.decal("decal_uplink_mark.png", 1.2))
+    door.quad(0.6, 0.9, loc=(1.9, -0.15, 1.7), mirror=True,
+              material=kit.decal("decal_clearance_c2.png", 1.1))
 
     leaf = kit.piece("door_leaf_future")
     w, h = 3.4, 3.3

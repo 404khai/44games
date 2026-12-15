@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/weapons/pistol/pistol.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"pistol"
+display_name = "BLANK SLATE V11"
+kind = 0
+fire_mode = 0
+model_scene = ExtResource("2_model")
+model_scale = 1.0
+damage = 26.0
+stagger = 12.0
+rpm = 320.0
+burst_count = 3
+burst_rpm = 900.0
+projectile_speed = 0.0
+range_m = 120.0
+falloff_start = 24.0
+falloff_end = 55.0
+falloff_minimum = 0.55
+hip_spread = 1.9
+ads_spread = 0.22
+moving_spread = 2.2
+bloom_per_shot = 0.55
+max_bloom = 2.4
+bloom_settle = 5.5
+recoil_pitch = 0.95
+recoil_yaw = 0.28
+recoil_recovery = 8.0
+view_kick = 0.03
+magazine_size = 12
+reserve_start = 72
+reserve_max = 180
+reload_time = 1.2
+reload_empty_time = 1.6
+ammo_type = &"light"
+ads_time = 0.15
+swap_time = 0.38

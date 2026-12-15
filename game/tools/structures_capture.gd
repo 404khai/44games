@@ -47,9 +47,11 @@ func _ready() -> void:
 	var settle := int(opts.get("settle", "10"))
 	var level := path.get_file().get_basename()
 	var scene := (load(path) as PackedScene).instantiate()
+	add_child(scene)
+	# After the level's own _ready: the showcase applies its start preset there, so forcing one
+	# before the node enters the tree is silently overridden.
 	if scene.has_method(&"apply_preset") and opts.has("preset"):
 		scene.call(&"apply_preset", int(opts["preset"]))
-	add_child(scene)
 	for node in scene.find_children("*", "RunnerHud", true, false):
 		(node as CanvasItem).visible = false
 	for node in scene.find_children("*", "CanvasLayer", true, false):
