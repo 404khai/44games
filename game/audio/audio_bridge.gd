@@ -54,9 +54,9 @@ func _scan() -> void:
 
 
 func _on_node_added(node: Node) -> void:
-	if node is ThirdPersonCharacter and player == null:
+	if node is ThirdPersonCharacter and (player == null or not is_instance_valid(player)):
 		_bind_player(node as ThirdPersonCharacter)
-	elif node is SliceDirector and director == null:
+	elif node is SliceDirector and (director == null or not is_instance_valid(director)):
 		_bind_director(node as SliceDirector)
 
 
@@ -122,14 +122,20 @@ func _play_reload(weapon: StringName, position: Vector3) -> void:
 	_reload_token += 1
 	var token := _reload_token
 	Audio.play_weapon_foley(weapon, &"mag_out", position)
-	await get_tree().create_timer(0.42).timeout
-	if token != _reload_token:
+	await _after(0.42)
+	if token != _reload_token or not is_inside_tree():
 		return
 	Audio.play_weapon_foley(weapon, &"mag_in", position)
-	await get_tree().create_timer(0.55).timeout
-	if token != _reload_token:
+	await _after(0.55)
+	if token != _reload_token or not is_inside_tree():
 		return
 	Audio.play_weapon_foley(weapon, &"bolt", position)
+
+
+func _after(seconds: float) -> void:
+	var timer := get_tree().create_timer(seconds)
+	timer.timeout.connect(func() -> void: pass)
+	await timer.timeout
 
 
 func _play_swap(previous: StringName, position: Vector3) -> void:
@@ -139,6 +145,9 @@ func _play_swap(previous: StringName, position: Vector3) -> void:
 		Audio.play_weapon_foley(previous, &"holster", position)
 	_weapon_index = 0 if _weapon_index == 1 else 1
 	var next := current_weapon()
+	await _after(0.14)          # holster, reach, draw: two foley sounds, not one stack
+	if not is_inside_tree():
+		return
 	if next == &"sword":
 		Audio.play_2d(&"weapon.sword.draw", {"bus": "sfx"})
 	else:
@@ -151,11 +160,11 @@ func _play_swap(previous: StringName, position: Vector3) -> void:
 
 func _on_state_changed(state: StringName) -> void:
 	_state = state
-	if state == &"jump" or state == &"fall":
+	if state == &"jump":
+		# the controller emits jump at takeoff and fall at apex: only one of them is a launch
 		_stride_accum = 0.0
-		Audio.play_footstep(_runner_id(), _surface_under(player.global_position), player.global_position)
 		Audio.play(_jump_event(), player.global_position)
-	elif state == &"vault" or state == &"mantle":
+	elif state == &"fall" or state == &"vault" or state == &"mantle":
 		_stride_accum = 0.0
 
 
@@ -167,11 +176,12 @@ func _on_landed(fall_speed: float) -> void:
 		Audio.play(&"movement.player.land_hard", position)
 	else:
 		Audio.play(StringName("movement.%s.land" % _runner_id()), position)
-	Audio.play(_surface_step_event(_surface_under(position)), position, {"volume_db": -6.0})
+	Audio.play_footstep(_runner_id(), _surface_under(position), position,
+		{"volume_db": -5.0, "no_occlusion": true})
 
 
 func _on_vaulted(_height: float) -> void:
-	if player == null:
+	if player == null or not is_instance_valid(player):
 		return
 	Audio.play_footstep(_runner_id(), _surface_under(player.global_position), player.global_position)
 
@@ -233,10 +243,6 @@ func _surface_under(position: Vector3) -> StringName:
 				return &"soil"
 			cursor = cursor.get_parent()
 	return &"concrete"
-
-
-func _surface_step_event(_surface: StringName) -> StringName:
-	return &"impact.concrete"
 
 
 # ---------------------------------------------------------------------------------------------

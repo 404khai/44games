@@ -503,15 +503,21 @@ def trim_tail(x: np.ndarray, threshold_db: float = -70.0, keep: float = 0.06,
 
 
 def loopify(x: np.ndarray, loop_len: int, fade_ms: float = 0.0) -> np.ndarray:
-    """Fold the rendered tail beyond `loop_len` back over the head for a seamless loop."""
+    """Close a loop whose render ran past `loop_len`.
+
+    The tail is crossfaded into the head with equal-gain curves rather than added, so the loop's
+    first second is not hotter than the rest (adding the tail raises the head by up to +7 dB on a
+    dense bed) and there is still no seam.
+    """
     n = loop_len
     if len(x) < n:
         x = np.pad(x, (0, n - len(x)))
     out = x[:n].copy()
     tail = x[n:]
     if len(tail) > 0:
-        m = min(len(tail), n)
-        out[:m] += tail[:m]
+        k = min(len(tail), n // 3)
+        ramp = np.linspace(0.0, 1.0, k)
+        out[:k] = out[:k] * ramp + tail[:k] * (1.0 - ramp)
     if fade_ms > 0:
         k = min(nsamp(fade_ms / 1000.0), n // 4)
         ramp = np.linspace(0.0, 1.0, k)

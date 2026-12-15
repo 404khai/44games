@@ -22,7 +22,14 @@ const POOL_3D := 28
 const POOL_2D := 10
 const OCCLUSION_BUSES: Array[StringName] = [&"sfx", &"sfx_occluded_1", &"sfx_occluded_2",
 	&"sfx_occluded_3"]
-const DEFAULT_SEND := &"sfx_room"
+const OCCLUSION_QUERIES_PER_FRAME := 8
+## Reverb presets applied to the in-line reverb on the sfx and ambience buses. `wet` is the only
+## thing that moves: dry always stays at 1.0, so a room adds space instead of taking the attack.
+const REVERB_ZONES := {
+	&"outdoor": {"wet": 0.0, "room_size": 0.2, "damping": 0.7, "predelay": 0.0},
+	&"room": {"wet": 0.24, "room_size": 0.45, "damping": 0.55, "predelay": 22.0},
+	&"hall": {"wet": 0.36, "room_size": 0.88, "damping": 0.4, "predelay": 48.0},
+}
 
 var manifest: Dictionary = {}
 var events: Dictionary = {}
@@ -44,8 +51,10 @@ var _base_volume: Dictionary = {}
 var _duck_db: Dictionary = {}
 var _duck_target: Dictionary = {}
 var _duck_until: Dictionary = {}
-var _reverb_zone: StringName = &""
-var _reverb_send: StringName = DEFAULT_SEND
+var _reverb_zone: StringName = &"outdoor"
+var _zone_stack: Array[Dictionary] = []
+var _occlusion_queries := 0
+var _reverb_wet := 0.0
 
 
 func _ready() -> void:
@@ -100,6 +109,7 @@ func _shutdown() -> void:
 
 
 func _process(delta: float) -> void:
+	_occlusion_queries = 0
 	_advance_fades(delta)
 	var now := Time.get_ticks_msec() / 1000.0
 	for bus_name: String in _duck_db.keys():
@@ -306,14 +316,19 @@ func _pitch_for(entry: Dictionary, options: Dictionary) -> float:
 
 
 func _take_voice_3d() -> AudioStreamPlayer3D:
-	for i in _voices_3d.size():
-		var index := (_cursor_3d + i) % _voices_3d.size()
-		if not _voices_3d[index].playing:
-			_cursor_3d = (index + 1) % _voices_3d.size()
-			return _voices_3d[index]
-	var fallback := _voices_3d[_cursor_3d]
-	_cursor_3d = (_cursor_3d + 1) % _voices_3d.size()
-	return fallback
+	var quietest: AudioStreamPlayer3D = null
+	var quietest_left := INF
+	for voice in _voices_3d:
+		if not voice.playing:
+			return voice
+		var remaining := INF
+		if voice.stream != null:
+			remaining = voice.stream.get_length() - voice.get_playback_position()
+		if remaining < quietest_left or (is_equal_approx(remaining, quietest_left)
+				and quietest != null and voice.volume_db < quietest.volume_db):
+			quietest_left = remaining
+			quietest = voice
+	return quietest if quietest != null else _voices_3d[0]
 
 
 func _take_voice_2d() -> AudioStreamPlayer:
@@ -359,7 +374,7 @@ func play_loop(event: StringName, emitter: Node3D = null) -> Node:
 		var flat := AudioStreamPlayer.new()
 		flat.stream = stream
 		flat.bus = StringName(str(entry.get("bus", "ambience")))
-		flat.volume_db = float(entry.get("gain_db", 0.0)) - 80.0
+		flat.volume_db = float(entry.get("gain_db", 0.0))
 		add_child(flat)
 		player = flat
 	(player as Node).set_meta(&"audio_event", event)
@@ -381,8 +396,8 @@ func fade_loop(event: StringName, target_db: float, seconds := 1.0) -> void:
 	if not _loops.has(event):
 		return
 	var entry: Dictionary = events.get(String(event), {})
-	_register_fade(event, _loops[event], float(entry.get("gain_db", 0.0)) + target_db, seconds,
-		false)
+	_register_fade(_fade_key(_loops[event]), _loops[event],
+		float(entry.get("gain_db", 0.0)) + target_db, seconds, false)
 
 
 func stop_loop(event: StringName, fade := 0.4) -> void:
@@ -390,11 +405,14 @@ func stop_loop(event: StringName, fade := 0.4) -> void:
 		return
 	var player: Node = _loops[event]
 	_loops.erase(event)
+	# fades are keyed by the player, so a new loop on the same event cannot inherit (or cancel)
+	# the outgoing player's fade and leave it playing forever
+	var key := _fade_key(player)
 	if fade <= 0.01:
-		_loop_fades.erase(event)
+		_loop_fades.erase(key)
 		player.queue_free()
 		return
-	_register_fade(event, player, -80.0, fade, true)
+	_register_fade(key, player, -80.0, fade, true)
 
 
 func _loop_volume(player: Node) -> float:
@@ -405,9 +423,13 @@ func _loop_volume(player: Node) -> float:
 	return 0.0
 
 
-func _register_fade(event: StringName, player: Node, to_db: float, seconds: float,
+func _fade_key(player: Node) -> StringName:
+	return StringName("fade_%d" % player.get_instance_id())
+
+
+func _register_fade(key: StringName, player: Node, to_db: float, seconds: float,
 		free_after: bool) -> void:
-	_loop_fades[event] = {
+	_loop_fades[key] = {
 		"player": player,
 		"from": _loop_volume(player),
 		"to": to_db,
@@ -471,6 +493,9 @@ func occlusion_steps(source: Vector3) -> int:
 	var from := camera.global_position
 	if from.distance_to(source) < 1.2:
 		return 0
+	if _occlusion_queries >= OCCLUSION_QUERIES_PER_FRAME:
+		return 0      # beyond this frame's budget: treat as clear rather than stalling the frame
+	_occlusion_queries += 1
 	var space := camera.get_world_3d().direct_space_state
 	var hits := 0
 	var origin := from
@@ -478,6 +503,7 @@ func occlusion_steps(source: Vector3) -> int:
 		var query := PhysicsRayQueryParameters3D.create(origin, source)
 		query.collide_with_areas = false
 		query.collide_with_bodies = true
+		query.hit_from_inside = true
 		var hit := space.intersect_ray(query)
 		if hit.is_empty():
 			break
@@ -486,34 +512,58 @@ func occlusion_steps(source: Vector3) -> int:
 	return clampf(hits, 0, 3)
 
 
-## Switch the wet send for the room the listener is standing in.
-func set_reverb_zone(zone: StringName, wet_db := -6.0) -> void:
+## Set the room the listener is standing in. The dry path never changes: only the in-line
+## reverb's wet level and shape move, so a gunshot indoors still has its attack.
+func set_reverb_zone(zone: StringName, wet_scale := 1.0) -> void:
+	var preset: Dictionary = REVERB_ZONES.get(zone, REVERB_ZONES[&"outdoor"])
 	_reverb_zone = zone
-	var send := &"Master"
-	match zone:
-		&"room":
-			send = &"sfx_room"
-		&"hall":
-			send = &"sfx_hall"
-		&"outdoor", &"none", &"":
-			send = &"Master"
-		_:
-			send = DEFAULT_SEND
-	var sfx_index := AudioServer.get_bus_index("sfx")
-	if sfx_index >= 0 and send != _reverb_send:
-		AudioServer.set_bus_send(sfx_index, send)
-		_reverb_send = send
-	for bus_name: String in ["sfx_room", "sfx_hall"]:
+	for bus_name: String in ["sfx", "ambience"]:
 		var index := AudioServer.get_bus_index(bus_name)
 		if index < 0:
 			continue
-		var active := (send == StringName(bus_name))
-		AudioServer.set_bus_volume_db(index, wet_db if active else -60.0)
-	var ambience_index := AudioServer.get_bus_index("ambience")
-	var ambient_wet := AudioServer.get_bus_index("ambience_room")
-	if ambience_index >= 0 and ambient_wet >= 0:
-		AudioServer.set_bus_send(ambience_index, &"ambience_room" if zone != &"outdoor" else &"Master")
-		AudioServer.set_bus_volume_db(ambient_wet, wet_db - 4.0 if zone != &"outdoor" else -60.0)
+		var reverb := _bus_reverb(index)
+		if reverb == null:
+			continue
+		var bus_scale := 1.0 if bus_name == "sfx" else 0.75
+		reverb.dry = 1.0
+		reverb.wet = clampf(float(preset["wet"]) * wet_scale * bus_scale, 0.0, 0.9)
+		reverb.room_size = float(preset["room_size"])
+		reverb.damping = float(preset["damping"])
+		reverb.predelay_msec = float(preset["predelay"])
+	_reverb_wet = float(preset["wet"]) * wet_scale
+
+
+func _bus_reverb(bus_index: int) -> AudioEffectReverb:
+	for effect_index in AudioServer.get_bus_effect_count(bus_index):
+		var effect := AudioServer.get_bus_effect(bus_index, effect_index)
+		if effect is AudioEffectReverb:
+			return effect as AudioEffectReverb
+	return null
+
+
+func reverb_wet() -> float:
+	return _reverb_wet
+
+
+## Zones stack: entering one pushes it, leaving pops it, and the top of the stack wins. This keeps
+## a corridor inside a bay from flicking the whole facility back to dry on the way out.
+func enter_reverb_zone(id: StringName, zone: StringName) -> void:
+	_zone_stack = _zone_stack.filter(func(entry: Dictionary) -> bool: return entry["id"] != id)
+	_zone_stack.append({"id": id, "zone": zone})
+	set_reverb_zone(zone)
+
+
+func exit_reverb_zone(id: StringName) -> void:
+	_zone_stack = _zone_stack.filter(func(entry: Dictionary) -> bool: return entry["id"] != id)
+	var zone: StringName = &"outdoor"
+	if not _zone_stack.is_empty():
+		zone = StringName(_zone_stack[_zone_stack.size() - 1]["zone"])
+	set_reverb_zone(zone)
+
+
+func reverb_of(bus_name: String) -> AudioEffectReverb:
+	var index := AudioServer.get_bus_index(bus_name)
+	return _bus_reverb(index) if index >= 0 else null
 
 
 func reverb_zone() -> StringName:
@@ -556,14 +606,15 @@ func play_impact(surface: StringName, position: Vector3) -> void:
 	play(StringName("impact.%s" % (key if known.has(key) else "concrete")), position)
 
 
-func play_footstep(actor: StringName, surface: StringName, position: Vector3) -> void:
+func play_footstep(actor: StringName, surface: StringName, position: Vector3,
+		options: Dictionary = {}) -> void:
 	var key := String(surface)
 	if not ["concrete", "metal", "soil"].has(key):
 		key = "concrete"
 	var event := StringName("footstep.%s.%s" % [actor, key])
 	if not has_event(event):
 		event = StringName("footstep.gunner.%s" % key)
-	play(event, position)
+	play(event, position, options)
 
 
 ## Low-health heartbeat: the HUD asks for it, the mixer owns the loop and its level.

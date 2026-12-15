@@ -4,7 +4,7 @@ The soundtrack is synthesised, not sampled. Every sound in `game/assets/audio/` 
 scripts in `scripts/audio/`, so the whole game's audio rebuilds from source in half a minute, and
 the mixer, the event catalogue and the level targets all come from the same catalogue file.
 
-- **129 events, 193 files, 24.3 MB** on disk (budget: 26 MB).
+- **133 events, 201 files, 24.5 MB** on disk (budget: 26 MB).
 - It reads as one product with the art: restrained, physical, high contrast, no cartoon sounds.
   Impacts are material (metal rings, concrete dusts, water swallows), weapons are machinery with
   real weight, and the music is industrial rhythm rather than melody.
@@ -95,21 +95,21 @@ The families and targets, from `scripts/audio/spec.py`:
 
 | family | files | normalise | target | peak ceiling | measured true peaks |
 |---|---|---|---|---|---|
-| Weapon shots | 17 | peak | −0.1 dBFS sample | −1.0 dBTP | −2.6 … −1.4 |
-| Weapon foley | 38 | peak | −3.0 dBFS sample | −3.0 dBTP | −6.9 … −3.0 |
-| Casing tinkles | 10 | peak | −5.0 dBFS sample | −5.0 dBTP | −11.0 … −5.3 |
-| Sword impacts | 10 | peak | −2.0 dBFS sample | −2.0 dBTP | −7.3 … −2.3 |
-| Bullet impacts | 16 | peak | −2.0 dBFS sample | −2.0 dBTP | −6.7 … −2.0 |
-| Ricochets | 3 | peak | −2.5 dBFS sample | −2.5 dBTP | −3.6 … −3.1 |
-| Near-miss whizzbys | 3 | peak | −2.0 dBFS sample | −2.0 dBTP | −4.2 … −2.9 |
-| Player footsteps | 18 | peak | −6.0 dBFS sample | −6.0 dBTP | −8.7 … −6.9 |
-| Enemy footsteps | 16 | peak | −8.0 dBFS sample | −8.0 dBTP | −10.7 … −8.8 |
-| Jumps and landings | 12 | peak | −3.0 dBFS sample | −3.0 dBTP | −6.6 … −3.9 |
-| Takedowns | 4 | peak | −2.0 dBFS sample | −2.0 dBTP | −3.9 … −2.9 |
-| Ambience beds | 8 | loudness | −28.0 LUFS | −6.0 dBTP | −18.8 … −6.6 |
-| Ambience one-shots | 18 | peak | −6.0 dBFS sample | −6.0 dBTP | −6.9 … −6.4 |
-| UI and cinematics | 17 | peak | −4.0 dBFS sample | −4.0 dBTP | −7.9 … −4.0 |
-| Music beds | 3 | loudness | −16.0 LUFS | −1.0 dBTP | −6.4 … −2.0 |
+| Weapon shots | 17 | peak | -1.0 dBFS sample | -1.0 dBTP | -1.9 … -1.4 |
+| Weapon foley | 38 | peak | -3.0 dBFS sample | -3.0 dBTP | -3.9 … -3.4 |
+| Casing tinkles | 10 | peak | -5.0 dBFS sample | -5.0 dBTP | -6.0 … -5.4 |
+| Bullet impacts | 16 | peak | -2.0 dBFS sample | -2.0 dBTP | -3.0 … -2.1 |
+| Ricochets | 3 | peak | -2.5 dBFS sample | -2.5 dBTP | -3.4 … -3.1 |
+| Near-miss whizzbys | 3 | peak | -2.0 dBFS sample | -2.0 dBTP | -2.9 … -2.8 |
+| Sword impacts | 10 | peak | -2.0 dBFS sample | -2.0 dBTP | -2.9 … -2.3 |
+| Player footsteps | 18 | peak | -6.0 dBFS sample | -6.0 dBTP | -6.9 … -6.9 |
+| Enemy footsteps | 24 | peak | -8.0 dBFS sample | -8.0 dBTP | -8.9 … -8.8 |
+| Jumps and landings | 12 | peak | -3.0 dBFS sample | -3.0 dBTP | -3.9 … -3.8 |
+| Takedowns | 4 | peak | -2.0 dBFS sample | -2.0 dBTP | -2.9 … -2.9 |
+| Ambience beds | 8 | lufs | -28.0 LUFS | -6.0 dBTP | -23.8 … -7.0 |
+| Ambience one-shots | 18 | peak | -6.0 dBFS sample | -6.0 dBTP | -6.9 … -6.4 |
+| UI and cinematics | 17 | peak | -4.0 dBFS sample | -4.0 dBTP | -4.9 … -4.1 |
+| Music beds | 3 | lufs | -16.0 LUFS | -1.0 dBTP | -8.5 … -2.1 |
 
 Conformance rules enforced by `build_audio.build_audio` and re-checked independently by
 `measure_audio.py`:
@@ -117,18 +117,20 @@ Conformance rules enforced by `build_audio.build_audio` and re-checked independe
 - **Nothing clips.** True peak stays under the family ceiling for every file, and `ffmpeg astats`
   reports zero clipped samples.
 - **No silence.** Every file must carry signal (RMS above −55 dBFS).
-- **Variants match.** Variants of one event are the same soundboard hit several times, so
-  `match_variants()` pulls them to one level and the build fails if the spread across variants is
-  more than 2.5 dB. Short one-shots are compared on RMS (BS.1770 needs 400 ms of programme), longer
-  ones on integrated loudness.
-- **Loudness is measured twice.** `loudness.py` (numpy, BS.1770-4 K-weighting, 400 ms blocks with
-  75 % overlap, absolute and relative gates) is used by the build; `measure_audio.py` re-measures
-  the committed files with ffmpeg's `ebur128`. The two agree within 0.4 LU on sines, pink noise and
-  generated assets (see `docs/audio-levels.md`), which is the cross-check that the numbers are real
-  rather than self-consistent.
-- **Vorbis headroom.** Ogg encoding can overshoot the encoded true peak, so beds are conformed to a
-  ceiling 0.6 dB below the family limit. After that reserve the worst peak in the whole set is
-  −1.50 dBTP.
+- **Variants match.** Variants of one event are the same soundboard hit several times, so they are
+  matched on the statistic their family is conformed on — **peak for one-shots**, loudness for beds
+  — and the build fails if the true-peak spread across variants of one event exceeds 1.5 dB.
+  Matching one-shots on loudness instead (an earlier version did) moves the very peak the family
+  target pins down: it opened up to 5.7 dB of transient spread inside a single casing event.
+- **Loudness is measured twice.** `loudness.py` (numpy, BS.1770-4 K-weighting built the way
+  libebur128 builds it — high shelf at 1681.97 Hz Q 0.70718, high-pass at 38.14 Hz Q 0.50033 —
+  400 ms blocks with 75 % overlap, absolute and relative gates) is used by the build;
+  `measure_audio.py` re-measures the committed files with ffmpeg's `ebur128`. The two now agree to
+  **0.00–0.05 LU** on a 1 kHz sine, pink noise and a mixed signal, which is the cross-check that the
+  numbers are real rather than self-consistent.
+- **Vorbis and dither headroom.** 16-bit dither and Ogg encoding both add around a tenth of a
+  decibel, so every file is conformed to its ceiling minus 0.15 dB (minus 0.5 dB for Ogg). After
+  that reserve the worst true peak in the whole set is inside −1.3 dBTP against a −1.0 dBTP ceiling.
 
 ### Spectral balance
 
@@ -138,17 +140,18 @@ files (four-second windows, energy share per band):
 | asset | <150 Hz | 150–800 | 800–3k | 3–10k | 10k+ |
 |---|---|---|---|---|---|
 | island wind | 17 % | 30 % | 32 % | 12 % | 9 % |
-| island surf | 41 % | 32 % | 23 % | 3 % | 0 % |
-| island rain | 2 % | 10 % | 33 % | 52 % | 2 % |
-| facility HVAC | 53 % | 31 % | 7 % | 3 % | 5 % |
-| facility machinery | 47 % | 38 % | 10 % | 6 % | 0 % |
+| island surf | 41 % | 33 % | 23 % | 3 % | 0 % |
+| island rain | 2 % | 10 % | 34 % | 52 % | 2 % |
+| facility HVAC | 54 % | 31 % | 7 % | 3 % | 5 % |
+| facility machinery | 47 % | 37 % | 10 % | 6 % | 0 % |
 | dropship engine | 57 % | 30 % | 12 % | 1 % | 0 % |
-| freefall wind | 35 % | 6 % | 25 % | 22 % | 12 % |
-| music: explore | 49 % | 20 % | 22 % | 4 % | 4 % |
+| freefall wind | 34 % | 6 % | 25 % | 22 % | 12 % |
+| music: explore | 38 % | 18 % | 32 % | 6 % | 6 % |
 | music: combat | 54 % | 23 % | 10 % | 11 % | 2 % |
 | music: menu | 42 % | 42 % | 5 % | 4 % | 6 % |
 
-The rule of thumb: island beds stay airy (wind and rain carry most of their energy above 800 Hz),
+The rule of thumb: island beds stay airy (wind and rain carry most of their
+energy above 800 Hz),
 the facility is dominated by machinery and its reverb, and the music keeps enough 800 Hz–3 kHz to
 carry on small speakers while the sub does the weight. The first pass of this soundtrack failed that
 test — everything sat below 150 Hz, so wind read as a rumble and the combat layer as a thump — and
@@ -162,15 +165,18 @@ table in `spec.py` (`GODOT=godot game/tools/run_tool.sh build_audio_buses` regen
 | bus | → send | level | what it carries |
 |---|---|---|---|
 | Master | — | 0 dB | `AudioEffectLimiter`, ceiling −1 dBTP, threshold −3 |
-| music | Master | −2 | stems, gentle 1.8:1 glue compressor |
-| sfx | `sfx_room` | −1 | 3D one-shots, 2.2:1 punch compressor |
+| music | Master | −6 | stems, gentle 1.8:1 glue compressor. Sits ~8 LU under gunfire |
+| sfx | Master | −1 | 3D one-shots, 2.2:1 punch compressor, in-line room reverb |
 | ui | Master | −3 | 2D HUD and menu, 2:1 glue |
-| ambience | `ambience_room` | −6 | beds and world one-shots |
+| ambience | Master | −6 | beds and world one-shots, in-line room reverb |
 | voice | Master | 0 | reserved for dialogue and radio, 3:1 |
 | sfx_occluded_1/2/3 | sfx | −2/−5/−8 | low-pass at 2.6 k / 950 / 380 Hz |
-| sfx_room | Master | −6 | room reverb (0.42 s, wet only) |
-| sfx_hall | Master | −6 | hall reverb (0.86 s, pre-delay 48 ms) |
-| ambience_room | Master | −8 | ambience room return |
+
+The room is an `AudioEffectReverb` **in-line on the sfx and ambience buses** with `dry = 1.0` and
+`wet = 0.0` at rest, not a send to a wet-only return. A bus has one output in Godot, so a send-based
+room takes the dry signal with it — the first version of this mixer did that and every indoor
+gunshot arrived as a diffuse wash with no attack. Moving the wet level is now the only thing a zone
+does; the dry path is never touched.
 
 **Pooled 3D one-shots.** 28 `AudioStreamPlayer3D` voices and 10 flat 2D voices are allocated once
 and reused round-robin, preferring idle voices. `Audio.play()` sets variant, pitch jitter, gain,
@@ -178,17 +184,25 @@ and reused round-robin, preferring idle voices. `Audio.play()` sets variant, pit
 
 **Occlusion** is quantised, not per-voice-filtered: a raycast from the active camera to the source
 counts up to three hits, and the voice is routed to `sfx_occluded_1..3` (progressively duller and
-quieter). It costs one physics query per sound, and it is what makes a firefight two rooms away sit
-behind the wall instead of on top of the player.
+quieter). It is what makes a firefight two rooms away sit behind the wall instead of on top of the
+player. The cost is bounded at eight raycasts per frame (`OCCLUSION_QUERIES_PER_FRAME`); a sound
+beyond that budget is treated as clear rather than stalling the frame.
 
-**Reverb zones** are `AudioReverbZone` (an `Area3D`) with `zone = outdoor|room|hall` and a wet
-level; entering one switches the sfx bus's send and sets the return level
-(`Audio.set_reverb_zone()`). Interiors get room or hall; the island is dry and relies on the baked
+**Voice stealing** prefers an idle voice, then the voice closest to the end of its stream, so a
+3–5 s distant gunshot tail is not chopped by the next footstep.
+
+**Reverb zones** are `AudioReverbZone` (an `Area3D`) with `zone = outdoor|room|hall`. Zones
+**stack**: entering pushes, leaving pops, and the top of the stack wins, so walking from a corridor
+into an open bay keeps the bay's acoustics instead of flicking the whole facility to dry.
+`Audio.set_reverb_zone()` moves the in-line wet level and the room shape (0 → 0.24 → 0.36 wet, room
+size 0.2 → 0.45 → 0.88, pre-delay 0 → 22 → 48 ms). The island is dry and relies on the baked
 distance variants (`weapon.*.fire_distant`) for space.
 
 **Ducking.** `Audio.duck("music", -8.0, 0.6)` pulls a bus down and lets it recover on its own, with
 a smoothed envelope in `_process`. `Audio.voice` is the bus that will carry dialogue; music ducks
-under it, not the other way round.
+under it, not the other way round. There is exactly one ducking system: `MusicDirector.duck()` and
+`Audio.music.duck()` both go through the manager, so a dialogue duck and a cinematic duck cannot
+stack into silence.
 
 ## 5. Music
 
@@ -268,8 +282,15 @@ These have no signal to listen to yet. The API exists and is documented; wiring 
   at)` on bullet hit, `Audio.play(&"impact.ricochet", at)` on ricochet, `Audio.play(&"impact.whizzby",
   camera_position)` on a near miss, `Audio.play_footstep(archetype, surface, feet)` for enemy
   locomotion, `Audio.music.set_state(&"combat")` on aggro and `&"explore"` on disengage.
-- **VFX**: `Audio.play(&"weapon.<id>.shell", at)` when a casing is spawned, `Audio.play(&"weapon.
-  sword.swoosh", at)` on a swing, `Audio.play(&"sword.parry", at)` on blade contact.
+- **VFX**: the spawner in `game/scripts/vfx/vfx_spawner.gd` is the natural place, next to the
+  effect it already spawns —
+  `spawn_muzzle_flash` → `Audio.play_weapon_fire(id, at)`,
+  `spawn_impact(surface, …)` → `Audio.play_impact(&"metal" | &"concrete" | &"glass" | &"water" |
+  &"foliage" | &"body", at)` (the VFX `DIRT` surface maps to `concrete`),
+  `spawn_shell` → `Audio.play(&"weapon.<id>.shell", at)`,
+  `spawn_parry` → `Audio.play_sword(&"parry", at)`,
+  `spawn_heavy_hit` → `Audio.play(&"takedown.impact", at)`,
+  and a tracer passing the camera → `Audio.play(&"impact.whizzby", at)`.
 - **Mission systems**: `Audio.play_ui(&"ui.chip")` on the ID chip, `Audio.play_ui(&"ui.clearance_
   denied")` on a refused door, `Audio.play_ui(&"ui.countdown")` and `&"ui.extraction_tick"` during
   extraction, `Audio.play_ui(&"ui.mission_complete")` / `&"ui.mission_fail"` at the end,

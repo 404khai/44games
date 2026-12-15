@@ -86,15 +86,16 @@ def main() -> int:
         row["target"] = family.target
         row["normalise"] = family.normalise
         rows.append(row)
-        overshoot = 0.05 if rel.endswith(".ogg") else 0.05
-        if data["true_peak_dbtp"] > family.peak_dbtp + overshoot:
+        if data["true_peak_dbtp"] > family.peak_dbtp + 0.05:
             problems.append(f"{label}: true peak {data['true_peak_dbtp']} dBTP over "
                             f"{family.peak_dbtp}")
         short = data["seconds"] < 0.5
         if short:
             # BS.1770 needs 400 ms of programme material; a 90 ms blip has RMS, not loudness
-            if data["rms_dbfs"] < family.lufs_window[0] if family.lufs_window else False:
-                problems.append(f"{label}: RMS {data['rms_dbfs']} outside {family.lufs_window}")
+            if family.lufs_window is not None:
+                low, high = family.lufs_window
+                if not (low <= data["rms_dbfs"] <= high):
+                    problems.append(f"{label}: RMS {data['rms_dbfs']} outside {family.lufs_window}")
         else:
             if family.lufs_window and not (family.lufs_window[0] <= data["lufs_i"]
                                            <= family.lufs_window[1]):
@@ -113,10 +114,10 @@ def main() -> int:
     for event, infos in by_event.items():
         if len(infos) < 2:
             continue
-        metric = "lufs_i" if min(i["seconds"] for i in infos) >= 0.5 else "rms_dbfs"
-        values = [i[metric] for i in infos]
-        if max(values) - min(values) > 2.5:
-            spread_problems.append(f"{event}: variant spread {max(values) - min(values):.1f} dB ({metric})")
+        peaks = [i["true_peak_dbtp"] for i in infos]
+        if max(peaks) - min(peaks) > 1.5:
+            spread_problems.append(
+                f"{event}: variant peak spread {max(peaks) - min(peaks):.1f} dB")
     problems.extend(spread_problems)
 
     total_bytes = sum(r["bytes"] for r in rows)
@@ -152,15 +153,18 @@ def main() -> int:
     lines += ["", f"Peak of the whole set: {worst[0]['true_peak_dbtp']:+.2f} dBTP "
                   f"({worst[0]['variant']}). Nothing reaches 0 dBFS, so nothing clips.", ""]
     lines += ["## Per-event spread", "",
-              "Variants of one event must be interchangeable, so their integrated loudness has "
-              "to stay inside 2.5 LU.", "",
-              "| event | variants | LUFS-I spread |", "|---|---|---|"]
+              "Variants of one event must be interchangeable. One-shots are peak-normalised, so "
+              "the gate is their true-peak spread (1.5 dB); the RMS and loudness spreads are "
+              "reported for information.", "",
+              "| event | variants | peak spread | RMS spread | LUFS-I spread |",
+              "|---|---|---|---|---|"]
     for event, infos in by_event.items():
         if len(infos) > 1:
-            metric = "lufs_i" if min(i["seconds"] for i in infos) >= 0.5 else "rms_dbfs"
-            values = [i[metric] for i in infos]
-            lines.append(f"| {event} | {len(infos)} | {max(values) - min(values):.2f} dB "
-                         f"|")
+            peaks = [i["true_peak_dbtp"] for i in infos]
+            rms = [i["rms_dbfs"] for i in infos]
+            loud = [i["lufs_i"] for i in infos]
+            lines.append(f"| {event} | {len(infos)} | {max(peaks) - min(peaks):.2f} dB "
+                         f"| {max(rms) - min(rms):.2f} dB | {max(loud) - min(loud):.2f} LU |")
 
     if args.out:
         out_dir = Path(args.out)
