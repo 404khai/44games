@@ -380,13 +380,15 @@ def build_tablet(state="open"):
     o.append(pq("Spine_Gold", "gold", (0.060, -TAB_D / 2 + 0.040, 0.0038), (0.144, 0.016)))
     o.append(pq("Spine_Haz", "haz", (0.140, -TAB_D / 2 - 0.0012, -TAB_T * 0.5), (0.040, 0.010),
                 'front'))
-    o.append(NM.helix_cable("Spine_Coil", "NM_Rib_Cyan", "prop",
-                            (-0.040, -TAB_D / 2 + 0.012, 0.004),
-                            0.0105, 0.0020, 9.0, 0.092, rot=(0, R(90), 0), layers=1, seg=16))
-    o.append(NM.helix_cable("Spine_Coil2", "NM_Rib_Amber", "prop",
-                            (-0.040, -TAB_D / 2 + 0.012, 0.004),
-                            0.0122, 0.0016, 9.0, 0.092, rot=(0, R(90), 0), layers=1, seg=16,
-                            arc=0.98))
+    for tag, mat, dr, wr, turns in (("Spine_Coil", "NM_Rib_Cyan", 0.0105, 0.0020, 9.0),
+                                    ("Spine_Coil2", "NM_Rib_Amber", 0.0122, 0.0016, 9.0)):
+        coil = NM.helix_cable(tag, mat, "prop", (0, 0, 0), dr, wr, turns, 0.092, layers=1,
+                              seg=16)
+        # bake the axis into the mesh: a spool of cable lying along the spine
+        coil.data.transform(Matrix.Rotation(R(90), 4, 'Y'))
+        coil.location = (-0.040, -TAB_D / 2 + 0.014, 0.006)
+        coil.rotation_euler = (0, 0, 0)
+        o.append(coil)
     for sgn, side in ((-1, "A"), (1, "B")):
         origin = Vector((TAB_W / 2 - 0.020 - (1 if sgn > 0 else 0) * 0.0, TAB_D / 2 - 0.010,
                          TAB_T * 0.5))

@@ -23,8 +23,8 @@ const EXTERIOR_FOG := {
 	# 40 m into milk. The style guide's own haze token keeps it teal instead, and the tint holds the
 	# wet marsh read the references are built on.
 	"volumetric_fog_albedo": Color("A9C4D3"),
-	"tonemap_exposure": 0.88,
-	"adjustment_saturation": 1.2,
+	"tonemap_exposure": 0.86,
+	"adjustment_saturation": 1.32,
 }
 
 
