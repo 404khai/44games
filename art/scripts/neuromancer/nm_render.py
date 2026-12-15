@@ -174,7 +174,12 @@ def import_glb(path, name=None, loc=(0, 0, 0), rot_z=0.0):
     new = [o for o in bpy.data.objects if o not in before]
     # the importer leaves a placeholder icosphere for un-named primitives: drop it
     for o in list(new):
-        if o.type == 'MESH' and not o.data.materials and o.name.startswith("Icosphere"):
+        if o.type != 'MESH':
+            continue
+        mats = [m.name for m in o.data.materials]
+        placeholder = (not mats) or mats == ["Material"]
+        # authoring leftovers in some cast GLBs: unparented unit-shape placeholders
+        if placeholder and (o.name.startswith(("Icosphere", "Cube", "Sphere"))):
             bpy.data.objects.remove(o, do_unlink=True)
     new = [o for o in bpy.data.objects if o not in before]
     roots = [o for o in new if o.parent is None]

@@ -1,8 +1,17 @@
-## Shared UI language for DROP (docs/style-guide.md §2, §5, §6): palette, type, chamfer geometry,
-## bars, chips, marker shapes and the registration/scanline backdrop. Every screen and the HUD
-## build from these helpers so the shell and the field interface cannot drift apart.
+## Shared UI language for SECTOR 44 (docs/style-guide.md §2, §5, §6): palette, type, chamfer
+## geometry, bars, chips, marker shapes, the registration/scanline backdrop and the screen header
+## every shell screen is built on. Every screen and the HUD build from these helpers so the shell
+## and the field interface cannot drift apart.
 class_name DropUi
 extends RefCounted
+
+# --- Brand ---------------------------------------------------------------------
+## The product name. The game is SECTOR 44; DROP-01 is the operation inside it.
+const GAME_NAME := "SECTOR 44"
+const OPERATION := "OPERATION DROP-01"
+const PUBLISHER := "UESC"
+const BUILD := "0.7.4"
+const BUILD_LINE := "UESC  //  BUILD " + BUILD + "  -  SECTOR 44 / SHELL"
 
 # --- Palette (§2) --------------------------------------------------------------
 const VOID := Color("#0a0b0d")
@@ -289,6 +298,202 @@ static func build_corner_marks(parent: Control, margin := MENU_MARGIN) -> Contro
 	)
 	parent.add_child(root)
 	return root
+
+
+# --- Settings widgets ----------------------------------------------------------
+
+## A settings stepper: title on the left, ◀ value ▶ on the right. The readout is the truth, so
+## screens ask the row for its value instead of keeping a second copy.
+class StepperRow:
+	extends HBoxContainer
+
+	var value: float
+	var step: float
+	var minimum: float
+	var maximum: float
+	var formatter: Callable
+	var callback: Callable
+	var readout: Label
+	var value_label: Label
+
+	func _init(title: String, initial: float, min_value: float, max_value: float, step_size: float,
+			value_formatter: Callable, on_change: Callable, label_width := 300.0) -> void:
+		value = initial
+		step = step_size
+		minimum = min_value
+		maximum = max_value
+		formatter = value_formatter
+		callback = on_change
+		add_theme_constant_override(&"separation", 8)
+		value_label = DropUi.mono(title, 13, DropUi.BONE)
+		value_label.custom_minimum_size.x = label_width
+		value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		add_child(value_label)
+		var back := _arrow("◀", -1.0)
+		add_child(back)
+		readout = DropUi.mono_bold("", 16, DropUi.ACID)
+		readout.custom_minimum_size.x = 132.0
+		readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		readout.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		add_child(readout)
+		add_child(_arrow("▶", 1.0))
+		refresh()
+
+	func _arrow(glyph: String, direction: float) -> Button:
+		var button := Button.new()
+		button.text = glyph
+		button.add_theme_font_size_override(&"font_size", 18)
+		button.custom_minimum_size = Vector2(52, 40)
+		button.pressed.connect(func() -> void: nudge(step * direction))
+		return button
+
+	func nudge(amount: float) -> void:
+		set_value(snappedf(value + amount, step), true)
+
+	func set_value(next: float, fire := false) -> void:
+		value = clampf(next, minimum, maximum)
+		refresh()
+		if fire:
+			callback.call(value)
+
+	func refresh() -> void:
+		if readout:
+			readout.text = String(formatter.call(value))
+
+
+## An inline option set: the selected option is acid-filled, the rest are dark bars (§6.1).
+static func option_row(title: String, options: Array, selected: int, callback: Callable,
+		label_width := 300.0, option_width := 104.0) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+	var label := mono(title, 13, BONE)
+	label.custom_minimum_size.x = label_width
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	var buttons: Array[Button] = []
+	for i in options.size():
+		var button := Button.new()
+		button.text = String(options[i])
+		button.toggle_mode = true
+		button.button_pressed = i == selected
+		button.add_theme_font_size_override(&"font_size", 16)
+		button.custom_minimum_size = Vector2(option_width, 40)
+		button.set_meta(&"option_index", i)
+		button.pressed.connect(func() -> void:
+			for other in buttons:
+				other.button_pressed = other == button
+			callback.call(i))
+		row.add_child(button)
+		buttons.append(button)
+	row.set_meta(&"option_buttons", buttons)
+	row.set_meta(&"select_option", func(index: int) -> void:
+		for i in buttons.size():
+			buttons[i].button_pressed = i == index)
+	return row
+
+
+## An on/off row. The switch itself is the button, so a mouse click and a pad confirm do the same
+## thing, and the label says the state in words as well as colour.
+static func toggle_row(title: String, value: bool, callback: Callable,
+		label_width := 300.0) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+	var label := mono(title, 13, BONE)
+	label.custom_minimum_size.x = label_width
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	var button := Button.new()
+	button.toggle_mode = true
+	button.button_pressed = value
+	button.text = "ON" if value else "OFF"
+	button.add_theme_font_size_override(&"font_size", 16)
+	button.custom_minimum_size = Vector2(104, 40)
+	button.name = "Toggle_%s" % title.to_lower().replace(" ", "_")
+	button.pressed.connect(func() -> void:
+		var next := not button.button_pressed
+		button.button_pressed = next
+		button.text = "ON" if next else "OFF"
+		callback.call(next))
+	row.add_child(button)
+	return row
+
+
+## Puts focus on the first focusable control, so keyboard and controller navigation always have
+## somewhere to start on a screen the player just landed on (§6.1: focus is always shown).
+static func focus_first(parent: Node) -> Control:
+	for node in parent.find_children("*", "BaseButton", true, false):
+		var button := node as BaseButton
+		if button and button.is_visible_in_tree() and button.focus_mode != Control.FOCUS_NONE:
+			button.grab_focus()
+			return button
+	for node in parent.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control and control.focus_mode != Control.FOCUS_NONE and control.is_visible_in_tree():
+			control.grab_focus()
+			return control
+	return null
+
+
+# --- Screen header -------------------------------------------------------------
+
+## The chassis every shell screen shares: backdrop, corner marks, kicker, hero title, lowercase note
+## and the acid rule. Returns the pieces so a screen can stage them in its own boot sequence, plus
+## `content_y`, the first row of free space below the header. Metrics are derived from the title size
+## so a heading can never grow into the note line.
+static func screen_header(parent: Control, kicker: String, title: String, note: String,
+		title_size := 76) -> Dictionary:
+	var kicker_label := mono_bold(kicker, 13, ACID)
+	kicker_label.position = Vector2(MENU_MARGIN, 84)
+	parent.add_child(kicker_label)
+
+	var heading := GlitchLabel.new()
+	heading.text = title
+	heading.font_size = title_size
+	heading.color = BONE
+	heading.min_interval = 5.0
+	heading.max_interval = 9.0
+	heading.position = Vector2(MENU_MARGIN - 4, 98)
+	heading.size = Vector2(1500, int(title_size * 1.16))
+	parent.add_child(heading)
+
+	var note_label := mono(note, 15, STEEL)
+	note_label.position = Vector2(MENU_MARGIN, 98 + int(title_size * 1.2) + 2)
+	parent.add_child(note_label)
+
+	var rule_y := 98 + int(title_size * 1.2) + 30
+	var rule := ColorRect.new()
+	rule.color = Color(ACID, 0.45)
+	rule.position = Vector2(MENU_MARGIN, rule_y)
+	rule.size = Vector2(1680, 1)
+	parent.add_child(rule)
+
+	return {
+		"kicker": kicker_label, "title": heading, "note": note_label, "rule": rule,
+		"content_y": float(rule_y + 18),
+	}
+
+
+## The one-line key hint every screen prints bottom-right, so hints never contradict the binds.
+static func footer_hint(parent: Control, text: String) -> Label:
+	var hint := mono(text, 11, Color(STEEL, 0.75))
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	hint.offset_right = -MENU_MARGIN
+	hint.offset_top = -46.0
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	parent.add_child(hint)
+	return hint
+
+
+## The build stamp every screen prints: top-right, on the kicker line, where a bottom action row
+## cannot cover it.
+static func footer_build(parent: Control) -> Label:
+	var build := mono(BUILD_LINE, 11, Color(STEEL, 0.7))
+	build.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	build.offset_right = -MENU_MARGIN
+	build.offset_top = 84.0
+	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	parent.add_child(build)
+	return build
 
 
 # --- Formatting ----------------------------------------------------------------

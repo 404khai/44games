@@ -40,27 +40,53 @@ step() {
 step import no-gate --import
 step editor gate --editor --quit
 step ui gate res://tests/ui_smoke_test.tscn
+# Persistence across a real restart: one process writes the profile, a second reads it back.
+step settings_write gate res://tests/settings_restart_test.tscn -- phase=write
+step settings_read gate res://tests/settings_restart_test.tscn -- phase=read
 step smoke gate res://tests/smoke_test.tscn
 step movement gate res://tests/movement_test.tscn
 step hacking gate res://tests/hacking_smoke.tscn
 step levels gate res://levels/tests/level_smoke.tscn
+step facility gate res://levels/tests/facility_smoke.tscn
 step structures gate res://levels/tests/structures_smoke.tscn
 step lighting gate res://tests/lighting_smoke.tscn
 step mission gate res://tests/mission_test.tscn
 step flow gate res://tests/flow_test.tscn
 step audio gate res://tests/audio_test.tscn
+step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+
+# The locomotion gate: every gait of every character, measured off the exported .glb - stride
+# against the speed the controller plays it at, foot contact time, how far a planted sole corner
+# slips while it is on the floor, and the crouch crown against the capsule. Pure stdlib, ~1 s.
+# Sentinel is the reference implementation of the standard and gates the build; the rest are
+# measured and printed (their remaining failures are listed in the locomotion pass report - gating
+# all seven today would land a permanently red build).
+echo "== locomotion"
+python3 ../art/scripts/validate_locomotion.py --character sentinel --md "$LOG_DIR/locomotion.md" \
+	>"$LOG_DIR/locomotion.log" 2>&1
+if [ $? -ne 0 ]; then
+	echo "   Sentinel locomotion thresholds exceeded"; status=1
+fi
+for c in neuromancer killshot scout gunner marksman id_officer; do
+	python3 ../art/scripts/validate_locomotion.py --character $c --no-fail \
+		>>"$LOG_DIR/locomotion.log" 2>&1
+done
+grep -aE "^[a-z]+ +[A-Z]|FAILURES|within the standard" "$LOG_DIR/locomotion.log" | head -140
 step tendril gate res://tests/tendril_smoke.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
+grep -E "^  FAIL|^checks:|^SETTINGS RESTART" "$LOG_DIR/settings_write.log" "$LOG_DIR/settings_read.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^movement checks:|^MOVEMENT" "$LOG_DIR/movement.log"
 grep -E "^  FAIL|^checks:|^HACKING SMOKE" "$LOG_DIR/hacking.log"
 grep -E "^  FAIL|^checks:|^LEVEL SMOKE" "$LOG_DIR/levels.log"
+grep -E "^  FAIL|^checks:|^FACILITY SMOKE|^works |^Compound|^SubLevels" "$LOG_DIR/facility.log"
 grep -E "^  FAIL|^checks:|^STRUCTURES SMOKE" "$LOG_DIR/structures.log"
 grep -E "^  FAIL|^LIGHTING SMOKE" "$LOG_DIR/lighting.log"
 grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 grep -E "^  FAIL|^checks:|^FLOW TESTS" "$LOG_DIR/flow.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
+grep -E "^  FAIL|^checks:|^VEGETATION TESTS|^  buffer:" "$LOG_DIR/vegetation.log"
 grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
 grep -E "^  FAIL|^checks:|^TENDRIL SMOKE" "$LOG_DIR/tendril.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"

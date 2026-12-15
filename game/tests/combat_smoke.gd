@@ -106,11 +106,20 @@ func _release(action: StringName) -> void:
 	Input.parse_input_event(event)
 
 
+## Point the camera at `point`. `snap_to` turns the rig, and the camera sits a shoulder's width off the
+## rig's pivot, so the camera's own ray lands beside the target: the yaw/pitch are solved against where
+## the camera actually looks, not where the pivot points. Four passes converge to a few millimetres.
 func _aim_at(player: ThirdPersonCharacter, point: Vector3) -> void:
-	var camera := player.camera_rig.camera
-	var to := point - camera.global_position
-	var flat := Vector2(to.x, to.z).length()
-	player.camera_rig.snap_to(atan2(-to.x, -to.z), atan2(to.y, maxf(flat, 0.01)))
+	var rig := player.camera_rig
+	for i in 4:
+		var camera := rig.camera
+		var to := point - camera.global_position
+		var flat := Vector2(to.x, to.z).length()
+		var error_yaw := wrapf(atan2(-to.x, -to.z) - rig.get_yaw(), -PI, PI)
+		var error_pitch := wrapf(atan2(to.y, maxf(flat, 0.01)) - rig.get_pitch(), -PI, PI)
+		if absf(error_yaw) < 0.0005 and absf(error_pitch) < 0.0005:
+			break
+		rig.snap_to(rig.get_yaw() + error_yaw, rig.get_pitch() + error_pitch)
 
 
 # --- 1. A gun fires a real round and damages a target ----------------------------------------
@@ -125,14 +134,16 @@ func _weapon_damage() -> void:
 		return
 	var gun := combat.gun
 	var agent := await _enemy(arena, SCOUT, Vector3(0.0, 0.05, 0.0))
+	# Aim after the aiming pose has settled: raising the weapon moves the shoulder camera, so a pose
+	# solved before it lands points a shoulder's width off the target.
+	_press(&"aim")
+	await _frames(20)
 	_aim_at(player, Vector3(0.0, 1.35, 0.0))
-	await _frames(3)
+	await _frames(4)
 	agent.set_physics_process(false)
 	var start_health := agent.health.health
 	var start_mag := gun.instance.mag_ammo
 	_verify(agent.hitboxes.hitboxes.size() >= 8, "WARDEN carries %d zone hitboxes" % agent.hitboxes.hitboxes.size())
-	_press(&"aim")
-	await _frames(20)
 	var peak_bloom := 0.0
 	for i in 24:
 		_tap(&"fire")

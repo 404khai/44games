@@ -56,7 +56,8 @@ static func make_vegetation(host: Node3D, terrain: IslandTerrain) -> VegetationS
 ## Marsh water: the terrain shader paints the flats below the waterline, but without a surface the
 ## seabed fogs to the same value as the sky and the shoreline disappears. One flat teal plane gives
 ## the exterior the bright water the marsh references are built on, and the hard land/water edge the
-## composition needs. Matches the look the intro drop builds (scripts/cinematic/island_drop.gd).
+## composition needs. The opening cinematic builds this same world, so the fall and the walk see
+## one island.
 static func make_water(host: Node3D) -> MeshInstance3D:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(900.0, 900.0)
@@ -110,7 +111,9 @@ static func make_exterior(host: Node3D, terrain: IslandTerrain) -> Dictionary:
 	return hooks
 
 
-## Builds every interior level. Returns the anchor hooks the director uses.
+## Builds the whole works: the four-storey block, the walled compound around it and the two
+## sub-levels under it. Each area commits its own merged meshes, so an area can be measured (and
+## culled) without the rest, and the hooks from all three are merged into one dictionary.
 static func make_facility(host: Node3D) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Facility"
@@ -120,7 +123,27 @@ static func make_facility(host: Node3D) -> Dictionary:
 	var layout := FacilityLayout.new(builder)
 	var hooks := layout.build()
 	builder.commit()
+	hooks.merge(_area(root, "Compound", CompoundLayout.new(_builder_for(root, "Compound"))), true)
+	hooks.merge(_area(root, "SubLevels", DeepLevels.new(_builder_for(root, "SubLevels"))), true)
 	hooks["origin"] = FACILITY_ORIGIN
+	return hooks
+
+
+## A named sub-tree of the works, ready for its own builder.
+static func _builder_for(root: Node3D, area_name: String) -> RoomBuilder:
+	var area := Node3D.new()
+	area.name = area_name
+	root.add_child(area)
+	var builder := RoomBuilder.new(area)
+	builder.grid_origin = FACILITY_ORIGIN
+	return builder
+
+
+## One area of the works: its own builder, its own merged geometry and its own anchor hooks.
+static func _area(_root: Node3D, _area_name: String, layout: RefCounted) -> Dictionary:
+	var builder: RoomBuilder = layout.asm
+	var hooks: Dictionary = layout.build()
+	builder.commit()
 	return hooks
 
 

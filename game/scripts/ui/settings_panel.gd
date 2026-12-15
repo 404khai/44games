@@ -1,6 +1,7 @@
-## Settings, shared by the settings screen and the pause overlay: graphics presets that match the
-## four lighting presets, audio buses, controls with live rebinding, and accessibility toggles. A
-## live runner preview on the right shows the chosen preset as you choose it.
+## Settings, shared by the settings screen and the pause overlay: the four lighting presets, the
+## display section (mode, resolution, vsync, frame cap), the expensive-effect toggles, the six mixing
+## buses the game really plays on, controls with live rebinding and conflict detection, and the
+## accessibility set. A live runner preview on the right shows the chosen preset as you choose it.
 class_name SettingsPanel
 extends PanelContainer
 
@@ -18,9 +19,11 @@ var _preset_note: Label
 var _status: Label
 var _stage_name: Label
 var _listening: StringName = &""
+var _listening_pad := false
 var _listening_row: Button
 var _listening_row_origin := ""
 var _preview_markers: Control
+var _tone: AudioStreamPlayer
 
 
 func _init() -> void:
@@ -39,7 +42,7 @@ func _build() -> void:
 	var title := VBoxContainer.new()
 	title.add_theme_constant_override(&"separation", -4)
 	head.add_child(title)
-	title.add_child(DropUi.mono_bold("SYSTEM SETTINGS  //  UESC SHELL", 12, DropUi.STEEL))
+	title.add_child(DropUi.mono_bold("SYSTEM SETTINGS  //  SECTOR 44 SHELL", 12, DropUi.STEEL))
 	title.add_child(DropUi.display("SETTINGS", 54, DropUi.BONE))
 
 	var tab_row := HBoxContainer.new()
@@ -68,7 +71,7 @@ func _build() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	left.add_child(_scroll)
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -119,10 +122,16 @@ func _build() -> void:
 	footer.add_child(save)
 	var back := Button.new()
 	back.text = "◀  BACK"
+	back.name = "Back"
 	back.add_theme_font_size_override(&"font_size", 20)
 	back.custom_minimum_size = Vector2(180, 48)
 	back.pressed.connect(func() -> void: back_requested.emit())
 	footer.add_child(back)
+
+	_tone = AudioStreamPlayer.new()
+	_tone.bus = "ui"
+	_tone.name = "TestTone"
+	add_child(_tone)
 
 	_refresh_preview()
 	_show_tab(0)
@@ -134,6 +143,10 @@ func _show_tab(index: int) -> void:
 	_tab_index = index
 	for i in _tab_buttons.size():
 		_tab_buttons[i].button_pressed = i == index
+	# The tab row is the only place focus can live across a rebuild (the content is freed and rebuilt),
+	# so it follows the selected tab instead of staying on whichever tab was focused before.
+	if is_inside_tree():
+		_tab_buttons[index].grab_focus.call_deferred()
 	for child in _content.get_children():
 		child.queue_free()
 	match index:
@@ -151,6 +164,11 @@ func current_tab() -> int:
 	return _tab_index
 
 
+## Test hook: the widgets currently built for the open tab.
+func rows() -> Array:
+	return _content.get_children()
+
+
 # --- Graphics ------------------------------------------------------------------
 
 func _build_graphics() -> void:
@@ -162,17 +180,50 @@ func _build_graphics() -> void:
 		row.name = "Preset_%s" % preset.id
 		_content.add_child(row)
 
-	_section("RENDERING", "performance holds 60 fps at 1080p on this machine")
+	_section("DISPLAY", "the window the shell runs in")
+	_content.add_child(DropUi.option_row("WINDOW MODE", DropSettings.WINDOW_MODES, DropSettings.window_mode,
+		func(index: int) -> void:
+			DropSettings.window_mode = index
+			_apply_and_save(), 220.0, 150.0))
+	var resolution_row := DropUi.option_row("RESOLUTION", DropSettings.RESOLUTION_NAMES, DropSettings.resolution_index,
+		func(index: int) -> void:
+			DropSettings.resolution_index = index
+			_apply_and_save(), 220.0, 132.0)
+	resolution_row.name = "Resolution"
+	_content.add_child(resolution_row)
+	_content.add_child(DropUi.toggle_row("VERTICAL SYNC", DropSettings.vsync, func(value: bool) -> void:
+		DropSettings.vsync = value
+		_apply_and_save(), 220.0))
+	_content.add_child(DropUi.option_row("FPS CAP", DropSettings.FPS_CAP_NAMES, DropSettings.fps_cap_index,
+		func(index: int) -> void:
+			DropSettings.fps_cap_index = index
+			_apply_and_save(), 220.0, 92.0))
+
+	_section("RENDERING", "performance holds 60 fps at 1080p, native keeps the sharpness")
 	var preset_names: Array = []
 	for preset: Dictionary in DropSettings.RENDER_PRESETS:
 		preset_names.append(preset.name)
-	_content.add_child(_options_row("PRESET", preset_names, DropSettings.render_preset,
-		_set_render_preset))
+	var preset_row := DropUi.option_row("PRESET", preset_names, DropSettings.render_preset,
+		_set_render_preset, 220.0, 150.0)
+	preset_row.name = "RenderPreset"
+	_content.add_child(preset_row)
 	_content.add_child(_slider_row("RENDER SCALE", DropSettings.render_scale, 0.5, 1.0, 0.05, "%", _set_render_scale))
-	_content.add_child(_options_row("MSAA", ["OFF", "2x", "4x"], DropSettings.msaa_index, _set_msaa))
-	_content.add_child(_options_row("QUALITY", ["LOW", "MEDIUM", "HIGH"], DropSettings.quality_index, _set_quality))
-	_content.add_child(_toggle_row("VOLUMETRIC FOG", DropSettings.volumetric_fog, _set_fog))
-	_content.add_child(_toggle_row("GLOW / BLOOM", DropSettings.glow, _set_glow))
+	_content.add_child(DropUi.option_row("MSAA", ["OFF", "2x", "4x"], DropSettings.msaa_index, _set_msaa, 220.0, 92.0))
+	_content.add_child(DropUi.option_row("QUALITY", ["LOW", "MEDIUM", "HIGH"], DropSettings.quality_index, _set_quality, 220.0, 104.0))
+
+	_section("EXPENSIVE EFFECTS", "turn off to hold frame rate on a small machine")
+	_content.add_child(DropUi.toggle_row("VOLUMETRIC FOG", DropSettings.volumetric_fog, _set_fog, 220.0))
+	_content.add_child(DropUi.toggle_row("BLOOM / GLOW", DropSettings.glow, _set_bloom, 220.0))
+	_content.add_child(DropUi.option_row("PARTICLES", DropSettings.PARTICLE_LEVEL_NAMES, DropSettings.particle_index, _set_particles, 220.0, 92.0))
+	_content.add_child(DropUi.toggle_row("MOTION BLUR", DropSettings.motion_blur, _set_motion_blur, 220.0))
+
+
+func _apply_and_save() -> void:
+	DropSettings.apply_display()
+	DropSettings.save()
+	DropSettings.notify()
+	_status.text = "APPLIED  //  %s  %s" % [DropSettings.WINDOW_MODES[DropSettings.window_mode],
+		DropSettings.RESOLUTION_NAMES[DropSettings.resolution_index]]
 
 
 func _set_preset(index: int) -> void:
@@ -189,52 +240,111 @@ func _set_render_preset(index: int) -> void:
 
 func _set_render_scale(value: float) -> void:
 	DropSettings.render_scale = value
-	get_viewport().scaling_3d_scale = value
+	_apply_and_save()
 
 
 func _set_msaa(index: int) -> void:
 	DropSettings.msaa_index = index
-	var level: int = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(index, 0, 2)]
-	get_viewport().msaa_3d = level
+	_apply_and_save()
 
 
 func _set_quality(index: int) -> void:
 	DropSettings.quality_index = index
 	_stage.set_preset(DropSettings.graphics_preset)
+	_apply_and_save()
 
 
 func _set_fog(value: bool) -> void:
 	DropSettings.volumetric_fog = value
 	_stage.set_preset(DropSettings.graphics_preset)
+	_apply_and_save()
 
 
-func _set_glow(value: bool) -> void:
+func _set_bloom(value: bool) -> void:
 	DropSettings.glow = value
 	_stage.set_preset(DropSettings.graphics_preset)
+	_apply_and_save()
+
+
+func _set_particles(index: int) -> void:
+	DropSettings.particle_index = index
+	DropSettings.apply_particle_budget(get_tree())
+	_apply_and_save()
+
+
+func _set_motion_blur(value: bool) -> void:
+	DropSettings.motion_blur = value
+	DropSettings.apply_particle_budget(get_tree())
+	_apply_and_save()
 
 
 # --- Audio ---------------------------------------------------------------------
 
 func _build_audio() -> void:
-	_section("VOLUME BUSES", "master / music / sfx / voice")
-	for bus_name in ["Master", "Music", "SFX", "Voice"]:
-		_content.add_child(_slider_row(bus_name.to_upper(), DropSettings.volume(bus_name), 0.0, 1.0, 0.01, "%",
-			func(value: float) -> void: DropSettings.set_volume(bus_name, value)))
-	_section("REFERENCE", "signal levels for mix checks")
-	_content.add_child(DropUi.mono("ACID  #C8FF1E  -  UI and objectives\nRED   #FF2A3D  -  damage and alarms\nCYAN  #22E0D6  -  shields and terminals", 13, DropUi.STEEL))
+	_section("VOLUME BUSES", "every slider drives its own mixing bus in audio/default_bus_layout.tres")
+	for entry: Dictionary in DropSettings.BUSES:
+		var id := String(entry.id)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 10)
+		var stepper := _slider_row(String(entry.label), DropSettings.volume(id), 0.0, 1.0, 0.05, "%",
+			func(value: float) -> void: DropSettings.set_volume(id, value))
+		stepper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(stepper)
+		var note := DropUi.mono(String(entry.note), 11, DropUi.STEEL)
+		note.custom_minimum_size.x = 230.0
+		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(note)
+		var test := Button.new()
+		test.text = "▶ TEST"
+		test.name = "Test_%s" % id
+		test.add_theme_font_size_override(&"font_size", 14)
+		test.custom_minimum_size = Vector2(104, 40)
+		test.pressed.connect(_play_test.bind(id))
+		row.add_child(test)
+		_content.add_child(row)
+
+	_section("LIVENESS CHECK", "one tone per bus, so a level can be set by ear")
+	var check := Button.new()
+	check.text = "RUN ALL SIX TONES"
+	check.name = "TestAll"
+	check.add_theme_font_size_override(&"font_size", 18)
+	check.custom_minimum_size = Vector2(320, 44)
+	check.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	check.pressed.connect(_test_all)
+	_content.add_child(check)
+	_content.add_child(DropUi.mono("bus levels are read back from the mixer, not repeated from the slider.", 11, DropUi.STEEL))
+
+
+func _play_test(bus_id: String) -> void:
+	var index := 0
+	for i in DropSettings.BUSES.size():
+		if String(DropSettings.BUSES[i].id) == bus_id:
+			index = i
+	_tone.bus = DropSettings.bus_name(bus_id)
+	_tone.stream = DropSettings.test_tone(392.0 + float(index) * 66.0, 0.35)
+	_tone.play()
+	_status.text = "TEST  //  %s  ->  bus %s  %+.1f dB" % [bus_id.to_upper(), _tone.bus, DropSettings.bus_db(bus_id)]
+
+
+func _test_all() -> void:
+	for i in DropSettings.BUSES.size():
+		await get_tree().create_timer(0.42 * float(i)).timeout
+		if not is_instance_valid(self):
+			return
+		_play_test(String(DropSettings.BUSES[i].id))
 
 
 # --- Controls ------------------------------------------------------------------
 
 func _build_controls() -> void:
-	_section("KEY BINDINGS", "click a key to rebind, escape to cancel")
+	_section("KEY BINDINGS", "click a slot to rebind, escape to cancel; keyboard and pad bind separately")
 	for group: Dictionary in DropSettings.BIND_GROUPS:
 		_content.add_child(DropUi.mono_bold(String(group.name), 11, DropUi.ACID))
 		for entry: Dictionary in group.actions:
 			_content.add_child(_bind_row(StringName(entry.action), String(entry.label)))
-	_content.add_child(DropUi.mono("gamepad bindings stay as shipped; rebinding only replaces keyboard and mouse.", 12, DropUi.STEEL))
 	var reset := Button.new()
 	reset.text = "RESTORE DEFAULT BINDS"
+	reset.name = "ResetBinds"
 	reset.add_theme_font_size_override(&"font_size", 18)
 	reset.custom_minimum_size = Vector2(340, 44)
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -248,33 +358,46 @@ func _bind_row(action: StringName, label: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 12)
 	var name_label := DropUi.mono(label, 13, DropUi.BONE)
-	name_label.custom_minimum_size.x = 300.0
+	name_label.custom_minimum_size.x = 260.0
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(name_label)
-	var button := Button.new()
-	button.name = "Bind_%s" % action
-	button.text = DropSettings.key_bind_text(action)
-	button.add_theme_font_size_override(&"font_size", 16)
-	button.custom_minimum_size = Vector2(200, 40)
-	button.toggle_mode = false
-	button.pressed.connect(_start_listen.bind(action, button))
-	row.add_child(button)
-	var pad := DropUi.mono(DropSettings.bind_text(action), 11, DropUi.STEEL)
-	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(pad)
-	var conflict := DropUi.mono("CONFLICT" if DropSettings.has_conflict(action) else "", 11, DropUi.SIGNAL_RED)
+	row.add_child(_bind_button(action, false))
+	row.add_child(_bind_button(action, true))
+	var conflict := DropUi.mono("", 11, DropUi.SIGNAL_RED)
 	conflict.name = "Conflict_%s" % action
+	conflict.custom_minimum_size.x = 110.0
+	conflict.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(conflict)
+	_refresh_conflict(action, conflict)
 	return row
 
 
-func _start_listen(action: StringName, button: Button) -> void:
+func _bind_button(action: StringName, pad: bool) -> Button:
+	var button := Button.new()
+	button.name = "Bind_%s%s" % [action, "_pad" if pad else ""]
+	button.text = DropSettings.pad_bind_text(action) if pad else DropSettings.key_bind_text(action)
+	button.add_theme_font_size_override(&"font_size", 16)
+	button.custom_minimum_size = Vector2(180, 40)
+	button.toggle_mode = false
+	button.pressed.connect(_start_listen.bind(action, button, pad))
+	button.set_meta(&"action", String(action))
+	button.set_meta(&"pad", pad)
+	return button
+
+
+func _refresh_conflict(action: StringName, label: Label) -> void:
+	var conflict := DropSettings.has_pad_conflict(action) or DropSettings.has_conflict(action)
+	label.text = "CONFLICT" if conflict else ""
+
+
+func _start_listen(action: StringName, button: Button, pad: bool) -> void:
 	if _listening != &"" and _listening_row:
 		_listening_row.text = _listening_row_origin
 	_listening = action
+	_listening_pad = pad
 	_listening_row = button
 	_listening_row_origin = button.text
-	button.text = "PRESS A KEY"
+	button.text = "PRESS A BUTTON" if pad else "PRESS A KEY"
 
 
 func _input(event: InputEvent) -> void:
@@ -286,9 +409,11 @@ func _input(event: InputEvent) -> void:
 		_listening = &""
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
+	if _listening_pad and event is InputEventJoypadButton and event.pressed:
+		_apply_bind(event as InputEventJoypadButton)
+	elif not _listening_pad and event is InputEventKey and event.pressed and not event.echo:
 		_apply_bind(event as InputEventKey)
-	elif event is InputEventMouseButton and event.pressed:
+	elif not _listening_pad and event is InputEventMouseButton and event.pressed:
 		_apply_bind(event as InputEventMouseButton)
 
 
@@ -297,8 +422,8 @@ func _apply_bind(event: InputEvent) -> void:
 	var action := _listening
 	_listening = &""
 	if _listening_row:
-		_listening_row.text = DropSettings.key_bind_text(action)
-	_status.text = "REBOUND  %s  ->  %s%s" % [String(action).to_upper(), DropSettings.key_bind_text(action),
+		_listening_row.text = DropSettings.pad_bind_text(action) if _listening_pad else DropSettings.key_bind_text(action)
+	_status.text = "REBOUND  %s  ->  %s%s" % [String(action).to_upper(), DropSettings.bind_text(action),
 		"   (stolen from %s)" % String(stolen).to_upper() if stolen != &"" else ""]
 	if _tab_index == 2:
 		_show_tab(2)
@@ -314,26 +439,36 @@ func rebind_key(action: StringName, key: Key) -> void:
 		_show_tab(2)
 
 
+## Programmatic rebind for tests: sets a pad button for an action.
+func rebind_pad(action: StringName, button: JoyButton) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	DropSettings.rebind(action, event)
+	if _tab_index == 2:
+		_show_tab(2)
+
+
 # --- Accessibility -------------------------------------------------------------
 
 func _build_accessibility() -> void:
-	_section("HUD SCALE", "scales the whole field interface, 1920x1080 reference")
-	_content.add_child(_options_row("HUD SCALE", DropSettings.HUD_SCALE_NAMES, DropSettings.hud_scale_index, _set_hud_scale))
-	_content.add_child(_options_row("TEXT SCALE", DropSettings.TEXT_SCALE_NAMES, DropSettings.text_scale_index, _set_text_scale))
+	_section("UI SCALE", "scales the whole shell and field interface, 1920x1080 reference")
+	_content.add_child(DropUi.option_row("HUD SCALE", DropSettings.HUD_SCALE_NAMES, DropSettings.hud_scale_index, _set_hud_scale, 220.0, 104.0))
+	_content.add_child(DropUi.option_row("TEXT SCALE", DropSettings.TEXT_SCALE_NAMES, DropSettings.text_scale_index, _set_text_scale, 220.0, 104.0))
 
 	_section("MARKERS AND CONTRAST", "shape codes in addition to colour - off means colour only")
-	_content.add_child(_toggle_row("COLOURBLIND MARKER SHAPES", DropSettings.colourblind_markers, _set_markers))
-	_content.add_child(_toggle_row("MARKER DISTANCE LABELS", DropSettings.marker_labels, _set_marker_labels))
-	_content.add_child(_toggle_row("HIGH-CONTRAST PLATES", DropSettings.high_contrast, _set_contrast))
-	_content.add_child(_toggle_row("COMPASS HOSTILE MARKERS", DropSettings.compass_enemies, _set_compass_enemies))
+	_content.add_child(DropUi.toggle_row("COLOURBLIND MARKER SHAPES", DropSettings.colourblind_markers, _set_markers, 220.0))
+	_content.add_child(DropUi.toggle_row("MARKER DISTANCE LABELS", DropSettings.marker_labels, _set_marker_labels, 220.0))
+	_content.add_child(DropUi.toggle_row("HIGH-CONTRAST PLATES", DropSettings.high_contrast, _set_contrast, 220.0))
+	_content.add_child(DropUi.toggle_row("COMPASS HOSTILE MARKERS", DropSettings.compass_enemies, _set_compass_enemies, 220.0))
 	_preview_markers = MarkerPreview.new()
 	_preview_markers.custom_minimum_size = Vector2(0, 76)
 	_content.add_child(_preview_markers)
 
-	_section("READING", "")
-	_content.add_child(_toggle_row("SUBTITLED CALLOUTS", DropSettings.subtitles, _set_subtitles))
-	_content.add_child(_toggle_row("REDUCED GLITCH MOTION", DropSettings.reduced_glitch, _set_reduced_glitch))
-	_content.add_child(_toggle_row("DAMAGE VIGNETTE", DropSettings.damage_vignette, _set_vignette))
+	_section("READING AND MOTION", "")
+	_content.add_child(DropUi.toggle_row("SUBTITLED CALLOUTS", DropSettings.subtitles, _set_subtitles, 220.0))
+	_content.add_child(DropUi.toggle_row("REDUCE MOTION", DropSettings.reduce_motion, _set_reduce_motion, 220.0))
+	_content.add_child(DropUi.toggle_row("DAMAGE VIGNETTE", DropSettings.damage_vignette, _set_vignette, 220.0))
+	_content.add_child(DropUi.toggle_row("PAUSE ON FOCUS LOSS", DropSettings.pause_on_focus_loss, _set_pause_focus, 220.0))
 
 
 func _set_hud_scale(index: int) -> void:
@@ -373,13 +508,18 @@ func _set_subtitles(value: bool) -> void:
 	DropSettings.save_and_notify()
 
 
-func _set_reduced_glitch(value: bool) -> void:
-	DropSettings.reduced_glitch = value
+func _set_reduce_motion(value: bool) -> void:
+	DropSettings.reduce_motion = value
 	DropSettings.save_and_notify()
 
 
 func _set_vignette(value: bool) -> void:
 	DropSettings.damage_vignette = value
+	DropSettings.save_and_notify()
+
+
+func _set_pause_focus(value: bool) -> void:
+	DropSettings.pause_on_focus_loss = value
 	DropSettings.save_and_notify()
 
 
@@ -422,91 +562,18 @@ func _choice_row(title: String, note: String, selected: bool, callback: Callable
 	return button
 
 
-func _options_row(title: String, options: Array, selected: int, callback: Callable) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 8)
-	var label := DropUi.mono(title, 13, DropUi.BONE)
-	label.custom_minimum_size.x = 260.0
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(label)
-	var buttons: Array[Button] = []
-	for i in options.size():
-		var button := Button.new()
-		button.text = String(options[i])
-		button.toggle_mode = true
-		button.button_pressed = i == selected
-		button.add_theme_font_size_override(&"font_size", 16)
-		button.custom_minimum_size = Vector2(104, 40)
-		button.pressed.connect(func() -> void:
-			for other in buttons:
-				other.button_pressed = other == button
-			callback.call(i))
-		row.add_child(button)
-		buttons.append(button)
-	return row
-
-
-func _toggle_row(title: String, value: bool, callback: Callable) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 8)
-	var label := DropUi.mono(title, 13, DropUi.BONE)
-	label.custom_minimum_size.x = 260.0
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(label)
-	var button := Button.new()
-	button.toggle_mode = true
-	button.button_pressed = value
-	button.text = "ON" if value else "OFF"
-	button.add_theme_font_size_override(&"font_size", 16)
-	button.custom_minimum_size = Vector2(104, 40)
-	button.name = "Toggle_%s" % title.to_lower().replace(" ", "_")
-	button.pressed.connect(func() -> void:
-		var next := not button.button_pressed
-		button.button_pressed = next
-		button.text = "ON" if next else "OFF"
-		callback.call(next))
-	row.add_child(button)
-	var hint := DropUi.mono("", 11, DropUi.STEEL)
-	row.add_child(hint)
-	return row
-
-
 ## Stepper rather than a slider: stock Godot grabbers and tracks do not exist in this interface.
 func _slider_row(title: String, value: float, min_value: float, max_value: float, step: float,
 		suffix: String, callback: Callable) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 10)
-	var label := DropUi.mono(title, 13, DropUi.BONE)
-	label.custom_minimum_size.x = 260.0
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(label)
-	var current := [value]
-	var readout := DropUi.mono_bold("", 16, DropUi.ACID)
-	readout.custom_minimum_size.x = 96.0
-	readout.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	readout.name = "Readout_%s" % title.to_lower().replace(" ", "_")
-	var paint := func() -> void:
-		readout.text = ("%d%s" % [int(round(current[0] * 100)), suffix]) if suffix == "%" else ("%.2f" % current[0])
-	paint.call()
-	var step_button := func(glyph: String, amount: float) -> Button:
-		var button := Button.new()
-		button.text = glyph
-		button.add_theme_font_size_override(&"font_size", 18)
-		button.custom_minimum_size = Vector2(52, 40)
-		button.pressed.connect(func() -> void:
-			current[0] = clampf(snappedf(current[0] + amount, step), min_value, max_value)
-			paint.call()
-			callback.call(current[0]))
-		return button
-	row.add_child(step_button.call("◀", -step))
-	row.add_child(readout)
-	row.add_child(step_button.call("▶", step))
-	return row
+	return DropUi.StepperRow.new(title, value, min_value, max_value, step,
+		func(current: float) -> String: return "%d%s" % [int(round(current * 100.0)), suffix],
+		callback, 220.0)
 
 
 # --- Actions -------------------------------------------------------------------
 
 func _save() -> void:
+	DropSettings.apply_display()
 	DropSettings.save()
 	DropSettings.notify()
 	_status.text = "SAVED  //  %s" % Time.get_datetime_string_from_system()
@@ -515,6 +582,7 @@ func _save() -> void:
 
 func _reset() -> void:
 	DropSettings.reset()
+	DropSettings.apply_display()
 	DropSettings.save()
 	_stage.set_preset(DropSettings.graphics_preset)
 	_show_tab(_tab_index)

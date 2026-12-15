@@ -1,6 +1,12 @@
-# DROP Godot project (`game/`)
+# SECTOR 44 Godot project (`game/`)
 
-This is the Godot 4.7 Forward+ project for DROP. Open `game/project.godot` in `/Applications/Godot.app`. The main scene is the main menu. **PLAY** takes the runner chosen in **CHARACTER SELECT** through the briefing and the opening cinematic into the campaign level (island drop, facility, extraction, results); the graybox test range is still reachable from the debug entry. See "The playable loop (game flow)" below.
+This is the Godot 4.7 Forward+ project for SECTOR 44. Open `game/project.godot` in
+`/Applications/Godot.app`. The main scene is the boot screen, which hands a fresh profile to the
+first-run setup (display and the six audio buses) and a set-up profile to the main menu. **PLAY**
+takes the runner chosen in **CHARACTER SELECT** through the briefing and the opening cinematic into
+the campaign level (island drop, facility, extraction, results); the graybox test range is still
+reachable from the debug entry. The shell's screens, routes and settings are in
+[docs/ui-shell.md](ui-shell.md). See "The playable loop (game flow)" below.
 
 ## Layout
 
@@ -218,7 +224,7 @@ from every screen.
 | Main menu | `scenes/ui/main_menu.tscn` | PLAY → briefing; character select; settings; quit |
 | Character select | `scenes/ui/character_select.tscn` | confirm writes `Game.selected` and `DropSettings.runner_id` |
 | Briefing | `scenes/ui/mission_briefing.tscn` | `Game.play_from_briefing()` → the cinematic |
-| Opening cinematic | `scenes/cinematic/intro_cinematic.tscn` | landing holds `link_seconds`, then `Game.enter_level()` |
+| Opening cinematic | `scenes/cinematic/intro_cinematic.tscn` | the landing holds `link_seconds`, then `Game.enter_level()` |
 | Campaign level | `scenes/levels/campaign.tscn` | `CampaignLevel` assembles the world and the mission |
 | Results | `scenes/ui/mission_results.tscn` | reads `ScreenNav.last_result` (the run's own stats) |
 | Pause | `scenes/ui/pause_menu.tscn` | ESC: resume, restart from checkpoint, loadout, settings, main menu, quit |
@@ -226,6 +232,48 @@ from every screen.
 `scripts/core/game_state.gd` (autoload `Game`) owns the route and the run state: the chosen runner,
 how far the cinematic has run, and whether the level should drop the runner at its own drop zone.
 `ScreenNav` still owns the UI-to-UI hops and the last result payload.
+
+### The opening: bay, jump, dive
+
+The intro is three beats and the player owns the second one.
+
+```
+BAY   camera starts at the runner's eyes in the drop bay, pulls back to the shoulder rig,
+      hands control over standing at the open ramp
+EDGE  the runner walks the last stride (or the squad shoves them up), jumpmaster strip goes acid
+DIVE  the player's own jump turns into a head-down dive, seen from above and behind the back
+FLARE the player's air-brake, offered from 110 m down
+LANDED impact scales with the speed they arrive at, then control returns at the drop zone
+```
+
+`scripts/cinematic/intro_cinematic.gd` owns the sequence and steps it from `advance(delta)`, so
+the smoke suite drives every beat deterministically. It builds the level's world through
+`LevelParts` — the same terrain, exterior dressing, facility shell and planting the campaign level
+uses — so the island under the fall is the island the mission plays on, and the landing is the
+mission's own drop plate (`hooks["drop"]`) pushed a stride toward the facility.
+
+- `scripts/cinematic/fall_sim.gd` is the dive's physics, as a plain RefCounted: drag to a terminal
+  speed that rises with steepness (46 m/s shallow, 78 m/s straight down), steering that changes
+  heading and steepness, and the flare, which brakes to 18 m/s. `predict_impact()` replays the rest
+  of the fall with or without a flare; the suite uses it to prove the flare changes the landing.
+- `scripts/cinematic/drop_bay.gd` is walkable: deck, side walls and jambs are colliders on the
+  world layer, and `edge_mark()`, `is_at_edge()` and `is_past_lip()` are the ramp geometry the
+  sequence reads. The slipstream flag (`bay_flag.gd` + `materials/wind_flag.gdshader`) is driven by
+  the bay's airspeed, and the jumpmaster strip turns acid when the runner is at the lip.
+- `scripts/cinematic/landing_zone.gd` is the marker: hazard ring, bracket arms and a 260 m light
+  column, so the target is readable from the top of the fall.
+- `scripts/cinematic/visor_hud.gd` carries the diegetic readout — altitude, velocity, a velocity
+  ladder with the suit's terminal speed marked, the landing-zone bracket clamped to the frame, and
+  the flare tell. The visor shader takes a `speed` uniform, so the glass streaks as the fall speeds
+  up rather than a game bar appearing over it.
+
+Captures take scripted beats on the sequence's own clock:
+
+```sh
+godot --path game --resolution 1280x720 res://tools/cinematic_capture.tscn -- \
+  scene=res://scenes/cinematic/intro_cinematic.tscn until=24 jump_at=7 flare_below=105 \
+  record=/tmp/dive every=2
+```
 
 ### The campaign level
 

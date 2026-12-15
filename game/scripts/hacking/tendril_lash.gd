@@ -209,6 +209,7 @@ func interrupt() -> void:
 		_begin_retract()
 		return
 	_clear_telegraph()
+	_model(&"retract")
 	_set_phase(Phase.RETRACT)
 	_timer = retract_seconds * 0.5
 	if bundle:
@@ -404,7 +405,6 @@ func _begin_retract() -> void:
 	_clear_telegraph()
 	_set_phase(Phase.RETRACT)
 	_model(&"retract")
-	_model(&"retract")
 
 
 # --- contact ----------------------------------------------------------------------------------
@@ -433,26 +433,29 @@ func _latch(enemy: Node3D, point: Vector3) -> void:
 	_set_phase(Phase.CONTACT)
 
 
-## The chain: the wires are touching the target, so the neighbours they wrap get the current too.
+## The chain: the wires are touching the target, so the neighbours within reach of that body get the
+## current too. Measured from the body rather than from the point the wires landed on, so the side the
+## runner happens to hold the bundle on cannot decide whether the person beside the target is shocked.
 func _chain(origin: Node3D, point: Vector3) -> void:
 	if chain_count <= 0 or chain_damage_scale <= 0.0:
 		return
-	var nearby := QuickhackEffects.enemies_near(point, chain_radius, [origin])
+	var centre := QuickhackEffects.centre(origin)
+	var nearby := QuickhackEffects.enemies_near(centre, chain_radius, [origin])
 	var hit := 0
 	for enemy in nearby:
 		if hit >= chain_count:
 			break
-		var centre := QuickhackEffects.centre(enemy as Node3D)
-		if not _line_clear(point, centre):
+		var neighbour := QuickhackEffects.centre(enemy as Node3D)
+		if not _line_clear(centre, neighbour):
 			continue
-		if FaradayZone.blocks(self, point, centre):
+		if FaradayZone.blocks(self, centre, neighbour):
 			continue
-		var result := _apply_shock(enemy as Node3D, centre, damage * chain_damage_scale,
+		var result := _apply_shock(enemy as Node3D, neighbour, damage * chain_damage_scale,
 				stagger * chain_damage_scale, stun_seconds * chain_stun_scale)
 		if result:
 			hit += 1
 			chained.emit(enemy as Node3D, damage * chain_damage_scale)
-			_discharge(centre, (centre - point).normalized(), enemy as Node3D, true)
+			_discharge(neighbour, (neighbour - centre).normalized(), enemy as Node3D, true)
 
 
 ## Applies the shock to one enemy. Returns {} when the target refused it (shielded).
@@ -554,6 +557,7 @@ func _ground(point: Vector3) -> void:
 	grounded.emit(point)
 	_spawn(VFX.Surface.CONCRETE, point)
 	_play(&"tech.tendril.ground", point)
+	_model(&"retract")
 	_set_phase(Phase.RETRACT)
 	_timer = retract_seconds * 0.4
 
@@ -573,6 +577,7 @@ func _refuse_at(zone: Node, point: Vector3, reason: int) -> void:
 	# The refusal is loud: a cold cyan flare on the shell and a dead servo.
 	_discharge(point, (_origin() - point).normalized(), null, false, VFX.CYAN)
 	_play(&"tech.tendril.dry", point)
+	_model(&"retract")
 	_set_phase(Phase.RETRACT)
 	_timer = retract_seconds * 0.4
 

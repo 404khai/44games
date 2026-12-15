@@ -4,8 +4,6 @@
 class_name VegetationScatter
 extends Node3D
 
-const ART_DIR := "res://assets/environment/vegetation/"
-const SHADER := "res://levels/island/foliage.gdshader"
 const CHUNK := 64.0
 
 ## density per 100 m^2 inside each species' allowed band
@@ -38,6 +36,8 @@ func build(with_terrain: IslandTerrain, route_points: PackedVector2Array) -> voi
 	var started := Time.get_ticks_msec()
 	terrain = with_terrain
 	route = route_points
+	# the interaction buffer is global: a stand being planted starts a new world for it
+	Vegetation.begin_world(terrain, self)
 	_rng.seed = seed_value
 	_root = Node3D.new()
 	_root.name = "Instances"
@@ -54,90 +54,12 @@ func _load_species() -> void:
 			"rock_b", "vine_a"]:
 		var lod: Array[Mesh] = []
 		for i in 2:
-			var mesh := _extract_mesh(name, i)
+			var mesh := VegetationArt.mesh(name, i)
 			if mesh != null:
+				VegetationArt.dress(mesh, name, _materials)
 				lod.append(mesh)
 		if not lod.is_empty():
 			_species[name] = lod
-
-
-func _extract_mesh(species: String, lod: int) -> Mesh:
-	var path := ART_DIR + species + ".glb"
-	if not ResourceLoader.exists(path):
-		return null
-	var packed: PackedScene = load(path)
-	if packed == null:
-		return null
-	var root := packed.instantiate()
-	var found: Mesh = null
-	for child in root.find_children("*", "MeshInstance3D", true, false):
-		var mi := child as MeshInstance3D
-		if mi.mesh == null:
-			continue
-		if mi.name == species + "_lod%d" % lod or (found == null and lod == 1 and mi.name.ends_with("lod1")):
-			found = mi.mesh
-	if found == null:
-		for child in root.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi.mesh != null:
-				found = mi.mesh
-				break
-	root.free()
-	if found == null:
-		return null
-	var mesh := found.duplicate() as Mesh
-	_apply_foliage_materials(mesh, species)
-	return mesh
-
-
-func _apply_foliage_materials(mesh: Mesh, species: String) -> void:
-	for s in mesh.get_surface_count():
-		var src := mesh.surface_get_material(s)
-		var key := "%s/%s" % [species, src.resource_name if src else "default"]
-		var mat: ShaderMaterial = _materials.get(key)
-		if mat == null:
-			mat = _make_material(species, src)
-			_materials[key] = mat
-		mesh.surface_set_material(s, mat)
-
-
-func _make_material(species: String, src: Material) -> ShaderMaterial:
-	var mat := ShaderMaterial.new()
-	mat.shader = load(SHADER)
-	var colour := Color("2F4A3F")
-	var tip := Color("3E5C4A")
-	var height := 1.0
-	var sway := 0.10
-	if src is BaseMaterial3D:
-		colour = (src as BaseMaterial3D).albedo_color
-	if species.begins_with("pine"):
-		colour = Color("16241F") if "Foliage" in (src.resource_name if src else "") else Color("241F1B")
-		tip = Color("22392E")
-		height = 11.0
-		sway = 0.06
-	elif species.begins_with("grass") or species.begins_with("reed"):
-		colour = Color("2C3A29") if "Dry" not in (src.resource_name if src else "") else Color("4A5238")
-		tip = Color("55663F")
-		height = 1.1 if species.begins_with("grass") else 1.6
-		sway = 0.16
-	elif species.begins_with("shrub"):
-		colour = Color("15261F")
-		tip = Color("24382C")
-		height = 1.0
-		sway = 0.05
-	elif species.begins_with("rock"):
-		colour = Color("23262A")
-		tip = Color("343A3D")
-		height = 1.0
-		sway = 0.0
-	else:
-		height = 3.0
-		sway = 0.05
-	mat.set_shader_parameter("base_color", colour)
-	mat.set_shader_parameter("tip_color", tip)
-	mat.set_shader_parameter("height_hint", height)
-	mat.set_shader_parameter("sway_strength", sway)
-	return mat
 
 
 # --- scatter ------------------------------------------------------------------------------------
@@ -157,6 +79,14 @@ func _scatter_chunked() -> void:
 			per_chunk[key] = bucket
 	for key in per_chunk:
 		_emit_chunk(key, per_chunk[key])
+
+
+## Every instance of every species the stand planted, for the budget report.
+func total_instances() -> int:
+	var total := 0
+	for species in counts:
+		total += int(counts[species])
+	return total
 
 
 func _bucket_is_empty(bucket: Dictionary) -> bool:
@@ -185,25 +115,32 @@ func _fill_chunk(cx: int, cz: int, half: float, bucket: Dictionary) -> void:
 			# Three size classes so a stand has trunks at 0.7, 1.0 and 1.35 scale rather than one silhouette.
 			var size_class: float = [0.70, 1.0, 1.35][_rng.randi_range(0, 2)]
 			bucket[species].append(_instance(q, size_class * _rng.randf_range(0.92, 1.08), _rng.randf() * TAU))
+			# umbrella pines drop a mat of needles and leaf litter under themselves
+			_cover(q, Vegetation.Cover.LEAF, 3.2)
 
 	for i in int(area * grass_density):
 		var p := origin + Vector2(_rng.randf(), _rng.randf()) * CHUNK
 		if not _grass_ok(p):
 			continue
 		var species: String = "grass_a" if _rng.randf() < 0.65 else "grass_b"
-		bucket[species].append(_instance(p, _rng.randf_range(0.7, 1.5), _rng.randf() * TAU))
+		var height := _rng.randf_range(0.7, 1.5)
+		bucket[species].append(_instance(p, height, _rng.randf() * TAU))
+		_cover(p, _grass_cover(height))
 
 	for i in int(area * reed_density):
 		var p := origin + Vector2(_rng.randf(), _rng.randf()) * CHUNK
 		if not _reed_ok(p):
 			continue
-		bucket["reed_a"].append(_instance(p, _rng.randf_range(0.7, 1.3), _rng.randf() * TAU))
+		var height := _rng.randf_range(0.7, 1.3)
+		bucket["reed_a"].append(_instance(p, height, _rng.randf() * TAU))
+		_cover(p, Vegetation.Cover.REED | Vegetation.Cover.THIN, 1.8)
 
 	for i in int(area * shrub_density):
 		var p := origin + Vector2(_rng.randf(), _rng.randf()) * CHUNK
 		if not _shrub_ok(p):
 			continue
 		bucket["shrub_a"].append(_instance(p, _rng.randf_range(0.7, 1.3), _rng.randf() * TAU))
+		_cover(p, Vegetation.Cover.SHRUB | Vegetation.Cover.LEAF, 1.7)
 
 	for i in int(area * rock_density):
 		var p := origin + Vector2(_rng.randf(), _rng.randf()) * CHUNK
@@ -211,6 +148,18 @@ func _fill_chunk(cx: int, cz: int, half: float, bucket: Dictionary) -> void:
 			continue
 		var species: String = "rock_a" if _rng.randf() < 0.6 else "rock_b"
 		bucket[species].append(_instance(p, _rng.randf_range(0.5, 1.6), _rng.randf() * TAU))
+
+
+## Tall grass is the cover a body can hide in: full cover within a step of the clump, thin cover
+## where it only brushes past. A clump scaled under 0.9 m reads as knee-high, not as concealment.
+func _grass_cover(height: float) -> int:
+	return Vegetation.Cover.GRASS | Vegetation.Cover.THIN if height > 0.9 \
+		else Vegetation.Cover.THIN
+
+
+func _cover(p: Vector2, mask: int, radius := 1.1) -> void:
+	# the patch belongs to the ground it grows from, not to world height zero
+	Vegetation.register_cover(Vector3(p.x, terrain.height_at(p.x, p.y), p.y), mask, radius)
 
 
 func _instance(p: Vector2, scale: float, yaw: float) -> Transform3D:

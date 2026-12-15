@@ -43,7 +43,7 @@ PLIST="$APP/Contents/Info.plist"
 	/usr/libexec/PlistBuddy -c "Add :CFBundleName string $APP_NAME" "$PLIST"
 /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $APP_NAME" "$PLIST" 2>/dev/null || \
 	/usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $APP_NAME" "$PLIST"
-/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.404khai.sector44" "$PLIST" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.44games.sector44" "$PLIST" 2>/dev/null || true
 
 printf 'build_macos: ad-hoc signing\n'
 codesign --force --deep --sign - "$APP"

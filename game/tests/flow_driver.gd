@@ -60,6 +60,12 @@ func _finish() -> void:
 # --- Steps ---------------------------------------------------------------------------
 
 func _menu_step() -> bool:
+	# Seed the saved pick instead of trusting whatever the previous suite left in the profile: the menu
+	# restores the runner from user://drop_settings.cfg, so a stale runner from an earlier suite in the
+	# same harness run would fail this check while the same test passes on its own.
+	DropSettings.runner_id = String(RUNNER)
+	DropSettings.save()
+	Game.runner_chosen = false
 	Game.open_main_menu()
 	var scene := await _scene(&"MainMenu")
 	if not _check(scene != null, "the shell opens on the main menu"):
@@ -121,16 +127,29 @@ func _cinematic_step() -> bool:
 			"the runner in the bay is the one from the menu")
 	_check(intro.hud != null, "the cinematic drives the visor HUD")
 	intro.set_process(false)
-	intro.advance(maxf(intro.intake_seconds, 0.1) + 0.1)
-	_check(intro.beat == IntroCinematic.Beat.PAN, "the intake hands over to the pan")
-	intro.advance(intro.pan_seconds + 0.7)
-	_check(intro.beat == IntroCinematic.Beat.DROP, "the pan hands over to the freefall")
-	intro.skip()
-	_check(intro.beat == IntroCinematic.Beat.LANDED, "the skip lands the runner")
+	var guard := 0
+	while intro.beat == IntroCinematic.Beat.BAY and guard < 1200:
+		intro.advance(1.0 / 60.0)
+		guard += 1
+	# The bay intro ends with the player standing at the open ramp, in control.
+	_check(intro.beat == IntroCinematic.Beat.EDGE and intro.player.input_enabled,
+			"the bay intro hands control back at the ramp")
+	_check(intro.is_at_bay_edge(), "the runner is at the ramp edge when control returns")
+	intro.trigger_jump()
+	intro.advance(1.0 / 60.0)
+	_check(intro.beat == IntroCinematic.Beat.DIVE, "the player's jump starts the dive")
+	guard = 0
+	while not intro.handed_off and guard < 4000:
+		intro.advance(1.0 / 60.0)
+		guard += 1
+	_check(intro.handed_off and intro.player.input_enabled, "the landing hands the runner back")
 	# The cinematic holds the runner in control for `link_seconds`, then hands the run to the level.
 	intro.advance(intro.link_seconds + 0.1)
 	var campaign := await _scene(&"Campaign")
 	_check(campaign != null, "the landing hands off to the campaign level")
+	_check(campaign != null and campaign.player != null
+			and campaign.player.global_position.distance_to(Game.spawn_transform.origin) < 0.6,
+			"the level spawns the runner where the cinematic landed")
 	return campaign != null
 
 
@@ -309,10 +328,13 @@ func _mission_step() -> bool:
 	if door:
 		_check(door.is_open, "the compromised reader drops the sector lock")
 	_check(director.report(&"sector_clearance"), "the clearance presents to the mission")
-	# 6. Three decks down to the charge: the descent counts and the chamber reports.
-	for key in ["sector_b", "industrial", "chamber"]:
+	# 6. Three decks down to the charge: the descent counts on the real landings (the third is the
+	# service deck at -32) and then the secure deck's chamber reports.
+	for key in ["sector_b", "industrial", "deep_service"]:
 		_teleport(player, level.spawn_point(key))
 		await _physics(8)
+	_teleport(player, level.spawn_point("chamber"))
+	await _physics(8)
 	_check(director.state.is_complete(&"descend_levels"), "three decks count for the descent")
 	_check(director.state.is_complete(&"bomb_chamber"), "the charge chamber reports")
 	_check(director.state.is_active(&"retrieve_bomb"), "the cradle unlocks for the lift")

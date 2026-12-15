@@ -79,8 +79,8 @@ func place(piece: String, xform: Transform3D, collide := true) -> void:
 			_colliders.append([shape, xform * Transform3D(Basis.IDENTITY, centre)])
 
 
-func _trimesh_shape(xform: Transform3D) -> ConcavePolygonShape3D:
-	var mesh: Mesh = FacilityKit.meshes().get("stair_flight")
+func _trimesh_shape(xform: Transform3D, piece := "stair_flight") -> ConcavePolygonShape3D:
+	var mesh: Mesh = FacilityKit.meshes().get(piece)
 	var faces := PackedVector3Array()
 	if mesh:
 		for surf in mesh.get_surface_count():
@@ -131,11 +131,13 @@ func ceiling_rect(cells: Rect2i, y: float, warm := false) -> void:
 
 ## A wall module on one cell's edge. `y` is the floor level of the wall's base.
 func wall_at(cell: Vector2i, side: int, y: float, piece := "wall_4x4") -> void:
-	var xf := _edge_xform(cell, side, y)
+	var xf := edge_xform(cell, side, y)
 	place(piece, xf)
 
 
-func _edge_xform(cell: Vector2i, side: int, y: float) -> Transform3D:
+## The placement of a module on one cell edge, origin at the bottom of the piece and on the cell
+## boundary. Public so perimeter fences and yard structures follow the same grid as the rooms.
+func edge_xform(cell: Vector2i, side: int, y: float) -> Transform3D:
 	var cx := grid_origin.x + (cell.x + 0.5) * M
 	var cz := grid_origin.z + (cell.y + 0.5) * M
 	var gy := grid_origin.y + y
@@ -184,7 +186,7 @@ func _side_cells(cells: Rect2i, side: int) -> Array[Vector2i]:
 
 ## A doorway module with a clearance reader, plus the sliding leaf standing open or closed.
 func doorway(cell: Vector2i, side: int, y: float, closed := false) -> void:
-	var xf := _edge_xform(cell, side, y)
+	var xf := edge_xform(cell, side, y)
 	place("wall_door_4x4", xf)
 	if closed:
 		place("door_leaf", xf)
@@ -203,11 +205,35 @@ func stair_flight(cell: Vector2i, y: float, yaw := 0.0) -> void:
 ## local z = -4.4 and z = +2.0, so the mesh is shifted to start at the placement point and climb
 ## toward local -Z. Collision is the exact stair mesh: a box approximation kept leaving treads
 ## unsupported, and the player has to be able to walk every stair in the facility.
-func stair_at(pos: Vector3, yaw := 0.0) -> void:
+func stair_at(pos: Vector3, yaw := 0.0, piece := "stair_flight") -> void:
 	var xf := Transform3D(Basis(Vector3.UP, yaw), grid_origin + pos) * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -0.4))
-	place("stair_flight", xf, false)
-	var shape := _trimesh_shape(xf)
+	place(piece, xf, false)
+	var shape := _trimesh_shape(xf, piece)
 	_colliders.append([shape, Transform3D(Basis.IDENTITY, Vector3.ZERO)])
+
+
+## A climbable region in front of a wall, panel or ladder. `at` is the base of the region on the
+## level floor; `normal_yaw` points away from the surface the runner climbs (the area's local +Z).
+## The box is what the controller's sphere query finds, so it must sit on the surface, not behind
+## it.
+func climb(kind: int, at: Vector3, height: float, span: float, depth := 0.6,
+		stand_off := 0.34) -> ClimbSurface:
+	var area := ClimbSurface.new()
+	area.name = "Climb_%s_%s" % [ClimbSurface.Kind.keys()[kind].to_lower(), str(grid_origin + at)]
+	area.kind = kind
+	area.stand_off = stand_off
+	area.climb_height = height
+	area.lateral_tolerance = span * 0.5
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(span, height, depth)
+	var col := CollisionShape3D.new()
+	col.name = "Collision"
+	col.shape = shape
+	col.position = Vector3(0.0, height * 0.5, 0.0)
+	area.add_child(col)
+	area.transform = Transform3D(Basis.IDENTITY, grid_origin + at)
+	parent.add_child(area)
+	return area
 
 
 func prop(piece: String, at: Vector3, yaw := 0.0, collide := true) -> void:

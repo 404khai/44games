@@ -26,23 +26,18 @@ func _ready() -> void:
 	_build()
 	_preview(Game.selected, false)
 	_reveal()
+	_focus_current.call_deferred()
 
 
 func _build() -> void:
 	DropUi.build_backdrop(self)
 	DropUi.build_corner_marks(self)
 
-	var kicker := DropUi.mono_bold("// RUNNER SELECT  -  DROP-01  -  %s ON RECORD" % RosterMeta.count_word(Game.characters.size()), 13, DropUi.ACID)
-	kicker.position = Vector2(DropUi.MENU_MARGIN, 84)
-	add_child(kicker)
-
-	var heading := DropUi.display("SELECT RUNNER", 84, DropUi.BONE)
-	heading.position = Vector2(DropUi.MENU_MARGIN - 4, 112)
-	add_child(heading)
-
-	var note := DropUi.mono("the hatch takes one frame. choose the shell you will be wearing.", 15, DropUi.STEEL)
-	note.position = Vector2(DropUi.MENU_MARGIN, 214)
-	add_child(note)
+	var header := DropUi.screen_header(self,
+		"// RUNNER SELECT  -  OPERATION DROP-01  -  %s ON RECORD" % RosterMeta.count_word(Game.characters.size()),
+		"SELECT RUNNER",
+		"the hatch takes one frame. choose the shell you will be wearing.",
+		84)
 
 	_build_card_rail()
 	_build_stage()
@@ -73,7 +68,7 @@ func _build_card_rail() -> void:
 	_idle_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_idle_line)
 
-	_placeholder_tag = DropUi.mono_bold("MODEL PENDING  //  CAPY-18", 11, DropUi.SAFETY_ORANGE)
+	_placeholder_tag = DropUi.mono_bold("STAGE FALLBACK RIG", 11, DropUi.SAFETY_ORANGE)
 	_placeholder_tag.position = Vector2(1072, 846)
 	_placeholder_tag.custom_minimum_size = Vector2(300, 16)
 	_placeholder_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -176,27 +171,28 @@ func _build_stage() -> void:
 	add_child(_name)
 
 	_designation = DropUi.mono("KR-01 // KIRCHHOFF FRAME", 14, DropUi.STEEL)
-	_designation.position = Vector2(DropUi.MENU_MARGIN + 2, 924)
+	_designation.position = Vector2(DropUi.MENU_MARGIN + 2, 918)
 	add_child(_designation)
 
 	_tagline = DropUi.mono("heavy assault chassis. holds the line, breaks the line.", 15, DropUi.BONE)
-	_tagline.position = Vector2(DropUi.MENU_MARGIN + 2, 950)
+	_tagline.position = Vector2(DropUi.MENU_MARGIN + 2, 944)
 	add_child(_tagline)
 
 	_readout = DropUi.mono("TURNTABLE  0.42 RAD/S  -  GAME PLAY  -  ARROWS  X  ROTATE", 11, Color(DropUi.STEEL, 0.8))
-	_readout.position = Vector2(DropUi.MENU_MARGIN + 2, 974)
+	_readout.position = Vector2(DropUi.MENU_MARGIN + 2, 968)
 	add_child(_readout)
 
 
 func _build_side() -> void:
 	_loadout = LoadoutPanel.new(true)
-	_loadout.position = Vector2(1420, 240)
-	_loadout.custom_minimum_size = Vector2(372, 512)
+	_loadout.name = "LoadoutPanel"
+	_loadout.position = Vector2(1404, 240)
+	_loadout.custom_minimum_size = Vector2(396, 512)
 	add_child(_loadout)
 
 	var compare := PanelContainer.new()
-	compare.position = Vector2(1420, 776)
-	compare.custom_minimum_size = Vector2(372, 226)
+	compare.position = Vector2(1404, 776)
+	compare.custom_minimum_size = Vector2(396, 226)
 	compare.add_theme_stylebox_override(&"panel", DropUi.chamfer(Color(DropUi.PANEL, 0.85), DropUi.LINE, 1, 16, Vector4(20, 14, 20, 14)))
 	add_child(compare)
 	var column := VBoxContainer.new()
@@ -208,13 +204,14 @@ func _build_side() -> void:
 		note_lines.append(RosterMeta.note(runner))
 	var notes := DropUi.mono("\n".join(note_lines), 12, DropUi.BONE)
 	notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notes.custom_minimum_size.x = 330
+	notes.custom_minimum_size.x = 356
 	column.add_child(notes)
 
 
 func _build_footer() -> void:
 	var back := Button.new()
 	back.text = "◀  BACK"
+	back.name = "Back"
 	back.add_theme_font_size_override(&"font_size", 22)
 	back.custom_minimum_size = Vector2(200, 56)
 	back.position = Vector2(DropUi.MENU_MARGIN, 1008)
@@ -258,10 +255,20 @@ func _preview(definition: CharacterDefinition, animated := true) -> void:
 func _glitch_cut() -> void:
 	if _switch_tween and _switch_tween.is_valid():
 		_switch_tween.kill()
-	var resist := 0.35 if DropSettings.reduced_glitch else 1.0
+	var resist := 0.35 if DropSettings.reduce_motion else 1.0
 	_switch_overlay.color = Color(DropUi.ACID, 0.10 * resist)
 	_switch_tween = create_tween()
 	_switch_tween.tween_property(_switch_overlay, ^"color:a", 0.0, 0.18 * resist)
+
+
+## Focus the active runner's card, not the first one: focusing a card previews it, so landing on the
+## top row would silently stage whoever is first in the roster instead of the runner already chosen.
+func _focus_current() -> void:
+	var current: Button = _cards.get(Game.selected.id) if Game.selected else null
+	if current:
+		current.grab_focus()
+	else:
+		DropUi.focus_first(self)
 
 
 func _select(definition: CharacterDefinition) -> void:

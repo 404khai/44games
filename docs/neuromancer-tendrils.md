@@ -145,7 +145,7 @@ pulse + crackle field, 2 variants), `tech.tendril.crackle` (dense pop field + lo
 
 ## 6. Verification
 
-`game/tests/tendril_smoke.gd` (in `run_smoke_tests.sh`) drives the lab and asserts 66 checks:
+`game/tests/tendril_smoke.gd` (in `run_smoke_tests.sh`) drives the lab and asserts 70 checks:
 
 - the asset loads, binds to the skeleton, mounts on the right forearm (0.29 m from the hand), and is
   sealed and collapsed at rest;
@@ -163,8 +163,9 @@ pulse + crackle field, 2 variants), `tech.tendril.crackle` (dense pop field + lo
   `NO_BANDWIDTH`;
 - the Faraday cage refuses the link (`FARADAY`), the caged WARDEN takes no damage, the refusal costs
   no bandwidth, and a cage on the chain line stops the current wrapping a neighbour;
-- a wire aimed at a WARDEN behind cover grounds on the block instead, and one aimed past the reach
-  falls short — neither takes damage;
+- a wire aimed at a WARDEN behind cover grounds on the block instead, and one shot down a clear line
+  past the reach grounds short of nothing — neither takes damage;
+- a grounded wire and a refused link both hand the arm back instead of leaving it in the live hold;
 - the `COOLING` HUD ring tracks the cooldown, and the shock's stun lands on a real `EnemyAgent`;
 - the animation states, the `parameters/conditions/tendril` trigger, the held live-hold state and the
   one-shot retract all behave, and the device settles home afterwards.

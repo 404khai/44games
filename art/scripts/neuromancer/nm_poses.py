@@ -163,7 +163,7 @@ def pose_overhead():
     ground()
 
 
-DECK_HOLD = dict(loc=(0.0, -0.400, 1.155), rot=(-16.0, 0.0, 0.0))
+DECK_HOLD = dict(loc=(0.0, -0.455, 1.150), rot=(-30.0, 0.0, 0.0))
 
 
 def deck_matrix():
@@ -186,7 +186,7 @@ def pose_deckhold(deck_root=None):
         target = M @ (grip + back)
         two_bone_ik(side + "UpperArm", side + "LowerArm", target, pole)
         point_dir(side + "Hand", (0, -0.62, -0.30))
-        fingers(side, (52, 58, 44))
+        fingers(side, (68, 74, 58))
     rot("Spine", X, 9)
     rot("Chest", X, 6)
     rot("Neck", X, 14)

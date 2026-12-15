@@ -8,8 +8,9 @@ Warden to clear a sector, retrieve the charge, and carry it to extraction with w
 collectibles you can hold. Pick **Killshot** (pistol and rifle), **Sentinel** (sword) or **Neuromancer**
 (cyberdeck, tablet and quickhacks) from the character select.
 
-`DROP` survives inside the game as the working-title codename — the mission is `DROP 01`, and the HUD
-and mission labels use it. The repository and the product are **Sector 44**.
+`DROP 01` survives inside the game as the operation, not the product: the mission is **operation
+DROP-01**, and the briefing, pause and results kickers read `OPERATION DROP-01` under the SECTOR 44
+shell. The repository and the product are **Sector 44**.
 
 ## Requirements
 
@@ -18,7 +19,6 @@ and mission labels use it. The repository and the product are **Sector 44**.
 - **Python 3** — for the audio synthesis scripts in `scripts/audio/`.
 
 ## Layout
-
 ```
 game/                       the Godot project (project.godot)
   assets/<kind>/<name>/     exported runtime assets (.glb, textures, audio, fonts)
@@ -42,7 +42,9 @@ renders/                    review renders from each build thread
 open game/project.godot          # or: godot --path game
 ```
 
-The main scene is the main menu. **PLAY** loads the level with the runner chosen in **CHARACTER SELECT**.
+The main scene is the **boot screen**: it hands a fresh profile to the first-run setup (resolution and
+the six audio buses) and a set-up profile to the main menu. **PLAY** opens the briefing for operation
+DROP-01 with the runner chosen in **CHARACTER SELECT**.
 
 ## Checks
 
@@ -50,9 +52,17 @@ The main scene is the main menu. **PLAY** loads the level with the runner chosen
 game/tests/run_smoke_tests.sh
 ```
 
-The harness imports the project, opens it headless in the editor, then runs the UI, smoke, movement
-(parkour), hacking, level, structures, lighting, mission, audio and Killshot suites, and fails on any
-Godot `ERROR`/`WARNING` line as well as on a failed check. Logs land in `$TMPDIR/drop-smoke`.
+The harness imports the project, opens it headless in the editor, then runs the UI, settings-restart,
+smoke, movement (parkour), hacking, level, structures, lighting, mission, flow, audio, Killshot and
+tendril suites, and fails on any Godot `ERROR`/`WARNING` line as well as on a failed check. Logs land
+in `$TMPDIR/drop-smoke`.
+
+## The shell
+
+Every screen around the mission shares one language: the palette, type and chamfer geometry of
+[docs/style-guide.md](docs/style-guide.md) §6, built from `game/scripts/ui/drop_ui.gd`.
+[docs/ui-shell.md](docs/ui-shell.md) has the screen table, the navigation map and the settings
+checklist.
 
 ## Docs
 
@@ -61,6 +71,7 @@ Godot `ERROR`/`WARNING` line as well as on a failed check. Logs land in `$TMPDIR
 - [docs/animation-pipeline.md](docs/animation-pipeline.md) — rig, reference and retarget contract.
 - [docs/audio-guide.md](docs/audio-guide.md), [docs/audio-levels.md](docs/audio-levels.md) — event catalogue and mix targets.
 - [docs/movement-tuning.md](docs/movement-tuning.md), [docs/combat-animation.md](docs/combat-animation.md) — gameplay feel.
+- [docs/vegetation-interaction.md](docs/vegetation-interaction.md) — grass that bends around movers, footsteps through cover, and stealth in tall grass.
 - [docs/neuromancer.md](docs/neuromancer.md), [docs/hacking-contracts.md](docs/hacking-contracts.md) — the third runner and her systems.
 
 ## Cloud toolchain

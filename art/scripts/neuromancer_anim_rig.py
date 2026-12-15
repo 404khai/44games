@@ -558,7 +558,7 @@ def apply_body(poser, rig, body):
         poser.ik2(upper, lower, clamp_reach(poser, rig, upper, lower, f.pos, 0.99), pole,
                   twist=rig.axis(upper, 0))
         ankle = poser.head(lower) + norm(poser.world(lower)[:3, 1]) * rig.length.get(lower, 0.0)
-        poser.foot_frame(pre + "Foot", ankle, f.yaw + body.hips[2] * 0.35, f.pitch, f.roll)
+        poser.foot_frame(pre + "Foot", ankle, f.yaw, f.pitch, f.roll)
         if abs(f.toe) > 1e-6:
             poser.bend(pre + "Toes", pitch=f.toe)
 

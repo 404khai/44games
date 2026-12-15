@@ -206,8 +206,9 @@ func _faraday_checks() -> void:
 	_check(failures.has(HackTypes.Failure.FARADAY), "the Faraday cage refuses the link")
 	_check(absf(health.health - before) < 0.01, "the caged warden takes no shock")
 	_check(lash.cooldown_left() > 0.0, "a refused link still costs the cooldown")
-	_check(sight == null or sight.bandwidth >= spent_before - 0.5,
-			"a refused link costs no bandwidth (%.1f -> %.1f)" % [spent_before, sight.bandwidth])
+	var after_refusal := sight.bandwidth if sight else spent_before
+	_check(sight == null or after_refusal >= spent_before - 0.5,
+			"a refused link costs no bandwidth (%.1f -> %.1f)" % [spent_before, after_refusal])
 
 
 func _cover_checks() -> void:
@@ -241,12 +242,15 @@ func _reach_checks() -> void:
 	var handler := func(_point: Vector3) -> void: grounded[0] = true
 	lash.grounded.connect(handler)
 	_ready_lash()
-	_check(lab.call("attack", &"far"), "the lash fires at the far warden")
-	await _wait(1.3)
+	# Aimed at the far warden the wire catches one of the nearer bodies first (every level line
+	# through the stage crosses one), so the reach case is shot down a line with nothing on it.
+	_check(lab.call("attack_point", Vector3(0.0, 6.0, -8.0)),
+			"the lash fires past its reach down a clear line")
+	await _wait(1.4)
 	Engine.time_scale = 1.0
 	lash.grounded.disconnect(handler)
 	_check(absf(health.health - before) < 0.01, "a target past the reach takes no shock")
-	_check(not grounded[0], "the cable falls short of the far warden rather than catching him")
+	_check(grounded[0], "the cable falls short of the reach and grounds")
 
 
 # --- the control ------------------------------------------------------------------------------
@@ -363,6 +367,24 @@ func _animation_checks() -> void:
 func _regression_checks() -> void:
 	if lash == null or bundle == null:
 		return
+	# Every way a cast can end hands the arm back: a grounded wire and a refused link used to leave
+	# the runner running around with the port open and the arm out in the live hold. Both are real
+	# casts, so the model is genuinely armed before the ending has to let go of it.
+	var model := _model()
+	if model:
+		await _settle_lash()
+		_ready_lash()
+		_check(lab.call("attack_point", Vector3(0.0, 6.0, -8.0)),
+				"a clear-line shot fires for the arm check")
+		await _settle_lash()
+		_check(not bool(model.get("tendriled")),
+				"a grounded wire hands the arm back (state %s)" % model.call("current_state"))
+		_ready_lash()
+		_check(lab.call("attack", &"shielded"), "a caged shot fires for the arm check")
+		await _settle_lash()
+		_check(not bool(model.get("tendriled")),
+				"a refused link hands the arm back (state %s)" % model.call("current_state"))
+		_ready_lash()
 	# the device settles home, and the pool refills for the next engagement
 	await _wait(1.0)
 	_check(bundle.open_amount < 0.2, "the port seals after the retract (%.2f)" % bundle.open_amount)
@@ -375,8 +397,11 @@ func _regression_checks() -> void:
 			"the HUD ring tracks the cooldown (%.2f)" % lash.cooldown_fraction())
 	lash._cooldown_left = 0.0
 	var near := _warden(&"near")
-	_check(near.has_method(&"stun") and near.stun_left() > 0.0,
-			"the shock's stun lands on a real warden (%.2f s)" % near.stun_left())
+	# The posture stagger already holds a warden for 1.5 s, so the read has to be longer than that to
+	# prove the lash's own stun landed.
+	_check(near.has_method(&"stun") and near.stun_left() >= lash.stun_seconds - 0.05,
+			"the shock's stun lands on a real warden (%.2f s, lash says %.2f)"
+			% [near.stun_left(), lash.stun_seconds])
 	var tip := bundle.tip_of(0)
 	_check(tip.distance_to(bundle.muzzle_position()) < 0.2, "the strands collapse into the drum")
 

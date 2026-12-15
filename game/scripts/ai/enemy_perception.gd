@@ -1,6 +1,11 @@
 ## Sight cones + hearing + an awareness meter. Vision is a distance / angle / line-of-sight test
 ## against the runner (crouching and sprinting change how fast it is noticed); sound raises
 ## suspicion, and a squad alert snaps an agent straight to ALERTED at the reported position.
+##
+## Concealment hook: a candidate that exposes `stealth_concealment() -> float` (0..1) is harder to
+## see and, through `stealth_noise()`, quieter to hear. The runner implements both from the
+## vegetation field; perception never imports vegetation, so any body can opt in with the same two
+## methods and anything without them is treated as fully exposed.
 class_name EnemyPerception
 extends Node
 
@@ -60,6 +65,7 @@ func tick(delta: float, agent: Node3D, candidates: Array[Node3D]) -> void:
 		awareness = clampf(awareness + best_gain * awareness_gain * delta, 0.0, 1.0)
 	else:
 		awareness = maxf(awareness - awareness_decay * delta, 0.0)
+	_hear_candidates(delta, agent, candidates)
 	_update_state()
 	if state == StealthState.State.ALERTED and best == null and target and is_instance_valid(target):
 		can_see_target = false
@@ -88,7 +94,41 @@ func _visibility(agent: Node3D, target_node: Node3D) -> float:
 	if angle > view_angle_degrees * 0.35:
 		gain *= 0.55
 	var crouch_factor := 0.55 if _is_crouching(target_node) else 1.0
-	return gain * crouch_factor
+	var concealment := _concealment(target_node)
+	return gain * crouch_factor * (1.0 - concealment * 0.65)
+
+
+## How much cover the candidate itself reports (tall grass, shrubs, leaf litter). 0 when the body
+## has no opinion, so nothing has to be registered for perception to work.
+func _concealment(node: Node3D) -> float:
+	if node == null or not node.has_method(&"stealth_concealment"):
+		return 0.0
+	return clampf(float(node.call(&"stealth_concealment")), 0.0, 1.0)
+
+
+func _stealth_noise(node: Node3D) -> float:
+	if node == null or not node.has_method(&"stealth_noise"):
+		return 0.0
+	return clampf(float(node.call(&"stealth_noise")), 0.0, 1.0)
+
+
+## Footsteps and foliage carry: a body moving through a stand is heard before it is seen, and the
+## stand muffles it, so this gain is small. It only ever raises suspicion -- it cannot alert alone.
+func _hear_candidates(delta: float, agent: Node3D, candidates: Array[Node3D]) -> void:
+	if state == StealthState.State.ALERTED:
+		return
+	var eye := eye_position(agent)
+	for candidate in candidates:
+		var noise := _stealth_noise(candidate)
+		if noise <= 0.02:
+			continue
+		var distance := eye.distance_to(candidate.global_position + Vector3.UP * 1.0)
+		if distance > hearing_radius:
+			continue
+		var falloff := 1.0 - distance / hearing_radius
+		awareness = clampf(awareness + noise * 0.55 * falloff * delta, 0.0, 0.99)
+		last_seen = candidate.global_position
+		last_seen_time = time
 
 
 func _is_crouching(node: Node3D) -> bool:

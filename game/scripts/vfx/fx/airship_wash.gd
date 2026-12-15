@@ -1,10 +1,16 @@
 ## Airship engine wash: a downward cone of atomised spray and grit under a thruster, plus heat haze
 ## cards and a cool light. Parent it to the engine node; it runs until stopped.
+##
+## The wash also bends grass: it joins the `vegetation_wash` group, and `Vegetation` samples it as a
+## wide, low-strength mover whose reach falls off with height above the canopy, so a ship passing
+## over a stand lies the grass down and lets it spring back.
 class_name VFXAirshipWash
 extends Node3D
 
 @export var intensity := 1.0
 @export var light_energy := 1.6
+@export var wash_radius := 16.0
+@export var wash_strength := 0.5
 
 var _particles: GPUParticles3D
 var _haze: Node3D
@@ -13,6 +19,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"vegetation_wash")
 	_particles = get_node_or_null(^"Wash") as GPUParticles3D
 	_haze = get_node_or_null(^"Haze") as Node3D
 	_light = get_node_or_null(^"Light") as OmniLight3D

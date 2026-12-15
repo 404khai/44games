@@ -12,6 +12,9 @@ uniform float aperture : hint_range(0.4, 1.0) = 0.86;
 uniform float aperture_softness = 0.05;
 uniform float strength : hint_range(0.0, 1.0) = 1.0;
 uniform float flicker = 0.012;
+// Airspeed, 0..1. The lens streaks and the chromatic fringe build with it, so a fast fall reads on
+// the glass itself and not only in the world.
+uniform float speed : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -27,13 +30,19 @@ void fragment() {
 	float lines = 0.5 + 0.5 * sin(SCREEN_UV.y * 1080.0 * 3.14159);
 	float dust = fract(sin(dot(floor(SCREEN_UV * vec2(1920.0, 1080.0)) + vec2(TIME * 9.0, TIME * 3.0),
 			vec2(12.9898, 78.233))) * 43758.5453);
-	float chroma = smoothstep(0.72, 1.0, length(p));
+	float chroma = smoothstep(0.72 - speed * 0.25, 1.0, length(p));
+	// Radial slipstream streaks on the lens: angular noise pinched to the edges, so the centre of
+	// the visor stays readable while the periphery tears.
+	float angle = atan(p.y, p.x);
+	float streak = 0.5 + 0.5 * sin(angle * 46.0 + sin(angle * 7.0 + TIME * 3.0) * 2.0);
+	streak = pow(streak, 6.0) * smoothstep(0.2, 1.0, length(p * vec2(0.8, 1.0)));
 	vec3 col = tint.rgb * (edge * 0.45 + rim * 0.55);
-	col += vec3(0.9, 0.12, 0.55) * chroma * fringe_energy;
+	col += vec3(0.9, 0.12, 0.55) * chroma * fringe_energy * (1.0 + speed * 1.6);
 	col += vec3(0.05, 0.9, 0.85) * chroma * fringe_energy * 0.55;
 	float alpha = inside * (edge * vignette + rim * 0.2);
+	alpha += streak * speed * 0.16 * inside;
 	alpha += lines * scan_strength * inside * (0.2 + edge);
-	alpha += dust * grain * inside;
+	alpha += dust * grain * inside * (1.0 + speed * 0.8);
 	alpha *= strength * (1.0 - flicker + flicker * sin(TIME * 61.0));
 	COLOR = vec4(col * strength, clamp(alpha, 0.0, 1.0));
 }

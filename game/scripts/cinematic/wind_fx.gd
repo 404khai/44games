@@ -101,8 +101,10 @@ func _system(label: String, mesh: Mesh, color: Color, amount: int, lifetime: flo
 
 
 func _streak_mesh() -> BoxMesh:
+	# Long on Y: particles align +Y to their velocity, so the streak has to be long on that axis to
+	# run along the airflow. Long on Z renders as rain falling across the lens.
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.012, 0.012, 1.05)
+	mesh.size = Vector3(0.012, 1.05, 0.012)
 	return mesh
 
 

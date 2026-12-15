@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/grass_capture.gd" id="1_grasscap"]
+
+[node name="GrassCapture" type="Node"]
+script = ExtResource("1_grasscap")

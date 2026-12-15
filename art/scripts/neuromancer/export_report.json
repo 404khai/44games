@@ -1,12 +1,12 @@
 {
  "character": {
   "file": "game/assets/characters/neuromancer/neuromancer.glb",
-  "kb": 1196.9,
-  "nodes": 204,
-  "meshes": 143,
-  "materials": 20,
+  "kb": 1855.4,
+  "nodes": 234,
+  "meshes": 173,
+  "materials": 24,
   "images": 2,
-  "tris": 27662,
+  "tris": 41960,
   "joints": [
    "Root",
    "Hips",

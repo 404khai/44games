@@ -3,7 +3,7 @@
 ## Two skins, driven by the selected CharacterDefinition: Killshot's optics are a hard-edged
 ## technical frame in ice blue with a pitch ladder and a data rail; Sentinel's are an arched lens
 ## with the red face glyph as a watermark and acid tick marks around a rotating ring. Both follow
-## the DROP HUD rules in the style guide: 40 px margins, 16 px grid, mono microtext, acid for
+## the SECTOR 44 HUD rules in the style guide: 40 px margins, 16 px grid, mono microtext, acid for
 ## what matters, and the CONTAINED state colouring from effects.gif.
 class_name VisorHud
 extends Control
@@ -61,6 +61,16 @@ var _glass_strength := 0.0
 var _reveal := 0.0
 var _flash := 0.0
 var _player: ThirdPersonCharacter
+var _dive_active := false
+var _dive_speed := 0.0
+var _dive_terminal := 78.0
+var _dive_altitude := 0.0
+var _zone_screen := Vector2.ZERO
+var _zone_on_screen := false
+var _zone_distance := 0.0
+var _flare_ready := false
+var _flare_active := false
+var _impact := 0.0
 
 
 func _ready() -> void:
@@ -97,15 +107,53 @@ func set_phase(next: StringName) -> void:
 	phase = next
 	_flash = 1.0
 	_start_glitch(0.14)
+	_dive_active = next in [&"dive", &"flare"]
 	match phase:
-		&"pan":
-			_label(&"prompt").text = "ESC   SKIP TO JUMP"
-		&"drop":
+		&"bay":
+			_label(&"prompt").text = "DROP BAY  //  RAMP OPEN"
+		&"edge":
+			_label(&"prompt").text = "WALK TO THE RAMP  //  JUMP TO DEPLOY"
+			_label(&"wind").modulate = BONE
+		&"dive":
 			_label(&"wind").modulate = ACID
-			_label(&"prompt").text = "JUMPMASTER  //  GO"
+			_label(&"prompt").text = "JUMPMASTER  //  GO   -   HOLD FLARE TO BRAKE"
+		&"flare":
+			_label(&"wind").modulate = ACID
+			_label(&"prompt").text = "AIR BRAKE  //  FEET DOWN"
 		&"landed":
 			_label(&"prompt").text = "SIGNAL  LOCKED  //  MOVE OUT"
 	queue_redraw()
+
+
+## The fall's own readout: speed, the speed the suit converges on, and height above the ground.
+## Drawn as ticks in the visor rather than a HUD bar, so it reads as instrumentation the suit has
+## and not as a game overlay.
+func set_fall(speed: float, terminal: float, altitude: float) -> void:
+	_dive_speed = speed
+	_dive_terminal = maxf(terminal, 1.0)
+	_dive_altitude = altitude
+	_label(&"altitude").text = "ALT  %05.0f M" % altitude
+	_label(&"wind").text = "VEL  %03.0f M/S" % speed
+	_label(&"link").text = "LZ  %04.0f M" % _zone_distance
+	_spread = clampf(speed / _dive_terminal, 0.0, 1.0)
+
+
+## Where the landing zone sits on screen, and how far away it is. The bracket is clamped to the
+## frame so it always says which way to steer, even when the marker is out of view.
+func set_zone(distance: float, screen: Vector2, on_screen: bool) -> void:
+	_zone_distance = distance
+	_zone_screen = screen
+	_zone_on_screen = on_screen
+
+
+func set_flare(ready: bool, active: bool) -> void:
+	_flare_ready = ready
+	_flare_active = active
+
+
+## Impact telegraph: 0..1 over a hard landing, drawn as a full-frame red edge.
+func set_impact(amount: float) -> void:
+	_impact = clampf(amount, 0.0, 1.0)
 
 
 func set_prompt(text: String) -> void:
@@ -155,6 +203,8 @@ func _process(delta: float) -> void:
 		_start_glitch(0.14)
 		_next_glitch = 2.6 + fmod(_clock * 7.31, 2.2)
 	_crosshair.set(&"spread", _spread)
+	(_glass.material as ShaderMaterial).set_shader_parameter(&"speed",
+			clampf(_dive_speed / 78.0, 0.0, 1.0) if _dive_active else 0.0)
 	(_glass.material as ShaderMaterial).set_shader_parameter(&"strength", _glass_strength)
 	if _player != null and is_instance_valid(_player):
 		_label(&"wind").text = "MOVE  %03.1f M/S" % _player.get_horizontal_speed()
@@ -182,6 +232,10 @@ func _draw() -> void:
 		_draw_killshot(margin, alpha)
 	_draw_vitals()
 	draw_set_transform(Vector2.ZERO)
+	if _dive_active or phase == &"edge":
+		_draw_fall_instruments(margin)
+	if _impact > 0.001:
+		_draw_impact()
 	if _glitch > 0.0:
 		# 140 ms RGB split on the frame, magenta and cyan ghosts, per the style guide's motion rules.
 		draw_set_transform(shift + Vector2(-8.0, 0.0))
@@ -271,6 +325,76 @@ func _draw_sentinel(margin: float, alpha: float) -> void:
 			Color(line, 0.8), 2.0)
 	draw_arc(Vector2(size.x * 0.5, -size.y * 0.04), size.x * 0.46, PI * 0.48, PI * 0.88, 48,
 			Color(line, 0.8), 2.0)
+
+
+## The fall's instrumentation: a velocity ladder, the landing-zone bracket and the flare tell.
+func _draw_fall_instruments(margin: float) -> void:
+	var font := get_theme_font(&"font", &"Label")
+	var x := margin * 1.5 + 26.0
+	var bottom := size.y * 0.68
+	var rail := size.y * 0.24
+	var max_speed := 90.0
+	var dim := Color(_line, 0.30)
+	draw_line(Vector2(x, bottom - rail), Vector2(x, bottom), dim, 2.0)
+	for i in 10:
+		var speed := float(i) * 10.0
+		var y := bottom - rail * (speed / max_speed)
+		var long := i % 3 == 0
+		draw_line(Vector2(x - (18.0 if long else 9.0), y), Vector2(x, y), dim, 2.0)
+		if long:
+			draw_string(font, Vector2(x - 52.0, y + 5.0), "%d" % int(speed),
+					HORIZONTAL_ALIGNMENT_RIGHT, 30.0, 13, Color(dim, 0.9))
+	var ratio := clampf(_dive_speed / max_speed, 0.0, 1.0)
+	var speed_y := bottom - rail * ratio
+	var fill := CONTAINED if _flare_active else ACID
+	draw_rect(Rect2(x + 6.0, speed_y, 5.0, bottom - speed_y), Color(fill, 0.85))
+	draw_line(Vector2(x - 4.0, speed_y), Vector2(x + 16.0, speed_y), fill, 2.0)
+	# The speed the suit converges on, so the player can see the ceiling they are pushing against.
+	var terminal_y := bottom - rail * clampf(_dive_terminal / max_speed, 0.0, 1.0)
+	for i in 5:
+		draw_rect(Rect2(x + 2.0 + float(i) * 3.0, terminal_y - 1.0, 2.0, 2.0), Color(dim, 0.8))
+	draw_string(font, Vector2(x - 52.0, bottom - rail - 12.0), "V/S", HORIZONTAL_ALIGNMENT_RIGHT,
+			30.0, 12, Color(dim, 0.9))
+
+	# Landing zone bracket: a diamond that clamps to the frame, so it always shows the bearing.
+	if _zone_distance > 0.5:
+		var inner := Rect2(Vector2(margin * 2.0, margin * 2.4),
+				size - Vector2(margin * 4.0, margin * 5.0))
+		var at := Vector2(clampf(_zone_screen.x, inner.position.x, inner.end.x),
+				clampf(_zone_screen.y, inner.position.y, inner.end.y))
+		var tint := Color(ACID if _zone_on_screen else CONTAINED, 0.9)
+		var arm := 13.0
+		var diamond := PackedVector2Array([
+			at + Vector2(0.0, -arm), at + Vector2(arm, 0.0), at + Vector2(0.0, arm),
+			at + Vector2(-arm, 0.0), at + Vector2(0.0, -arm),
+		])
+		draw_polyline(diamond, tint, 2.0, true)
+		draw_line(at + Vector2(-arm * 0.5, 0.0), at + Vector2(arm * 0.5, 0.0), Color(tint, 0.5), 1.0)
+		if not _zone_on_screen:
+			var to_centre := (size * 0.5 - at).normalized()
+			draw_line(at, at + to_centre * 12.0, tint, 2.0)
+		draw_string(font, at + Vector2(18.0, 5.0), "LZ  %d" % int(_zone_distance),
+				HORIZONTAL_ALIGNMENT_LEFT, 120.0, 13, tint)
+
+	if _flare_ready or _flare_active:
+		var centre := Vector2(size.x * 0.5, size.y - margin * 2.1)
+		var width := 210.0
+		var box := Rect2(centre + Vector2(-width * 0.5, -20.0), Vector2(width, 24.0))
+		var edge := CONTAINED if _flare_active else ACID
+		draw_rect(box, Color(CONTAINED_FILL if _flare_active else VOID, 0.55))
+		draw_rect(Rect2(box.position, Vector2(box.size.x, 1.0)), Color(edge, 0.9))
+		draw_string(font, box.position + Vector2(0.0, 17.0),
+				"FLARE ACTIVE" if _flare_active else "FLARE   [SPACE]", HORIZONTAL_ALIGNMENT_CENTER,
+				width, 14, edge)
+
+
+func _draw_impact() -> void:
+	var edge := Color(RED, 0.16 + 0.34 * _impact)
+	var thickness := 6.0 + 14.0 * _impact
+	draw_rect(Rect2(0.0, 0.0, size.x, thickness), edge)
+	draw_rect(Rect2(0.0, size.y - thickness, size.x, thickness), edge)
+	draw_rect(Rect2(0.0, 0.0, thickness, size.y), edge)
+	draw_rect(Rect2(size.x - thickness, 0.0, thickness, size.y), edge)
 
 
 ## Outer frame only, in an arbitrary colour: the glitch layer draws magenta and cyan ghosts of it.

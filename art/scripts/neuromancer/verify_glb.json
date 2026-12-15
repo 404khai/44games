@@ -11,10 +11,11 @@
    "RightPauldron",
    "Tablet_Holster"
   ],
-  "height_m": 2.077,
+  "height_m": 2.129,
   "floor_m": 0,
-  "tris": 27662,
+  "tris": 41960,
   "materials": [
+   "NM_Ink",
    "NM_Plate",
    "NM_PlateD",
    "NM_PlateL",
@@ -22,7 +23,6 @@
    "NM_Face",
    "NM_Frame",
    "NM_GreenGlow",
-   "NM_Ink",
    "NM_Khaki",
    "NM_Deck_Shell",
    "NM_Lime",
@@ -30,17 +30,22 @@
    "NM_Rubber",
    "NM_Sage",
    "NM_Grey",
-   "NM_MeshD",
    "NM_GreyD",
+   "NM_MeshD",
    "NM_RedCable",
+   "NM_SageD",
    "NM_Gold",
-   "NM_Orange"
+   "NM_Mesh",
+   "NM_Hazard",
+   "NM_LimeD",
+   "NM_RedGlow"
   ],
   "emissive": [
    "NM_Print",
    "NM_Face",
    "NM_GreenGlow",
-   "NM_RedCable"
+   "NM_RedCable",
+   "NM_RedGlow"
   ],
   "images": 2,
   "issues": [],
@@ -93,7 +98,7 @@
    "NM_Rib_White",
    "NM_Rib_Amber"
   ],
-  "width_m": 0.147,
+  "width_m": 0.144,
   "depth_m": 0.245,
   "images": 2,
   "issues": [],
