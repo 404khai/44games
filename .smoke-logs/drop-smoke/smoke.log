@@ -1,0 +1,279 @@
+ERROR: Failed to open 'user://logs/godot2026-12-15T12.38.51.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  pass  load res://characters/killshot.tres
+  pass  load res://characters/sentinel.tres
+  pass  load res://environments/env_drop_storm.tres
+  pass  load res://environments/env_exterior_haze.tres
+  pass  load res://environments/env_interior_facility.tres
+  pass  load res://environments/env_menu.tres
+  pass  load res://materials/gb_cobalt.tres
+  pass  load res://materials/gb_concrete.tres
+  pass  load res://materials/gb_crimson.tres
+  pass  load res://materials/gb_foliage.tres
+  pass  load res://materials/gb_graphite.tres
+  pass  load res://materials/gb_hazard.tres
+  pass  load res://materials/gb_hull_white.tres
+  pass  load res://materials/gb_safety_orange.tres
+  pass  load res://materials/gb_signal_acid.tres
+  pass  load res://materials/gb_signal_alarm_red.tres
+  pass  load res://materials/gb_signal_cyan.tres
+  pass  load res://materials/gb_signal_magenta.tres
+  pass  load res://materials/gb_trunk.tres
+  pass  load res://materials/graybox_grid.gdshader
+  pass  load res://materials/hazard_stripes_3d.gdshader
+  pass  load res://scripts/cinematic/drop_bay.gd
+  pass  load res://scripts/cinematic/intro_cinematic.gd
+  pass  load res://scripts/cinematic/island_drop.gd
+  pass  load res://scripts/cinematic/procedural_pose.gd
+  pass  load res://scripts/cinematic/runner_poses.gd
+  pass  load res://scripts/cinematic/visor_hud.gd
+  pass  load res://scripts/cinematic/wind_fx.gd
+  pass  load res://scripts/core/character_definition.gd
+  pass  load res://scripts/core/game_state.gd
+  pass  load res://scripts/level/clearance_gate.gd
+  pass  load res://scripts/level/exterior_dressing.gd
+  pass  load res://scripts/level/facility_kit.gd
+  pass  load res://scripts/level/facility_layout.gd
+  pass  load res://scripts/level/island_slice.gd
+  pass  load res://scripts/level/island_terrain.gd
+  pass  load res://scripts/level/level_capture.gd
+  pass  load res://scripts/level/level_objective.gd
+  pass  load res://scripts/level/level_parts.gd
+  pass  load res://scripts/level/objective_marker.gd
+  pass  load res://scripts/level/room_builder.gd
+  pass  load res://scripts/level/slice_director.gd
+  pass  load res://scripts/level/vegetation_scatter.gd
+  pass  load res://scripts/levels/graybox_level.gd
+  pass  load res://scripts/player/placeholder_model.gd
+  pass  load res://scripts/player/shoulder_camera.gd
+  pass  load res://scripts/player/third_person_character.gd
+  pass  load res://scripts/ui/character_select.gd
+  pass  load res://scripts/ui/crosshair.gd
+  pass  load res://scripts/ui/hud.gd
+  pass  load res://scripts/ui/main_menu.gd
+  pass  load res://scripts/ui/pause_menu.gd
+  pass  load res://scripts/vfx/bench.gd
+  pass  load res://scripts/vfx/fx/airship_wash.gd
+  pass  load res://scripts/vfx/fx/ambient_field.gd
+  pass  load res://scripts/vfx/fx/bomb_glow.gd
+  pass  load res://scripts/vfx/fx/decal.gd
+  pass  load res://scripts/vfx/fx/dust.gd
+  pass  load res://scripts/vfx/fx/explosion.gd
+  pass  load res://scripts/vfx/fx/freefall.gd
+  pass  load res://scripts/vfx/fx/impact.gd
+  pass  load res://scripts/vfx/fx/muzzle_flash.gd
+  pass  load res://scripts/vfx/fx/shell.gd
+  pass  load res://scripts/vfx/fx/slam.gd
+  pass  load res://scripts/vfx/fx/sword_trail.gd
+  pass  load res://scripts/vfx/fx/tracer.gd
+  pass  load res://scripts/vfx/fx/weapon_fx.gd
+  pass  load res://scripts/vfx/screen_fx.gd
+  pass  load res://scripts/vfx/showcase.gd
+  pass  load res://scripts/vfx/vfx.gd
+  pass  load res://scripts/vfx/vfx_effect.gd
+  pass  load res://scripts/vfx/vfx_spawner.gd
+  pass  load res://ui/shaders/grid_backdrop.gdshader
+  pass  load res://ui/shaders/hazard_stripes.gdshader
+  pass  load res://ui/shaders/visor_overlay.gdshader
+  pass  load res://ui/theme/drop_theme.tres
+  pass  load scene res://environments/preset_drop_storm.tscn
+  pass  scene runs clean: res://environments/preset_drop_storm.tscn
+  scene ok  res://environments/preset_drop_storm.tscn
+  pass  load scene res://environments/preset_exterior_haze.tscn
+  pass  scene runs clean: res://environments/preset_exterior_haze.tscn
+  scene ok  res://environments/preset_exterior_haze.tscn
+  pass  load scene res://environments/preset_interior_facility.tscn
+  pass  scene runs clean: res://environments/preset_interior_facility.tscn
+  scene ok  res://environments/preset_interior_facility.tscn
+  pass  load scene res://environments/preset_menu.tscn
+  pass  scene runs clean: res://environments/preset_menu.tscn
+  scene ok  res://environments/preset_menu.tscn
+  pass  load scene res://scenes/cinematic/intro_cinematic.tscn
+  pass  scene runs clean: res://scenes/cinematic/intro_cinematic.tscn
+  scene ok  res://scenes/cinematic/intro_cinematic.tscn
+  pass  load scene res://scenes/cinematic/intro_showcase_killshot.tscn
+  pass  scene runs clean: res://scenes/cinematic/intro_showcase_killshot.tscn
+  scene ok  res://scenes/cinematic/intro_showcase_killshot.tscn
+  pass  load scene res://scenes/cinematic/intro_showcase_sentinel.tscn
+  pass  scene runs clean: res://scenes/cinematic/intro_showcase_sentinel.tscn
+  scene ok  res://scenes/cinematic/intro_showcase_sentinel.tscn
+  pass  load scene res://scenes/cinematic/runner_killshot.tscn
+  pass  scene runs clean: res://scenes/cinematic/runner_killshot.tscn
+  scene ok  res://scenes/cinematic/runner_killshot.tscn
+  pass  load scene res://scenes/cinematic/runner_sentinel.tscn
+  pass  scene runs clean: res://scenes/cinematic/runner_sentinel.tscn
+  scene ok  res://scenes/cinematic/runner_sentinel.tscn
+  pass  load scene res://scenes/levels/graybox.tscn
+  pass  scene runs clean: res://scenes/levels/graybox.tscn
+  scene ok  res://scenes/levels/graybox.tscn
+  pass  load scene res://scenes/player/placeholder_model.tscn
+  pass  scene runs clean: res://scenes/player/placeholder_model.tscn
+  scene ok  res://scenes/player/placeholder_model.tscn
+  pass  load scene res://scenes/player/player.tscn
+  pass  scene runs clean: res://scenes/player/player.tscn
+  scene ok  res://scenes/player/player.tscn
+  pass  load scene res://scenes/ui/character_select.tscn
+  pass  scene runs clean: res://scenes/ui/character_select.tscn
+  scene ok  res://scenes/ui/character_select.tscn
+  pass  load scene res://scenes/ui/hud.tscn
+  pass  scene runs clean: res://scenes/ui/hud.tscn
+  scene ok  res://scenes/ui/hud.tscn
+  pass  load scene res://scenes/ui/main_menu.tscn
+  pass  scene runs clean: res://scenes/ui/main_menu.tscn
+  scene ok  res://scenes/ui/main_menu.tscn
+  pass  load scene res://scenes/ui/pause_menu.tscn
+  pass  scene runs clean: res://scenes/ui/pause_menu.tscn
+  scene ok  res://scenes/ui/pause_menu.tscn
+  pass  load scene res://scenes/vfx/airship_wash.tscn
+  pass  scene runs clean: res://scenes/vfx/airship_wash.tscn
+  scene ok  res://scenes/vfx/airship_wash.tscn
+  pass  load scene res://scenes/vfx/ambient_ash.tscn
+  pass  scene runs clean: res://scenes/vfx/ambient_ash.tscn
+  scene ok  res://scenes/vfx/ambient_ash.tscn
+  pass  load scene res://scenes/vfx/ambient_ceiling_dust.tscn
+  pass  scene runs clean: res://scenes/vfx/ambient_ceiling_dust.tscn
+  scene ok  res://scenes/vfx/ambient_ceiling_dust.tscn
+  pass  load scene res://scenes/vfx/ambient_embers.tscn
+  pass  scene runs clean: res://scenes/vfx/ambient_embers.tscn
+  scene ok  res://scenes/vfx/ambient_embers.tscn
+  pass  load scene res://scenes/vfx/ambient_motes.tscn
+  pass  scene runs clean: res://scenes/vfx/ambient_motes.tscn
+  scene ok  res://scenes/vfx/ambient_motes.tscn
+  pass  load scene res://scenes/vfx/ambient_rain.tscn
+  pass  scene runs clean: res://scenes/vfx/ambient_rain.tscn
+  scene ok  res://scenes/vfx/ambient_rain.tscn
+  pass  load scene res://scenes/vfx/ambient_spray.tscn
+  pass  scene runs clean: res://scenes/vfx/ambient_spray.tscn
+  scene ok  res://scenes/vfx/ambient_spray.tscn
+  pass  load scene res://scenes/vfx/bomb_glow.tscn
+  pass  scene runs clean: res://scenes/vfx/bomb_glow.tscn
+  scene ok  res://scenes/vfx/bomb_glow.tscn
+  pass  load scene res://scenes/vfx/dust_puff.tscn
+  pass  scene runs clean: res://scenes/vfx/dust_puff.tscn
+  scene ok  res://scenes/vfx/dust_puff.tscn
+  pass  load scene res://scenes/vfx/explosion.tscn
+  pass  scene runs clean: res://scenes/vfx/explosion.tscn
+  scene ok  res://scenes/vfx/explosion.tscn
+  pass  load scene res://scenes/vfx/freefall.tscn
+  pass  scene runs clean: res://scenes/vfx/freefall.tscn
+  scene ok  res://scenes/vfx/freefall.tscn
+  pass  load scene res://scenes/vfx/ground_slam.tscn
+  pass  scene runs clean: res://scenes/vfx/ground_slam.tscn
+  scene ok  res://scenes/vfx/ground_slam.tscn
+  pass  load scene res://scenes/vfx/heavy_hit.tscn
+  pass  scene runs clean: res://scenes/vfx/heavy_hit.tscn
+  scene ok  res://scenes/vfx/heavy_hit.tscn
+  pass  load scene res://scenes/vfx/impact_armor.tscn
+  pass  scene runs clean: res://scenes/vfx/impact_armor.tscn
+  scene ok  res://scenes/vfx/impact_armor.tscn
+  pass  load scene res://scenes/vfx/impact_concrete.tscn
+  pass  scene runs clean: res://scenes/vfx/impact_concrete.tscn
+  scene ok  res://scenes/vfx/impact_concrete.tscn
+  pass  load scene res://scenes/vfx/impact_decal.tscn
+  pass  scene runs clean: res://scenes/vfx/impact_decal.tscn
+  scene ok  res://scenes/vfx/impact_decal.tscn
+  pass  load scene res://scenes/vfx/impact_dirt.tscn
+  pass  scene runs clean: res://scenes/vfx/impact_dirt.tscn
+  scene ok  res://scenes/vfx/impact_dirt.tscn
+  pass  load scene res://scenes/vfx/impact_foliage.tscn
+  pass  scene runs clean: res://scenes/vfx/impact_foliage.tscn
+  scene ok  res://scenes/vfx/impact_foliage.tscn
+  pass  load scene res://scenes/vfx/impact_metal.tscn
+  pass  scene runs clean: res://scenes/vfx/impact_metal.tscn
+  scene ok  res://scenes/vfx/impact_metal.tscn
+  pass  load scene res://scenes/vfx/impact_puddle.tscn
+  pass  scene runs clean: res://scenes/vfx/impact_puddle.tscn
+  scene ok  res://scenes/vfx/impact_puddle.tscn
+  pass  load scene res://scenes/vfx/muzzle_flash_pistol.tscn
+  pass  scene runs clean: res://scenes/vfx/muzzle_flash_pistol.tscn
+  scene ok  res://scenes/vfx/muzzle_flash_pistol.tscn
+  pass  load scene res://scenes/vfx/muzzle_flash_rifle.tscn
+  pass  scene runs clean: res://scenes/vfx/muzzle_flash_rifle.tscn
+  scene ok  res://scenes/vfx/muzzle_flash_rifle.tscn
+  pass  load scene res://scenes/vfx/parry_sparks.tscn
+  pass  scene runs clean: res://scenes/vfx/parry_sparks.tscn
+  scene ok  res://scenes/vfx/parry_sparks.tscn
+  pass  load scene res://scenes/vfx/screen_fx.tscn
+  pass  scene runs clean: res://scenes/vfx/screen_fx.tscn
+  scene ok  res://scenes/vfx/screen_fx.tscn
+  pass  load scene res://scenes/vfx/shell.tscn
+  pass  scene runs clean: res://scenes/vfx/shell.tscn
+  scene ok  res://scenes/vfx/shell.tscn
+  pass  load scene res://scenes/vfx/showcase.tscn
+  pass  scene runs clean: res://scenes/vfx/showcase.tscn
+  scene ok  res://scenes/vfx/showcase.tscn
+  pass  load scene res://scenes/vfx/sword_trail.tscn
+  pass  scene runs clean: res://scenes/vfx/sword_trail.tscn
+  scene ok  res://scenes/vfx/sword_trail.tscn
+  pass  load scene res://scenes/vfx/tracer_pistol.tscn
+  pass  scene runs clean: res://scenes/vfx/tracer_pistol.tscn
+  scene ok  res://scenes/vfx/tracer_pistol.tscn
+  pass  load scene res://scenes/vfx/tracer_rifle.tscn
+  pass  scene runs clean: res://scenes/vfx/tracer_rifle.tscn
+  scene ok  res://scenes/vfx/tracer_rifle.tscn
+  pass  load scene res://scenes/vfx/water_splash.tscn
+  pass  scene runs clean: res://scenes/vfx/water_splash.tscn
+  scene ok  res://scenes/vfx/water_splash.tscn
+  pass  load scene res://scenes/vfx/weapon_fx.tscn
+  pass  scene runs clean: res://scenes/vfx/weapon_fx.tscn
+  scene ok  res://scenes/vfx/weapon_fx.tscn
+  pass  player lands on spawn floor
+  pass  camera sits behind right shoulder ((0.6, 2.007044, 3.37555))
+  pass  run speed 4.20 ~ 4.20
+  pass  run moves forward
+  pass  sprint speed 6.60
+  pass  stops when input released
+  pass  walk toggle speed 1.80
+  pass  jump apex 1.22 m
+  pass  lands after jump
+  pass  crouch capsule 1.20
+  pass  stand capsule 1.95
+  pass  aim slows to 2.40
+  pass  aim zooms fov to 52.0
+  pass  vault/mantle 0.5 m ([0.49990234372672])
+  pass  reads as vault at 0.5 m (got [&"vault"])
+  pass  ends on/over the 0.5 m obstacle ((0.0, 0.000914, -8.978679))
+  pass  vault/mantle 1.6 m ([1.59990236756857])
+  pass  reads as mantle at 1.6 m (got [&"mantle"])
+  pass  ends on/over the 1.6 m obstacle ((0.0, 0.78292, -26.31619))
+  pass  refuses 3.0 m wall
+  pass  camera collides with wall (boom 0.60 m)
+  pass  combat action hooks fire ([&"fire", &"reload", &"melee", &"weapon_swap", &"heal", &"interact"])
+  pass  aim ray hits enemies
+  pass  swap to Sentinel definition
+  pass  swap drops the old AnimationTree
+  pass  lighting presets cycle
+  pass  intro hands control back (1404 frames)
+  pass  intro runs intake, pan, drop, landed ([1, 2, 3])
+  pass  intro handoff enables the controller
+  pass  handoff keeps the runner capsule
+  pass  handoff hands the camera to the shoulder rig
+  pass  handoff records a spawn point
+  pass  spawn point sits on the island landing zone
+  pass  intro progress reaches landed
+  pass  runner stands on the island after the drop
+  pass  handoff camera sits behind the runner ((-0.33827, 2.074867, 3.403196))
+  pass  intro starts in the bay (intake)
+  pass  skip lands the runner (landed)
+  pass  skip hands over control
+  pass  skipping twice is a no-op
+  pass  skipped runner stands on the island
+  pass  resumes at the drop (drop)
+  pass  resumed drop is falling (alt 197.1)
+  pass  HUD skin follows the runner (killshot)
+  pass  sequence loads the killshot model
+  pass  killshot sequence completes
+  pass  HUD skin follows the runner (sentinel)
+  pass  sequence loads the sentinel model
+  pass  sentinel sequence completes
+
+checks: 219  failures: 0  errors: 0  warnings: 0
+SMOKE TESTS PASSED
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
