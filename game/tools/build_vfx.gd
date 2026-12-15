@@ -41,7 +41,7 @@ func run() -> int:
 	_ambient("ambient_ash", 70, Color("#6B7177"), 0.22, 0.025, 0.06, Vector3(12, 6, 12), 7.0)
 	_ambient("ambient_embers", 26, Color("#FF6A1A"), 0.0, 0.014, 0.03, Vector3(3, 2.5, 3), 2.4, true)
 	_ambient("ambient_ceiling_dust", 40, Color("#D9DCD6"), 0.13, 0.012, 0.03, Vector3(10, 0.2, 10), 6.0, false, true)
-	_ambient("ambient_rain", 560, Color("#A9C4D3"), 0.16, 0.01, 0.02, Vector3(9, 0.5, 9), 1.15, false, false, true)
+	_ambient("ambient_rain", 560, Color("#9FBCC6"), 0.18, 0.01, 0.02, Vector3(9, 0.5, 9), 1.15, false, false, true)
 	_ambient("ambient_spray", 220, Color("#A9C4D3"), 0.14, 0.01, 0.02, Vector3(9, 4.0, 9), 1.4, false, false, false, true)
 	_airship_wash()
 	_freefall()
@@ -60,7 +60,7 @@ func _muzzle(name: String, kind: VFX.Weapon) -> void:
 	root.name = name
 	root.set_script(load(FX + "muzzle_flash.gd"))
 	root.set("duration", 0.09 if rifle else 0.07)
-	root.set("light_energy", 4.0 if rifle else 2.8)
+	root.set("light_energy", 2.2 if rifle else 1.6)
 	var flash := _node(root, root, "Flash", Node3D.new())
 	var core_size := 0.50 if rifle else 0.34
 	_mesh(root, flash, "Core", _quad(Vector2(core_size, core_size)),
@@ -102,8 +102,8 @@ func _muzzle(name: String, kind: VFX.Weapon) -> void:
 	root.add_child(light)
 	light.owner = root
 	light.light_color = tint if not rifle else Color("#FFB067")
-	light.light_energy = 4.0 if rifle else 2.8
-	light.omni_range = 4.2 if rifle else 3.4
+	light.light_energy = 2.2 if rifle else 1.6
+	light.omni_range = 3.0 if rifle else 2.4
 	light.shadow_enabled = false
 	light.visible = false
 	_save(name, root)
@@ -208,7 +208,7 @@ func _impact(name: String, surface: VFX.Surface) -> void:
 			root.set("duration", 0.85)
 		VFX.Surface.ARMOR:
 			_spark_streaks(root, root, 20, VFX.SIGNAL_RED, 4.5, 10.0, 0.013, 0.34)
-			_sparks(root, root, 5, Color.WHITE, 2.8, 6.5, 0.024, 0.3)
+			_sparks(root, root, 5, Color.WHITE, 2.8, 6.5, 0.024, 0.3, "HotSparks")
 			_chips(root, root, 3, VFX.SIGNAL_RED, 2.6, 5.0, Vector3(0.03, 0.014, 0.042), 0.55)
 			_flash(root, root, 0.13, Color.WHITE)
 			var glow := _mesh(root, root, "Glow", _quad(Vector2(0.34, 0.34)),
@@ -235,7 +235,7 @@ func _decal() -> void:
 	decal.name = "Decal"
 	root.add_child(decal)
 	decal.owner = root
-	decal.size = Vector3(0.20, 0.16, 0.20)
+	decal.size = Vector3(0.12, 0.10, 0.12)
 	decal.texture_albedo = load(TEX + "decal_impact.png")
 	decal.albedo_mix = 0.92
 	decal.upper_fade = 0.1
@@ -253,7 +253,7 @@ func _parry() -> void:
 	root.set_script(EFFECT)
 	root.set("duration", 0.38)
 	_sparks(root, root, 20, Color.WHITE, 5.0, 11.0, 0.024, 0.34)
-	_sparks(root, root, 10, VFX.ACID, 4.0, 8.0, 0.02, 0.3)
+	_sparks(root, root, 10, VFX.ACID, 4.0, 8.0, 0.02, 0.3, "AcidSparks")
 	var star := _mesh(root, root, "Flash", _quad(Vector2(0.3, 0.3)),
 			_sm("fx_star.gdshader", {
 				"tint": VFX.ACID, "intensity": 5.0, "spikes": 4.0}))
@@ -270,7 +270,7 @@ func _heavy_hit() -> void:
 	root.set("light_energy", 3.0)
 	root.set("glow_duration", 0.14)
 	_sparks(root, root, 18, VFX.SIGNAL_RED, 5.0, 12.0, 0.026, 0.36)
-	_sparks(root, root, 8, Color.WHITE, 4.0, 9.0, 0.02, 0.25)
+	_sparks(root, root, 8, Color.WHITE, 4.0, 9.0, 0.02, 0.25, "HotSparks")
 	var glow := _mesh(root, root, "Glow", _quad(Vector2(0.28, 0.28)),
 			_sm("fx_glow.gdshader", {"tint": VFX.SIGNAL_RED, "intensity": 0.0, "falloff": 2.4}))
 	glow.visible = false
@@ -492,6 +492,7 @@ func _ambient(name: String, amount: int, tint: Color, alpha: float, size_min: fl
 	root.set("follow_offset", Vector3(0, box.y * 0.5, 0))
 	var props := {
 		"amount": amount, "lifetime": lifetime, "one_shot": false, "randomness": 0.6,
+		"explosiveness": 0.0,
 		"preprocess": minf(lifetime, 4.0),
 		"shape": ParticleProcessMaterial.EMISSION_SHAPE_BOX, "box_extents": box,
 		"local_coords": false, "aabb": Vector3(box.x, box.y * 3.0, box.z),
@@ -552,6 +553,7 @@ func _airship_wash() -> void:
 	root.set_script(load(FX + "airship_wash.gd"))
 	_fx(root, root, "Wash", {
 		"amount": 120, "lifetime": 1.0, "one_shot": false, "randomness": 0.5, "preprocess": 1.0,
+		"explosiveness": 0.0,
 		"shape": ParticleProcessMaterial.EMISSION_SHAPE_RING,
 		"ring_radius": 0.9, "ring_inner_radius": 0.3, "ring_axis": Vector3.UP,
 		"direction": Vector3.DOWN, "spread": 14.0,
@@ -583,7 +585,7 @@ func _freefall() -> void:
 	root.set_script(load(FX + "freefall.gd"))
 	_fx(root, root, "Streaks", {
 		"amount": 110, "lifetime": 0.34, "one_shot": false, "randomness": 0.7,
-		"preprocess": 0.4, "shape": ParticleProcessMaterial.EMISSION_SHAPE_BOX,
+		"preprocess": 0.4, "explosiveness": 0.0, "shape": ParticleProcessMaterial.EMISSION_SHAPE_BOX,
 		"box_extents": Vector3(5.0, 3.5, 3.0),
 		"direction": Vector3(0, 0, 1), "spread": 5.0,
 		"velocity_min": 38.0, "velocity_max": 70.0, "gravity": Vector3.ZERO,
@@ -599,7 +601,7 @@ func _freefall() -> void:
 	})
 	_fx(root, root, "Grit", {
 		"amount": 50, "lifetime": 0.5, "one_shot": false, "randomness": 0.8,
-		"preprocess": 0.4, "shape": ParticleProcessMaterial.EMISSION_SHAPE_BOX,
+		"preprocess": 0.4, "explosiveness": 0.0, "shape": ParticleProcessMaterial.EMISSION_SHAPE_BOX,
 		"box_extents": Vector3(4.0, 3.0, 3.0),
 		"direction": Vector3(0, 0, 1), "spread": 14.0,
 		"velocity_min": 30.0, "velocity_max": 60.0, "gravity": Vector3.ZERO,
@@ -621,7 +623,7 @@ func _bomb_glow() -> void:
 	var halo := _mesh(root, root, "Halo", _quad(Vector2(1.5, 1.5)),
 			_sm("fx_bomb_glow.gdshader", {
 				"tint": Color("#3FC2EB"), "intensity": 1.2, "pulse_speed": 3.2,
-				"pulse_depth": 0.45, "falloff": 2.2, "ring": 0.35}))
+				"pulse_depth": 0.45, "falloff": 2.2, "ring": 0.0}))
 	halo.position = Vector3(0, 0.35, 0)
 	var light := _light(root, root, Color("#3FC2EB"), 1.5, 4.0)
 	light.position = Vector3(0, 0.3, 0)
@@ -736,8 +738,8 @@ func _pmat(p: Dictionary) -> ParticleProcessMaterial:
 
 ## Particle helpers shared by the impact scenes: all emit along local +Y (the surface normal).
 func _sparks(root: Node, parent: Node, amount: int, tint: Color, vmin: float, vmax: float,
-		size: float, lifetime: float) -> GPUParticles3D:
-	return _fx(root, parent, "Sparks", {
+		size: float, lifetime: float, node_name := "Sparks") -> GPUParticles3D:
+	return _fx(root, parent, node_name, {
 		"amount": amount, "lifetime": lifetime, "one_shot": true, "explosiveness": 1.0,
 		"randomness": 0.6, "shape": ParticleProcessMaterial.EMISSION_SHAPE_SPHERE,
 		"sphere_radius": 0.03, "direction": Vector3.UP, "spread": 52.0,

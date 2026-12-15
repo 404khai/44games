@@ -138,8 +138,7 @@ func spawn_shell(position: Vector3, axis: Vector3, side: Vector3, kind: VFX.Weap
 		return null
 	fx.global_transform = Transform3D(Basis(), position)
 	fx.play_at(Transform3D(Basis(), position), axis, side)
-	if kind == VFX.Weapon.PISTOL:
-		fx.scale = Vector3.ONE * 0.85
+	fx.scale = Vector3.ONE * (0.85 if kind == VFX.Weapon.PISTOL else 1.0)
 	return fx
 
 
@@ -260,9 +259,11 @@ func spawn_dust(position: Vector3, normal := Vector3.UP, strength := 0.5) -> VFX
 	var fx := _take(&"dust") as VFXDust
 	if fx == null:
 		return null
-	fx.play_at(position, normal)
-	fx.scale = Vector3.ONE * clampf(strength, 0.25, 2.0)
+	# Lifetime first: play_at() latches the clock, so a reused puff would otherwise keep the
+	# previous call's duration.
 	fx.duration = lerpf(0.5, 1.3, clampf(strength, 0.0, 1.0))
+	fx.scale = Vector3.ONE * clampf(strength, 0.25, 2.0)
+	fx.play_at(position, normal)
 	return fx
 
 

@@ -8,7 +8,9 @@ extends VFXEffect
 
 var _quads: Array[MeshInstance3D] = []
 var _mats: Array[ShaderMaterial] = []
-var _base_alpha := 1.0
+## Each tracer scene sets its own intensity (rifle 3.0, pistol 1.5); remember it so the fade
+## multiplies the authored value instead of replacing it.
+var _base_intensity: Array[float] = []
 
 
 func _ready() -> void:
@@ -20,6 +22,8 @@ func _ready() -> void:
 			quad.material_override = mat
 			_quads.append(quad)
 			_mats.append(mat)
+			var authored: Variant = mat.get_shader_parameter("intensity")
+			_base_intensity.append(float(authored) if authored != null else 3.0)
 
 
 ## Lays the tracer along from -> to. The quads are built with +Y as the long axis.
@@ -43,5 +47,5 @@ func aim_at(from: Vector3, to: Vector3) -> void:
 
 
 func _step(t: float, _delta: float) -> void:
-	for mat in _mats:
-		mat.set_shader_parameter("intensity", _base_alpha * 3.0 * t)
+	for i in _mats.size():
+		_mats[i].set_shader_parameter("intensity", _base_intensity[i] * t)

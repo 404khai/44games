@@ -14,13 +14,12 @@ var blade: Node3D
 ## Length of blade the ribbon covers.
 @export var blade_length := 0.95
 ## Longest time a sample stays in the ribbon.
-@export var max_age := 0.13
+@export var max_age := 0.11
 @export var min_speed := 1.8
 @export var max_speed := 16.0
-@export var max_width := 1.0
 @export var intensity := 3.2
 ## How much of the blade width the ribbon spans at full speed.
-@export var inner_fraction := 0.92
+@export var inner_fraction := 0.6
 
 var _samples: Array = []  # [edge: Vector3, spine: Vector3, time: float]
 var _mesh := ArrayMesh.new()

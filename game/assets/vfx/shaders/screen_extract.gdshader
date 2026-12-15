@@ -12,12 +12,12 @@ void fragment() {
 	vec2 p = UV - 0.5;
 	float pulse = 0.55 + 0.45 * sin(TIME * pulse_speed * TAU);
 	float edge = smoothstep(0.36, 0.52, max(abs(p.x), abs(p.y)));
-	// Corner brackets: 64 px arms in the 1920x1080 reference.
+	// Corner brackets: a short arm along each edge of the frame, 64 px at the 1920x1080 reference.
 	vec2 ap = abs(p);
-	float arm = step(0.44, max(ap.x, ap.y)) * step(ap.x, 0.47) * step(0.44, ap.y - 0.0);
-	float bracket = step(0.40, ap.x) * step(ap.y, 0.47) * step(0.44, ap.x) * step(ap.y, 0.47);
-	float brackets = step(0.44, ap.y) * step(ap.y, 0.47) * step(0.38, ap.x) +
-			step(0.44, ap.x) * step(ap.x, 0.47) * step(0.38, ap.y);
+	float near_edge = step(0.455, max(ap.x, ap.y));
+	float vertical_arm = step(0.415, ap.x) * step(ap.x, 0.432) * step(0.432, ap.y);
+	float horizontal_arm = step(0.415, ap.y) * step(ap.y, 0.432) * step(0.432, ap.x);
+	float brackets = (vertical_arm + horizontal_arm) * near_edge;
 	float scan = smoothstep(0.02, 0.0, abs(fract(UV.y * 0.5 - TIME * 0.12) - 0.5)) * 0.12;
 	float fill = smoothstep(progress + 0.02, progress - 0.02, UV.x) * 0.035 * amount;
 	float a = (edge * 0.18 * pulse + brackets * 0.55 * pulse + scan + fill) * amount;

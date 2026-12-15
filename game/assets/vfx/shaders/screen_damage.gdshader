@@ -12,7 +12,6 @@ uniform float scanlines = 0.0;
 
 void fragment() {
 	vec2 p = UV - 0.5;
-	float aspect = 1.0;
 	vec2 q = vec2(p.x, p.y * 1.1);
 	float r = length(q);
 	float vignette = smoothstep(0.30, 0.92, r) * amount * 0.72;

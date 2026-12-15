@@ -16,7 +16,7 @@ const PARTICLE_BUDGET := {
 	"muzzle_flash_rifle": 8,
 	"tracer_pistol": 0,
 	"tracer_rifle": 0,
-	"impact_metal": 24,
+	"impact_metal": 26,
 	"impact_concrete": 30,
 	"impact_puddle": 26,
 	"impact_foliage": 20,
