@@ -33,6 +33,9 @@ var furniture: Control
 var deck_screen_view: SubViewport
 
 var help_visible := false
+## The game's own HUD, when the level has one. It owns the quickhack overlay: this overlay then
+## drops its duplicate pool / list / target panels and feeds the game HUD through the rig's bus.
+var game_hud: Node
 var _prompt_hot := 0.0
 var _last_prompt := ""
 
@@ -127,7 +130,9 @@ func _build() -> void:
 	deck_screen_view = SubViewport.new()
 	deck_screen_view.name = "DeckScreen"
 	deck_screen_view.size = Vector2i(640, 400)
-	deck_screen_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# The deck screen is only rendered while the deck is up: two extra scene passes per frame with
+	# nothing open is a real cost.
+	deck_screen_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	deck_screen_view.transparent_bg = false
 	add_child(deck_screen_view)
 	var screen_view := NetView.new()
@@ -135,6 +140,22 @@ func _build() -> void:
 	screen_view.size = Vector2(640, 400)
 	deck_screen_view.add_child(screen_view)
 	deck_screen_view.set_meta(&"net_view", screen_view)
+
+
+## One runner, one overlay. Bound to the game's HUD when the level has one.
+func bind_game_hud(node: Node) -> void:
+	game_hud = node
+	if bandwidth_bar:
+		bandwidth_bar.visible = game_hud == null
+	if quickhack_panel:
+		quickhack_panel.visible = game_hud == null
+	if target_panel:
+		target_panel.visible = game_hud == null
+	furniture.queue_redraw()
+
+
+func has_game_hud() -> bool:
+	return game_hud != null and is_instance_valid(game_hud)
 
 
 ## Bind to the rig's devices.
@@ -171,6 +192,9 @@ func _on_sight_changed(active: bool) -> void:
 
 func _on_deck_changed(deployed: bool) -> void:
 	deck_layer.visible = deployed
+	if deck_screen_view:
+		deck_screen_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if deployed \
+				else SubViewport.UPDATE_DISABLED
 	furniture.queue_redraw()
 
 
@@ -249,7 +273,8 @@ func _draw_furniture() -> void:
 
 	if sight_layer.visible:
 		_draw_reticle(font_mono)
-		_draw_prompts(font_display, font_mono)
+		if not has_game_hud():
+			_draw_prompts(font_display, font_mono)
 	if deck_layer.visible:
 		_draw_deck_furniture(font_display, font_mono)
 	if cloak and cloak.active:
@@ -292,7 +317,7 @@ func _draw_prompts(font_display: Font, font_mono: Font) -> void:
 	var y := SCREEN_SIZE.y - 150.0
 	var x := SCREEN_SIZE.x - 720.0
 	var prompts := [
-		["LMB", "EXECUTE"], ["E", "TAG"], ["1-5", "SELECT"], ["R", "HELP"],
+		["LMB", "EXECUTE"], ["E", "TAG"], ["F5-F9", "SELECT"], ["R", "HELP"],
 	]
 	for prompt in prompts:
 		var key: String = prompt[0]

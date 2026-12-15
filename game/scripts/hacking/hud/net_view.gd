@@ -50,9 +50,14 @@ func _draw() -> void:
 	var positions := _positions(centre, radius)
 	var network := _network()
 	if network:
+		var graph := network.nodes()
 		for link in network.links():
-			var a: HackableNode = network.nodes()[link.x]
-			var b: HackableNode = network.nodes()[link.y]
+			if link.x >= graph.size() or link.y >= graph.size():
+				continue
+			if not is_instance_valid(graph[link.x]) or not is_instance_valid(graph[link.y]):
+				continue
+			var a: HackableNode = graph[link.x]
+			var b: HackableNode = graph[link.y]
 			if positions.has(a) and positions.has(b):
 				var owned := a.state == HackTypes.NodeState.COMPROMISED or b.state == HackTypes.NodeState.COMPROMISED
 				draw_line(positions[a], positions[b], Color(HackKit.ACID if owned else HackKit.STEEL, 0.22), 1.0)

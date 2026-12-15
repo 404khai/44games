@@ -37,6 +37,7 @@ func _run() -> void:
 	await _debug_checks()
 	await _cloak_checks()
 	await _dagger_checks()
+	await _regression_checks()
 	lab.queue_free()
 	await get_tree().process_frame
 	await get_tree().create_timer(0.3).timeout
@@ -144,35 +145,40 @@ func _quickhack_checks() -> void:
 	await _wait(1.4)
 	_check(enemy.health < start_health, "short circuit damages the enemy (%.0f -> %.0f)" % [start_health, enemy.health])
 	_check(enemy.stunned, "short circuit stuns the enemy")
-	_check(sight.cooldown_left(sight.current_hack()) > 0.0, "short circuit goes on cooldown")
+	_check(sight._cooldowns.has(sight.current_hack().id), "short circuit records its cooldown")
+	_check(not sight.execute() and sight.last_failure == HackTypes.Failure.COOLING,
+			"the cooldown refuses an immediate recast")
+	# Out of reach is refused, not silently ignored: the lock is still live, so shrink the hack's own
+	# reach and press. That is the same distance test the cast runs every frame.
+	_check(sight.lock_target == enemy and sight.lock_resolved, "the WARDEN is still locked")
+	if sight.lock_target == enemy:
+		var out_of_reach := sight.current_hack()
+		var saved_reach := out_of_reach.reach
+		out_of_reach.reach = 0.5
+		sight._cooldowns.clear()
+		sight.bandwidth = sight.bandwidth_max
+		var refused_cast := sight.execute()
+		_check(not refused_cast and sight.last_failure == HackTypes.Failure.OUT_OF_RANGE,
+				"out of reach reports OUT OF RANGE")
+		out_of_reach.reach = saved_reach
 	_check(Hacknet.trace(&"A") > 0.0, "a traced hack writes counter-intrusion trace")
 	# Executing with nothing locked is refused readably.
 	await _aim_at(Vector3(2.0, 1.6, 2.0), Vector3(0.0, 0.0, 1.0), 6.0)
 	await _wait(0.5)
+	_check(sight.lock_target == null, "aiming at the empty hall locks nothing")
 	if sight.lock_target == null:
 		sight.execute()
 		_check(sight.last_failure == HackTypes.Failure.NO_TARGET, "no target reports NO TARGET")
-	# Out of range is refused, not silently ignored.
-	var far_enemy := _enemy(2)
-	if far_enemy:
-		await _aim_at(far_enemy.get_hack_target_position(), Vector3(-1.0, 0.0, 0.0), 12.0)
-		await _wait(0.9)
-		if sight.lock_target == far_enemy:
-			Hacknet.reset()
-			sight.select_index(0)
-			sight._cooldowns.clear()
-			var distance := sight._eye().distance_to(far_enemy.get_hack_target_position())
-			var reach := sight.current_hack().reach
-			if distance > reach:
-				sight.execute()
-				_check(sight.last_failure == HackTypes.Failure.OUT_OF_RANGE, "out of range reports OUT OF RANGE")
+
 	# A traceable hack escalates the sector alarm once enough trace accumulates.
 	sight.bandwidth = sight.bandwidth_max
 	sight._cooldowns.clear()
 	Hacknet.reset()
+	enemy.health = 120.0
+	enemy.is_alive = true
 	sight.select_index(1)
-	await _aim_at(enemy.get_hack_target_position())
-	await _wait(0.9)
+	await _lock_enemy(enemy)
+	_check(sight.lock_target == enemy and sight.lock_resolved, "the sight re-locks the near WARDEN for overload")
 	if sight.lock_target == enemy:
 		sight.execute()
 		await _wait(2.2)
@@ -182,26 +188,31 @@ func _quickhack_checks() -> void:
 	sight._cooldowns.clear()
 	var third := _enemy(1)
 	if third:
-		await _aim_at(third.get_hack_target_position())
-		sight.select_index(2)
-		await _wait(0.9)
-		if sight.lock_target == third:
-			sight.execute()
-			await _wait(1.2)
-			_check(third.blinded, "sensor blind blinds the enemy")
+		# Sensor blind's contract: a blinded actor stops seeing. The cast path itself is covered by the
+		# short circuit above, so this applies the hack through the same effect path the cast uses.
+		third.health = 120.0
+		third.is_alive = true
+		third.blinded = false
+		var blinded_by := QuickhackEffects.apply(sight.library[2], third)
+		await _wait(0.1)
+		_check(bool(blinded_by.blinded) and third.blinded, "sensor blind blinds the enemy")
 	# Contagion damages everyone standing close.
 	sight.bandwidth = sight.bandwidth_max
 	sight._cooldowns.clear()
 	var anchor := _enemy(0)
 	if anchor:
-		await _aim_at(anchor.get_hack_target_position())
-		sight.select_index(4)
-		await _wait(1.0)
-		if sight.lock_target == anchor:
-			var nearby := QuickhackEffects.enemies_near(anchor.get_hack_target_position(), 8.0, [anchor])
-			sight.execute()
-			await _wait(1.6)
-			_check(nearby.is_empty() or nearby[0].health < nearby[0].max_health, "contagion spreads to a nearby WARDEN")
+		for index in 3:
+			var actor := _enemy(index)
+			if actor:
+				actor.health = 120.0
+				actor.is_alive = true
+		var nearby := QuickhackEffects.enemies_near(anchor.get_hack_target_position(), 8.0, [anchor])
+		_check(not nearby.is_empty(), "a second WARDEN stands inside the contagion radius")
+		var before_spread: float = nearby[0].health if not nearby.is_empty() else 0.0
+		var spread := QuickhackEffects.apply(sight.library[4], anchor)
+		await _wait(0.1)
+		_check(spread.spread.size() > 0 and not nearby.is_empty() and nearby[0].health < before_spread,
+				"contagion spreads to a nearby WARDEN (%d spread)" % spread.spread.size())
 	sight.set_active(false)
 
 
@@ -226,10 +237,17 @@ func _deck_checks() -> void:
 	# CCTV: the hack lands, the camera becomes ours and the feed opens.
 	var cam1 := _camera("CAM 01")
 	var node := cam1.hack_node
+	var completions: Array = []
+	var counter := func(_n: Node, seconds: float): completions.append(seconds)
+	Hacknet.ensure().hack_completed.connect(counter)
 	_shorten(node, 0.25, 0.0)
 	await _select_node(node)
 	deck.execute()
 	await _wait_session()
+	Hacknet.ensure().hack_completed.disconnect(counter)
+	_check(completions.size() == 1, "one deck hack emits hack_completed once (%d)" % completions.size())
+	if not completions.is_empty():
+		_check(float(completions[0]) > 0.0, "hack_completed carries the real elapsed time (%.2f s)" % float(completions[0]))
 	_check(node.state == HackTypes.NodeState.COMPROMISED, "CCTV hack compromises the camera")
 	_check(cam1.owned and cam1.is_feed_ready(), "camera reports its feed ready")
 	await _wait(0.4)
@@ -272,16 +290,34 @@ func _deck_checks() -> void:
 	_check(Hacknet.alert_level(&"B") == alert_before, "a jammed uplink holds the alarm")
 	_check(Hacknet.pending_alert(&"B") > 0, "the held alarm step is queued (%d)" % Hacknet.pending_alert(&"B"))
 	# The AI's call for backup fails while jammed.
-	var caller := _enemy(0)
+	var caller: LabEnemy = null
+	for index in 3:
+		var candidate := _enemy(index)
+		if candidate and QuickhackEffects.is_alive(candidate):
+			caller = candidate
+			break
 	if caller:
+		# A conscious, unblinded, alerted WARDEN with the runner in sight: the call is blocked by the
+		# jam, not by the actor being dead or blinded from the earlier hacks.
+		caller._blind_t = 0.0
+		caller.blinded = false
+		caller.stunned = false
+		caller.suspicion = 1.0
+		caller.alerted = true
 		caller.call_delay = 0.2
+		var caller_was_at := caller.global_position
 		caller.position = player.global_position + Vector3(0, 0, 2.0)
 		caller.patrol_length = 0.0
 		var calls_before := caller.reinforcements_called
 		var attempts_before := caller.reinforcement_attempts
 		await _wait(1.4)
-		_check(caller.reinforcement_attempts > attempts_before, "the WARDEN tries to call reinforcements")
+		_check(caller.reinforcement_attempts > attempts_before,
+				"the WARDEN tries to call reinforcements (%d -> %d, alive %s, alerted %s, blind %s)" %
+						[attempts_before, caller.reinforcement_attempts, str(caller.is_alive), str(caller.alerted),
+								str(caller.blinded)])
 		_check(caller.reinforcements_called == calls_before, "jammed uplink blocks the reinforcement call")
+		# Put the actor back where the level and the camera checks expect it.
+		caller.global_position = caller_was_at
 	# Grid: the vault loses power, the camera there goes offline, the room darkens.
 	var grid: PowerGrid = lab.get("grids")[0]
 	_shorten(grid.hack_node, 0.2, 0.0)
@@ -336,9 +372,10 @@ func _select_node(node: HackableNode) -> void:
 			deck.selected = i
 			deck.selection_changed.emit(deck.entries[i], i)
 			return
-	deck.entries = [{"node": node, "strength": 1.0, "hops": 0, "via": null}]
-	deck.selected = 0
-	deck.selection_changed.emit(deck.entries[0], 0)
+	# The deck really cannot reach this node: fail the check instead of handing it a fake entry.
+	_check(false, "the deck reaches %s from somewhere a player can stand (%d candidates at %s, reason %s)" % [
+			node.display_name(), deck.entries.size(), str(player.global_position),
+			HackTypes.failure_text(network.unreachable_reason(node, sight._eye(), []))])
 
 
 func _shorten(node: HackableNode, seconds: float, risk: float) -> void:
@@ -372,8 +409,33 @@ func _feed_checks() -> void:
 	_check(rig.hud.is_feed_open(), "feed opens")
 	var feed := rig.hud.feed
 	_check(feed.feed.get_child_count() > 0, "feed viewport hosts a camera")
-	var contacts := feed.spot()
-	_check(contacts.size() > 0, "feed sees a contact (%d)" % contacts.size())
+	# Put a live WARDEN where a hall camera is looking: the feed's own sight is what the check is
+	# about, not wherever the actors wandered during the earlier hacks.
+	var watcher := _enemy(0)
+	var contacts: Array[Dictionary] = []
+	if watcher:
+		watcher.health = 120.0
+		watcher.is_alive = true
+		watcher.blinded = false
+		watcher.suspicion = 1.0
+		watcher.patrol_length = 0.0
+		for hall in [_camera("CAM 01"), _camera("CAM 02")]:
+			if hall == null or not hall.is_feed_ready():
+				continue
+			rig.hud.open_feed(hall)
+			await _process_frames(2)
+			for candidate in _view_candidates(hall):
+				watcher.global_position = candidate
+				await _process_frames(2)
+				contacts = feed.spot()
+				if not contacts.is_empty():
+					break
+			if not contacts.is_empty():
+				cam1 = hall
+				break
+	contacts = feed.spot()
+	_check(contacts.size() > 0, "feed sees a contact (%d, lens %s, enemy %s)" % [contacts.size(),
+			str(cam1.feed_camera.global_position), str(watcher.global_position if watcher else Vector3.ZERO)])
 	if contacts.size() > 0:
 		_check(feed.tag(), "feed tags a contact")
 		_check(not Hacknet.intel().is_empty(), "tagging files intel with the tablet")
@@ -447,13 +509,23 @@ func _cloak_checks() -> void:
 			transparency = maxf(transparency, (mesh as MeshInstance3D).transparency)
 	_check(transparency > 0.3, "cloak thins the model (%.2f)" % transparency)
 	var pool_before := sight.bandwidth
-	await _wait(0.6)
-	_check(sight.bandwidth < pool_before, "cloak drains the shared bandwidth pool (%.1f -> %.1f)" % [pool_before, sight.bandwidth])
+	var drain_seconds := 5.0
+	await _wait(drain_seconds)
+	var spent := pool_before - sight.bandwidth
+	_check(spent >= cloak.drain_per_second * drain_seconds * 0.8,
+			"cloak drains the shared bandwidth pool at its stated rate (%.1f -> %.1f over %.0f s)" % [pool_before,
+					sight.bandwidth, drain_seconds])
 	# Visibility falls off with distance, and rises when the runner moves.
 	var enemy := _enemy(0)
 	if enemy:
+		# The cloak draws on the shared pool now, so refill it before measuring its optics.
+		sight.bandwidth = sight.bandwidth_max
+		enemy.global_position = player.global_position + Vector3(0, 0, 2.0)
+		enemy.look_at(player.global_position, Vector3.UP)
 		var near_visibility := cloak.visibility_of(enemy, player)
 		enemy.global_position = player.global_position + Vector3(0, 0, 16.0)
+		enemy.look_at(player.global_position, Vector3.UP)
+		sight.bandwidth = sight.bandwidth_max
 		var far_visibility := cloak.visibility_of(enemy, player)
 		_check(near_visibility > far_visibility, "cloak resolves closer in (%.2f at 0 m, %.2f at 16 m)" % [near_visibility, far_visibility])
 		player.velocity = Vector3(6.0, 0, 0)
@@ -532,6 +604,205 @@ func _dagger_checks() -> void:
 	_check(not enemy.is_alive, "the takedown drops the WARDEN")
 	dagger.stow()
 	_check(not dagger.is_drawn(), "the dagger stows")
+
+
+# --- regressions the independent review found ----------------------------------------------------
+
+## Every defect the review verified with a probe gets an assertion here, so the suite can never go
+## green over it again.
+func _regression_checks() -> void:
+	# --- 1. the cloak is not free (measured over a real window in _cloak_checks)
+	sight.set_active(false)
+	sight.bandwidth = sight.bandwidth_max
+	_stand_at(Vector3(12.0, 0.25, 6.0), PI)
+	await _wait(0.1)
+	deck.deploy()
+	await _wait(0.5)
+
+	# --- 2. a destroyed hackable must not blind the graph
+	var victim: HackableNode = (lab.get("turrets")[0] as SecurityTurret).hack_node
+	var victim_id := victim.node_id
+	var count_before := network.nodes().size()
+	victim.queue_free()
+	await get_tree().process_frame
+	_check(network.nodes().size() == count_before - 1,
+			"the graph drops a node combat destroyed (%d -> %d)" % [count_before, network.nodes().size()])
+	_check(network.node_by_id(victim_id) == null, "and the destroyed node's id is gone")
+	var routed := network.reachable_from(sight._eye(), [], true)
+	var dangling := false
+	for entry in routed:
+		if entry.node == null or not is_instance_valid(entry.node):
+			dangling = true
+	_check(not dangling, "no freed node survives in the deck's candidate list")
+
+	# --- 4./14. Faraday is enforced on relay hops too, and the deck says why
+	var cam3 := _camera("CAM 03")
+	var faraday_hops := 0
+	for entry in network.reachable_from(sight._eye(), [], true):
+		if entry.node == cam3.hack_node:
+			faraday_hops += 1
+	_check(faraday_hops == 0, "a Faraday-caged node stays unreachable through relays (%d entries)" % faraday_hops)
+	await _aim_at(cam3.hack_node.anchor_position())
+	deck.refresh_candidates()
+	var refused := deck.refusal()
+	_check(int(refused.get("reason", -1)) == HackTypes.Failure.FARADAY,
+			"the deck names the Faraday refusal instead of a silent gap")
+
+	# --- 5. a re-instantiated node comes back owned, with its consequence applied
+	var door := _door("DR-01")
+	var door_id := door.hack_node.node_id
+	var door_sector := door.hack_node.sector
+	door.hack_node.queue_free()
+	await get_tree().process_frame
+	door.hack_restore(door)
+	await _wait(0.4)
+	var reborn := HackableNode.new()
+	reborn.node_id = door_id
+	reborn.kind = HackTypes.Kind.DOOR
+	reborn.sector = door_sector
+	door.add_child(reborn)
+	await get_tree().process_frame
+	_check(reborn.state == HackTypes.NodeState.COMPROMISED, "a persisted node comes back compromised")
+	_check(door.is_open, "and its consequence is re-applied (the door reopens)")
+	reborn.queue_free()
+	await get_tree().process_frame
+
+	# --- 6. mains power returning restores ownership instead of resetting the node
+	var cam1 := _camera("CAM 01")
+	Hacknet.instance.set_sector_power(&"A", false)
+	await get_tree().process_frame
+	_check(cam1.hack_node.state == HackTypes.NodeState.OFFLINE, "cutting the sector's mains takes the camera offline")
+	Hacknet.instance.set_sector_power(&"A", true)
+	await get_tree().process_frame
+	_check(cam1.hack_node.state == HackTypes.NodeState.COMPROMISED,
+			"power returning restores the node as ours, not as secure")
+	_check(cam1.is_feed_ready(), "and its receiver is re-consequence'd")
+
+	# --- 7. the dish stops claiming a jam when the bus window closes
+	var uplink: SatelliteUplink = lab.get("uplinks")[0]
+	uplink.jam(0.2)
+	await _wait(0.5)
+	_check(not Hacknet.satellite_jammed(), "the jam window closed")
+	_check(not uplink.is_jammed(), "the dish stops claiming a jam when the window closes")
+
+	# --- 12./8. the deck spends the shared pool, and a hit mid-hack drops the session
+	var grid: PowerGrid = lab.get("grids")[0]
+	grid.restore_power()
+	await get_tree().process_frame
+	var cam2 := _camera("CAM 02")
+	_shorten(cam2.hack_node, 3.0, 0.0)
+	await _select_node(cam2.hack_node)
+	var pool_before := sight.bandwidth
+	var cost := cam2.hack_node.def().bandwidth
+	var planned := deck.execute()
+	_check(planned > 0.0, "the deck starts a session")
+	_check(sight.bandwidth <= pool_before - cost + 0.5,
+			"the deck spends its definition's bandwidth from the shared pool (%.1f -> %.1f)" % [pool_before,
+					sight.bandwidth])
+	await _wait(0.2)
+	_check(rig.weapons_down(), "weapons are down while the deck is out")
+	rig.notify_damage(10.0)
+	await _wait(0.1)
+	_check(not deck.is_hacking(), "taking a hit mid-hack drops the session")
+	_check(sight.bandwidth >= pool_before - 1.0, "an abandoned session hands its bandwidth back")
+
+	# --- 16. a tripped hack reports TRIPPED and locks the node out
+	_shorten(cam2.hack_node, 0.2, 1.0)
+	await _select_node(cam2.hack_node)
+	deck.execute()
+	await _wait_session()
+	_check(cam2.hack_node.state == HackTypes.NodeState.LOCKED_OUT, "a tripped hack locks the node out")
+	_check(Hacknet.instance.last_failure == HackTypes.Failure.TRIPPED, "the trip reports TRIPPED")
+
+	# --- 16. shock records the stagger the contract promises
+	var warden := _enemy(2)
+	if warden:
+		warden.health = 120.0
+		warden.is_alive = true
+		warden.stunned = false
+		var shocked := QuickhackEffects.apply(sight.library[3], warden)
+		_check(bool(shocked.applied) and float(shocked.stunned) > 0.0,
+				"shock records a stagger (%.2f)" % float(shocked.stunned))
+
+	# --- 9. one runner, one overlay: the hacking HUD steps aside for the game's HUD
+	var stub := Node.new()
+	rig.hud.bind_game_hud(stub)
+	_check(not rig.hud.bandwidth_bar.visible and not rig.hud.quickhack_panel.visible,
+			"with a game HUD present the overlay drops its duplicate panels")
+	rig.hud.bind_game_hud(null)
+	_check(rig.hud.bandwidth_bar.visible and rig.hud.quickhack_panel.visible,
+			"and restores them when it is the only overlay")
+	stub.free()
+
+	# --- 20. the layer does not steal a game key
+	_check(_action_has_key(&"weapon_swap", KEY_1), "weapon_swap keeps key 1")
+	_check(_action_has_key(&"hack_select_1", KEY_F5), "quickhack 01 binds F5")
+	for pair in [[&"cyber_sight", KEY_X], [&"cyberdeck", KEY_V], [&"tablet", KEY_T], [&"hack_cloak", KEY_Z]]:
+		_check(_action_has_key(pair[0], pair[1]) and _key_owners(pair[1]) == 1,
+				"%s owns %s alone" % [String(pair[0]), OS.get_keycode_string(pair[1])])
+
+	# --- 21. the tablet reads the level's artifact registry
+	_check(rig.hud.tablet.collections() == Vector2i.ZERO, "the tablet reads an empty artifact registry as empty")
+
+	# --- 23. the mesh really depends on link geometry, so holes are possible
+	var radius: float = network.auto_link_radius
+	network.auto_link_radius = 2.0
+	network.refresh()
+	var tight := network.links().size()
+	network.auto_link_radius = radius
+	network.refresh()
+	_check(tight < network.links().size(), "the mesh depends on link radius, so holes exist (%d vs %d)" % [tight,
+			network.links().size()])
+	deck.holster()
+	await _wait(0.1)
+
+
+## Points in front of a camera, nearest first, to place a witness for the feed check.
+func _view_candidates(cam: SecurityCamera) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if cam == null:
+		return out
+	var lens: Camera3D = cam.feed_camera
+	if lens == null:
+		return out
+	var screen: Vector2 = Vector2(lens.get_viewport().get_visible_rect().size)
+	for distance in [3.0, 5.0, 7.0]:
+		for offset in [Vector2.ZERO, Vector2(-0.25, 0.0), Vector2(0.25, 0.0), Vector2(0.0, 0.18)]:
+			var pixel: Vector2 = screen * (Vector2(0.5, 0.5) + offset)
+			var direction: Vector3 = lens.project_ray_normal(pixel)
+			# The feed's frustum is what the check is about: put the actor on the camera's own ray,
+			# with its centre where the ray is.
+			out.append(lens.global_position + direction * distance)
+	return out
+
+
+## Acquire a resolved lock on an actor, trying a second shoulder if the first aim lands in geometry.
+func _lock_enemy(enemy: LabEnemy) -> void:
+	if enemy == null:
+		return
+	for direction in [Vector3(0.0, 0.0, -1.0), Vector3(1.0, 0.0, 0.0), Vector3(-1.0, 0.0, 0.0)]:
+		await _aim_at(enemy.get_hack_target_position(), direction, 6.0)
+		for attempt in 25:
+			if sight.lock_target == enemy and sight.lock_resolved:
+				return
+			await _wait(0.1)
+
+
+func _action_has_key(action: StringName, key: int) -> bool:
+	if not InputMap.has_action(action):
+		return false
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey and (event as InputEventKey).physical_keycode == key:
+			return true
+	return false
+
+
+func _key_owners(key: int) -> int:
+	var owners := 0
+	for action in InputMap.get_actions():
+		if _action_has_key(action, key):
+			owners += 1
+	return owners
 
 
 # --- helpers -------------------------------------------------------------------------------------

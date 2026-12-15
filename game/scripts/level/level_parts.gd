@@ -13,18 +13,30 @@ const FACILITY_ORIGIN := Vector3(100.0, 18.0, 122.0)
 ## preset's colour and height structure but put the haze back at the style guide's target
 ## (30-60% contrast at 40-90 m). Measured numbers are in the CAPY-9 report.
 const EXTERIOR_FOG := {
-	"volumetric_fog_density": 0.0058,
-	"volumetric_fog_gi_inject": 0.3,
-	"volumetric_fog_ambient_inject": 0.03,
-	"volumetric_fog_length": 120.0,
-	"fog_density": 0.0016,
-	"fog_light_color": Color("9FB9C9"),
-	# The preset's fog albedo is near white (#D3E0E8), which is what turned the whole exterior past
-	# 40 m into milk. The style guide's own haze token keeps it teal instead, and the tint holds the
-	# wet marsh read the references are built on.
-	"volumetric_fog_albedo": Color("A9C4D3"),
-	"tonemap_exposure": 0.86,
-	"adjustment_saturation": 1.32,
+	# Near-ground volume, dark and dense: the marsh swallows its own horizon while the sky stays
+	# clear, so distance reads as depth instead of as milk.
+	"volumetric_fog_density": 0.0085,
+	"volumetric_fog_gi_inject": 0.15,
+	"volumetric_fog_ambient_inject": 0.02,
+	"volumetric_fog_length": 70.0,
+	"volumetric_fog_albedo": Color("5E7F8C"),
+	"volumetric_fog_anisotropy": 0.35,
+	# Depth fog carries the far silhouettes: dark teal, sparse enough that a 3 km viaduct survives
+	# as a shape, and with the sky affect pulled down so the sky stays a painted colour field.
+	"fog_enabled": true,
+	"fog_light_color": Color("2E4A57"),
+	"fog_density": 0.0009,
+	"fog_sun_scatter": 0.32,
+	"fog_aerial_perspective": 0.22,
+	"fog_sky_affect": 0.32,
+	"fog_height": 2.4,
+	"fog_height_density": 0.09,
+	# Grade: AgX contrast up, saturation hard, exposure down. The references are a saturated world,
+	# not a bright one.
+	"tonemap_exposure": 0.82,
+	"tonemap_agx_contrast": 1.55,
+	"adjustment_saturation": 1.48,
+	"adjustment_contrast": 1.12,
 }
 
 
@@ -32,7 +44,7 @@ const EXTERIOR_FOG := {
 ## rooms into flat grey soup. These values keep the hard practicals and the dark voids readable.
 const INTERIOR_FOG := {
 	"volumetric_fog_density": 0.011,
-	"volumetric_fog_length": 90.0,
+	"volumetric_fog_length": 70.0,
 	"volumetric_fog_ambient_inject": 0.02,
 }
 
@@ -90,6 +102,29 @@ static func make_water(host: Node3D) -> MeshInstance3D:
 	return water
 
 
+## Sky and scale: the gas giant, its moon and ring, and the megastructures on the horizon. Kept
+## behind a helper so the interior scene never pays for it.
+static func make_sky(host: Node3D) -> ExteriorSky:
+	var sky := ExteriorSky.new()
+	sky.name = "Sky"
+	host.add_child(sky)
+	sky.build()
+	return sky
+
+
+## One hard key, warmed and pushed: the sun is the rim on every silhouette in the exterior, and the
+## preset's 2.8 energy is a daylight value, not a dramatic one.
+static func tune_sun(host: Node3D) -> void:
+	for node in host.find_children("*", "DirectionalLight3D", true, false):
+		var sun := node as DirectionalLight3D
+		if sun == null:
+			continue
+		sun.light_energy *= 1.35
+		sun.light_color = Color("FFE7C2")
+		sun.light_volumetric_fog_energy = 2.9
+		return
+
+
 static func make_exterior(host: Node3D, terrain: IslandTerrain) -> Dictionary:
 	var dressing := ExteriorDressing.new()
 	dressing.name = "ExteriorDressing"
@@ -98,6 +133,8 @@ static func make_exterior(host: Node3D, terrain: IslandTerrain) -> Dictionary:
 	dressing.asm = builder
 	var hooks := dressing.build(terrain, builder)
 	make_water(host)
+	make_sky(host)
+	tune_sun(host)
 	return hooks
 
 

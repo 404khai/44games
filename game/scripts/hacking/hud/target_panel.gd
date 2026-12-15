@@ -94,12 +94,7 @@ func _draw_node(inner: Vector2, font_display: Font, font_mono: Font) -> void:
 	var node := sight.lock_target as HackableNode
 	if node == null:
 		return
-	var entry := {}.duplicate()
-	var strength := 0.0
-	var network := sight.get_tree().get_first_node_in_group(&"hack_network") as HackNetwork
-	if network:
-		var route := network.route_to(node, sight._eye(), sight.exclude_rids())
-		strength = float(route.strength)
+	var strength := float(_route_strength(node))
 	draw_string(font_display, inner + Vector2(0, 20), node.display_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 32,
 			HackKit.CYAN)
 	draw_string(font_mono, inner + Vector2(0, 44), "%s  //  SECTOR %s" % [node.code(), String(node.sector)],
@@ -117,11 +112,19 @@ func _draw_node(inner: Vector2, font_display: Font, font_mono: Font) -> void:
 			HackKit.STEEL)
 
 
+## The routed strength to a node, cached on the sight's own refresh so the panel does not rebuild a
+## whole reachability graph every frame.
+func _route_strength(node: HackableNode) -> float:
+	if sight.lock_route.has(node.get_instance_id()):
+		return float(sight.lock_route[node.get_instance_id()])
+	var network := sight.get_tree().get_first_node_in_group(&"hack_network") as HackNetwork
+	if network == null:
+		return 0.0
+	return float(network.route_to(node, sight._eye(), sight.exclude_rids()).strength)
+
+
 func _draw_failure(at: Vector2, font_mono: Font) -> void:
 	if sight.last_failure == HackTypes.Failure.NONE:
-		return
-	var recent := sight.last_failure != HackTypes.Failure.NONE
-	if not recent:
 		return
 	draw_string(font_mono, at, HackTypes.failure_text(sight.last_failure), HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
 			HackKit.SIGNAL_RED)

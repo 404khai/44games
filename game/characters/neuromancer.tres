@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="CharacterDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/core/character_definition.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://scenes/characters/neuromancer.tscn" id="2_scene"]
 
 [resource]
 script = ExtResource("1_def")
+model_scene = ExtResource("2_scene")
 id = &"neuromancer"
 display_name = "NEUROMANCER"
 designation = "NM-03 // GHOSTWIRE DECK FRAME"
@@ -19,7 +21,7 @@ sprint_speed = 7.2
 crouch_speed = 2.1
 aim_speed = 2.7
 jump_velocity = 5.1
-stand_height = 1.90
+stand_height = 1.95
 crouch_height = 1.14
 stat_mobility = 0.75
 stat_armor = 0.35
