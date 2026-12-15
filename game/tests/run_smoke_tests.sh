@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # CI-style check: import, open the project in the editor, then run the smoke + controller suite,
-# the movement (parkour) suite, the level smoke and the audio suite.
+# the movement (parkour) suite, the level smoke, the flow suite and the audio suite.
 # Fails on any ERROR / WARNING line from Godot or on a failed check.
 set -uo pipefail
 GODOT="${GODOT:-$(command -v godot || echo /Applications/Godot.app/Contents/MacOS/Godot)}"
@@ -43,6 +43,7 @@ step levels gate res://levels/tests/level_smoke.tscn
 step structures gate res://levels/tests/structures_smoke.tscn
 step lighting gate res://tests/lighting_smoke.tscn
 step mission gate res://tests/mission_test.tscn
+step flow gate res://tests/flow_test.tscn
 step audio gate res://tests/audio_test.tscn
 step killshot gate res://tests/killshot_test.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
@@ -53,6 +54,7 @@ grep -E "^  FAIL|^checks:|^LEVEL SMOKE" "$LOG_DIR/levels.log"
 grep -E "^  FAIL|^checks:|^STRUCTURES SMOKE" "$LOG_DIR/structures.log"
 grep -E "^  FAIL|^LIGHTING SMOKE" "$LOG_DIR/lighting.log"
 grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
+grep -E "^  FAIL|^checks:|^FLOW TESTS" "$LOG_DIR/flow.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
 grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"

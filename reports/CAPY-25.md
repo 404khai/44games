@@ -8,7 +8,7 @@ Blender `5.3.1`, Graft `0.2.1`, software Vulkan/GL through lavapipe + Xvfb.
 
 Three feature branches were merged with current `main`, gated on the full headless
 suite, and landed through Graft in the prescribed order. `main` ends at
-[1644f62](https://github.com/404khai/44games/commit/1644f62) with every suite green.
+[1644f62](https://github.com/404khai/sector44/commit/1644f62) with every suite green.
 
 | Landing | Branch | Branch head | Merge / landing | Suite on the landed main |
 |---|---|---|---|---|

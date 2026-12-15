@@ -7,7 +7,7 @@ Measured on this thread's cloud machine, not on Khai's Mac.
 | Machine | cloud, KVM guest on AMD EPYC, **2 vCPU / 7.6 GiB**, 65 GB ext4 root, **no `/dev/dri`, no GPU** |
 | OS | Ubuntu 24.04.3, Mesa 25.2.8 (llvmpipe + lavapipe) |
 | Engines | Godot `4.7.2.stable.official.ed1daf0bf`, Blender `5.3.1` (2026-12-08 build), Graft `0.2.1` |
-| Repo | `404khai/44games` @ `346e272`, clean clone |
+| Repo | `404khai/sector44` @ `346e272`, clean clone |
 
 ## Outcome
 

@@ -1,23 +1,69 @@
-# 44games
+# Sector 44
 
-A collection of playable browser worlds, beginning with **Saddlebound**: two atmospheric horseback adventures.
+A third-person extraction game in the *Marathon* graphic-realism idiom, built in **Godot 4.7** (Forward+).
 
-## Development
+You wake in the back of a drop airship, the HUD framing the interior, and the camera pulls outside as the
+ship crosses a fogged island. You freefall, land, and work down through a facility: take an ID off a
+Warden to clear a sector, retrieve the charge, and carry it to extraction with whatever medkits and
+collectibles you can hold. Pick **Killshot** (pistol and rifle), **Sentinel** (sword) or **Neuromancer**
+(cyberdeck, tablet and quickhacks) from the character select.
 
-Requires Node.js 22+.
+`DROP` survives inside the game as the working-title codename — the mission is `DROP 01`, and the HUD
+and mission labels use it. The repository and the product are **Sector 44**.
 
-```sh
-npm ci
-npm run dev -- --host 0.0.0.0
+## Requirements
+
+- **Godot 4.7** — `/Applications/Godot.app`, or a `godot` binary on `PATH`.
+- **Blender 5.3** — only to rebuild the art sources in `art/blender/`; the exported runtimes are committed.
+- **Python 3** — for the audio synthesis scripts in `scripts/audio/`.
+
+## Layout
+
+```
+game/                       the Godot project (project.godot)
+  assets/<kind>/<name>/     exported runtime assets (.glb, textures, audio, fonts)
+  scenes/                   player, levels, mission, ui
+  scripts/                  core, player, mission, combat, ui, audio
+  environments/ materials/ lighting and graybox presets
+  tests/                    smoke, movement, hacking, mission, audio, UI and per-character suites
+  tools/                    headless builders and capture tools
+art/blender/                Blender sources
+art/scripts/                Blender build, texture and export scripts
+art/textures/               generated texture atlases and decals
+references/                 Khai's art direction references; the reference always wins
+docs/                       style guide, animation pipeline, audio, movement and system notes
+scripts/                    audio synthesis, lighting reports, cloud toolchain provisioning
+renders/                    review renders from each build thread
 ```
 
-## Checks and production
+## Running
 
 ```sh
-npm run check
-npm test
-npm run build
-npm run preview -- --host 0.0.0.0
+open game/project.godot          # or: godot --path game
 ```
 
-The game is a stylized procedural vertical slice, not a photorealistic simulation. All geometry and audio are generated locally; no game engine or asset downloads are needed at runtime. Character concept references supplied by the requester are used in the catalogue.
+The main scene is the main menu. **PLAY** loads the level with the runner chosen in **CHARACTER SELECT**.
+
+## Checks
+
+```sh
+game/tests/run_smoke_tests.sh
+```
+
+The harness imports the project, opens it headless in the editor, then runs the UI, smoke, movement
+(parkour), hacking, level, structures, lighting, mission, audio and Killshot suites, and fails on any
+Godot `ERROR`/`WARNING` line as well as on a failed check. Logs land in `$TMPDIR/drop-smoke`.
+
+## Docs
+
+- [docs/style-guide.md](docs/style-guide.md) — the art direction contract every asset follows.
+- [docs/godot-project.md](docs/godot-project.md) — project layout, runtime wiring and test harness.
+- [docs/animation-pipeline.md](docs/animation-pipeline.md) — rig, reference and retarget contract.
+- [docs/audio-guide.md](docs/audio-guide.md), [docs/audio-levels.md](docs/audio-levels.md) — event catalogue and mix targets.
+- [docs/movement-tuning.md](docs/movement-tuning.md), [docs/combat-animation.md](docs/combat-animation.md) — gameplay feel.
+- [docs/neuromancer.md](docs/neuromancer.md), [docs/hacking-contracts.md](docs/hacking-contracts.md) — the third runner and her systems.
+
+## Cloud toolchain
+
+`scripts/setup-cloud-toolchain.sh` provisions an Ubuntu 24.04 x86_64 machine with Godot, Blender, `graft`
+and Python so the suite runs headless off-device.

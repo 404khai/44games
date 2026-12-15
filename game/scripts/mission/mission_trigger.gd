@@ -14,6 +14,8 @@ enum Mode { REPORT, PROGRESS }
 @export var player_only := true
 
 var _used := false
+var _inside := false
+var _retry_left := 0.0
 
 
 func _ready() -> void:
@@ -21,12 +23,37 @@ func _ready() -> void:
 	collision_mask = 2
 	monitoring = true
 	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+	set_physics_process(not once)
+
+
+## A trigger that is not spent by its first crossing stays armed while the runner stands in it,
+## so a volume reached before its objective was live still reports once the graph opens it.
+func _physics_process(delta: float) -> void:
+	if not _inside or once:
+		return
+	_retry_left -= delta
+	if _retry_left > 0.0:
+		return
+	_retry_left = 0.5
+	_fire()
+
+
+func _on_body_exited(body: Node3D) -> void:
+	if player_only and not body.is_in_group(&"player"):
+		return
+	_inside = false
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if _used and once:
-		return
 	if player_only and not body.is_in_group(&"player"):
+		return
+	_inside = true
+	_fire()
+
+
+func _fire() -> void:
+	if _used and once:
 		return
 	var director := MissionDirector.find(self)
 	if director == null:

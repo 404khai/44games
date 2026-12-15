@@ -20,6 +20,7 @@ var damage_taken := 0.0
 var takedowns := 0
 
 var _player: Node
+var _component: Node
 
 
 func bind_player(target: Node) -> void:
@@ -38,6 +39,11 @@ func bind_player(target: Node) -> void:
 func damage(amount: float) -> void:
 	if dead or amount <= 0.0:
 		return
+	if _component and _component.has_method(&"apply_damage"):
+		_component.call(&"apply_damage", DamageInfo.make(amount, DamageInfo.Zone.TORSO,
+				DamageInfo.Kind.BALLISTIC, CombatTeam.Team.WARDEN, null, Vector3.FORWARD,
+				Vector3.ZERO))
+		return
 	if external and _player:
 		_player.call(&"take_damage", amount)
 		return
@@ -55,6 +61,9 @@ func damage(amount: float) -> void:
 
 
 func heal(amount: float) -> float:
+	if _component and _component.has_method(&"heal"):
+		_component.call(&"heal", amount)
+		return amount
 	if external and _player and _player.has_method(&"heal"):
 		_player.call(&"heal", amount)
 		return amount
@@ -65,6 +74,16 @@ func heal(amount: float) -> float:
 
 
 func revive() -> void:
+	if _component:
+		var owner_combat := _component.get_parent()
+		if owner_combat and owner_combat.has_method(&"revive"):
+			owner_combat.call(&"revive")
+		elif _component.has_method(&"heal"):
+			_component.call(&"heal", 9999.0)
+		dead = false
+		health = max_health
+		health_changed.emit(health, max_health, shield)
+		return
 	dead = false
 	health = max_health
 	shield = max_shield
@@ -73,6 +92,52 @@ func revive() -> void:
 
 func register_takedown() -> void:
 	takedowns += 1
+
+
+## Binds the mission to the runner's real combat body: a HealthComponent from the combat layer.
+## The mission's health read-out, medkits, death and respawn then act on the same hit points the
+## enemies hit, instead of a second model that only the mission can see.
+func bind_component(component: Node) -> bool:
+	if component == null or not component.has_signal(&"health_changed"):
+		return false
+	external = true
+	_component = component
+	if component.has_signal(&"health_changed"):
+		var handler := func(current: float, maximum: float) -> void:
+			health = current
+			max_health = maximum
+			health_changed.emit(health, max_health, shield)
+		if not component.is_connected(&"health_changed", handler):
+			component.set_meta(&"mission_health_handler", handler)
+			component.connect(&"health_changed", handler)
+	if component.has_signal(&"damaged"):
+		var damaged_handler := func(info: DamageInfo, _result: Dictionary) -> void:
+			var amount := info.amount if info else 0.0
+			damage_taken += amount
+			damaged.emit(amount, health)
+		component.connect(&"damaged", damaged_handler)
+	if component.has_signal(&"died") and not component.is_connected(&"died", _on_component_died):
+		component.connect(&"died", _on_component_died)
+	health = float(component.get(&"health"))
+	max_health = float(component.get(&"max_health"))
+	health_changed.emit(health, max_health, shield)
+	return true
+
+
+func component() -> Node:
+	return _component
+
+
+func damage_player(amount: float) -> void:
+	damage(amount)
+
+
+func _on_component_died(_info: Variant = null) -> void:
+	if dead:
+		return
+	dead = true
+	deaths += 1
+	died.emit()
 
 
 func _on_external_health(current: float, maximum: float, current_shield: float) -> void:

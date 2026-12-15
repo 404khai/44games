@@ -640,3 +640,8 @@ func restart() -> void:
 	MissionSave.clear_checkpoint()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+## Level hook: put the runner back on the last checkpoint (the kill floor, a fall, a restart).
+func respawn_now() -> void:
+	_respawn()

@@ -24,6 +24,10 @@ var _bay: Control
 
 
 func _ready() -> void:
+	# The debug entry boots past the menu: no shell, no cinematic, straight into the level.
+	if Game.demo_requested():
+		Game.launch_demo()
+		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	DropSettings.ensure_loaded()
 	# Only the shell restores the saved pick. A menu instantiated as a test subject or a capture
