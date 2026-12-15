@@ -35,6 +35,22 @@ func _ready() -> void:
 	if Hacknet.satellite_jammed():
 		jammed = true
 		_apply_visuals()
+	# The bus window expires on its own; the world has to follow it, not keep claiming a jam.
+	var bus := Hacknet.ensure()
+	if not bus.satellite_jam_changed.is_connected(_on_jam_changed):
+		bus.satellite_jam_changed.connect(_on_jam_changed)
+
+
+## The jam window belongs to Hacknet: when it closes, the dish comes back without a second call.
+func _on_jam_changed(active: bool, _seconds_left: float) -> void:
+	if active == jammed:
+		return
+	jammed = active
+	_apply_visuals()
+	if active:
+		jammed_started.emit(Hacknet.satellite_seconds_left())
+	else:
+		jammed_ended.emit()
 
 
 func _build() -> void:
@@ -137,6 +153,9 @@ func hack_restore(_node: Node) -> void:
 
 
 func _exit_tree() -> void:
+	var bus := Hacknet.instance
+	if is_instance_valid(bus) and bus.satellite_jam_changed.is_connected(_on_jam_changed):
+		bus.satellite_jam_changed.disconnect(_on_jam_changed)
 	# The jam window belongs to the level; leaving the level must not strand the AI's flag.
 	if jammed:
 		Hacknet.ensure().clear_satellite_jam()

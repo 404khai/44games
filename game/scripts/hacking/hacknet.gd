@@ -42,13 +42,11 @@ var _alert: Dictionary = {}
 var _trace: Dictionary = {}
 var _pending_alert: Dictionary = {}
 var _power: Dictionary = {}
-var _overload_ready: Dictionary = {}
 var _intel: Dictionary = {}
 var _waypoints: Array[Dictionary] = []
 
 var satellite_jammed_until_msec := 0
 var satellite_jam_seconds := 0.0
-var global_overload_ready_msec := 0
 var last_failure := 0
 var last_failure_node: Node
 
@@ -79,12 +77,10 @@ static func reset() -> void:
 	instance._trace.clear()
 	instance._pending_alert.clear()
 	instance._power.clear()
-	instance._overload_ready.clear()
 	instance._intel.clear()
 	instance._waypoints.clear()
 	instance.satellite_jammed_until_msec = 0
 	instance.satellite_jam_seconds = 0.0
-	instance.global_overload_ready_msec = 0
 	instance.last_failure = HackTypes.Failure.NONE
 	instance.last_failure_node = null
 
@@ -185,13 +181,6 @@ static func waypoints() -> Array[Dictionary]:
 	return instance._waypoints.duplicate()
 
 
-## Earliest moment the cyber sight may arc again (per enemy, keyed by instance id).
-static func overload_ready_at(enemy: Node) -> int:
-	if instance == null or not is_instance_valid(instance) or enemy == null:
-		return 0
-	return int(instance._overload_ready.get(enemy.get_instance_id(), 0))
-
-
 # --- mutations the hacking layer makes --------------------------------------------------------
 
 func mark_compromised(id: String, node: Node = null) -> void:
@@ -264,10 +253,6 @@ func clear_satellite_jam() -> void:
 	satellite_jam_changed.emit(false, 0.0)
 	# The alarm steps the jam held back land the moment the uplink is back, however it went down.
 	_release_pending_alerts()
-
-
-func start_overload_cooldown(enemy: Node, seconds: float) -> void:
-	_overload_ready[enemy.get_instance_id()] = Time.get_ticks_msec() + int(seconds * 1000.0)
 
 
 func add_intel(entry: Dictionary) -> void:

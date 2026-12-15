@@ -204,7 +204,7 @@ controller thread can move any of these whenever it likes.
 | `reload` | R | help on the sight / cycle feed camera / clear waypoints |
 | `melee` | F | dagger |
 | `weapon_swap` | 1 | stow the dagger |
-| `hack_select_1..5`, `hack_next/prev` | 1-5, `[` `]` | quickhack and node selection |
+| `hack_select_1..5`, `hack_next/prev` | `F5`-`F9`, `[` `]` | quickhack and node selection |
 | `hack_debug` | F3 | network debug draw |
 
 ## 6. Failure states

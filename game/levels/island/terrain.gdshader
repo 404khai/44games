@@ -70,9 +70,26 @@ void fragment() {
 	float algae = smoothstep(sea_level + 0.9, sea_level - 0.3, h) * smoothstep(sea_level - 3.6, sea_level - 0.4, h);
 	algae *= smoothstep(0.24, 0.52, fbm(world_pos.xz * 0.018));
 
-	vec3 rock_mix = mix(rock_dark_color, rock_color, smoothstep(0.35, 0.85, world_normal.y));
+	// Stratified rock: hard stepped bands keyed to height, tilted by the grain so a cliff reads as
+	// sedimentary beds rather than a grey slope. This is the graphics, not a texture.
+	float band_h = h * 1.35 + wobble * 0.9;
+	float strata = floor(band_h * 2.0) * 0.5 + step(0.62, fract(band_h * 2.0)) * 0.5;
+	float ledge = smoothstep(0.55, 0.72, fract(band_h * 3.0)) * smoothstep(0.30, 0.55, slope);
+	vec3 rock_mix = mix(rock_dark_color, rock_color, clamp(strata * 0.75 + 0.25, 0.0, 1.0));
+	rock_mix = mix(rock_mix, rock_dark_color * 0.6, ledge * 0.55);
+	rock_mix *= 0.88 + grain * 0.35;
+	// Gravel: a fine, high-frequency break-up over flat ground so no large surface sits at one value.
+	float gravel = smoothstep(0.42, 0.72, fbm(world_pos.xz * 0.9)) * smoothstep(0.55, 0.15, slope);
 	vec3 albedo = mix(ground, rock_mix, rock);
+	albedo = mix(albedo, albedo * 1.22, gravel * 0.45);
 	albedo = mix(albedo, algae_color, algae * 0.85);
+
+	// Shoreline: a dark wet band with a hard upper edge, then a thin foam-bright line where the
+	// terrain meets the marsh. The hard edge is what makes the waterline read at 100 m.
+	float wet = smoothstep(sea_level + 1.35, sea_level + 0.25, h);
+	albedo = mix(albedo, wet_sand_color * 0.55, wet * 0.85);
+	float shore = smoothstep(sea_level + 0.62, sea_level + 0.42, h) * smoothstep(sea_level + 0.12, sea_level + 0.30, h);
+	albedo = mix(albedo, vec3(0.42, 0.52, 0.53), shore * 0.55);
 
 	// Panel-scale value variation, restrained so the fog and the props stay dominant.
 	albedo *= 1.0 + (grain * 2.0 + fine) * detail_strength;

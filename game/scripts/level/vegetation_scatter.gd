@@ -111,23 +111,23 @@ func _make_material(species: String, src: Material) -> ShaderMaterial:
 	if src is BaseMaterial3D:
 		colour = (src as BaseMaterial3D).albedo_color
 	if species.begins_with("pine"):
-		colour = Color("2F4A3F") if "Foliage" in (src.resource_name if src else "") else Color("3B3F37")
-		tip = Color("35543F")
+		colour = Color("16241F") if "Foliage" in (src.resource_name if src else "") else Color("241F1B")
+		tip = Color("22392E")
 		height = 11.0
 		sway = 0.06
 	elif species.begins_with("grass") or species.begins_with("reed"):
-		colour = Color("4C5C42") if "Dry" not in (src.resource_name if src else "") else Color("6E7A52")
-		tip = Color("7C8B63")
+		colour = Color("2C3A29") if "Dry" not in (src.resource_name if src else "") else Color("4A5238")
+		tip = Color("55663F")
 		height = 1.1 if species.begins_with("grass") else 1.6
 		sway = 0.16
 	elif species.begins_with("shrub"):
-		colour = Color("2A4237")
-		tip = Color("3C5645")
+		colour = Color("15261F")
+		tip = Color("24382C")
 		height = 1.0
 		sway = 0.05
 	elif species.begins_with("rock"):
-		colour = Color("3E4245")
-		tip = Color("555A5C")
+		colour = Color("23262A")
+		tip = Color("343A3D")
 		height = 1.0
 		sway = 0.0
 	else:
@@ -175,14 +175,16 @@ func _fill_chunk(cx: int, cz: int, half: float, bucket: Dictionary) -> void:
 		var p := origin + Vector2(_rng.randf(), _rng.randf()) * CHUNK
 		if not _pine_ok(p):
 			continue
-		var cluster := _rng.randi_range(3, 6)
+		var cluster := _rng.randi_range(4, 7)
 		for c in cluster:
-			var jitter := Vector2(_rng.randf_range(-9, 9), _rng.randf_range(-9, 9))
+			var jitter := Vector2(_rng.randf_range(-7, 7), _rng.randf_range(-7, 7))
 			var q := p + jitter
 			if not _pine_ok(q):
 				continue
 			var species: String = ["pine_a", "pine_b", "pine_c"][_rng.randi_range(0, 2)]
-			bucket[species].append(_instance(q, _rng.randf_range(0.75, 1.25), _rng.randf() * TAU))
+			# Three size classes so a stand has trunks at 0.7, 1.0 and 1.35 scale rather than one silhouette.
+			var size_class: float = [0.70, 1.0, 1.35][_rng.randi_range(0, 2)]
+			bucket[species].append(_instance(q, size_class * _rng.randf_range(0.92, 1.08), _rng.randf() * TAU))
 
 	for i in int(area * grass_density):
 		var p := origin + Vector2(_rng.randf(), _rng.randf()) * CHUNK
