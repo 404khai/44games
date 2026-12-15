@@ -80,16 +80,24 @@ section A–A (the deck stack, so "two sub-levels" reads as depth) and the same 
 
 ## 5. Drawing rules (the style guide's language, not a satellite photo)
 
-- Areas are chamfered outlines with one cut corner; fill is graphite, borders take the kind's colour.
-- `secure` areas are `safety_orange`, `chambers` are `signal_red`, yards and cores are `steel`, rooms
-  and corridors are the presentation's accent.
+- **Each deck is fitted to its own extent.** One shared scale left L3, U1 and U2 as a stamp in the
+  corner of the sheet, and the secure deck is the one a player opens the map for. The footer states
+  the deck's extent and the scale (`32 × 48 M  //  1:400`), so a sheet still says how big the place is.
+- Areas are chamfered outlines with one cut corner; fill is graphite, borders take the kind's colour,
+  and the clearance-controlled spaces carry a state rail down their left edge.
+- `secure` areas are `safety_orange` with a dark warm fill, `chambers` are `signal_red` on the guide's
+  `#140A0B` UNLEASHED fill, and every other room is steel: a sheet of acid-bordered rooms would spend
+  the whole frame's signal-colour budget on the plan. The room the runner is standing in takes a
+  wash of the presentation's accent, and the marker keeps the full accent.
 - Objectives are acid diamonds with the objective's own words; the extraction pad is a boxed square
   labelled `EXTRACT`; gates are barred lines with a `T2`-style clearance chip; amenities are a `+`
   (medkit), a magenta diamond (sector log) and an orange cartridge (magazine).
-- Discovered areas are drawn solid and labelled with their room number and name; unknown areas are a
-  dashed footprint under a 4-pixel hatch.
+- Discovered areas are drawn solid and labelled with their deck-local room number (`01`…`08`, so a
+  sheet's numbers identify one room each) and name; unknown areas are a dashed footprint with a comb
+  running the full height of the room, over a void fill.
 - Text is Saira ExtraCondensed for room names, Space Mono for codes and states, all caps, two-digit
-  numbers — the same type rules as the rest of the interface.
+  numbers — the same type rules as the rest of the interface. Nothing is set below 10 px at the
+  STANDARD scale, which is the floor the guide states.
 
 ## 6. Exporting the plan
 

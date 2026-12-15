@@ -140,6 +140,48 @@ static func stand_up() -> Array:
 	return _stance(4.0, 3.0, 30.0, 46.0)
 
 
+## Where the weapon sits in the runner's hands, per intro state: the weapon root's position (its pistol
+## grip), the muzzle's yaw across the body in degrees (+ toward his left) and its pitch (+ up).
+##
+## A state says where the *weapon* is, not what the arms do — `CarryPose` solves both hands onto it, so
+## the rifle cannot drift off the grip when a pose changes, and nobody ever plays an empty A-pose.
+## Values are the reachable ones `tools/carry_study.gd` reports (both hands within 0.2 mm of their
+## markers, firing elbow 78-85°, support elbow 35-45°).
+const CARRY := {
+	&"bay": [Vector3(-0.04, 1.28, 0.26), 63.0, -14.0],
+	&"edge": [Vector3(-0.04, 1.28, 0.26), 63.0, -14.0],
+	&"leap": [Vector3(0.0, 1.26, 0.20), 62.0, -6.0],
+	&"dive": [Vector3(0.0, 1.22, 0.16), 70.0, 6.0],
+	&"flare": [Vector3(0.0, 1.22, 0.16), 70.0, 6.0],
+	&"land": [Vector3(0.0, 1.24, 0.24), 65.0, -12.0],
+	&"squad": [Vector3(-0.04, 1.28, 0.26), 63.0, -14.0],
+}
+## The sword hangs in the sword hand with the blade down, so a dead ship mate is not fencing in a
+## doorway either.
+const CARRY_BLADE := [Vector3(-0.34, 1.02, 0.02), 8.0, -72.0]
+
+
+static func carry_frame(state: StringName) -> Transform3D:
+	var e: Array = CARRY.get(state, CARRY[&"bay"])
+	return frame_at(e[0], e[1], e[2])
+
+
+static func blade_frame() -> Transform3D:
+	return frame_at(CARRY_BLADE[0], CARRY_BLADE[1], CARRY_BLADE[2])
+
+
+## A weapon-root frame for a muzzle yaw (degrees toward the runner's left) and pitch (degrees up).
+## The weapon models carry their muzzle along their own +Z and their rail along +Y, so the frame is
+## built on those two axes directly: `Basis.looking_at` would be a camera basis (-Z forward) and would
+## point the rifle back over the runner's shoulder.
+static func frame_at(origin: Vector3, yaw_degrees: float, pitch_degrees: float) -> Transform3D:
+	var y := deg_to_rad(yaw_degrees)
+	var p := deg_to_rad(pitch_degrees)
+	var z := Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)).normalized()
+	var up := (Y - z * z.y).normalized()
+	return Transform3D(Basis(up.cross(z), up, z), origin)
+
+
 static func _stance(spine_lean: float, hip_shift: float, knee: float, elbow: float) -> Array:
 	return [
 		["Hips", X, hip_shift * 0.4],

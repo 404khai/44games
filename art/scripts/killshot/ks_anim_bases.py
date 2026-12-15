@@ -201,26 +201,32 @@ def support_to(stance, target_frame):
     _solve_hand("Left", target_frame, (0.9, 0.5, -0.6))
     return {("Left" + n): RIG.pose.bones["Left" + n].rotation_quaternion.copy() for n in ("UpperArm", "LowerArm", "Hand")}
 
-_RP = [("Right", "Grip", None, (-0.7, 0.4, -0.9)), ("Left", "Grip_Support", None, (0.9, 0.5, -0.6))]
-_PP = [("Right", "Grip", None, (-0.7, 0.4, -0.9))]
+# Elbow poles: the firing elbow hangs down and slightly out, the support elbow drives forward and
+# down. A pole that points out and *up* is what wings the elbows; these are the ones whose solve
+# lands the firing elbow at 20-40 degrees of flexion instead of locked straight.
+_RP = [("Right", "Grip", None, (-0.85, 0.05, -0.55)), ("Left", "Grip_Support", None, (0.6, -0.5, -0.35))]
+_PP = [("Right", "Grip", None, (-0.7, 0.2, -0.7))]
 
-# torsos only; every arm bone comes from the solve
-_TORSO_RIFLE_LOW = {"Spine": [(Z, -18), (X, 5)], "UpperChest": [(Z, -8)], "LeftShoulder": [(Z, -14)],
-                    "RightShoulder": [(Z, 4)], "Neck": [(X, -11), (Z, 6)], "Head": [(X, -14), (Z, 46)]}
-_TORSO_RIFLE_AIM = {"Spine": [(Z, -26), (X, 3)], "UpperChest": [(Z, -10)], "LeftShoulder": [(Z, -18)],
-                    "RightShoulder": [(Z, 6)], "Neck": [(X, -8), (Z, 8)], "Head": [(X, -12), (Z, 52)]}
+# Torsos: the chest blades toward the weapon so the support shoulder comes forward to the handguard
+# (with a 0.494 m arm and a 1.01 m rifle, blade is the only reach there is), the support shoulder
+# protracts onto the fore-end, and the head turns far enough that the eye sits behind the sights
+# instead of beside them: `ks_13_hold_report.py` measures gaze-vs-bore at 5-6 degrees from these.
+_TORSO_RIFLE_LOW = {"Spine": [(Z, -26), (X, 5)], "UpperChest": [(Z, -12)], "LeftShoulder": [(Z, -22)],
+                    "RightShoulder": [(Z, 4)], "Neck": [(X, -11), (Z, 10)], "Head": [(X, -14), (Z, 56)]}
+_TORSO_RIFLE_AIM = {"Spine": [(Z, -34), (X, 3)], "UpperChest": [(Z, -14)], "LeftShoulder": [(Z, -26)],
+                    "RightShoulder": [(Z, 6)], "Neck": [(X, -8), (Z, 12)], "Head": [(X, -12), (Z, 66)]}
 _TORSO_PISTOL_LOW = {"Spine": [(Z, -12), (X, 4)], "LeftShoulder": [(Z, -10)], "Neck": [(X, -7)], "Head": [(X, -12), (Z, 6)]}
 _TORSO_PISTOL_AIM = {"Spine": [(Z, -16), (X, 2)], "UpperChest": [(Z, -6)], "LeftShoulder": [(Z, -14)], "Neck": [(X, -7)], "Head": [(X, -10), (Z, 4)]}
 
 # rifle carried across the chest, muzzle down and forward, both hands on it
-RIFLE_LOW = _hold("RIFLE_LOW", _TORSO_RIFLE_LOW, "Rifle", (0.60, -0.66, -0.45),
+RIFLE_LOW = _hold("RIFLE_LOW", _TORSO_RIFLE_LOW, "Rifle", (0.55, -0.79, -0.27),
                   _RP, ("Stock_Shoulder", (-0.15, -0.27, 1.44)), grips={"Right": RIFLE_GRIP, "Left": RIFLE_GRIP})
-# long arm braced at the shoulder, eyes behind the rail
-RIFLE_AIM = _hold("RIFLE_AIM", _TORSO_RIFLE_AIM, "Rifle", (0.63, -0.77, -0.05),
-                  _RP, ("Stock_Shoulder", (-0.17, -0.31, 1.49)), grips={"Right": RIFLE_GRIP, "Left": RIFLE_GRIP})
+# long arm braced at the shoulder, bore on the gaze
+RIFLE_AIM = _hold("RIFLE_AIM", _TORSO_RIFLE_AIM, "Rifle", (0.53, -0.84, 0.06),
+                  _RP, ("Stock_Shoulder", (-0.16, -0.27, 1.46)), grips={"Right": RIFLE_GRIP, "Left": RIFLE_GRIP})
 # high ready: butt at the shoulder, muzzle up, both hands on the gun
 RIFLE_HIGH = _hold("RIFLE_HIGH", _TORSO_RIFLE_AIM, "Rifle", (0.48, -0.52, 0.71),
-                   _RP, ("Stock_Shoulder", (-0.21, -0.34, 1.42)), grips={"Right": RIFLE_GRIP, "Left": RIFLE_GRIP})
+                   _RP, ("Stock_Shoulder", (-0.18, -0.28, 1.42)), grips={"Right": RIFLE_GRIP, "Left": RIFLE_GRIP})
 # pistol carried two-handed at chest height, muzzle down and forward
 PISTOL_LOW = _hold("PISTOL_LOW", _TORSO_PISTOL_LOW, "Pistol", (0.04, -0.86, -0.51),
                    _PP + [("Left", "Grip", Matrix.Rotation(R(200), 4, 'X') @ Matrix.Translation((0.02, -0.10, -0.03)), (0.9, 0.5, -0.6))],

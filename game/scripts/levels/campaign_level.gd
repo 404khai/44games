@@ -11,6 +11,9 @@ extends Node3D
 signal level_ready
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+## Metres of slack on the interior test once the interior preset is in force, so the environment
+## cannot flip back and forth while the runner stands on a doorway threshold.
+const HYSTERESIS := 1.5
 const SECTOR_DOOR := preload("res://scenes/mission/sector_door.tscn")
 const BOMB := preload("res://scenes/mission/bomb_cradle.tscn")
 const MEDKIT := preload("res://scenes/mission/pickup_medkit.tscn")
@@ -805,6 +808,9 @@ func _wire_mission() -> void:
 	director.belt_changed.connect(_on_belt_changed)
 	director.health_changed.connect(_on_health_changed)
 	director.checkpoint_saved.connect(_on_checkpoint)
+	# The interact prompt ("hold to seal", "take the chip") comes from the mission graph; the runner
+	# HUD owns the prompt panel, so the level forwards it rather than a second HUD drawing its own.
+	director.prompt_changed.connect(_on_prompt)
 	if _pause and _pause.has_signal(&"resumed"):
 		_pause.resumed.connect(_on_resumed)
 	_bind_combat_health()
@@ -903,6 +909,11 @@ func _on_message(text: String, tone: StringName) -> void:
 		_hud.push_callout(text, tone)
 	if tone == &"alarm" and _hud:
 		_hud.set_state(&"unleashed")
+
+
+func _on_prompt(text: String) -> void:
+	if _hud:
+		_hud.set_prompt(text)
 
 
 func _on_objective_changed(_id: StringName, state: int) -> void:
@@ -1103,13 +1114,16 @@ func apply_area_environment(at: Vector3) -> void:
 		return
 	var local := at - LevelParts.FACILITY_ORIGIN
 	# Underground (below the yard) or inside one of the works' buildings: the compound's yards
-	# stay in the exterior preset.
-	var underground := local.y < -1.0
-	var in_works := local.y < 1.5 and local.x > -0.5 and local.x < 36.5 \
-			and local.z > -0.5 and local.z < 32.5
-	var in_annex := local.y < 1.5 and ((local.x > -32.5 and local.x < -11.5 \
-			and local.z > -0.5 and local.z < 20.5) or (local.x > 43.5 and local.x < 64.5 \
-			and local.z > -0.5 and local.z < 20.5))
+	# stay in the exterior preset. The test band widens by `HYSTERESIS` once the interior preset is
+	# in force: standing exactly on a threshold while the body idles would otherwise flip the
+	# environment and the sun every frame, and a whole-frame flash reads as the floor strobing.
+	var slack := HYSTERESIS if _inside else 0.0
+	var underground := local.y < -1.0 - slack
+	var in_works := local.y < 1.5 + slack and local.x > -0.5 - slack and local.x < 36.5 + slack \
+			and local.z > -0.5 - slack and local.z < 32.5 + slack
+	var in_annex := local.y < 1.5 + slack and ((local.x > -32.5 - slack and local.x < -11.5 + slack \
+			and local.z > -0.5 - slack and local.z < 20.5 + slack) or (local.x > 43.5 - slack \
+			and local.x < 64.5 + slack and local.z > -0.5 - slack and local.z < 20.5 + slack))
 	var inside := underground or in_works or in_annex
 	if inside != _inside:
 		_inside = inside
@@ -1149,8 +1163,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"pause") and _pause and _pause.has_method(&"open"):
 		_pause.call(&"open")
 		get_viewport().set_input_as_handled()
-	elif InputMap.has_action(&"tablet") and event.is_action_pressed(&"tablet") and _hud \
-			and not _is_netrunner():
+	elif _hud and not _is_netrunner() and InputMap.has_action(&"tablet") \
+			and event.is_action_pressed(&"tablet"):
 		# On a pad, the sheet is the tablet: BACK brings it up for the two runners who have no
 		# cyberdeck. Neuromancer's BACK belongs to his rig, so he keeps the keyboard key.
 		_hud.toggle_map()

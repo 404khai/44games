@@ -165,7 +165,14 @@ func _apply_loadout() -> void:
 
 func _equip(definition: WeaponDefinition) -> void:
 	_definition = definition
-	holder.equip(definition.model_scene, definition.model_scale)
+	var weapon := holder.equip(definition.model_scene, definition.model_scale)
+	# The camera aims through whatever is in the hand: a weapon with sight markers gets the
+	# first-person sight picture, a weapon without them keeps the shoulder framing.
+	if player and player.camera_rig:
+		player.camera_rig.sights = WeaponSights.find(weapon)
+		player.camera_rig.sight_time = definition.ads_time
+		if definition.sight_relief > 0.0:
+			player.camera_rig.sight_relief = definition.sight_relief
 	if definition.is_blade():
 		gun.stop()
 		gun.definition = null
@@ -180,6 +187,11 @@ func _equip(definition: WeaponDefinition) -> void:
 		if inventory.is_swapping():
 			gun.begin_swap(inventory.swap_timer)
 		animator.weapon_kind = WeaponDefinition.Kind.GUN
+		# Killshot's own blend tree carries a pistol stance next to the rifle one; tell it which
+		# sidearm is in the hand so the aim clips match the weapon being sighted.
+		if player and player.animation_tree and player.animation_tree.has_method(&"set_weapon"):
+			var scene_path := definition.model_scene.resource_path if definition.model_scene else ""
+			player.animation_tree.call(&"set_weapon", scene_path.contains("pistol"))
 	loadout_changed.emit(definition)
 
 
@@ -335,6 +347,22 @@ func revive() -> void:
 	if inventory.current():
 		_equip(inventory.current().definition)
 	revived.emit()
+
+
+## Put a named weapon in the runner's hands without a swap animation — the intro hands the player the
+## weapon it is already holding so the handoff has nothing to pop.
+func equip_named(id: StringName) -> bool:
+	if inventory == null:
+		return false
+	for i in inventory.weapons.size():
+		if inventory.weapons[i].definition.id != id:
+			continue
+		if inventory.index == i:
+			return true
+		inventory.index = i
+		_equip(inventory.weapons[i].definition)
+		return true
+	return false
 
 
 func get_health() -> HealthComponent:
