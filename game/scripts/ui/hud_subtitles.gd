@@ -61,11 +61,11 @@ func _draw() -> void:
 			width += _font.get_string_size(speaker + "  ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		var x := size.x * 0.5 - width * 0.5
 		if speaker != "":
-			draw_string(DropUi.FONT_MONO_BOLD, Vector2(x + 1, y + 1), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(DropUi.VOID, 0.85 * alpha))
-			draw_string(DropUi.FONT_MONO_BOLD, Vector2(x, y), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(color, alpha))
+			draw_string(DropUi.FONT_MONO_BOLD, Vector2(x + 1, y + 1), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(12), Color(DropUi.VOID, 0.85 * alpha))
+			draw_string(DropUi.FONT_MONO_BOLD, Vector2(x, y), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(12), Color(color, alpha))
 			x += _font.get_string_size(speaker + "  ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		draw_string(_font, Vector2(x + 1, y + 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(DropUi.VOID, 0.85 * alpha))
-		draw_string(_font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(DropUi.BONE, alpha))
+		draw_string(_font, Vector2(x + 1, y + 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(16), Color(DropUi.VOID, 0.85 * alpha))
+		draw_string(_font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(16), Color(DropUi.BONE, alpha))
 		y -= 22.0
 
 

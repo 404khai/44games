@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1_skin")
 id = &"neuromancer"
-label = "NEUROMANCER LINK  //  NM-03"
-accent = Color(0.603922, 0.454902, 1, 1)
-accent_dim = Color(0.603922, 0.454902, 1, 0.32)
-armour = Color(0.133333, 0.878431, 0.839216, 1)
+label = "GHOSTWIRE LINK  //  NM-03"
+accent = Color(0.752941, 1, 0.062745, 1)
+accent_dim = Color(0.752941, 1, 0.062745, 0.32)
+armour = Color(0.752941, 1, 0.062745, 1)
 frame_cut = 18
 lens = &"optics_box"
 lens_height = 44.0

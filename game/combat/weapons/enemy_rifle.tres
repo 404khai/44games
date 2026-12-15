@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enemy_rifle/enemy_rifle.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"warden_rifle"
+display_name = "WARDEN RIFLE"
+kind = 0
+fire_mode = 1
+model_scene = ExtResource("2_model")
+model_scale = 1.0
+damage = 5.5
+stagger = 4.0
+rpm = 640.0
+burst_count = 3
+burst_rpm = 640.0
+projectile_speed = 0.0
+range_m = 120.0
+falloff_start = 25.0
+falloff_end = 70.0
+falloff_minimum = 0.5
+hip_spread = 3.2
+ads_spread = 1.1
+moving_spread = 2.0
+bloom_per_shot = 0.2
+max_bloom = 1.5
+bloom_settle = 4.0
+recoil_pitch = 0.3
+recoil_yaw = 0.2
+recoil_recovery = 6.0
+view_kick = 0.01
+magazine_size = 24
+reserve_start = 240
+reserve_max = 240
+reload_time = 2.1
+reload_empty_time = 2.6
+ammo_type = &"warden"
+ads_time = 0.2
+swap_time = 0.6

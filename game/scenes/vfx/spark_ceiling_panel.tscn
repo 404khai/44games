@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/spark_prop.gd" id="1_spark"]
+
+[node name="SparkCeilingPanel" type="Node3D"]
+script = ExtResource("1_spark")
+piece = "ceiling_panel_damaged"
+emitter_points = PackedVector3Array(0, -0.55, 0, 0.55, -1.0, 0.55)
+interval = Vector2(2.6, 7.5)
+tint = Color(0.133333, 0.878431, 0.839216, 1)
+light_energy = 5.0
+light_range = 6.0
+arc_width = 0.024

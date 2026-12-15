@@ -5,13 +5,13 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform float sea_level = 1.15;
-uniform vec3 sand_color : source_color = vec3(0.53, 0.46, 0.33);
-uniform vec3 wet_sand_color : source_color = vec3(0.24, 0.21, 0.16);
-uniform vec3 grass_color : source_color = vec3(0.15, 0.36, 0.20);
-uniform vec3 moss_color : source_color = vec3(0.09, 0.21, 0.12);
-uniform vec3 rock_color : source_color = vec3(0.28, 0.30, 0.33);
-uniform vec3 rock_dark_color : source_color = vec3(0.07, 0.08, 0.11);
-uniform vec3 algae_color : source_color = vec3(0.03, 0.31, 0.27);
+uniform vec3 sand_color : source_color = vec3(0.40, 0.36, 0.29);
+uniform vec3 wet_sand_color : source_color = vec3(0.13, 0.13, 0.12);
+uniform vec3 grass_color : source_color = vec3(0.13, 0.26, 0.19);
+uniform vec3 moss_color : source_color = vec3(0.05, 0.13, 0.11);
+uniform vec3 rock_color : source_color = vec3(0.19, 0.21, 0.24);
+uniform vec3 rock_dark_color : source_color = vec3(0.035, 0.045, 0.06);
+uniform vec3 algae_color : source_color = vec3(0.02, 0.29, 0.27);
 uniform float band_softness = 0.22;
 uniform float noise_scale = 0.05;
 uniform float detail_strength = 0.09;
@@ -67,8 +67,8 @@ void fragment() {
 	ground = mix(wet_sand_color, ground, smoothstep(sea_level - 0.6, sea_level + 0.8 + wobble * 0.3, h));
 
 	// Algae mats where the ground is barely under the water: Dire Marsh's teal soupy edges.
-	float algae = smoothstep(sea_level + 0.55, sea_level - 0.25, h) * smoothstep(sea_level - 2.2, sea_level - 0.4, h);
-	algae *= smoothstep(0.35, 0.65, fbm(world_pos.xz * 0.018));
+	float algae = smoothstep(sea_level + 0.9, sea_level - 0.3, h) * smoothstep(sea_level - 3.6, sea_level - 0.4, h);
+	algae *= smoothstep(0.24, 0.52, fbm(world_pos.xz * 0.018));
 
 	vec3 rock_mix = mix(rock_dark_color, rock_color, smoothstep(0.35, 0.85, world_normal.y));
 	vec3 albedo = mix(ground, rock_mix, rock);
@@ -77,8 +77,8 @@ void fragment() {
 	// Panel-scale value variation, restrained so the fog and the props stay dominant.
 	albedo *= 1.0 + (grain * 2.0 + fine) * detail_strength;
 	ALBEDO = albedo;
-	ROUGHNESS = mix(0.92, 0.66, rock);
-	SPECULAR = mix(0.25, 0.42, rock);
+	ROUGHNESS = mix(mix(0.94, 0.30, algae), 0.66, rock);
+	SPECULAR = mix(mix(0.22, 0.62, algae), 0.42, rock);
 	METALLIC = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_normal, 0.0)).xyz);
 }

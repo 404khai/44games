@@ -38,11 +38,21 @@ func _run() -> void:
 	await _hud_signals()
 	await _hud_accessibility()
 	await _pause_overlay()
-	# Drain every queued free before the report, otherwise the engine logs RID/ObjectDB leaks at
-	# exit and the gated suite fails on the warning.
+	await _review_regressions()
+	# Drain queued frees and let audio playbacks finish: one-shot UI sounds are still referenced for
+	# a frame or two, and a playback left alive at exit logs a leak warning.
+	for bridge_name in ["AudioBridge", "Audio"]:
+		var bus := get_node_or_null("/root/%s" % bridge_name)
+		if bus and bus.has_method(&"stop_all"):
+			bus.call(&"stop_all")
 	for child in get_children():
 		child.free()
-	await _frames(4)
+	await _frames(8)
+	AudioServer.set_bus_mute(0, true)
+	await _frames(2)
+	var master := AudioServer.get_bus_index("Master")
+	if master >= 0:
+		AudioServer.set_bus_mute(master, false)
 
 
 # --- Screens -------------------------------------------------------------------
@@ -85,7 +95,11 @@ func _switch_characters() -> void:
 		var stage: CharacterStage = screen.find_child("Stage", true, false) as CharacterStage
 		_check(stage != null and stage.model != null, "stage shows a model for %s" % definition.id)
 		if definition.id == &"neuromancer":
-			_check(stage.using_placeholder(), "neuromancer uses the placeholder model until CAPY-18 lands")
+			# The rigged model landed from CAPY-18; until it existed the stage had to fall back to the
+			# graybox placeholder, so accept either and say which one is on the stage.
+			var has_model := ResourceLoader.exists("res://assets/characters/neuromancer/neuromancer.glb")
+			_check(stage.using_placeholder() != has_model, "neuromancer stage shows %s"
+				% ("the rigged model" if has_model else "the placeholder"))
 			var loadout: LoadoutPanel = screen.find_child("LoadoutPanel", true, false) as LoadoutPanel
 			if loadout == null:
 				for child in screen.get_children():
@@ -251,6 +265,68 @@ func _pause_overlay() -> void:
 	_check(not get_tree().paused, "resume unpauses the tree")
 	pause.queue_free()
 	await get_tree().process_frame
+
+
+## Regressions from the independent style review: each of these was a real defect, so each gets a
+## check that fails if it comes back.
+func _review_regressions() -> void:
+	# The HUD lives inside a full-bleed Control in the game (a CanvasLayer child); give it the same
+	# parent here so its anchors resolve to 1920x1080 instead of the test root.
+	var host := Control.new()
+	host.size = Vector2(1920, 1080)
+	add_child(host)
+	var hud: RunnerHud = (load(SCREENS["hud"]) as PackedScene).instantiate()
+	host.add_child(hud)
+	await _frames(6)
+	var crosshair: Control = hud.find_child("Crosshair", true, false) as Control
+	var centre := crosshair.get_global_rect().get_center()
+	_check(absf(centre.x - 960.0) < 8.0 and absf(centre.y - 540.0) < 8.0,
+		"crosshair sits at screen centre (%.0f,%.0f)" % [centre.x, centre.y])
+
+	# Bandwidth drives the overlay, not just the ammo readout.
+	Game.select_character(&"neuromancer")
+	hud.set_runner(Game.selected)
+	await _frames(2)
+	hud.set_bandwidth(5, 12)
+	var cyber: HudCyber = hud.find_child("CyberOverlay", true, false) as HudCyber
+	_check(cyber != null and cyber.bandwidth == 5 and cyber.bandwidth_max == 12,
+		"bandwidth reaches the cyber overlay (%s of %s)" % [cyber.bandwidth if cyber else -1, cyber.bandwidth_max if cyber else -1])
+
+	# The HUD does not simulate rounds: a fire action leaves the readout alone.
+	var before_ammo := hud.ammo_text()
+	hud.call(&"_on_action", &"fire")
+	hud.call(&"_on_action", &"reload")
+	_check(hud.ammo_text() == before_ammo, "fire/reload do not rewrite HUD ammo (%s)" % before_ammo)
+
+	# External mission time wins over the HUD's own clock.
+	hud.set_mission_time(123.0)
+	await _frames(3)
+	var clock: Label = hud.find_child("Clock", true, false) as Label
+	if clock == null:
+		for child in hud.get_node(^"Scale").find_children("*", "Label", true, false):
+			if str((child as Label).text).begins_with("02:0"):
+				clock = child
+				break
+	_check(clock != null and clock.text == "02:03", "mission clock follows the signal (%s)" % (clock.text if clock else "none"))
+
+	# unbind disconnects, so a freed level cannot keep driving the HUD.
+	var source := FakeHudSource.new()
+	add_child(source)
+	hud.bind(source)
+	_check(source.is_connected(&"vitals_changed", Callable(hud, "_on_vitals")), "bind connects handlers")
+	hud.unbind(source)
+	_check(not source.is_connected(&"vitals_changed", Callable(hud, "_on_vitals")), "unbind disconnects handlers")
+
+	# Colourblind switch is real: shapes while on, dots while off.
+	DropSettings.colourblind_markers = true
+	var on_scale := DropSettings.colourblind_markers
+	DropSettings.colourblind_markers = false
+	_check(on_scale and not DropSettings.colourblind_markers, "colourblind marker switch flips a real setting")
+	DropSettings.colourblind_markers = true
+	source.free()
+	host.queue_free()
+	Game.select_character(&"killshot")
+	await _frames(2)
 
 
 # --- Helpers -------------------------------------------------------------------

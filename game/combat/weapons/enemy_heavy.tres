@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enemy_heavy/enemy_heavy.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"warden_heavy"
+display_name = "WARDEN HEAVY"
+kind = 0
+fire_mode = 2
+model_scene = ExtResource("2_model")
+model_scale = 1.0
+damage = 8.0
+stagger = 6.0
+rpm = 420.0
+burst_count = 4
+burst_rpm = 420.0
+projectile_speed = 0.0
+range_m = 100.0
+falloff_start = 20.0
+falloff_end = 60.0
+falloff_minimum = 0.45
+hip_spread = 4.0
+ads_spread = 1.6
+moving_spread = 2.4
+bloom_per_shot = 0.25
+max_bloom = 2.0
+bloom_settle = 3.5
+recoil_pitch = 0.35
+recoil_yaw = 0.25
+recoil_recovery = 5.0
+view_kick = 0.01
+magazine_size = 40
+reserve_start = 320
+reserve_max = 320
+reload_time = 2.6
+reload_empty_time = 3.0
+ammo_type = &"warden"
+ads_time = 0.25
+swap_time = 0.7

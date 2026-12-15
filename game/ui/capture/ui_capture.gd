@@ -165,7 +165,7 @@ func _populate_hud(hud: RunnerHud, state: StringName) -> void:
 		{"id": "04", "text": "extract to pad 02", "state": &"optional", "meta": ""},
 	])
 	hud.set_vitals(0.72, 3, 4)
-	hud.set_ammo(24, 30, 3, "QDC LONGARM  //  RIFLE")
+	hud.set_ammo(24, 30, 3, "" if RosterMeta.is_netrunner(Game.selected) else "QDC LONGARM  //  RIFLE")
 	if RosterMeta.is_netrunner(Game.selected):
 		hud.set_bandwidth(5, 12)
 		hud.set_tool_ready(0, true)

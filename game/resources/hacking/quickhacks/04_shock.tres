@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="QuickhackDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hacking/quickhack_definition.gd" id="1_qh"]
+
+[resource]
+script = ExtResource("1_qh")
+id = &"shock"
+hack_name = "SHOCK"
+code = "QH-04"
+index = 4
+icon = "~"
+description = "Cheap and quiet. A short arc, enough to break a charge."
+bandwidth = 8.0
+cast_seconds = 0.25
+trace = 0.0
+cooldown = 1.6
+reach = 12.0
+damage = 18.0
+stun = 1.2
+blind = 0.0
+duration = 0.6
+spread_radius = 0.0
+spread_damage = 0.0
+spread_stun = 0.0
+colour = Color(0.784314, 1, 0.117647, 1)
+damage_type = &"shock"

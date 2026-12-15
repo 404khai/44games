@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/weapons/rifle/rifle.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"rifle"
+display_name = "QDC LONGARM"
+kind = 0
+fire_mode = 2
+model_scene = ExtResource("2_model")
+model_scale = 1.0
+damage = 17.0
+stagger = 7.0
+rpm = 620.0
+burst_count = 3
+burst_rpm = 900.0
+projectile_speed = 0.0
+range_m = 160.0
+falloff_start = 30.0
+falloff_end = 80.0
+falloff_minimum = 0.6
+hip_spread = 2.6
+ads_spread = 0.18
+moving_spread = 2.8
+bloom_per_shot = 0.32
+max_bloom = 2.8
+bloom_settle = 5.0
+recoil_pitch = 0.5
+recoil_yaw = 0.22
+recoil_recovery = 6.0
+view_kick = 0.02
+magazine_size = 30
+reserve_start = 150
+reserve_max = 300
+reload_time = 1.7
+reload_empty_time = 2.2
+ammo_type = &"heavy"
+ads_time = 0.18
+swap_time = 0.55

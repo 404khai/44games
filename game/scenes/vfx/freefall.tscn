@@ -75,10 +75,10 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="QuadMesh" id="QuadMesh_85k3i"]
 size = Vector2(0.02, 0.02)
 
-[node name="Freefall" type="Node3D" unique_id=1354173028]
+[node name="Freefall" type="Node3D" unique_id=1202317012]
 script = ExtResource("1_fl3p8")
 
-[node name="Streaks" type="GPUParticles3D" parent="." unique_id=927006795]
+[node name="Streaks" type="GPUParticles3D" parent="." unique_id=1725678207]
 material_override = SubResource("ShaderMaterial_deays")
 cast_shadow = 0
 emitting = false
@@ -93,7 +93,7 @@ transform_align = 2
 process_material = SubResource("ParticleProcessMaterial_eljsn")
 draw_pass_1 = SubResource("QuadMesh_usdpm")
 
-[node name="Grit" type="GPUParticles3D" parent="." unique_id=1306476652]
+[node name="Grit" type="GPUParticles3D" parent="." unique_id=2102232840]
 material_override = SubResource("ShaderMaterial_2xxnf")
 cast_shadow = 0
 emitting = false

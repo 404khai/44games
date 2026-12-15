@@ -33,7 +33,7 @@ static func count_word(count: int) -> String:
 const ATTACHMENTS := {
 	&"killshot": ["OPTIC  //  NONE FITTED", "BARREL  //  FACTORY", "BELT  //  MED x2  -  CHIP x1"],
 	&"sentinel": ["SHEATH  //  BACK MOUNT", "CAPE  //  CLOTH CHAIN", "BELT  //  MED x2  -  CHIP x1"],
-	&"neuromancer": ["DECK  //  MKI CYBERDECK", "OPTIC  //  CYBER SIGHT", "BLADE  //  SHORT DAGGER (SHEATHED)"],
+	&"neuromancer": ["DECK  //  MKI CYBERDECK", "OPTIC  //  CYBER SIGHT", "TABLET  //  REMOTE LINK", "BLADE  //  SHORT DAGGER (SHEATHED)"],
 }
 
 
@@ -58,8 +58,11 @@ static func note(definition: CharacterDefinition) -> String:
 static func count_label(definition: CharacterDefinition) -> String:
 	if definition == null:
 		return "0 GEAR"
+	var count := definition.weapons.size()
 	var word := "TOOLS" if definition.role == "NETRUNNER" else "WEAPONS"
-	return "%d %s" % [definition.weapons.size(), word]
+	if count == 1:
+		word = "TOOL" if definition.role == "NETRUNNER" else "WEAPON"
+	return "%d %s" % [count, word]
 
 
 ## Netrunners carry tools, not guns, so the HUD swaps the magazine block for bandwidth.

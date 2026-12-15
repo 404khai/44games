@@ -12,6 +12,17 @@ signal waypoint_reached(id: String)
 
 const VIGNETTE_SHADER := preload("res://ui/shaders/damage_vignette.gdshader")
 
+## Every signal gameplay may emit at this HUD (see game/ui/README.md).
+const _SIGNAL_HANDLERS: Array[StringName] = [
+	&"vitals_changed", &"shield_changed", &"ammo_changed", &"weapon_changed",
+	&"objective_set", &"objective_state_changed", &"objectives_cleared",
+	&"interact_changed", &"interact_progress", &"carry_changed", &"extraction_changed",
+	&"belt_changed", &"callout", &"markers_changed", &"zone_changed", &"hud_state_changed",
+	&"mission_time_changed", &"bandwidth_changed", &"tool_state_changed",
+	&"quickhacks_changed", &"trace_changed", &"target_changed", &"prompts_changed",
+	&"cloak_changed", &"network_changed", &"hit_registered", &"damage_taken",
+]
+
 var skin: HudSkin
 var definition: CharacterDefinition
 var player: ThirdPersonCharacter
@@ -22,6 +33,7 @@ var tracked_threats: Array[Dictionary] = []
 
 var _bound: Array[Object] = []
 var _mission_time := 0.0
+var _clock_external := false
 var _vignette_amount := 0.0
 var _vignette_target := 0.0
 var _extraction_progress := 0.0
@@ -48,10 +60,7 @@ var _subtitles: HudSubtitles
 var _zone_label: Label
 var _zone_sub: Label
 var _clock: Label
-var _state_panel: PanelContainer
-var _state_line: Label
-var _system_line: Label
-var _runner_line: Label
+var _state_panel: HudStatePanel
 var _carry_banner: Control
 var _carry_label: Label
 var _objective_header: Label
@@ -72,6 +81,7 @@ var _extraction_root: Control
 var _extraction_label: Label
 var _extraction_bar: ProgressBar
 var _lighting: Label
+var _plates: Array[Control] = []
 var _vignette: ColorRect
 var _boot: BootSequence
 var _cyber: HudCyber
@@ -86,6 +96,8 @@ func _ready() -> void:
 	_build()
 	_apply_skin()
 	apply_scale()
+	resized.connect(apply_scale)
+	apply_scale.call_deferred()
 	DropSettings.subscribe(_on_settings_changed)
 	if definition:
 		set_runner(definition)
@@ -123,13 +135,13 @@ func _build() -> void:
 
 	_crosshair = Crosshair.new()
 	_crosshair.name = "Crosshair"
-	_crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_crosshair.offset_left = -40.0
-	_crosshair.offset_top = -40.0
-	_crosshair.offset_right = 40.0
-	_crosshair.offset_bottom = 40.0
+	# Positioned from the scale container's size in apply_scale(): centre anchors resolved against a
+	# zero-sized parent at build time and left the crosshair a stub at the top edge.
+	_crosshair.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scale.add_child(_crosshair)
 
+	_build_contrast_plates()
 	_build_top_left()
 	_build_top_right()
 	_build_compass()
@@ -144,44 +156,57 @@ func _build() -> void:
 
 	_boot = BootSequence.new()
 	add_child(_boot)
-	for node: Control in [_compass, _vitals, _belt, _state_panel, _ammo_label, _crosshair]:
+	# The crosshair is positioned by apply_scale(); animating it in fought that and parked it at the
+	# top edge, so it comes up with the frame instead of a slide of its own.
+	for node: Control in [_compass, _vitals, _belt, _state_panel, _ammo_label]:
 		_boot.stage(node, 0.02)
 	_boot.play()
+
+
+## One void plate per label cluster when the accessibility setting is on: the Label-based HUD is
+## the part that disappears over bright fog, and it cannot draw its own backing.
+func _build_contrast_plates() -> void:
+	_plates = []
+	var plates := [
+		Rect2(DropUi.HUD_MARGIN - 10.0, 30.0, 470.0, 74.0),
+		Rect2(1920.0 - 420.0, 168.0, 380.0, 140.0),
+		Rect2(1920.0 - 430.0, 900.0, 400.0, 148.0),
+	]
+	for rect: Rect2 in plates:
+		var plate := HudPlate.new()
+		plate.name = "ContrastPlate"
+		plate.position = rect.position
+		plate.size = rect.size
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.visible = DropSettings.high_contrast
+		_scale.add_child(plate)
+		_plates.append(plate)
 
 
 func _build_top_left() -> void:
 	var column := VBoxContainer.new()
 	column.name = "TopLeft"
-	column.position = Vector2(DropUi.HUD_MARGIN, 30.0)
+	column.position = Vector2(DropUi.HUD_MARGIN, 32.0)
 	column.add_theme_constant_override(&"separation", 2)
 	_scale.add_child(column)
 	_zone_label = DropUi.shadowed(DropUi.mono_bold("// 01  //  DROP  -  GRAYBOX", 13, DropUi.ACID))
 	column.add_child(_zone_label)
 	_zone_sub = DropUi.shadowed(DropUi.mono("SECTOR ENTRY  -  NO THREAT", 15, DropUi.BONE))
 	column.add_child(_zone_sub)
-	_clock = DropUi.shadowed(DropUi.mono("00:00", 13, DropUi.STEEL))
+	_clock = DropUi.shadowed(DropUi.mono("00:00", 13, DropUi.BONE))
 	column.add_child(_clock)
 
 
 func _build_top_right() -> void:
-	_state_panel = PanelContainer.new()
+	_state_panel = HudStatePanel.new()
 	_state_panel.name = "StatePanel"
 	_state_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_state_panel.offset_left = -344.0
-	_state_panel.offset_top = 30.0
+	_state_panel.offset_left = -352.0
+	_state_panel.offset_top = 32.0
 	_state_panel.offset_right = -DropUi.HUD_MARGIN
-	_state_panel.offset_bottom = 116.0
+	_state_panel.offset_bottom = 160.0
 	_state_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scale.add_child(_state_panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override(&"separation", 3)
-	_state_panel.add_child(column)
-	_state_line = DropUi.mono_bold("CONTAINED", 15, DropUi.CONTAINED_LINE)
-	column.add_child(_state_line)
-	_system_line = DropUi.mono("SYS NOMINAL  //  LINK 100%", 12, DropUi.STEEL)
-	column.add_child(_system_line)
-	_runner_line = DropUi.mono("KR-01 KILLSHOT", 12, DropUi.STEEL)
-	column.add_child(_runner_line)
 
 
 func _build_compass() -> void:
@@ -220,12 +245,12 @@ func _build_objectives() -> void:
 	column.name = "Objectives"
 	column.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	column.offset_left = -340.0
-	column.offset_top = 140.0
+	column.offset_top = 176.0
 	column.offset_right = -DropUi.HUD_MARGIN
 	column.offset_bottom = 360.0
 	column.add_theme_constant_override(&"separation", 4)
 	_scale.add_child(column)
-	_objective_header = DropUi.shadowed(DropUi.mono_bold("OBJECTIVES  //  00", 12, DropUi.STEEL))
+	_objective_header = DropUi.shadowed(DropUi.mono_bold("OBJECTIVES  //  00", 12, DropUi.BONE))
 	_objective_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	column.add_child(_objective_header)
 	_objective_rows = VBoxContainer.new()
@@ -280,7 +305,7 @@ func _build_ammo() -> void:
 	root.add_theme_constant_override(&"separation", 0)
 	_scale.add_child(root)
 
-	_weapon_name = DropUi.shadowed(DropUi.mono("QDC LONGARM  //  RIFLE", 13, DropUi.STEEL))
+	_weapon_name = DropUi.shadowed(DropUi.mono("QDC LONGARM  //  RIFLE", 13, DropUi.BONE))
 	_weapon_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(_weapon_name)
 
@@ -291,7 +316,7 @@ func _build_ammo() -> void:
 	_ammo_label = DropUi.shadowed(DropUi.display("30", 56, DropUi.BONE))
 	_ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line.add_child(_ammo_label)
-	_reserve_label = DropUi.shadowed(DropUi.mono_bold("/ 120", 16, DropUi.STEEL))
+	_reserve_label = DropUi.shadowed(DropUi.mono_bold("/ 120", 16, DropUi.BONE))
 	_reserve_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	line.add_child(_reserve_label)
 
@@ -369,7 +394,7 @@ func _build_subtitles() -> void:
 	_subtitles.offset_bottom = -120.0
 	_scale.add_child(_subtitles)
 
-	_lighting = DropUi.mono("LIGHTING  EXTERIOR HAZE  [F2]", 11, Color(DropUi.STEEL, 0.7))
+	_lighting = DropUi.shadowed(DropUi.mono("LIGHTING  EXTERIOR HAZE  [F2]", 11, Color(DropUi.BONE, 0.8)))
 	_lighting.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_lighting.offset_left = DropUi.HUD_MARGIN
 	_lighting.offset_top = -26.0
@@ -387,7 +412,8 @@ func set_runner(definition_in: CharacterDefinition) -> void:
 	skin = HudSkin.for_runner(definition.id)
 	_apply_skin()
 	_runner_name.text = definition.display_name
-	_runner_line.text = definition.designation
+	if _state_panel:
+		_state_panel.runner_line = definition.designation
 	if definition.weapons.size() > 0:
 		_weapon_name.text = definition.weapons[definition.weapons.size() - 1]
 	_weapon_kind = &"blade" if definition.role == "INFILTRATOR" else &"gun"
@@ -409,8 +435,8 @@ func _apply_skin() -> void:
 		_cyber.accent = skin.accent
 		_cyber.bandwidth_max = _bandwidth_max
 		_cyber.bandwidth = _bandwidth
-		_compass.offset_top = 34.0 if cyber_active else 22.0
-		_compass.offset_bottom = 98.0 if cyber_active else 86.0
+		_compass.offset_top = 48.0 if cyber_active else 32.0
+		_compass.offset_bottom = 112.0 if cyber_active else 96.0
 		_carry_banner.offset_top = 176.0 if cyber_active else 96.0
 		_carry_banner.offset_bottom = 204.0 if cyber_active else 124.0
 	_crosshair.color = DropUi.ACID
@@ -418,7 +444,7 @@ func _apply_skin() -> void:
 	_compass.optic = skin.accent
 	_belt.optic = skin.accent
 	_runner_name.add_theme_color_override(&"font_color", skin.accent)
-	_state_panel.add_theme_stylebox_override(&"panel", DropUi.chamfer(Color(skin.accent, 0.06), Color(skin.accent, 0.35), 1, skin.frame_cut))
+	_state_panel.skin = skin
 	_health_number.add_theme_color_override(&"font_color", DropUi.BONE)
 	_vitals.queue_redraw()
 
@@ -430,6 +456,9 @@ func apply_scale() -> void:
 	var base := size if size.x > 16.0 else Vector2(1920, 1080)
 	_scale.scale = Vector2.ONE * factor
 	_scale.size = base / factor
+	if _crosshair:
+		_crosshair.size = Vector2(80, 80)
+		_crosshair.position = _scale.size * 0.5 - Vector2(40, 40)
 	_scale.position = Vector2((base.x - _scale.size.x * factor) * 0.5, (base.y - _scale.size.y * factor) * 0.5)
 	_apply_text_scale()
 
@@ -438,6 +467,7 @@ func apply_scale() -> void:
 ## and the accessibility setting multiplies that baseline.
 func _apply_text_scale() -> void:
 	var type_scale := DropSettings.text_scale()
+	DropUi.type_scale = type_scale
 	for node in _scale.find_children("*", "Label", true, false):
 		var label := node as Label
 		if label == null:
@@ -450,6 +480,8 @@ func _apply_text_scale() -> void:
 
 func _on_settings_changed() -> void:
 	apply_scale()
+	for plate in _plates:
+		plate.visible = DropSettings.high_contrast
 
 
 # --- Binding (signals, not mutation) ---------------------------------------------
@@ -460,45 +492,83 @@ func bind(source: Object) -> void:
 		return
 	if not _bound.has(source):
 		_bound.append(source)
-	var pairs := {
-		&"vitals_changed": _on_vitals,
-		&"shield_changed": _on_shield,
-		&"ammo_changed": _on_ammo,
-		&"weapon_changed": _on_weapon,
-		&"objective_set": _on_objective_set,
-		&"objective_state_changed": _on_objective_state,
-		&"objectives_cleared": _on_objectives_cleared,
-		&"interact_changed": _on_interact,
-		&"interact_progress": _on_interact_progress,
-		&"carry_changed": _on_carry,
-		&"extraction_changed": _on_extraction,
-		&"belt_changed": _on_belt,
-		&"callout": _on_callout,
-		&"markers_changed": _on_markers,
-		&"zone_changed": _on_zone,
-		&"hud_state_changed": _on_state,
-		&"mission_time_changed": _on_mission_time,
-		&"bandwidth_changed": set_bandwidth,
-		&"quickhacks_changed": set_quickhacks,
-		&"trace_changed": set_trace,
-		&"target_changed": set_target,
-		&"prompts_changed": set_prompts,
-		&"cloak_changed": set_cloak,
-		&"network_changed": set_network,
-		&"tool_state_changed": set_tool_ready,
-		&"hit_registered": _on_hit,
-		&"damage_taken": _on_damage,
-	}
-	for signal_name: StringName in pairs:
-		if source.has_signal(signal_name):
-			var handler: Callable = pairs[signal_name]
-			if not source.is_connected(signal_name, handler):
-				source.connect(signal_name, handler)
+	for signal_name: StringName in _SIGNAL_HANDLERS:
+		if not source.has_signal(signal_name):
+			continue
+		var handler := _handler_for(signal_name)
+		if handler.is_valid() and not source.is_connected(signal_name, handler):
+			source.connect(signal_name, handler)
+
+
+## The binding contract, in one table: every signal gameplay may emit and the HUD method that takes
+## it. Argument lists match exactly (see game/ui/README.md); optional handler arguments keep older
+## emitters working.
+func _handler_for(signal_name: StringName) -> Callable:
+	match signal_name:
+		&"vitals_changed":
+			return _on_vitals
+		&"shield_changed":
+			return _on_shield
+		&"ammo_changed":
+			return _on_ammo
+		&"weapon_changed":
+			return _on_weapon
+		&"objective_set":
+			return _on_objective_set
+		&"objective_state_changed":
+			return _on_objective_state
+		&"objectives_cleared":
+			return _on_objectives_cleared
+		&"interact_changed":
+			return _on_interact
+		&"interact_progress":
+			return _on_interact_progress
+		&"carry_changed":
+			return _on_carry
+		&"extraction_changed":
+			return _on_extraction
+		&"belt_changed":
+			return _on_belt
+		&"callout":
+			return _on_callout
+		&"markers_changed":
+			return _on_markers
+		&"zone_changed":
+			return _on_zone
+		&"hud_state_changed":
+			return _on_state
+		&"mission_time_changed":
+			return _on_mission_time
+		&"bandwidth_changed":
+			return set_bandwidth
+		&"quickhacks_changed":
+			return set_quickhacks
+		&"trace_changed":
+			return set_trace
+		&"target_changed":
+			return set_target
+		&"prompts_changed":
+			return set_prompts
+		&"cloak_changed":
+			return set_cloak
+		&"network_changed":
+			return set_network
+		&"tool_state_changed":
+			return set_tool_ready
+		&"hit_registered":
+			return _on_hit
+		&"damage_taken":
+			return _on_damage
+	return Callable()
 
 
 func unbind(source: Object) -> void:
 	if source == null:
 		return
+	for signal_name: StringName in _SIGNAL_HANDLERS:
+		var handler: Callable = _handler_for(signal_name)
+		if handler.is_valid() and source.has_signal(signal_name) and source.is_connected(signal_name, handler):
+			source.disconnect(signal_name, handler)
 	_bound.erase(source)
 
 
@@ -693,6 +763,10 @@ func set_bandwidth(used: int, capacity: int) -> void:
 	_ammo_label.text = "%02d" % maxi(_bandwidth_max - _bandwidth, 0)
 	_reserve_label.text = "BW / %02d" % _bandwidth_max
 	_ammo_pips.queue_redraw()
+	if _cyber:
+		_cyber.bandwidth = _bandwidth
+		_cyber.bandwidth_max = _bandwidth_max
+		_cyber.queue_redraw()
 
 
 func set_tool_ready(slot: int, ready: bool) -> void:
@@ -842,12 +916,12 @@ func _on_state(state: StringName) -> void:
 		&"trance":
 			line = DropUi.TRANCE_LINE
 			fill = DropUi.TRANCE_FILL
-	_state_line.text = String(state).to_upper()
-	_state_line.add_theme_color_override(&"font_color", line)
-	_state_panel.add_theme_stylebox_override(&"panel", DropUi.chamfer(fill, Color(line, 0.55), 1, 14 if skin == null else skin.frame_cut))
+	if _state_panel:
+		_state_panel.hud_state = state
 
 
 func _on_mission_time(seconds: float) -> void:
+	_clock_external = true
 	_mission_time = seconds
 	_clock.text = DropUi.time_string(seconds)
 
@@ -860,19 +934,18 @@ func _on_damage(direction: float, amount: float) -> void:
 	if DropSettings.damage_vignette:
 		_vignette_amount = clampf(_vignette_amount + amount, 0.0, 1.0)
 	if player:
-		_subtitles.push_line("taking fire", "KR-01" if player.definition and player.definition.id == &"killshot" else "SN-02", &"danger")
+		var speaker := "UESC"
+		if player and player.definition:
+			speaker = String(player.definition.display_name)
+		_subtitles.push_line("taking fire", speaker, &"danger")
 
 
+## The controller only forwards intent. Round counts, reloads and health are gameplay state and come
+## in through ammo_changed / vitals_changed; a HUD that decrements its own ammo would double-count
+## every shot the weapon system also reports.
 func _on_action(action: StringName) -> void:
-	match action:
-		&"fire":
-			if _rounds > 0:
-				_on_ammo(_rounds - 1, _magazine_size, _magazines)
-		&"reload":
-			if _magazine_size > 0 and _magazines > 0:
-				_on_ammo(_magazine_size, _magazine_size, _magazines - 1)
-		&"interact":
-			interact_prompt_clicked.emit()
+	if action == &"interact":
+		interact_prompt_clicked.emit()
 
 
 # --- Frame ---------------------------------------------------------------------
@@ -889,9 +962,11 @@ func _process(delta: float) -> void:
 			flags.append("CROUCH")
 		if player.is_aiming:
 			flags.append("ADS")
-		_system_line.text = "%s  %4.1f M/S  %s" % [String(player.state).to_upper(), speed, " ".join(flags)]
-	_mission_time += delta
-	_clock.text = DropUi.time_string(_mission_time)
+		if _state_panel:
+			_state_panel.system_line = "%s  %4.1f M/S  %s" % [String(player.state).to_upper(), speed, " ".join(flags)]
+	if not _clock_external:
+		_mission_time += delta
+		_clock.text = DropUi.time_string(_mission_time)
 	_update_lock()
 	_refresh_compass()
 	_vignette_amount = maxf(_vignette_amount - delta * 0.9, _vignette_target * 0.55)
@@ -980,7 +1055,8 @@ func _render_objectives() -> void:
 	for child in _objective_rows.get_children():
 		child.queue_free()
 	_objective_header.text = "OBJECTIVES  //  %02d" % objectives.size()
-	for objective: Dictionary in objectives:
+	var shown := objectives.slice(0, 5)
+	for objective: Dictionary in shown:
 		var state: StringName = objective.state
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_END
@@ -996,6 +1072,10 @@ func _render_objectives() -> void:
 		if objective.meta != "":
 			row.add_child(DropUi.shadowed(DropUi.mono(objective.meta, 11, DropUi.STEEL)))
 		_objective_rows.add_child(row)
+	if objectives.size() > shown.size():
+		var more := DropUi.shadowed(DropUi.mono("+%d MORE" % (objectives.size() - shown.size()), 11, DropUi.STEEL))
+		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_objective_rows.add_child(more)
 
 
 func _state_glyph(state: StringName) -> String:
@@ -1020,6 +1100,25 @@ func _state_color(state: StringName) -> Color:
 			return DropUi.STEEL
 		_:
 			return DropUi.ACID
+
+
+## A translucent chamfered backing for the Label clusters, used only when high-contrast plates are
+## on: the same geometry as every other panel, at a weight that keeps the world readable.
+class HudPlate:
+	extends Control
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var cut := 12.0
+		var rect := Rect2(Vector2.ZERO, size)
+		var chamfered := PackedVector2Array([
+			rect.position, Vector2(rect.end.x - cut, rect.position.y), Vector2(rect.end.x, rect.position.y + cut),
+			rect.end, Vector2(rect.position.x + cut, rect.end.y), Vector2(rect.position.x, rect.end.y - cut),
+		])
+		draw_colored_polygon(chamfered, Color(DropUi.VOID, 0.2))
+		draw_polyline(chamfered + PackedVector2Array([chamfered[0]]), Color(DropUi.STEEL, 0.22), 1.0, true)
 
 
 func _draw_pips() -> void:

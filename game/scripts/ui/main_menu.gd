@@ -42,14 +42,14 @@ func _build() -> void:
 	DropUi.build_corner_marks(self)
 
 	var kicker := DropUi.mono_bold("// EXTRACTION PROTOCOL  -  TAU CETI IV  -  ISLAND SECTOR 07", 13, DropUi.ACID)
-	kicker.position = Vector2(DropUi.MENU_MARGIN, 92)
+	kicker.position = Vector2(DropUi.MENU_MARGIN, 96)
 	add_child(kicker)
 
 	_title = GlitchLabel.new()
 	_title.text = "DROP"
-	_title.font_size = 232
-	_title.position = Vector2(DropUi.MENU_MARGIN - 8, 108)
-	_title.size = Vector2(760, 210)
+	_title.font_size = 196
+	_title.position = Vector2(DropUi.MENU_MARGIN - 8, 112)
+	_title.size = Vector2(760, 214)
 	add_child(_title)
 
 	var tagline := DropUi.mono("somewhere above the island, the hatch is opening.", 17, DropUi.STEEL)
