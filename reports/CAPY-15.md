@@ -35,7 +35,7 @@ ALL GREEN
 SUITE WALL 30.38 s
 ```
 
-- **164 checks pass, 0 failures, 0 errors, 0 warnings, 30.4 s wall** with a warm import cache; a cold `.godot` adds the import pass (8.7 s measured on a fresh graft), so a fresh machine is ~40 s.
+- **164 checks pass, 0 failures, 0 errors, 0 warnings, 30.4 s wall** with a warm import cache; **33.6 s with `.godot` deleted** (the import pass is only ~3 s here, and 8.7 s for a from-scratch import inside a fresh graft), so a fresh machine is under a minute.
 - Per step, warm: import 2.47 s, editor 2.34 s, smoke 14.15 s (96 checks), levels 11.21 s (68 checks). Peak RSS 706 MB (editor step), 357 MB (levels), 141 MB (smoke scene).
 - **Nothing in the suite needs a GPU.** It is `--headless` throughout, so the audio driver is the dummy one and the harness's ERROR/WARNING gate is not tripped by ALSA (a windowed run would trip it).
 
@@ -87,8 +87,10 @@ Output vs the Mac's committed renders in `renders/CAPY-7/` (same script, same ca
 
 | Engine | Samples | Time |
 |---|---|---|
-| Cycles, CPU (OpenImageDenoise) | 128 spp | **69.9 s** |
-| EEVEE (llvmpipe) | 48 spp | **32.5 s** |
+| Cycles, CPU (OpenImageDenoise) | 128 spp | **293.1 s** |
+| EEVEE (llvmpipe) | 48 spp | **133.5 s** |
+
+Framing matters more than resolution here: an earlier plate of the same crate framed wide (object occupying ~5 % of the frame) took 69.9 s in Cycles and 32.5 s in EEVEE, so treat **~5 min Cycles / ~2 min EEVEE per 1080p hero plate** as the planning number. Both plates are production-grade — the 1080p Cycles and EEVEE stills are indistinguishable in geometry, lettering and colour, with EEVEE slightly flatter in ambient occlusion.
 
 EEVEE works headless on Linux **only because it has a GL context**: `blender -b` still initialises a GPU backend, and here it is llvmpipe drawing through Xvfb. Cycles CPU needs no GPU at all. (`BLENDER_EEVEE_NEXT` no longer exists in 5.3 — the enum is back to `BLENDER_EEVEE`.)
 
@@ -111,7 +113,7 @@ Differences from macOS, in the order they will bite:
 3. **Both engines work inside a FUSE graft.** `godot --headless --path game --import` completed in 8.7 s inside the mount and a later run took 0.31 s; `blender -b art/blender/props/crate_std.blend --python-expr …` opened the file and reported 59 objects in 0.66 s. No mmap problems, no corruption.
 4. **Running the Godot import pass inside a graft writes untracked files into it** — `game/assets/**/*.glb.import` and the enemy decal PNGs are not gitignored (only `.godot/` is), so a graft that ran the suite looks "changed" and can collide on `integrate`. That is a repo-hygiene gap, not a Linux one; the fix belongs in `game/.gitignore`.
 
-Every other command the crew uses (`new`, `path`, `radar`, `status`, `diff`, `queue`, `fsck`, `integrate`) behaves as documented on Linux.
+Every other command the crew uses (`new`, `path`, `radar`, `status`, `diff`, `queue`, `fsck`, `integrate`) behaves as documented on Linux. The landing itself was clean: `graft radar` → "No overlaps between live grafts", `graft integrate cloud-toolchain --update-checkout` → "landed 1 commit 0eacec1", Root fast-forwarded, suite re-run green from Root (30.5 s), `git push origin main` → `346e272..0eacec1`.
 
 ### 5. Recommendation and machine sizing
 
@@ -123,7 +125,7 @@ Measured costs per phase on **2 vCPU / 7.6 GiB**, converted to a 30 fps working 
 | **In-engine capture** (Godot Forward+, 720p) | 825 ms/frame, 0.82 fps | **24.8 s of cloud time per second of 30 fps footage** | a 30 s cinematic beat = **12.4 min**; a 2 min trailer = **50 min** |
 | **In-engine capture** (Compatibility 720p) | 456 ms/frame | 13.7 s per second of footage | use for layout previews only |
 | **Modelling / render** (Blender, props build) | 1089 s for 13 EEVEE renders + 4 GLB + 5 blends | ~80 s per 1250×1100 EEVEE shot | a full prop pass is ~18 min per thread |
-| **Render still** (Blender) | Cycles 1080p 128 spp 70 s; EEVEE 1080p 48 spp 33 s | — | 4-up review sheets are cheap; hero plates are minutes |
+| **Render still** (Blender) | Cycles 1080p 128 spp **293 s**; EEVEE 1080p 48 spp **134 s** | ~5 min / plate (Cycles) | 4-up review sheets cost ~20 min; hero plates are minutes each |
 
 Sizing, from the same numbers (software raster scales roughly with cores; Cycles and EEVEE scale near-linearly to 8–16 cores):
 
@@ -137,7 +139,7 @@ Sizing, from the same numbers (software raster scales roughly with cores; Cycles
 
 ## Commits
 
-Landed on `main`:
+Landed on `main` in `0eacec1` (a Graft graft, `cloud-toolchain`, integrated into Root after `graft radar` reported no overlaps):
 - `game/tests/run_smoke_tests.sh` — pass the gate argument so the smoke and level suites actually run (3 lines).
 - `scripts/setup-cloud-toolchain.sh` — one-step provisioning: apt (lavapipe, llvmpipe, Xvfb, FUSE, ffmpeg), Godot 4.7.2, Blender 5.3.1, Graft 0.2.1, Xvfb helper, and `--check`. Measured **23.5 s cold** (engines downloaded and extracted, apt already satisfied) and **1.4 GB** on disk; ~90 s on a machine whose apt cache is empty.
 - `reports/CAPY-15.md` — this report.
