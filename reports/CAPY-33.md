@@ -167,7 +167,8 @@ Commits on main, oldest first:
 | 644e739, 124a5b7, 2e2ed15 | merges of `origin/main` (facility expansion, tendril rebuild, neuromancer rebuild, animation-event restore) |
 | f7897de | stand in the clips the rebuilt runner libraries no longer carry |
 | 54f3ba2 | make the graphics tab reach the mission, and stage the runner on the report |
-| 03d163c, d77c0a2, 4e15ced | merges of `origin/main` (macOS packaging, probe lab, export presets) — final push at 4e15ced |
+| b680969 | report the SECTOR 44 shell, with the proof set (`reports/CAPY-33.md`, `renders/CAPY-33/`) |
+| 03d163c … fbba596 | eight merges of `origin/main` (facility expansion, tendril rebuild, animation-event restore, neuromancer rebuild, macOS packaging, probe lab, release QA) — final push at fbba596 |
 
 `main` was moving under the landing the whole hour — the push was rejected four times and each rejection
 was merged and re-verified rather than forced.
