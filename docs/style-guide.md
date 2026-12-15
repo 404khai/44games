@@ -109,10 +109,11 @@ Three rules govern the whole chain:
 | Setting | Value | Why |
 |---|---|---|
 | `rendering/renderer/rendering_method` | `forward_plus` | volumetric fog, SSAO/SSIL, decals |
-| `anti_aliasing/quality/msaa_3d` | `2` (4×) | crisp hard edges; TAA smears graphic edges |
+| `anti_aliasing/quality/msaa_3d` | `1` (2×) | crisp hard edges. TAA smears graphic edges *and* measured 1.9 ms slower than 2× MSAA at 0.85 scale (CAPY-31); 4× is the NATIVE preset's job |
 | `anti_aliasing/quality/use_debanding` | `true` | smooth fog and sky gradients |
-| `lights_and_shadows/directional_shadow/size` | `4096` | crisp sun shadows on large planes |
-| `.../soft_shadow_filter_quality` | `3` (high) | |
+| `lights_and_shadows/directional_shadow/size` | `2048` | crisp sun shadows on large planes. 4096 costs 0.6 ms of a 17 ms frame on an M3 and the difference is invisible at play distance |
+| `.../soft_shadow_filter_quality` | `2` (medium) | one step down from high buys ~0.4 ms; shadow edges soften slightly |
+| `rendering/scaling_3d/scale` | `0.85` bilinear | the shipped PERFORMANCE preset: 60 fps at 1080p on an M3 where native is 49. Settings → Graphics → PRESET = NATIVE restores 1.0 scale and 4× MSAA |
 | `environment/volumetric_fog/volume_size` / `volume_depth` | `128` / `128` | stable shafts |
 | `textures/default_filters/anisotropic_filtering_level` | `4` (16×) | decals and ground at glancing angles |
 | `physics/3d/physics_engine` | Jolt | |
