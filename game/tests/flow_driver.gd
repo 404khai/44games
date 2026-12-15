@@ -322,10 +322,13 @@ func _mission_step() -> bool:
 	if door:
 		_check(door.is_open, "the compromised reader drops the sector lock")
 	_check(director.report(&"sector_clearance"), "the clearance presents to the mission")
-	# 6. Three decks down to the charge: the descent counts and the chamber reports.
-	for key in ["sector_b", "industrial", "chamber"]:
+	# 6. Three decks down to the charge: the descent counts on the real landings (the third is the
+	# service deck at -32) and then the secure deck's chamber reports.
+	for key in ["sector_b", "industrial", "deep_service"]:
 		_teleport(player, level.spawn_point(key))
 		await _physics(8)
+	_teleport(player, level.spawn_point("chamber"))
+	await _physics(8)
 	_check(director.state.is_complete(&"descend_levels"), "three decks count for the descent")
 	_check(director.state.is_complete(&"bomb_chamber"), "the charge chamber reports")
 	_check(director.state.is_active(&"retrieve_bomb"), "the cradle unlocks for the lift")

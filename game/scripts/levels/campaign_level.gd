@@ -34,10 +34,13 @@ const PRESETS: Array[Dictionary] = [
 ## Spawn anchors the debug entry can name with `area=`; the drop zone is the default.
 const AREAS := {
 	"drop": "drop",
+	"gate": "compound_gate",
 	"entry": "entrance",
 	"l0": "facility_l0",
 	"sector_b": "sector_b",
 	"boiler": "chamber",
+	"service": "deep_service",
+	"vault": "deep_secure",
 	"extraction": "extraction",
 }
 
@@ -71,9 +74,12 @@ var _bomb: CarryableBomb
 var _door: SectorDoor
 var _extraction: ExtractionZone
 var _network: HackNetwork
+var _vault: SectorDoor
+var _lift: ServiceLift
 var _spawner: Node3D
 var _world_env: WorldEnvironment
 var _sun: DirectionalLight3D
+var _world_envs: Array[WorldEnvironment] = []
 var _exterior_env: Environment
 var _interior_env: Environment
 var _inside := false
@@ -171,10 +177,13 @@ func _lighting() -> void:
 			break
 	_world_env = null
 	_sun = null
-	for node in _world.find_children("*", "WorldEnvironment", true, false):
-		_world_env = node as WorldEnvironment
-		break
-	for node in _world.find_children("*", "DirectionalLight3D", true, false):
+	# The preset brings its own WorldEnvironment and sun and hangs them off the level root, not off
+	# `_world`, so the search has to start here or the interior/exterior split never finds them.
+	_world_envs.clear()
+	for node in find_children("*", "WorldEnvironment", true, false):
+		_world_envs.append(node as WorldEnvironment)
+	_world_env = _world_envs[0] if not _world_envs.is_empty() else null
+	for node in find_children("*", "DirectionalLight3D", true, false):
 		_sun = node as DirectionalLight3D
 		break
 	if _world_env == null:
@@ -281,6 +290,8 @@ func _build_mission_world() -> void:
 	_build_pickups()
 	_build_officer()
 	_build_door()
+	_build_vault()
+	_build_lift()
 	_build_charge()
 	_build_extraction()
 	_build_hacking()
@@ -319,6 +330,7 @@ func _build_markers() -> void:
 			"ID CHIP  //  WD-00")
 	_marker(&"sector_clearance", "gate_door", MissionMarker.Kind.DOOR, Vector3(0.0, 2.6, 0.0))
 	_marker(&"descend_levels", "industrial", MissionMarker.Kind.WAYPOINT, Vector3(0.0, 2.2, 0.0))
+	_marker(&"sector_clearance", "vault_gate", MissionMarker.Kind.DOOR, Vector3(0.0, 2.4, 0.0))
 	_marker(&"bomb_chamber", "chamber", MissionMarker.Kind.WAYPOINT, Vector3(0.0, 2.2, 0.0))
 	_marker(&"retrieve_bomb", "bomb", MissionMarker.Kind.ITEM, Vector3(0.0, 1.2, 0.0))
 	var exit := _marker(&"extraction", "extraction", MissionMarker.Kind.EXIT, Vector3(0.0, 2.0, 0.0))
@@ -329,8 +341,9 @@ func _build_markers() -> void:
 func _build_triggers() -> void:
 	_trigger(&"reach_facility", _at("entrance", Vector3(0.0, 1.0, 0.0)), 8.0)
 	_trigger(&"bomb_chamber", _at("chamber", Vector3(0.0, 1.0, 4.0)), 7.0)
-	for key in ["sector_b", "industrial", "chamber"]:
+	for key in ["sector_b", "industrial", "deep_service"]:
 		_descend_trigger(_at(key, Vector3(0.0, 1.0, 0.0)))
+	_trigger(&"bomb_chamber", _at("chamber", Vector3(0.0, 1.0, 2.0)), 5.0)
 	_report_terminal(&"duty_log", _at("facility_l0", Vector3(-6.0, 0.9, -1.0)))
 
 
@@ -396,7 +409,8 @@ func _sphere_shape(radius: float, at := Vector3.ZERO) -> CollisionShape3D:
 func _build_checkpoints() -> void:
 	_checkpoint(&"apron", "APRON", _at("entrance", Vector3(0.0, 1.0, 4.0)))
 	_checkpoint(&"sec02", "SEC-02", _at("sector_b", Vector3(0.0, 1.0, 0.0)))
-	_checkpoint(&"boiler", "BOILER DECK", _at("chamber", Vector3(0.0, 1.0, 2.0)))
+	_checkpoint(&"service", "SERVICE DECK", _at("deep_service", Vector3(0.0, 1.0, 0.0)))
+	_checkpoint(&"vault", "SECURE DECK", _at("deep_secure", Vector3(0.0, 1.0, 0.0)))
 
 
 func _checkpoint(tag: StringName, display: String, at: Vector3) -> CheckpointZone:
@@ -430,6 +444,8 @@ func _build_pickups() -> void:
 		[&"shard_marsh", "marsh", Vector3(1.6, 0.4, 0.0)],
 		[&"shard_atrium", "facility_l0", Vector3(4.0, 0.4, -3.0)],
 		[&"shard_boiler", "industrial", Vector3(-3.0, 0.5, 2.0)],
+		[&"shard_service", "deep_service", Vector3(6.0, 0.5, 1.0)],
+		[&"shard_vault", "deep_secure", Vector3(6.0, 0.5, -2.0)],
 	]:
 		var shard := _pickup(SHARD, _at(String(entry[1]), entry[2] as Vector3),
 				PickupItem.Kind.SHARD, entry[0] as StringName, "SECTOR LOG",
@@ -439,6 +455,8 @@ func _build_pickups() -> void:
 		["entrance", Vector3(-4.2, 0.4, 2.2)],
 		["sector_b", Vector3(3.6, 0.4, 1.8)],
 		["chamber", Vector3(-3.2, 0.4, -1.6)],
+		["deep_service", Vector3(-2.0, 0.4, 1.0)],
+		["deep_secure", Vector3(2.4, 0.4, 1.6)],
 	]:
 		_pickup(MEDKIT, _at(String(entry[0]), entry[1] as Vector3), PickupItem.Kind.MEDKIT,
 				&"medkit", "M-2")
@@ -499,6 +517,35 @@ func _build_door() -> void:
 	_door.position = _at("gate_door", Vector3(0.0, 0.0, 0.0))
 	_door.rotation.y = -PI * 0.5
 	_mission_world.add_child(_door)
+
+
+## The secure deck's lock: the same sector airlock the mission already uses, set two decks below
+## the surface and wired to the same T2 chip. The ID is what opens the way to the charge.
+func _build_vault() -> void:
+	var anchor: Variant = hooks.get("vault_gate")
+	if not (anchor is Vector3):
+		return
+	var door := SECTOR_DOOR.instantiate() as SectorDoor
+	door.name = "VaultDoor"
+	door.required_clearance = 2
+	door.clearance_label = "T2 // VAULT 02"
+	door.room_code = "U2-VAULT"
+	door.objective_id = &"sector_clearance"
+	door.position = anchor
+	door.rotation.y = -PI * 0.5
+	_mission_world.add_child(door)
+	_vault = door
+
+
+## The service lift: yard, core deck and service deck, called from any landing.
+func _build_lift() -> void:
+	var anchor: Variant = hooks.get("lift_shaft")
+	if not (anchor is Vector3):
+		return
+	_lift = ServiceLift.new()
+	_lift.name = "ServiceLift"
+	_lift.position = anchor
+	_mission_world.add_child(_lift)
 
 
 func _build_charge() -> void:
@@ -613,6 +660,24 @@ func _build_encounters() -> void:
 	_fight(&"boiler", "BOILER DECK", [
 		[ARCH_GUNNER, _at("chamber", Vector3(4.0, 0.05, 3.0)), 2.0],
 		[ARCH_MARKSMAN, _at("chamber", Vector3(-4.0, 0.05, 3.0)), -1.8],
+	])
+	# Warden posted above the service gate: the fence walkway is a firing position, and the
+	# runner who climbs it arrives on the guard's own deck.
+	_fight(&"fence_walk", "FENCE WALK", [
+		[ARCH_MARKSMAN, _at("fence_walk", Vector3(1.5, -0.05, 0.5)), PI],
+		[ARCH_SCOUT, _at("compound_gate", Vector3(2.0, 0.05, 2.5)), -0.4],
+	])
+	_fight(&"yard", "GATE YARD", [
+		[ARCH_SCOUT, _at("yard", Vector3(3.0, 0.05, 2.0)), 1.1],
+		[ARCH_GUNNER, _at("motor_door", Vector3(-2.0, 0.05, -1.0)), -0.8],
+	])
+	_fight(&"service_deck", "SERVICE DECK", [
+		[ARCH_GUNNER, _at("pump_hall", Vector3(2.0, 0.05, 2.0)), 2.4],
+		[ARCH_SCOUT, _at("deep_service", Vector3(6.0, 0.05, 1.0)), -1.2],
+	])
+	_fight(&"secure_deck", "SECURE DECK", [
+		[ARCH_MARKSMAN, _at("containment", Vector3(3.0, 0.05, 2.0)), 2.8],
+		[ARCH_GUNNER, _at("containment", Vector3(-3.0, 0.05, -2.0)), -0.6],
 	])
 
 
@@ -946,17 +1011,46 @@ func _apply_debug_objective() -> void:
 func _physics_process(_delta: float) -> void:
 	if player and player.global_position.y < kill_height:
 		_respawn()
-	if player == null or _world_env == null:
+	if player == null:
 		return
-	var local := player.global_position - LevelParts.FACILITY_ORIGIN
-	var inside := local.y < 1.5 and absf(local.x - 18.0) < 24.0 and absf(local.z - 16.0) < 22.0
+	apply_area_environment(player.global_position)
+
+
+## The exterior/interior split is a function of where the viewer is, so the capture camera and the
+## runner share one rule and a still can never show an interior under the exterior preset.
+func apply_area_environment(at: Vector3) -> void:
+	if _world_env == null:
+		return
+	var local := at - LevelParts.FACILITY_ORIGIN
+	# Underground (below the yard) or inside one of the works' buildings: the compound's yards
+	# stay in the exterior preset.
+	var underground := local.y < -1.0
+	var in_works := local.y < 1.5 and local.x > -0.5 and local.x < 36.5 \
+			and local.z > -0.5 and local.z < 32.5
+	var in_annex := local.y < 1.5 and ((local.x > -32.5 and local.x < -11.5 \
+			and local.z > -0.5 and local.z < 20.5) or (local.x > 43.5 and local.x < 64.5 \
+			and local.z > -0.5 and local.z < 20.5))
+	var inside := underground or in_works or in_annex
 	if inside != _inside:
 		_inside = inside
 		_world_env.environment = _interior_env if inside else _exterior_env
 		if _sun:
 			_sun.visible = not inside
+		# Every WorldEnvironment in the level takes the same resource: the preset scene brings one
+		# and the assembled world can bring another, and only one of them ends up driving the frame.
+		for node in _world_envs:
+			node.environment = _world_env.environment
 		if _hud:
 			_hud.set_lighting_name("Facility interior" if inside else "Island exterior")
+
+
+## Which preset the level is rendering under, for the suites and the capture rig.
+func area_is_interior() -> bool:
+	return _inside
+
+
+func active_environment() -> Environment:
+	return _world_env.environment if _world_env else null
 
 
 func _respawn() -> void:
@@ -1016,6 +1110,14 @@ func officer() -> EnemyAgent:
 
 func charge() -> CarryableBomb:
 	return _bomb
+
+
+func vault_door() -> SectorDoor:
+	return _vault
+
+
+func lift() -> ServiceLift:
+	return _lift
 
 
 func trackers() -> Array[EncounterTracker]:
