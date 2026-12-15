@@ -129,8 +129,11 @@ func _start_glitch(seconds: float) -> void:
 	_glitch = seconds
 
 
+## Glass strength also fades the whole overlay: the readouts belong to the visor beat, and the
+## cinematic camera outside the helmet should not carry them.
 func set_glass(alpha: float) -> void:
 	_glass_strength = alpha
+	modulate.a = clampf(alpha * 1.6, 0.0, 1.0)
 
 
 func flash() -> void:
