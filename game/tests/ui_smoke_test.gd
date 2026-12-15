@@ -38,11 +38,20 @@ func _run() -> void:
 	await _hud_signals()
 	await _hud_accessibility()
 	await _pause_overlay()
-	# Drain every queued free before the report, otherwise the engine logs RID/ObjectDB leaks at
-	# exit and the gated suite fails on the warning.
+	# Drain queued frees and let audio playbacks finish: one-shot UI sounds are still referenced for
+	# a frame or two, and a playback left alive at exit logs a leak warning.
+	for bridge_name in ["AudioBridge", "Audio"]:
+		var bus := get_node_or_null("/root/%s" % bridge_name)
+		if bus and bus.has_method(&"stop_all"):
+			bus.call(&"stop_all")
 	for child in get_children():
 		child.free()
-	await _frames(4)
+	await _frames(8)
+	AudioServer.set_bus_mute(0, true)
+	await _frames(2)
+	var master := AudioServer.get_bus_index("Master")
+	if master >= 0:
+		AudioServer.set_bus_mute(master, false)
 
 
 # --- Screens -------------------------------------------------------------------
@@ -85,7 +94,11 @@ func _switch_characters() -> void:
 		var stage: CharacterStage = screen.find_child("Stage", true, false) as CharacterStage
 		_check(stage != null and stage.model != null, "stage shows a model for %s" % definition.id)
 		if definition.id == &"neuromancer":
-			_check(stage.using_placeholder(), "neuromancer uses the placeholder model until CAPY-18 lands")
+			# The rigged model landed from CAPY-18; until it existed the stage had to fall back to the
+			# graybox placeholder, so accept either and say which one is on the stage.
+			var has_model := ResourceLoader.exists("res://assets/characters/neuromancer/neuromancer.glb")
+			_check(stage.using_placeholder() != has_model, "neuromancer stage shows %s"
+				% ("the rigged model" if has_model else "the placeholder"))
 			var loadout: LoadoutPanel = screen.find_child("LoadoutPanel", true, false) as LoadoutPanel
 			if loadout == null:
 				for child in screen.get_children():

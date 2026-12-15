@@ -98,10 +98,11 @@ func _draw() -> void:
 ## Skin frame: box optics get four hard corner brackets; the arched lens sweeps over the block.
 func _draw_lens(frame: Rect2, optic: Color) -> void:
 	if skin and skin.lens == &"arched_lens":
-		var radius := frame.size.x * 0.5
-		var centre := frame.position + Vector2(frame.size.x * 0.5, frame.size.y + 26.0)
-		draw_arc(centre, radius, PI + 0.18, TAU - 0.18, 48, Color(optic, 0.85), 2.0, true)
-		draw_arc(centre, radius - 5.0, PI + 0.3, TAU - 0.3, 40, Color(optic, 0.35), 1.0, true)
+		# A shallow arch over the top edge of the block, not a dome around the bars.
+		var radius := frame.size.x * 0.42
+		var centre := Vector2(frame.get_center().x, frame.position.y + 26.0)
+		draw_arc(centre, radius, PI + 0.55, TAU - 0.55, 40, Color(optic, 0.85), 2.0, true)
+		draw_arc(centre, radius - 4.0, PI + 0.62, TAU - 0.62, 32, Color(optic, 0.35), 1.0, true)
 		# Red face-glyph plate on the lens crown.
 		if skin.glyph != "":
 			var glyph_box := Rect2(centre + Vector2(-13, -radius - 4.0), Vector2(26, 22))

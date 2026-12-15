@@ -48,10 +48,7 @@ var _subtitles: HudSubtitles
 var _zone_label: Label
 var _zone_sub: Label
 var _clock: Label
-var _state_panel: PanelContainer
-var _state_line: Label
-var _system_line: Label
-var _runner_line: Label
+var _state_panel: HudStatePanel
 var _carry_banner: Control
 var _carry_label: Label
 var _objective_header: Label
@@ -164,24 +161,15 @@ func _build_top_left() -> void:
 
 
 func _build_top_right() -> void:
-	_state_panel = PanelContainer.new()
+	_state_panel = HudStatePanel.new()
 	_state_panel.name = "StatePanel"
 	_state_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_state_panel.offset_left = -344.0
-	_state_panel.offset_top = 30.0
+	_state_panel.offset_left = -352.0
+	_state_panel.offset_top = 22.0
 	_state_panel.offset_right = -DropUi.HUD_MARGIN
-	_state_panel.offset_bottom = 116.0
+	_state_panel.offset_bottom = 148.0
 	_state_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scale.add_child(_state_panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override(&"separation", 3)
-	_state_panel.add_child(column)
-	_state_line = DropUi.mono_bold("CONTAINED", 15, DropUi.CONTAINED_LINE)
-	column.add_child(_state_line)
-	_system_line = DropUi.mono("SYS NOMINAL  //  LINK 100%", 12, DropUi.STEEL)
-	column.add_child(_system_line)
-	_runner_line = DropUi.mono("KR-01 KILLSHOT", 12, DropUi.STEEL)
-	column.add_child(_runner_line)
 
 
 func _build_compass() -> void:
@@ -220,7 +208,7 @@ func _build_objectives() -> void:
 	column.name = "Objectives"
 	column.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	column.offset_left = -340.0
-	column.offset_top = 140.0
+	column.offset_top = 168.0
 	column.offset_right = -DropUi.HUD_MARGIN
 	column.offset_bottom = 360.0
 	column.add_theme_constant_override(&"separation", 4)
@@ -387,7 +375,8 @@ func set_runner(definition_in: CharacterDefinition) -> void:
 	skin = HudSkin.for_runner(definition.id)
 	_apply_skin()
 	_runner_name.text = definition.display_name
-	_runner_line.text = definition.designation
+	if _state_panel:
+		_state_panel.runner_line = definition.designation
 	if definition.weapons.size() > 0:
 		_weapon_name.text = definition.weapons[definition.weapons.size() - 1]
 	_weapon_kind = &"blade" if definition.role == "INFILTRATOR" else &"gun"
@@ -418,7 +407,7 @@ func _apply_skin() -> void:
 	_compass.optic = skin.accent
 	_belt.optic = skin.accent
 	_runner_name.add_theme_color_override(&"font_color", skin.accent)
-	_state_panel.add_theme_stylebox_override(&"panel", DropUi.chamfer(Color(skin.accent, 0.06), Color(skin.accent, 0.35), 1, skin.frame_cut))
+	_state_panel.skin = skin
 	_health_number.add_theme_color_override(&"font_color", DropUi.BONE)
 	_vitals.queue_redraw()
 
@@ -842,9 +831,8 @@ func _on_state(state: StringName) -> void:
 		&"trance":
 			line = DropUi.TRANCE_LINE
 			fill = DropUi.TRANCE_FILL
-	_state_line.text = String(state).to_upper()
-	_state_line.add_theme_color_override(&"font_color", line)
-	_state_panel.add_theme_stylebox_override(&"panel", DropUi.chamfer(fill, Color(line, 0.55), 1, 14 if skin == null else skin.frame_cut))
+	if _state_panel:
+		_state_panel.hud_state = state
 
 
 func _on_mission_time(seconds: float) -> void:
@@ -889,7 +877,8 @@ func _process(delta: float) -> void:
 			flags.append("CROUCH")
 		if player.is_aiming:
 			flags.append("ADS")
-		_system_line.text = "%s  %4.1f M/S  %s" % [String(player.state).to_upper(), speed, " ".join(flags)]
+		if _state_panel:
+			_state_panel.system_line = "%s  %4.1f M/S  %s" % [String(player.state).to_upper(), speed, " ".join(flags)]
 	_mission_time += delta
 	_clock.text = DropUi.time_string(_mission_time)
 	_update_lock()
