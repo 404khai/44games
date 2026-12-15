@@ -1,0 +1,504 @@
+"""Build the modular facility kit for DROP.
+
+A 4 m grid kit: floors, walls, feature walls, doorway + clearance reader, sliding door leaf,
+ceiling with light trough, stairs, catwalks and rails, columns and beams, a shaft wall with a
+ladder, industrial dressing (racks, pipes, crates, barrels) and the two exterior set pieces the
+brief asks for in Marathon's graphic-realism language (a brutalist concrete emplacement and a
+rusted industrial spur).
+
+Every piece is origin-at-bottom, centred on the module, and exports as its own object in
+`game/assets/environment/facility/facility_kit.glb` so the level builder can instance meshes by
+name.  Dimensions follow docs/style-guide.md §8.1 (4 m bays, 2.6 x 3.0 m doors, 0.25/0.40 stairs).
+
+Run (visible Blender window, per CREW.md):
+    /Applications/Blender.app/Contents/MacOS/Blender --python \
+        art/blender/environment/facility/build_facility_kit.py
+"""
+
+import math
+import os
+
+import bpy
+import bmesh
+from mathutils import Euler, Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+OUT = os.path.join(ROOT, "game", "assets", "environment", "facility", "facility_kit.glb")
+BLEND_OUT = os.path.join(HERE, "facility_kit.blend")
+
+MODULE = 4.0
+WALL_H = 4.0
+WALL_T = 0.25
+BEVEL = 0.02
+
+PALETTE = {
+    "M_HullWhite": ((0.851, 0.863, 0.839, 1.0), 0.70, 0.0),
+    "M_Concrete": ((0.420, 0.443, 0.467, 1.0), 0.72, 0.0),
+    "M_ConcreteDark": ((0.263, 0.278, 0.294, 1.0), 0.74, 0.0),
+    "M_Graphite": ((0.110, 0.118, 0.129, 1.0), 0.30, 0.4),
+    "M_Steel": ((0.557, 0.580, 0.600, 1.0), 0.35, 1.0),
+    "M_Cobalt": ((0.118, 0.208, 0.784, 1.0), 0.50, 0.0),
+    "M_Teal": ((0.208, 0.835, 0.820, 1.0), 0.50, 0.0),
+    "M_Orange": ((1.0, 0.416, 0.102, 1.0), 0.45, 0.0),
+    "M_Hazard": ((1.0, 0.824, 0.122, 1.0), 0.40, 0.0),
+    "M_Void": ((0.039, 0.043, 0.051, 1.0), 0.30, 0.0),
+    "M_Rust": ((0.659, 0.353, 0.180, 1.0), 0.55, 0.5),
+    "M_StripCool": ((0.910, 0.957, 0.973, 1.0), 0.40, 0.0),
+    "M_StripCyan": ((0.133, 0.878, 0.839, 1.0), 0.40, 0.0),
+    "M_StripAcid": ((0.784, 1.0, 0.118, 1.0), 0.40, 0.0),
+    "M_StripRed": ((1.0, 0.165, 0.239, 1.0), 0.40, 0.0),
+}
+EMISSIVE = {"M_StripCool": 4.0, "M_StripCyan": 3.5, "M_StripAcid": 3.5, "M_StripRed": 3.5}
+
+
+def mat(name: str):
+    existing = bpy.data.materials.get(name)
+    if existing:
+        return existing
+    color, rough, metal = PALETTE[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = color
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    if name in EMISSIVE:
+        bsdf.inputs["Emission Color"].default_value = color
+        bsdf.inputs["Emission Strength"].default_value = EMISSIVE[name]
+    return m
+
+
+class Piece:
+    """One kit module: a set of primitives sharing a bmesh, with per-face material slots."""
+
+    def __init__(self, name: str, materials):
+        self.name = name
+        self.materials = list(materials)
+        self.bm = bmesh.new()
+        self.index = {m: i for i, m in enumerate(self.materials)}
+
+    def _tag(self, before_v, before_f, material):
+        if material not in self.index:
+            self.index[material] = len(self.materials)
+            self.materials.append(material)
+        idx = self.index[material]
+        for f in self.bm.faces:
+            if f not in before_f:
+                f.material_index = idx
+
+    def box(self, size, loc=(0, 0, 0), rot=(0, 0, 0), material="M_HullWhite", bevel=BEVEL):
+        bv, bf = set(self.bm.verts), set(self.bm.faces)
+        bmesh.ops.create_cube(self.bm, size=1.0)
+        newv = [v for v in self.bm.verts if v not in bv]
+        for v in newv:
+            v.co.x *= size[0]
+            v.co.y *= size[1]
+            v.co.z *= size[2]
+        if bevel > 0:
+            ns = set(newv)
+            newe = [e for e in self.bm.edges if e.verts[0] in ns and e.verts[1] in ns]
+            bmesh.ops.bevel(self.bm, geom=newv + newe, offset=bevel, segments=1, affect='EDGES',
+                            profile=0.5, clamp_overlap=True)
+        rot_m = Euler(rot, 'XYZ').to_matrix()
+        for v in self.bm.verts:
+            if v not in bv:
+                v.co = rot_m @ v.co + Vector(loc)
+        self._tag(bv, bf, material)
+        return self
+
+    def cyl(self, radius, depth, loc=(0, 0, 0), rot=(0, 0, 0), segments=10,
+            material="M_Steel", radius_top=None):
+        bv, bf = set(self.bm.verts), set(self.bm.faces)
+        bmesh.ops.create_cone(self.bm, cap_ends=True, cap_tris=False, segments=segments,
+                              radius1=radius, radius2=radius if radius_top is None else radius_top,
+                              depth=depth)
+        rot_m = Euler(rot, 'XYZ').to_matrix()
+        for v in self.bm.verts:
+            if v not in bv:
+                v.co = rot_m @ v.co + Vector(loc)
+        self._tag(bv, bf, material)
+        return self
+
+    def hazard_band(self, length, thickness, loc, axis="x", stripe=0.24, gap=0.24,
+                    material_a="M_Hazard", material_b="M_Void"):
+        """Alternating tabs: the geometric version of hazard striping, no texture needed."""
+        n = max(2, int(length / (stripe + gap)))
+        step = length / n
+        for i in range(n):
+            off = -length * 0.5 + step * (i + 0.5)
+            if axis == "x":
+                pos = (loc[0] + off, loc[1], loc[2])
+                size = (step * 0.55, thickness, 0.14)
+            else:
+                pos = (loc[0], loc[1] + off, loc[2])
+                size = (thickness, step * 0.55, 0.14)
+            self.box(size, pos, material=material_a if i % 2 == 0 else material_b, bevel=0.004)
+        return self
+
+    def finish(self):
+        mesh = bpy.data.meshes.new(self.name)
+        obj = bpy.data.objects.new(self.name, mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        for m in self.materials:
+            mesh.materials.append(mat(m))
+        self.bm.normal_update()
+        self.bm.to_mesh(mesh)
+        self.bm.free()
+        for poly in mesh.polygons:
+            poly.use_smooth = False
+        return obj
+
+
+# --- modules ------------------------------------------------------------------------------------
+
+def floor_tile(name="floor_4x4", hazard_edge=False):
+    p = Piece(name, ["M_Concrete", "M_ConcreteDark", "M_Hazard", "M_Void", "M_Graphite"])
+    p.box((MODULE, MODULE, 0.26), (0, 0, -0.13), material="M_ConcreteDark", bevel=0.015)
+    # Graphite deck panels over a concrete slab, with a groove between them: the style guide's
+    # "hull-white walls, graphite floors" pairing, and its 1-2 m panel lines.
+    for ix in (-1, 1):
+        for iy in (-1, 1):
+            p.box((1.94, 1.94, 0.06), (ix * 1.0, iy * 1.0, -0.03), material="M_Graphite", bevel=0.012)
+    if hazard_edge:
+        p.hazard_band(MODULE, 0.30, (0, -MODULE * 0.5 + 0.15, 0.02), axis="x")
+        p.hazard_band(MODULE, 0.30, (0, MODULE * 0.5 - 0.15, 0.02), axis="x")
+    return p.finish()
+
+
+def wall(name="wall_4x4", feature=None, door=False):
+    mats = ["M_HullWhite", "M_Graphite", "M_Steel"]
+    if feature:
+        mats.append(feature)
+    if door:
+        mats += ["M_StripCyan", "M_Teal"]
+    p = Piece(name, mats)
+    if door:
+        opening, height = 2.6, 3.0
+        side = (MODULE - opening) * 0.5
+        for sx in (-1, 1):
+            p.box((side, WALL_T, WALL_H), (sx * (opening + side) * 0.5, 0, WALL_H * 0.5),
+                  material="M_HullWhite")
+        p.box((opening, WALL_T, WALL_H - height), (0, 0, height + (WALL_H - height) * 0.5),
+              material="M_HullWhite")
+        # Steel frame around the opening.
+        for sx in (-1, 1):
+            p.box((0.14, WALL_T + 0.1, height), (sx * (opening * 0.5 - 0.05), 0, height * 0.5),
+                  material="M_Steel", bevel=0.01)
+        p.box((opening + 0.2, WALL_T + 0.1, 0.14), (0, 0, height - 0.05), material="M_Steel",
+              bevel=0.01)
+        # Clearance reader: housing + emissive slot, on the wall beside the opening.
+        p.box((0.28, 0.14, 0.52), (opening * 0.5 + 0.34, -WALL_T * 0.5 - 0.07, 1.32),
+              material="M_Graphite", bevel=0.012)
+        p.box((0.16, 0.05, 0.05), (opening * 0.5 + 0.34, -WALL_T * 0.5 - 0.15, 1.46),
+              material="M_StripCyan", bevel=0.005)
+        p.box((0.10, 0.05, 0.10), (opening * 0.5 + 0.34, -WALL_T * 0.5 - 0.15, 1.22),
+              material="M_Teal", bevel=0.005)
+    else:
+        for sx in (-1, 1):
+            color = feature if feature else "M_HullWhite"
+            p.box((1.94, WALL_T - 0.02, WALL_H - 0.1), (sx * 1.0, 0, WALL_H * 0.5),
+                  material=color)
+        if feature:
+            p.box((MODULE, WALL_T, 0.62), (0, 0, WALL_H - 0.31), material="M_HullWhite", bevel=0.012)
+    # Base skirt (graphite) and the steel trim line follow construction lines.
+    p.box((MODULE, WALL_T + 0.06, 0.30), (0, 0, 0.15), material="M_Graphite", bevel=0.012)
+    p.box((MODULE, WALL_T + 0.04, 0.06), (0, 0, 3.62), material="M_Steel", bevel=0.008)
+    return p.finish()
+
+
+def ceiling(name="ceiling_4x4", strip="M_StripCool"):
+    p = Piece(name, ["M_ConcreteDark", "M_HullWhite", strip])
+    p.box((MODULE, MODULE, 0.26), (0, 0, 0.13), material="M_ConcreteDark", bevel=0.015)
+    p.box((MODULE - 0.3, MODULE - 0.3, 0.06), (0, 0, 0.0), material="M_HullWhite", bevel=0.01)
+    # Recessed trough with the light strip inside.
+    p.box((3.2, 0.52, 0.12), (0, 0, -0.02), material="M_ConcreteDark", bevel=0.008)
+    p.box((3.0, 0.34, 0.05), (0, 0, -0.055), material=strip, bevel=0.004)
+    return p.finish()
+
+
+def door_leaf(name="door_leaf"):
+    p = Piece(name, ["M_Graphite", "M_Hazard", "M_Void", "M_Steel", "M_StripAcid"])
+    p.box((2.56, 0.12, 2.94), (0, 0, 1.47), material="M_Graphite", bevel=0.015)
+    p.box((2.30, 0.16, 0.5), (0, 0, 1.6), material="M_Steel", bevel=0.01)
+    p.hazard_band(2.56, 0.16, (0, 0, 0.30), axis="x", stripe=0.3, gap=0.3)
+    p.box((2.2, 0.17, 0.06), (0, 0, 2.94 - 0.28), material="M_StripAcid", bevel=0.005)
+    return p.finish()
+
+
+def stairs(name="stair_flight"):
+    p = Piece(name, ["M_Concrete", "M_Graphite", "M_Steel", "M_Hazard"])
+    rise, run, steps, width = 0.25, 0.40, 16, 3.2
+    for i in range(steps):
+        z = rise * (i + 0.5)
+        p.box((width, run, rise), (0, run * (i + 0.5), z), material="M_Concrete", bevel=0.01)
+    # Stringers.
+    for sx in (-1, 1):
+        p.box((0.24, run * steps, 0.5), (sx * (width * 0.5 + 0.12), run * steps * 0.5, 0.25),
+              material="M_Graphite", bevel=0.01)
+    # Nosing strip on every fourth step: safety marking to real industrial practice.
+    for i in range(0, steps, 4):
+        p.box((width, 0.08, 0.03), (0, run * i + 0.06, rise * (i + 1) + 0.015),
+              material="M_Hazard", bevel=0.004)
+    return p.finish()
+
+
+def catwalk(name="catwalk_4m", length=4.0, width=1.2, rail=True):
+    p = Piece(name, ["M_Steel", "M_Graphite", "M_Hazard", "M_Rust"])
+    slats = int(length / 0.16)
+    for i in range(slats):
+        x = -length * 0.5 + (i + 0.5) * (length / slats)
+        p.box((length / slats * 0.62, width, 0.06), (x, 0, 0.03), material="M_Steel", bevel=0.004)
+    for sy in (-1, 1):
+        p.box((length, 0.08, 0.16), (0, sy * (width * 0.5 - 0.04), 0.10), material="M_Graphite",
+              bevel=0.008)
+    p.box((length, width, 0.05), (0, 0, -0.03), material="M_Rust", bevel=0.006)
+    if rail:
+        for i in range(int(length / 2.0) + 1):
+            x = -length * 0.5 + i * 2.0
+            p.box((0.07, 0.07, 1.1), (x, width * 0.5 - 0.05, 0.61), material="M_Graphite",
+                  bevel=0.006)
+        for z in (1.12, 0.62):
+            p.box((length, 0.06, 0.06), (0, width * 0.5 - 0.05, z), material="M_Steel", bevel=0.006)
+        p.hazard_band(length, 0.1, (0, width * 0.5 - 0.05, 0.16), axis="x", stripe=0.3, gap=0.3)
+    return p.finish()
+
+
+def rail(name="rail_4m", length=4.0):
+    p = Piece(name, ["M_Graphite", "M_Steel", "M_Hazard"])
+    for i in range(int(length / 2.0) + 1):
+        p.box((0.07, 0.07, 1.1), (-length * 0.5 + i * 2.0, 0, 0.55), material="M_Graphite",
+              bevel=0.006)
+    for z in (1.12, 0.62):
+        p.box((length, 0.06, 0.06), (0, 0, z), material="M_Steel", bevel=0.006)
+    p.hazard_band(length, 0.1, (0, 0, 0.10), axis="x", stripe=0.3, gap=0.3)
+    return p.finish()
+
+
+def column(name="column_4m"):
+    p = Piece(name, ["M_Graphite", "M_Steel"])
+    p.box((0.42, 0.42, WALL_H), (0, 0, WALL_H * 0.5), material="M_Graphite", bevel=0.03)
+    for z in (0.18, WALL_H - 0.18):
+        p.box((0.5, 0.5, 0.1), (0, 0, z), material="M_Steel", bevel=0.012)
+    return p.finish()
+
+
+def beam(name="beam_4m"):
+    p = Piece(name, ["M_Graphite", "M_Steel"])
+    p.box((MODULE, 0.34, 0.46), (0, 0, 0.23), material="M_Graphite", bevel=0.02)
+    p.box((MODULE, 0.40, 0.06), (0, 0, 0.46), material="M_Steel", bevel=0.008)
+    return p.finish()
+
+
+def shaft_wall(name="shaft_wall_4x4"):
+    p = Piece(name, ["M_Concrete", "M_Steel", "M_Graphite", "M_Hazard"])
+    p.box((MODULE, WALL_T, WALL_H), (0, 0, WALL_H * 0.5), material="M_Concrete")
+    p.box((MODULE, WALL_T + 0.06, 0.3), (0, 0, 0.15), material="M_Graphite", bevel=0.01)
+    # Climbable ladder, inset steel rungs, 0.32 spacing (real practice is 0.30).
+    for sx in (-1, 1):
+        p.box((0.06, 0.06, WALL_H - 0.4), (sx * 0.24, -WALL_T * 0.5 - 0.10, WALL_H * 0.5),
+              material="M_Steel", bevel=0.004)
+    rungs = int((WALL_H - 0.6) / 0.32)
+    for i in range(rungs):
+        p.box((0.52, 0.05, 0.05), (0, -WALL_T * 0.5 - 0.10, 0.35 + i * 0.32), material="M_Steel",
+              bevel=0.004)
+    p.hazard_band(MODULE, 0.1, (0, -WALL_T * 0.5 - 0.03, 0.45), axis="x", stripe=0.3, gap=0.3)
+    return p.finish()
+
+
+def rack(name="rack_industrial"):
+    p = Piece(name, ["M_Graphite", "M_Steel", "M_StripCyan", "M_StripRed", "M_Void"])
+    p.box((1.0, 0.9, 2.1), (0, 0, 1.05), material="M_Void", bevel=0.01)
+    p.box((1.04, 0.94, 0.08), (0, 0, 2.14), material="M_Steel", bevel=0.008)
+    p.box((1.04, 0.94, 0.08), (0, 0, 0.04), material="M_Steel", bevel=0.008)
+    for i in range(7):
+        p.box((0.9, 0.04, 0.10), (0, -0.47, 0.35 + i * 0.24), material="M_Graphite", bevel=0.005)
+    for i in range(4):
+        p.box((0.16, 0.03, 0.03), (-0.3 + i * 0.2, -0.49, 1.92), material="M_StripCyan",
+              bevel=0.003)
+    p.box((0.06, 0.03, 0.06), (0.36, -0.49, 1.30), material="M_StripRed", bevel=0.003)
+    return p.finish()
+
+
+def pipes(name="pipe_bundle_4m"):
+    p = Piece(name, ["M_Rust", "M_Steel", "M_Graphite"])
+    for i, (y, z, r) in enumerate(((-0.22, 0.22, 0.14), (0.20, 0.24, 0.11), (0.0, 0.52, 0.09))):
+        p.cyl(r, MODULE, (0, y, z), rot=(0, math.pi * 0.5, 0), segments=10, material="M_Rust")
+    for x in (-1.3, 0.0, 1.3):
+        p.box((0.12, 0.7, 0.12), (x, 0, 0.12), material="M_Steel", bevel=0.008)
+        p.box((0.1, 0.12, 0.7), (x, -0.02, 0.42), material="M_Graphite", bevel=0.006)
+    return p.finish()
+
+
+def crate(name="crate_1_2"):
+    p = Piece(name, ["M_HullWhite", "M_Graphite", "M_Steel", "M_Orange"])
+    s = 1.2
+    p.box((s, s, s), (0, 0, s * 0.5), material="M_HullWhite", bevel=0.02)
+    p.box((s * 0.86, s * 0.86, 0.06), (0, 0, s + 0.01), material="M_Graphite", bevel=0.008)
+    for sx in (-1, 1):
+        p.box((0.05, 0.42, 0.1), (sx * (s * 0.5 + 0.01), 0, s * 0.72), material="M_Graphite",
+              bevel=0.006)
+    for sz in (0.12, s - 0.12):
+        p.box((s + 0.02, s * 0.12, 0.08), (0, 0, sz), material="M_Steel", bevel=0.006)
+    p.box((s * 0.3, 0.02, 0.16), (0, -s * 0.5 - 0.01, s * 0.55), material="M_Orange", bevel=0.004)
+    return p.finish()
+
+
+def barrel(name="barrel"):
+    p = Piece(name, ["M_Orange", "M_Steel", "M_Graphite", "M_Void"])
+    p.cyl(0.30, 0.88, (0, 0, 0.44), segments=12, material="M_Orange")
+    for z in (0.18, 0.44, 0.70):
+        p.cyl(0.315, 0.05, (0, 0, z), segments=12, material="M_Steel")
+    p.cyl(0.31, 0.04, (0, 0, 0.89), segments=12, material="M_Graphite")
+    p.hazard_band(1.6, 0.02, (0, 0, 0.56), axis="x", stripe=0.1, gap=0.1)
+    return p.finish()
+
+
+def emplacement(name="emplacement"):
+    """Brutalist concrete gun emplacement: the exterior landmark the player approaches."""
+    p = Piece(name, ["M_Concrete", "M_ConcreteDark", "M_Graphite", "M_Hazard", "M_Void",
+                     "M_Rust", "M_Steel"])
+    w, d, h = 7.0, 5.0, 3.4
+    p.box((w, d, h), (0, 0, h * 0.5), material="M_Concrete", bevel=0.03)
+    # Angled front face, cut with a wide firing slit.
+    p.box((w * 0.9, 0.5, 0.9), (0, -d * 0.5 - 0.15, 2.35), rot=(0.35, 0, 0), material="M_Concrete",
+          bevel=0.02)
+    p.box((2.4, 0.7, 0.42), (0, -d * 0.5 - 0.30, 1.95), material="M_Void", bevel=0.01)
+    p.box((w + 0.6, d + 0.6, 0.35), (0, 0, h + 0.14), material="M_ConcreteDark", bevel=0.02)
+    # Corner chamfer blocks and buttresses, plus the strip of hazard paint on the base.
+    for sx in (-1, 1):
+        p.box((0.9, 0.9, h + 0.3), (sx * (w * 0.5 - 0.35), -d * 0.5 + 0.35, (h + 0.3) * 0.5),
+              material="M_ConcreteDark", bevel=0.02)
+        p.box((0.5, d * 0.8, 0.8), (sx * (w * 0.5 + 0.1), 0.2, 0.4), material="M_Concrete",
+              bevel=0.015)
+    p.hazard_band(w, 0.1, (0, -d * 0.5 - 0.02, 0.55), axis="x", stripe=0.34, gap=0.34)
+    # Rusted spur: pipe stubs and a rusty bracket hanging off the flank.
+    for i in range(3):
+        p.cyl(0.10, 2.2, (w * 0.5 + 0.5, -1.0 + i * 0.5, 2.4), rot=(0, math.pi * 0.5, 0),
+              segments=8, material="M_Rust")
+    p.box((0.3, 2.0, 0.3), (w * 0.5 + 0.15, 0.0, 2.2), material="M_Rust", bevel=0.02)
+    p.box((1.6, 0.16, 0.5), (w * 0.5 + 0.9, -1.0, 1.35), material="M_Steel", bevel=0.01)
+    return p.finish()
+
+
+def spur(name="spur_rusted"):
+    """A rusted industrial spur: inclined support frame with pipe runs and a work platform."""
+    p = Piece(name, ["M_Rust", "M_Graphite", "M_Steel", "M_Hazard", "M_ConcreteDark"])
+    p.box((0.4, 0.4, 5.4), (-1.6, 0, 2.7), material="M_Rust", bevel=0.02)
+    p.box((0.4, 0.4, 5.4), (1.6, 0, 2.7), material="M_Rust", bevel=0.02)
+    p.box((3.8, 0.5, 0.3), (0, 0, 5.2), material="M_Rust", bevel=0.02)
+    for i in range(3):
+        p.cyl(0.13, 3.6, (0, -0.15 + i * 0.18, 5.5 + i * 0.02), rot=(0, math.pi * 0.5, 0),
+              segments=8, material="M_Rust")
+    p.box((3.4, 1.6, 0.14), (0, 0.4, 3.4), material="M_ConcreteDark", bevel=0.01)
+    p.box((3.4, 0.06, 1.05), (0, 1.15, 3.95), material="M_Graphite", bevel=0.006)
+    for x in (-1.4, 0.0, 1.4):
+        p.box((0.08, 0.08, 1.05), (x, 1.15, 3.95), material="M_Graphite", bevel=0.005)
+    p.hazard_band(3.4, 0.1, (0, 1.12, 3.5), axis="x", stripe=0.3, gap=0.3)
+    return p.finish()
+
+
+def cover(name: str, height: float):
+    """Combat cover block: low (1.0 m) and high (1.6 m), the two heights the style guide calls for.
+    The high one is also the mantle target: 1.6 m is under the 1.7 m mantle limit and above the
+    1.27 m jump apex, so the player must mantle it."""
+    p = Piece(name, ["M_Concrete", "M_ConcreteDark", "M_Hazard", "M_Steel"])
+    w, d = 2.4, 0.9
+    p.box((w, d, height - 0.1), (0, 0, (height - 0.1) * 0.5), material="M_Concrete", bevel=0.03)
+    p.box((w + 0.12, d + 0.12, 0.12), (0, 0, height - 0.06), material="M_ConcreteDark", bevel=0.015)
+    p.box((w * 0.86, d * 0.4, height * 0.55), (0, -d * 0.32, height * 0.30),
+          material="M_ConcreteDark", bevel=0.02)
+    p.hazard_band(w, 0.1, (0, -d * 0.5 - 0.02, height * 0.62), axis="x", stripe=0.3, gap=0.3)
+    for sx in (-1, 1):
+        p.box((0.08, d + 0.1, 0.06), (sx * (w * 0.5 - 0.12), 0, height - 0.14), material="M_Steel",
+              bevel=0.008)
+    return p.finish()
+
+
+def terminal(name="terminal_console"):
+    p = Piece(name, ["M_Graphite", "M_Steel", "M_StripCyan", "M_Void", "M_Hazard"])
+    p.box((1.5, 0.7, 0.95), (0, 0, 0.475), material="M_Graphite", bevel=0.02)
+    p.box((1.5, 0.5, 0.42), (0, 0.1, 1.15), rot=(0.42, 0, 0), material="M_Steel", bevel=0.012)
+    p.box((1.2, 0.06, 0.3), (0, 0.02, 1.16), rot=(0.42, 0, 0), material="M_StripCyan", bevel=0.005)
+    p.box((1.4, 0.1, 0.06), (0, -0.33, 0.96), material="M_Hazard", bevel=0.004)
+    return p.finish()
+
+
+
+
+def clear_scene() -> None:
+    """Empty the file without a factory-settings reload, which disturbs a live session."""
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for block in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
+        for item in list(block):
+            if item.users == 0:
+                block.remove(item)
+
+def export_glb(filepath: str, use_selection: bool = True) -> None:
+    """glTF export that also works from a timer-driven session (Blender 5.x needs a full context)."""
+    win = bpy.context.window_manager.windows[0]
+    screen = win.screen
+    area = next((a for a in screen.areas if a.type == 'VIEW_3D'), screen.areas[0])
+    region = area.regions[-1]
+    objs = [o for o in bpy.context.scene.objects if o.select_get()]
+    ctx = dict(window=win, screen=screen, area=area, region=region, scene=bpy.context.scene,
+               view_layer=bpy.context.view_layer, collection=bpy.context.scene.collection)
+    if objs:
+        ctx.update(object=objs[0], active_object=objs[0], selected_objects=objs,
+                   selected_editable_objects=objs)
+    with bpy.context.temp_override(**ctx):
+        bpy.ops.export_scene.gltf(filepath=filepath, export_format='GLB',
+                                  use_selection=use_selection, export_apply=True,
+                                  export_yup=True)
+
+
+def build() -> None:
+    clear_scene()
+    objs = [
+        floor_tile("floor_4x4"),
+        floor_tile("floor_4x4_hazard", hazard_edge=True),
+        wall("wall_4x4"),
+        wall("wall_4x4_concrete", feature="M_Concrete"),
+        wall("wall_4x4_concrete_dark", feature="M_ConcreteDark"),
+        wall("wall_4x4_cobalt", feature="M_Cobalt"),
+        wall("wall_4x4_teal", feature="M_Teal"),
+        wall("wall_4x4_orange", feature="M_Orange"),
+        wall("wall_door_4x4", door=True),
+        door_leaf(),
+        ceiling("ceiling_4x4"),
+        ceiling("ceiling_4x4_warm", strip="M_StripAcid"),
+        stairs(),
+        catwalk(),
+        rail(),
+        column(),
+        beam(),
+        shaft_wall(),
+        rack(),
+        pipes(),
+        crate(),
+        barrel(),
+        emplacement(),
+        spur(),
+        terminal(),
+        cover("cover_low", 1.0),
+        cover("cover_high", 1.6),
+    ]
+
+    bpy.ops.object.select_all(action='SELECT')
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    export_glb(OUT, True)
+    total = 0
+    for obj in objs:
+        obj.data.calc_loop_triangles()
+        tris = len(obj.data.loop_triangles)
+        total += tris
+        print("   %-22s %5d tris  %4d verts  %d mats" % (obj.name, tris, len(obj.data.vertices),
+                                                         len(obj.data.materials)))
+    print("exported %s  (%d pieces, %d tris)" % (OUT, len(objs), total))
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
+    print("saved " + BLEND_OUT)
+
+
+if __name__ == "__main__":
+    build()

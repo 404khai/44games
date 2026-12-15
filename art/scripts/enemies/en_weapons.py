@@ -16,10 +16,15 @@ def wp_material(name):
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
+    for n in list(nt.nodes):
+        if n.type == 'TEX_IMAGE':
+            nt.nodes.remove(n)
     b = nt.nodes.get("Principled BSDF")
     src = os.path.join(TEX, "enemy_wpn_%s_decal.png" % name.replace("EN_WPN_", ""))
-    img = bpy.data.images.get(os.path.basename(src)) or bpy.data.images.load(src,
-                                                                           check_existing=True)
+    old = bpy.data.images.get(os.path.basename(src))
+    if old:
+        bpy.data.images.remove(old)
+    img = bpy.data.images.load(src, check_existing=False)
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = img
     tex.location = (-380, 200)
@@ -40,6 +45,8 @@ def _finish(name, bm, m, bevel=0.003, seg=1):
     if isinstance(m, str):
         m = bpy.data.materials[m]
     me.materials.append(m)
+    if not me.uv_layers:
+        me.uv_layers.new(name="UVMap")
     for p in me.polygons:
         p.use_smooth = True
     if bevel:
@@ -80,7 +87,7 @@ def wcyl(name, m, r, h, center, rot=(90, 0, 0), seg=16, bevel=0.0015):
 def wpanel(name, mat, center, size, facing='left'):
     """Decal panel quad (opaque weapon atlas print)."""
     nx = {'left': Vector((1, 0, 0)), 'right': Vector((-1, 0, 0))}[facing]
-    uax = {'left': Vector((0, -1, 0)), 'right': Vector((0, 1, 0))}[facing]
+    uax = {'left': Vector((0, 1, 0)), 'right': Vector((0, -1, 0))}[facing]
     vax = nx.cross(uax)
     c = Vector(center)
     w, h = size
@@ -112,6 +119,14 @@ def hazard_side(name, center, length, height, facing='left', n=6):
         p = Vector(center) + uax * (-length / 2 + seg * (i + 0.5))
         out.append(wbox("%s_%d" % (name, i), mat, tuple(p + nx * 0.0015),
                         (0.003, seg * 0.99, height), bevel=0.0))
+    return out
+
+
+def vents(prefix, x, y0, z, n=3, w=0.026, gap=0.014, depth=0.010, facing='left'):
+    out = []
+    for i in range(n):
+        out.append(wbox("%s_%d" % (prefix, i), "EN_Ink",
+                        (x, y0 - i * (w + gap), z), (depth, w, 0.030), bevel=0.0))
     return out
 
 
@@ -237,10 +252,17 @@ def build_heavy():
                   bevel=0.003))
     P.append(wbox("rcv_side_r", "EN_Plate_White", (-0.056, 0.070, 0.040), (0.020, 0.26, 0.096),
                   bevel=0.003))
+    P.append(wbox("gas_block", "EN_Gunmetal", (0, -0.155, 0.034), (0.078, 0.120, 0.086),
+                  bevel=0.003))
+    P.append(wbox("barrel_nut", "EN_Frame", (0, -0.212, 0.030), (0.062, 0.036, 0.062),
+                  bevel=0.002))
     P.append(wcyl("shroud", "EN_Gunmetal", 0.026, 0.24, (0, -0.30, 0.030)))
     P.append(wbox("shroud_rib", "EN_Plate_White", (0, -0.30, 0.062), (0.050, 0.22, 0.016),
                   bevel=0.002))
-    P.append(wcyl("bore", "EN_Frame", 0.014, 0.06, (0, -0.44, 0.030)))
+    P.append(wcyl("bore", "EN_Frame", 0.014, 0.060, (0, -0.430, 0.030)))
+    P.append(wcyl("bore_tip", "EN_Plate_White", 0.019, 0.060, (0, -0.470, 0.030)))
+    P.append(wbox("butt_ext", "EN_Rubber", (0, 0.436, 0.026), (0.070, 0.040, 0.108),
+                  bevel=0.003))
     P.append(wbox("pump", "EN_Plate_White", (0, -0.20, -0.020), (0.086, 0.110, 0.062),
                   bevel=0.004))
     P.append(wbox("pump_haz", "EN_Hazard", (0, -0.20, -0.054), (0.070, 0.090, 0.006), bevel=0.0))
@@ -252,6 +274,14 @@ def build_heavy():
     P.append(wbox("trigger_guard", "EN_Gunmetal", (0, 0.060, -0.036), (0.038, 0.078, 0.016),
                   bevel=0.002))
     P.append(wbox("sight", "EN_Frame", (0, 0.010, 0.126), (0.046, 0.070, 0.040), bevel=0.003))
+    P.append(wbox("handle", "EN_Gunmetal", (0, -0.060, 0.166), (0.022, 0.150, 0.014), bevel=0.002))
+    P.append(wbox("handle_post_a", "EN_Gunmetal", (0, -0.126, 0.146), (0.020, 0.014, 0.036), bevel=0.001))
+    P.append(wbox("handle_post_b", "EN_Gunmetal", (0, 0.006, 0.146), (0.020, 0.014, 0.036), bevel=0.001))
+    P.append(wbox("shroud_slot_a", "EN_Ink", (0, -0.250, 0.030), (0.056, 0.030, 0.040), bevel=0.0))
+    P.append(wbox("shroud_slot_b", "EN_Ink", (0, -0.310, 0.030), (0.056, 0.030, 0.040), bevel=0.0))
+    P.append(wbox("shroud_brace", "EN_Gunmetal", (0, -0.280, 0.052), (0.040, 0.020, 0.014), bevel=0.001))
+    P += vents("vent_l", 0.058, -0.010, 0.026, 3, 0.022, 0.012, 0.014, 'left')
+    P += vents("vent_r", -0.058, -0.010, 0.026, 3, 0.022, 0.012, 0.014, 'right')
     P.append(wpanel("prt_l", mat, (0.0675, 0.075, 0.040), (0.250, 0.0625), 'left'))
     P.append(wpanel("prt_r", mat, (-0.0675, 0.075, 0.040), (0.250, 0.0625), 'right'))
     P += hazard_side("haz_l", (0.0675, -0.06, 0.040), 0.060, 0.080, 'left', 5)
@@ -296,6 +326,14 @@ def build_marksman():
                   bevel=0.002))
     P.append(wbox("bipod_hub", "EN_Gunmetal", (0, -0.30, -0.004), (0.038, 0.040, 0.028),
                   bevel=0.002))
+    for sgn in (1, -1):
+        P.append(wbox("truss_rail_%d" % sgn, "EN_Gunmetal", (sgn * 0.024, -0.300, 0.006),
+                      (0.010, 0.230, 0.014), bevel=0.001))
+        for i, ty in enumerate((-0.220, -0.300, -0.380)):
+            P.append(wbox("truss_strut_%d_%d" % (sgn, i), "EN_Gunmetal",
+                          (sgn * 0.024, ty, 0.012), (0.010, 0.012, 0.026), bevel=0.001))
+    P += vents("vent_l", 0.030, 0.040, 0.030, 3, 0.020, 0.012, 0.012, 'left')
+    P += vents("vent_r", -0.030, 0.040, 0.030, 3, 0.020, 0.012, 0.012, 'right')
     P.append(wbox("bipod_l", "EN_Gunmetal", (0.026, -0.33, -0.040), (0.010, 0.016, 0.086),
                   (0, 12, 0), bevel=0.001))
     P.append(wbox("bipod_r", "EN_Gunmetal", (-0.026, -0.33, -0.040), (0.010, 0.016, 0.086),
@@ -323,7 +361,7 @@ def build_weapon(name):
     for o in list(bpy.data.objects):
         if o.name.startswith(("rcv", "barrel", "brake", "stock", "butt", "grip", "mag_",
                               "optic", "scope", "rail", "hand_guard", "pump", "cheek",
-                              "bipod", "sight", "trigger", "acc_band", "prt_", "haz_",
+                              "bipod", "sight", "trigger", "truss_", "vent_", "handle", "sling", "shroud_", "acc_band", "prt_", "haz_",
                               "shroud", "bore",
                               "enemy_rifle", "enemy_heavy", "enemy_marksman",
                               "Grip", "Muzzle")):

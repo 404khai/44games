@@ -1,8 +1,8 @@
-## Placeholder bone posing for characters whose animation clips have not landed yet.
+## Placeholder bone posing for combat characters whose animation clips have not landed yet.
 ## Blends a small pose library (idle, aim, guard, reload, swings, stagger, death) plus a speed
 ## driven locomotion overlay onto any SkeletonProfileHumanoid rig. Clips replace it wholesale:
 ## CombatAnimation only drives this node when no combat AnimationTree parameters are present.
-class_name ProceduralPose
+class_name CombatPose
 extends Node
 
 const BONES_OF_INTEREST: Array[StringName] = [

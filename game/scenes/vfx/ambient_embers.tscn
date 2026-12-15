@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/fx/ambient_field.gd" id="1_vtybv"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_spark.gdshader" id="2_jwm0i"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jhtmw"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_jwm0i")
+shader_parameter/tint = Color(1, 0.41568628, 0.101960786, 1)
+shader_parameter/intensity = 2.4
+shader_parameter/edge_softness = 0.55
+shader_parameter/core = 1.2
+
+[sub_resource type="Gradient" id="Gradient_w2qmg"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_c83ds"]
+gradient = SubResource("Gradient_w2qmg")
+width = 128
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_1wsyn"]
+emission_shape = 3
+emission_box_extents = Vector3(3, 2.5, 3)
+direction = Vector3(0, 1, 0)
+spread = 35.0
+initial_velocity_min = 0.08
+initial_velocity_max = 0.35
+gravity = Vector3(0.1, 0.22, 0.05)
+color_ramp = SubResource("GradientTexture1D_c83ds")
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+turbulence_noise_scale = 2.0
+turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_hk6ph"]
+size = Vector2(0.014, 0.03)
+
+[node name="AmbientField" type="Node3D" unique_id=335202314]
+script = ExtResource("1_vtybv")
+box = Vector3(3, 2.5, 3)
+snap = 2.0
+follow_offset = Vector3(0, 1.25, 0)
+
+[node name="Field" type="GPUParticles3D" parent="." unique_id=1458195024]
+material_override = SubResource("ShaderMaterial_jhtmw")
+cast_shadow = 0
+amount = 26
+lifetime = 2.4
+preprocess = 2.4
+explosiveness = 1.0
+randomness = 0.6
+visibility_aabb = AABB(-3, -7.5, -3, 6, 15, 6)
+draw_order = 3
+process_material = SubResource("ParticleProcessMaterial_1wsyn")
+draw_pass_1 = SubResource("QuadMesh_hk6ph")

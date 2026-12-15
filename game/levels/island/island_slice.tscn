@@ -1,0 +1,91 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://environments/preset_exterior_haze.tscn" id="1_preset"]
+[ext_resource type="Script" path="res://scripts/level/island_slice.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/level/level_capture.gd" id="3_capture"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="5_pause"]
+
+[node name="IslandSlice" type="Node3D"]
+script = ExtResource("2_script")
+start_area = "drop"
+
+[node name="Lighting" parent="." instance=ExtResource("1_preset")]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" parent="UI" instance=ExtResource("4_hud")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PauseMenu" parent="." instance=ExtResource("5_pause")]
+process_mode = 3
+layer = 10
+
+[node name="Capture" type="Node3D" parent="."]
+script = ExtResource("3_capture")
+views = Array[Dictionary]([{
+"eye": Vector3(-96, 52.4, -196),
+"fov": 74.0,
+"ground": false,
+"name": "01_drop",
+"target": Vector3(-70, 46, -120)
+}, {
+"eye": Vector3(-62, 38.5, -98),
+"fov": 74.0,
+"ground": false,
+"name": "02_ridge",
+"target": Vector3(-34, 30, 14)
+}, {
+"eye": Vector3(-6, 9.2, 24),
+"fov": 74.0,
+"ground": false,
+"name": "03_marsh",
+"target": Vector3(58, 9.0, 44)
+}, {
+"eye": Vector3(88, 9.5, 56),
+"fov": 74.0,
+"ground": false,
+"name": "04_approach",
+"target": Vector3(118, 23, 120)
+}, {
+"eye": Vector3(118, 20.0, 114),
+"fov": 74.0,
+"ground": false,
+"name": "05_entry",
+"target": Vector3(114, 19.6, 134)
+}, {
+"eye": Vector3(112, 20.2, 126),
+"fov": 74.0,
+"ground": false,
+"name": "06_l0_hall",
+"target": Vector3(120, 19.4, 152)
+}, {
+"eye": Vector3(112, 12.2, 130),
+"fov": 74.0,
+"ground": false,
+"name": "07_l1_corridor",
+"target": Vector3(128, 11.4, 136)
+}, {
+"eye": Vector3(110, 4.2, 128),
+"fov": 74.0,
+"ground": false,
+"name": "08_l2_hall",
+"target": Vector3(126, 3.4, 148)
+}, {
+"eye": Vector3(131, 1.6, 143),
+"fov": 74.0,
+"ground": false,
+"name": "09_shaft",
+"target": Vector3(133, 16, 140)
+}, {
+"eye": Vector3(112, -4.1, 126),
+"fov": 74.0,
+"ground": false,
+"name": "10_bomb",
+"target": Vector3(114, -5.3, 138)
+}])

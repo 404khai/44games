@@ -44,7 +44,7 @@ const CLIPS := {
 
 var skeleton: Skeleton3D
 var animation_tree: AnimationTree
-var pose: ProceduralPose
+var pose: CombatPose
 var uses_real_clips := false
 var aim_blend := 0.0
 var speed_blend := 0.0
@@ -71,8 +71,8 @@ func attach(model: Node3D) -> void:
 	animation_tree = model.find_child("AnimationTree", true, false) as AnimationTree
 	uses_real_clips = animation_tree != null and _tree_has_combat_params(animation_tree)
 	if skeleton:
-		pose = ProceduralPose.new()
-		pose.name = "ProceduralPose"
+		pose = CombatPose.new()
+		pose.name = "CombatPose"
 		add_child(pose)
 		pose.bind(skeleton)
 
