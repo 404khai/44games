@@ -4,6 +4,7 @@ extends Node
 
 const ErrorCapture := preload("res://tests/error_capture.gd")
 const AnimationSuite := preload("res://tests/animation_suite.gd")
+const NeuromancerSuite := preload("res://tests/neuromancer_anim_suite.gd")
 const CombatSmoke := preload("res://tests/combat_smoke.gd")
 const SCAN_DIRS := ["res://scenes", "res://environments", "res://characters", "res://materials", "res://ui", "res://scripts", "res://combat"]
 const SCENE_DIRS := ["res://scenes", "res://environments", "res://scenes/combat"]
@@ -30,6 +31,7 @@ func _run() -> void:
 	await _cinematic_suite()
 	await _combat_suite()
 	await _animation_suite()
+	await _neuromancer_animation_suite()
 
 
 func _smoke_scene(path: String) -> void:
@@ -191,6 +193,24 @@ func _combat_suite() -> void:
 	await suite.run(Callable(self, "_check"))
 	suite.queue_free()
 	await get_tree().process_frame
+
+
+func _neuromancer_animation_suite() -> void:
+	var suite := NeuromancerSuite.new(get_tree())
+	await suite.run(_check_for(suite))
+
+
+## The per-suite check adapter: the suites keep their own tallies.
+func _check_for(suite: RefCounted) -> Callable:
+	return func(ok: bool, label: String) -> bool:
+		checks += 1
+		if not ok:
+			failures.append("neuromancer: " + label)
+			suite.failures.append(label)
+			print("  FAIL %s" % label)
+		elif OS.is_stdout_verbose():
+			print("  pass %s" % label)
+		return ok
 
 
 func _animation_suite() -> void:
