@@ -21,7 +21,7 @@ frames, and the hands are posed *onto* the kit rather than near it.
 | `art/scripts/neuromancer_attachments.py` | Prints the `BoneAttachment3D` child transforms for the scene, and measures how far the stow clips miss their mounts |
 | `art/scripts/render_neuromancer_animations.py` | EEVEE pose sheets **with the kit in hand**, at the lowest sample count that reads |
 | `art/blender/neuromancer_animations.blend` | Delivery file: the rig with every Action, fake-user tagged |
-| `game/assets/characters/neuromancer/animations/neuromancer_animations.glb` | Runtime animation set (skeleton + 102 clips, no mesh) |
+| `game/assets/characters/neuromancer/animations/neuromancer_animations.glb` | Runtime animation set (skeleton + 115 clips, no mesh) |
 | `game/assets/characters/neuromancer/animations/neuromancer_animations.json` | Manifest: clip name, group, frames, duration, loop flag, event track |
 | `game/assets/characters/neuromancer/animations/neuromancer_animation_library.tres` | Godot `AnimationLibrary`, remapped tracks + baked method tracks |
 | `game/scenes/characters/neuromancer_animation_tree.tres` | `AnimationNodeStateMachine` (48 states) |
@@ -107,7 +107,7 @@ bone is keyed on every frame, which is what keeps the baked IK and device holds 
 ## 5. The graph
 
 ```
-AnimationNodeStateMachine (48 states)
+AnimationNodeStateMachine (49 states)
 ├── locomotion    BlendTree: speed (BlendSpace1D) -> walk/jog/run/sprint (BlendSpace2D, 8-way)
 ├── crouch        BlendTree: move (BlendSpace2D: crouch idle + F/B/L/R)
 ├── tablet        BlendTree: speed (idle / walk / run with the slab in the off hand)
@@ -234,9 +234,9 @@ and the forearm mount is derived from the stow clip so the swap has nothing to p
 
 ## 8. Verification
 
-- `game/tests/run_smoke_tests.sh` runs `neuromancer_anim_suite.gd` from `smoke_test.gd`: all 102 clips
+- `game/tests/run_smoke_tests.sh` runs `neuromancer_anim_suite.gd` from `smoke_test.gd`: all 115 clips
   load with >20 bone tracks, lengths and loop modes match the manifest, every clip carries exactly
-  its event tracks, all 48 tree states are reached in order, the `BoneAttachment3D`s move the kit on
+  its event tracks, all 49 tree states are reached in order, the `BoneAttachment3D`s move the kit on
   the event frames, the trigger parameters exist and land in their states (and are cleared), and —
   the end-to-end check — **both hands sit within 10 cm of the deck's real grip markers** while the
   deck is at the chest station.
