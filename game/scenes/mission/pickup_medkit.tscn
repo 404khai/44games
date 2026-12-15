@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/pickup_item.gd" id="1_pick"]
+[ext_resource type="PackedScene" path="res://assets/props/medkit/medkit.glb" id="2_model"]
+
+[sub_resource type="SphereShape3D" id="PickShape"]
+radius = 0.38
+
+[node name="MedkitPickup" type="Area3D"]
+script = ExtResource("1_pick")
+kind = 0
+caption = "MED KIT"
+glint_color = Color(0.784314, 1, 0.117647, 1)
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Mesh" parent="Model" instance=ExtResource("2_model")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+shape = SubResource("PickShape")

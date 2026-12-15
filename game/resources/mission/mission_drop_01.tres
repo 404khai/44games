@@ -1,0 +1,119 @@
+[gd_resource type="Resource" script_class="MissionDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/objective_definition.gd" id="1_74y3i"]
+[ext_resource type="Script" path="res://scripts/mission/mission_definition.gd" id="2_xn2bh"]
+
+[sub_resource type="Resource" id="Resource_7yw7j"]
+script = ExtResource("1_74y3i")
+id = &"reach_facility"
+title = "REACH THE FACILITY"
+detail = "the apron gate reads every frame that crosses it."
+marker = &"facility_airlock"
+
+[sub_resource type="Resource" id="Resource_tbr2u"]
+script = ExtResource("1_74y3i")
+id = &"takedown_officer"
+title = "TAKE DOWN WD-00"
+detail = "the duty officer walks the atrium with the sector two key on his belt."
+kind = 3
+depends_on = Array[StringName]([&"reach_facility"])
+clearance_level = 1
+marker = &"officer"
+
+[sub_resource type="Resource" id="Resource_2ejhu"]
+script = ExtResource("1_74y3i")
+id = &"retrieve_chip"
+title = "RECOVER THE ID CHIP"
+detail = "pry the chip off the officer's rig. it is the only key to sector two."
+kind = 4
+depends_on = Array[StringName]([&"takedown_officer"])
+clearance_level = 2
+marker = &"chip"
+retry_hint = "THE BODY STILL HAS THE CHIP. GO BACK FOR IT."
+fail_message = "CHIP LEFT BEHIND - RETURN TO WD-00"
+volatile = true
+
+[sub_resource type="Resource" id="Resource_ah4g5"]
+script = ExtResource("1_74y3i")
+id = &"sector_clearance"
+title = "CLEAR SECTOR TWO"
+detail = "hold the chip to the door reader. the reader drops the lock."
+kind = 1
+depends_on = Array[StringName]([&"retrieve_chip"])
+required_items = Array[StringName]([&"chip"])
+clearance_level = 2
+marker = &"sector_door"
+retry_hint = "THE READER WANTS A T2 CHIP. WD-00 WAS CARRYING IT."
+fail_message = "CLEARANCE NOT PRESENTED - CHIP LEFT BEHIND"
+volatile = true
+
+[sub_resource type="Resource" id="Resource_oxxso"]
+script = ExtResource("1_74y3i")
+id = &"descend_levels"
+title = "DESCEND THREE DECKS"
+detail = "stair wells three, two, one. the charge sits under the boiler deck."
+kind = 2
+depends_on = Array[StringName]([&"sector_clearance"])
+required_count = 3
+clearance_level = 3
+marker = &"deck_three"
+
+[sub_resource type="Resource" id="Resource_xtjbr"]
+script = ExtResource("1_74y3i")
+id = &"bomb_chamber"
+title = "LOCATE THE CHARGE"
+detail = "a caged breacher in the boiler deck cradle. leave the cage closed."
+depends_on = Array[StringName]([&"descend_levels"])
+marker = &"bomb_chamber"
+
+[sub_resource type="Resource" id="Resource_wn1jg"]
+script = ExtResource("1_74y3i")
+id = &"retrieve_bomb"
+title = "LIFT THE CHARGE"
+detail = "both hands, off the cradle. the harness will take the weight."
+kind = 4
+depends_on = Array[StringName]([&"bomb_chamber"])
+marker = &"bomb"
+
+[sub_resource type="Resource" id="Resource_c7exs"]
+script = ExtResource("1_74y3i")
+id = &"extraction"
+title = "CARRY IT TO EXTRACTION"
+detail = "the pad on the apron takes the charge and calls the manta in."
+kind = 6
+depends_on = Array[StringName]([&"retrieve_bomb"])
+required_items = Array[StringName]([&"bomb"])
+marker = &"extraction"
+
+[sub_resource type="Resource" id="Resource_wrkxl"]
+script = ExtResource("1_74y3i")
+id = &"data_shards"
+title = "COLLECT DATA SHARDS"
+detail = "four logs are scattered through the vault. they persist between drops."
+kind = 7
+required_count = 4
+optional = true
+
+[sub_resource type="Resource" id="Resource_1sdsu"]
+script = ExtResource("1_74y3i")
+id = &"duty_log"
+title = "SLICE THE DUTY LOG"
+detail = "the atrium terminal still has WD-00's shift record on it."
+kind = 8
+depends_on = Array[StringName]([&"takedown_officer"])
+optional = true
+marker = &"duty_terminal"
+
+[resource]
+script = ExtResource("2_xn2bh")
+id = &"drop_01"
+codename = "DROP 01"
+title = "SALT VAULT"
+briefing = "the hatch opens over the north apron. salt vault sits under the marsh, three decks down. the charge is in the boiler deck and the sky is closing."
+objectives = Array[ExtResource("1_74y3i")]([SubResource("Resource_7yw7j"), SubResource("Resource_tbr2u"), SubResource("Resource_2ejhu"), SubResource("Resource_ah4g5"), SubResource("Resource_oxxso"), SubResource("Resource_xtjbr"), SubResource("Resource_wn1jg"), SubResource("Resource_c7exs"), SubResource("Resource_wrkxl"), SubResource("Resource_1sdsu")])
+final_objective = &"extraction"
+clearance_labels = {
+1: "T1 // APRON",
+2: "T2 // SEC-02",
+3: "T3 // BOILER DECK"
+}
