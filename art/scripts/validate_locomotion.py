@@ -610,13 +610,20 @@ def _clip_name(spec, gait, direction):
     """Killshot names his gaits differently from the rest of the cast."""
     p = spec["prefix"]
     if spec["kind"] == "runner" and p == "KS":
-        base = {"Walk": "KS_Loco_Walk", "Jog": "KS_Loco_Jog", "Run": "KS_Loco_Run",
-                "Sprint": "KS_Loco_Sprint", "Crouch": "KS_Loco_Crouch_Walk"}.get(gait)
-        if base is None:
-            return None
         if gait == "Crouch":
-            return "%s_%s" % (base, direction) if direction in ("F", "B", "L", "R") else None
-        return base
+            # the forward creep is his canonical one and carries no direction suffix; the rest are
+            # strafes, the way his standing set names them
+            if direction not in ("F", "B", "L", "R"):
+                return None
+            return "KS_Loco_Crouch_Walk" if direction == "F" else "KS_Loco_Crouch_Strafe_%s" % direction
+        if gait in ("Walk", "Run"):
+            # he names his strafes, so the side and back rows measure the clip that direction plays
+            # rather than the forward cycle four times over
+            return ("KS_Loco_%s" % gait if direction == "F"
+                    else "KS_Loco_Strafe_%s_%s" % (gait, direction))
+        if gait in ("Jog", "Sprint"):
+            return "KS_Loco_%s" % gait if direction == "F" else None
+        return None
     if spec["kind"] == "warden":
         if gait == "Crouch":
             return "%s_Crouch_%s" % (p, direction)

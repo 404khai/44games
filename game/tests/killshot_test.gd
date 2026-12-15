@@ -6,6 +6,8 @@ extends Node
 const SCENE := "res://characters/killshot/killshot.tscn"
 const PISTOL := "res://assets/weapons/pistol/pistol.glb"
 const RIFLE := "res://assets/weapons/rifle/rifle.glb"
+## The scene the level plays: Killshot's generated library under the shared Sentinel state machine.
+const SHARED_SCENE := "res://scenes/characters/killshot.tscn"
 const REQUIRED := [
 	"KS_Loco_Idle", "KS_Loco_Walk", "KS_Loco_Jog", "KS_Loco_Run", "KS_Loco_Sprint",
 	"KS_Loco_Idle_Pistol", "KS_Loco_Walk_Pistol", "KS_Loco_Jog_Pistol", "KS_Loco_Run_Pistol",
@@ -15,6 +17,11 @@ const REQUIRED := [
 	"KS_Loco_Strafe_Run_R", "KS_Loco_Strafe_Run_FL", "KS_Loco_Strafe_Run_FR", "KS_Loco_Strafe_Run_BL",
 	"KS_Loco_Strafe_Run_BR", "KS_Loco_Crouch_Idle", "KS_Loco_Crouch_Walk", "KS_Loco_Crouch_Strafe_F",
 	"KS_Loco_Crouch_Strafe_B", "KS_Loco_Crouch_Strafe_L", "KS_Loco_Crouch_Strafe_R",
+	"KS_Loco_Crouch_Strafe_FL", "KS_Loco_Crouch_Strafe_FR", "KS_Loco_Crouch_Strafe_BL",
+	"KS_Loco_Crouch_Strafe_BR", "KS_Loco_Crouch_Combat_Idle", "KS_Loco_Crouch_Combat_F",
+	"KS_Loco_Crouch_Combat_B", "KS_Loco_Crouch_Combat_L", "KS_Loco_Crouch_Combat_R",
+	"KS_Loco_Crouch_Turn_L", "KS_Loco_Crouch_Turn_R", "KS_Loco_Stand_To_Crouch",
+	"KS_Loco_Crouch_To_Stand",
 	"KS_Loco_Start_Walk", "KS_Loco_Start_Run", "KS_Loco_Start_Sprint", "KS_Loco_Stop_Walk",
 	"KS_Loco_Stop_Run", "KS_Loco_Stop_Sprint", "KS_Loco_Turn_L", "KS_Loco_Turn_R",
 	"KS_Trav_Jump_Takeoff", "KS_Trav_Airborne", "KS_Trav_Land_Soft", "KS_Trav_Land_Hard",
@@ -61,13 +68,48 @@ func _run() -> void:
 	var player: AnimationPlayer = model.get_node("AnimationPlayer")
 	var tree: AnimationTree = model.get_node("AnimationTree")
 	var clips := player.get_animation_list()
-	_check(clips.size() == 82, "82 clips exported (got %d)" % clips.size())
+	_check(clips.size() == 95, "95 clips exported (got %d)" % clips.size())
 	for name in REQUIRED:
 		_check(clips.has(name), "clip present: " + name)
 	_clip_quality(player, clips)
 	_tree_contract(tree)
 	_sockets_and_slot(ch, model, player)
+	_shared_tree(ch, player)
 	print("checks: %d" % checks)
+
+
+## The level does not play the scene above: it plays Killshot under the shared Sentinel state machine
+## (`scenes/characters/killshot.tscn`, built by `tools/build_runner_models.gd`). Every clip that
+## machine can ask for has to be in his library there, natively - the thirteen crouch states used to be
+## aliased to the nearest authored clip, and an alias is invisible in the graph, so this is the check
+## that catches the debt coming back.
+func _shared_tree(ch: Node3D, player: AnimationPlayer) -> void:
+	var packed: PackedScene = load(SHARED_SCENE)
+	if not _check(packed != null, "shared state machine scene loads " + SHARED_SCENE):
+		return
+	var node := packed.instantiate()
+	add_child(node)
+	var shared_player := node.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	var shared_tree := node.get_node_or_null("AnimationTree") as AnimationTree
+	if not _check(shared_player != null and shared_tree != null and shared_tree.tree_root != null,
+			"shared scene carries a player and a tree"):
+		node.queue_free()
+		return
+	var own_path := shared_player.get_animation_library(&"").resource_path
+	_check(own_path.contains("/characters/killshot/"),
+		"the shared scene plays Killshot's own library (%s)" % own_path)
+	var wanted: Array[StringName] = []
+	AnimationClipFill.clips(shared_tree.tree_root, wanted)
+	var missing: Array[String] = []
+	for clip in wanted:
+		if not shared_player.has_animation(clip):
+			missing.append(String(clip))
+	_check(wanted.size() >= 90, "shared machine names its clips (%d)" % wanted.size())
+	_check(missing.is_empty(), "his library resolves all %d shared clips (missing %s)"
+			% [wanted.size(), str(missing)])
+	var filled := AnimationClipFill.fill(shared_player, shared_tree, {})
+	_check(filled.is_empty(), "nothing is stood in for him in the shared machine (%s)" % str(filled))
+	node.queue_free()
 
 ## Every clip must be in-place (hips carry the bob, no root travel), sampled on the 30 fps grid,
 ## and actually move the rig - a clip with a single pose would ship as a dead state.

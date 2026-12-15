@@ -348,10 +348,23 @@ func _runner_models() -> void:
 		await _frames(2)
 		var trees := model_scene.find_children("*", "AnimationTree", true, false)
 		_check(trees.size() > 0, "%s has an animation tree" % id)
+		# Whose clips it actually plays. An exported library can be written over another runner's
+		# file, and the shared state machine means a scene wired to the wrong library still resolves
+		# every clip name - the runner just animates as his brother. Two threads have now shipped
+		# that, so the library each scene points at has to be its own runner's, by path.
 		if trees.size() > 0:
 			var tree := trees[0] as AnimationTree
 			var clip_player := tree.get_node_or_null(tree.anim_player) as AnimationPlayer
 			_check(clip_player != null, "%s animation tree is wired to a player" % id)
+			# Whose clips it actually plays. An exported library can be written over another
+			# runner's file, and because the state machine is shared a scene wired to the wrong
+			# library still resolves every clip name - the runner just animates as his brother. Two
+			# threads have shipped that, so the library the tree's own player carries has to belong
+			# to this runner, by path.
+			if clip_player:
+				var own := clip_player.get_animation_library(&"").resource_path
+				_check(own.contains("/characters/%s/" % id) or own.contains("/characters/%s/animations/" % id),
+					"%s plays its own animation library (%s)" % [id, own])
 			var clips: Array[StringName] = []
 			_collect_animations(tree.tree_root, clips)
 			_check(clips.size() > 40, "%s state machine names its clips (%d)" % [id, clips.size()])
