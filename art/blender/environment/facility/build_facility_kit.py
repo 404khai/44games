@@ -452,6 +452,24 @@ def perimeter_wall(name="perimeter_wall_4x4", height=5.0):
     return p.finish()
 
 
+def perimeter_footing(name="perimeter_footing_4x4", height=4.5):
+    """The battered concrete footing under the perimeter: the compound stands on it, so the wall
+    never floats where the ground falls away to the marsh. Origin at the bottom, 4 m module."""
+    p = Piece(name, ["M_ConcreteDark", "M_Concrete", "M_Hazard", "M_Void"])
+    p.box((MODULE + 0.1, 1.5, height), (0, 0, height * 0.5), material="M_ConcreteDark",
+          bevel=0.02)
+    p.box((MODULE + 0.2, 1.1, height * 0.7), (0, 0, height * 0.35), material="M_Concrete",
+          bevel=0.02)
+    p.box((MODULE + 0.05, 1.05, 0.30), (0, 0, height - 0.15), material="M_ConcreteDark",
+          bevel=0.012)
+    # Weathering: two water-line courses and a drain slot, so a tall footing reads as poured.
+    for z in (1.4, 2.6):
+        p.box((MODULE + 0.12, 1.06, 0.06), (0, 0, z), material="M_Void", bevel=0.004)
+    p.box((0.5, 1.2, 0.5), (-1.4, 0, height - 0.55), material="M_Void", bevel=0.01)
+    p.hazard_band(MODULE, 0.06, (0, -0.56, height - 0.42), axis="x", stripe=0.3, gap=0.3)
+    return p.finish()
+
+
 def fence(name="fence_4m"):
     """A 4.3 m fence bay: two posts, three rails, 18 vertical bars and four wire courses, so the
     panel reads as mesh at 20 m and as structure at 1 m. This is the climbable piece."""
@@ -858,6 +876,7 @@ def build() -> None:
         cover("cover_low", 1.0),
         cover("cover_high", 1.6),
         perimeter_wall(),
+        perimeter_footing(),
         fence(),
         fence_arm(),
         fence_walk(),

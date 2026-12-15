@@ -79,6 +79,7 @@ var _lift: ServiceLift
 var _spawner: Node3D
 var _world_env: WorldEnvironment
 var _sun: DirectionalLight3D
+var _world_envs: Array[WorldEnvironment] = []
 var _exterior_env: Environment
 var _interior_env: Environment
 var _inside := false
@@ -176,10 +177,13 @@ func _lighting() -> void:
 			break
 	_world_env = null
 	_sun = null
-	for node in _world.find_children("*", "WorldEnvironment", true, false):
-		_world_env = node as WorldEnvironment
-		break
-	for node in _world.find_children("*", "DirectionalLight3D", true, false):
+	# The preset brings its own WorldEnvironment and sun and hangs them off the level root, not off
+	# `_world`, so the search has to start here or the interior/exterior split never finds them.
+	_world_envs.clear()
+	for node in find_children("*", "WorldEnvironment", true, false):
+		_world_envs.append(node as WorldEnvironment)
+	_world_env = _world_envs[0] if not _world_envs.is_empty() else null
+	for node in find_children("*", "DirectionalLight3D", true, false):
 		_sun = node as DirectionalLight3D
 		break
 	if _world_env == null:
@@ -991,9 +995,17 @@ func _apply_debug_objective() -> void:
 func _physics_process(_delta: float) -> void:
 	if player and player.global_position.y < kill_height:
 		_respawn()
-	if player == null or _world_env == null:
+	if player == null:
 		return
-	var local := player.global_position - LevelParts.FACILITY_ORIGIN
+	apply_area_environment(player.global_position)
+
+
+## The exterior/interior split is a function of where the viewer is, so the capture camera and the
+## runner share one rule and a still can never show an interior under the exterior preset.
+func apply_area_environment(at: Vector3) -> void:
+	if _world_env == null:
+		return
+	var local := at - LevelParts.FACILITY_ORIGIN
 	# Underground (below the yard) or inside one of the works' buildings: the compound's yards
 	# stay in the exterior preset.
 	var underground := local.y < -1.0
@@ -1008,8 +1020,21 @@ func _physics_process(_delta: float) -> void:
 		_world_env.environment = _interior_env if inside else _exterior_env
 		if _sun:
 			_sun.visible = not inside
+		# Every WorldEnvironment in the level takes the same resource: the preset scene brings one
+		# and the assembled world can bring another, and only one of them ends up driving the frame.
+		for node in _world_envs:
+			node.environment = _world_env.environment
 		if _hud:
 			_hud.set_lighting_name("Facility interior" if inside else "Island exterior")
+
+
+## Which preset the level is rendering under, for the suites and the capture rig.
+func area_is_interior() -> bool:
+	return _inside
+
+
+func active_environment() -> Environment:
+	return _world_env.environment if _world_env else null
 
 
 func _respawn() -> void:

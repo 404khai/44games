@@ -66,6 +66,15 @@ func _ready() -> void:
 	call_deferred(&"_run")
 
 
+## The level owns the lighting split; a camera on the service deck has to ask for the interior
+## preset the same way a runner standing there would.
+func _apply_area_lighting(at: Vector3) -> void:
+	for node in get_children():
+		if node.has_method(&"apply_area_environment"):
+			node.apply_area_environment(at)
+			return
+
+
 func _arg_value(args: PackedStringArray, key: String, fallback: String) -> String:
 	for i in args.size():
 		if args[i] == key and i + 1 < args.size():
@@ -94,6 +103,7 @@ func _run() -> void:
 		camera.fov = v.get("fov", 74.0)
 		camera.global_position = eye
 		camera.look_at(target, Vector3.UP)
+		_apply_area_lighting(eye)
 		for i in settle_frames:
 			await get_tree().process_frame
 		if _bench:
@@ -139,6 +149,7 @@ func _play_route() -> void:
 		camera.global_position = eye
 		if eye.distance_to(target) > 0.1:
 			camera.look_at(target, Vector3.UP)
+		_apply_area_lighting(eye)
 		await get_tree().process_frame
 	print("[capture] route played: %.1f s" % _route_seconds)
 	get_tree().quit(0)

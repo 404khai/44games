@@ -40,6 +40,7 @@ func build() -> Dictionary:
 	_motor_pool()
 	_plant_annex()
 	_links()
+	_insertion_apron()
 	_yard_services()
 	_overhead()
 	_lighting()
@@ -89,12 +90,14 @@ func _perimeter() -> void:
 	# North edge, west to east: wall, fence run, gate, fence run, wall.
 	for i in range(-8, -4):
 		asm.wall_at(Vector2i(i, -4), RoomBuilder.Side.NORTH, 0.0, WALL_PIECE)
+		_footing(Vector2i(i, -4), RoomBuilder.Side.NORTH)
 	var west_run: Array = []
 	for i in range(-4, 2):
 		west_run.append(Vector2i(i, -4))
 	var bays := fence.run(west_run, RoomBuilder.Side.NORTH,
 			{"ladder_at": 1, "climb_at": 2, "gate_at": -1})
 	for bay in bays:
+		_footing(bay["cell"], RoomBuilder.Side.NORTH)
 		if bay["ladder"]:
 			hooks["fence_ladder"] = bay["outside"]
 			hooks["fence_walk"] = bay["inside"]
@@ -102,27 +105,42 @@ func _perimeter() -> void:
 			hooks["fence_climb"] = bay["outside"]
 	# The service gate sits between the two fence runs.
 	var gate := fence.run([Vector2i(2, -4)], RoomBuilder.Side.NORTH, {"gate_at": 0, "arm": false})
+	_footing(gate[0]["cell"], RoomBuilder.Side.NORTH)
 	hooks["compound_gate"] = gate[0]["outside"]
 	hooks["gate_line"] = gate[0]["line"]
 	var east_run: Array = []
 	for i in range(3, 8):
 		east_run.append(Vector2i(i, -4))
 	var arm_bays := fence.run(east_run, RoomBuilder.Side.NORTH, {})
+	for bay in arm_bays:
+		_footing(bay["cell"], RoomBuilder.Side.NORTH)
 	hooks["fence_burst"] = arm_bays[3]["outside"]
 	hooks["fence_top"] = arm_bays[3]["inside"]
 	for i in range(8, 16):
 		asm.wall_at(Vector2i(i, -4), RoomBuilder.Side.NORTH, 0.0, WALL_PIECE)
+		_footing(Vector2i(i, -4), RoomBuilder.Side.NORTH)
 
 	# West, east and south walls: poured, with a capped corner at each end.
-	for j in range(-3, 10):
+	for j in range(-4, 10):
 		asm.wall_at(Vector2i(-8, j), RoomBuilder.Side.WEST, 0.0, WALL_PIECE)
+		_footing(Vector2i(-8, j), RoomBuilder.Side.WEST)
 		asm.wall_at(Vector2i(15, j), RoomBuilder.Side.EAST, 0.0, WALL_PIECE)
-	for i in range(-7, 15):
+		_footing(Vector2i(15, j), RoomBuilder.Side.EAST)
+	for i in range(-8, 16):
 		asm.wall_at(Vector2i(i, 9), RoomBuilder.Side.SOUTH, 0.0, WALL_PIECE)
+		_footing(Vector2i(i, 9), RoomBuilder.Side.SOUTH)
 	# Wall lamps along the outside of the north wall: the compound has to be legible from the
 	# approach at night, so the wall carries its own light and not just bulk.
 	for i in range(-7, 15, 3):
 		asm.light(Vector3(i * M + 2.0, 4.6, -15.4), Color("FFB25C"), 1.4, 9.0, false)
+
+
+## The battered footing that grounds a perimeter module. Every wall and fence bay on the compound
+## edge gets one: the marsh falls away under the north and west walls, and a wall that ends in air
+## is the one thing that makes a bastion read as a floating slab.
+func _footing(cell: Vector2i, side: int) -> void:
+	var xf := asm.edge_xform(cell, side, -4.5)
+	asm.place("perimeter_footing_4x4", xf, false)
 
 
 ## The service gate: a guard post on each side, a boom, hazard striping on the apron and the
@@ -153,7 +171,7 @@ func _motor_pool() -> void:
 	asm.wall_run(rect, RoomBuilder.Side.NORTH, 0.0, "wall_4x4")
 	# East face: two open roller bays onto the yard, wall elsewhere.
 	for j in range(0, 5):
-		if j == 1 or j == 3:
+		if j == 1 or j == 2 or j == 3:
 			asm.doorway(Vector2i(-4, j), RoomBuilder.Side.EAST, 0.0)
 		else:
 			asm.wall_at(Vector2i(-4, j), RoomBuilder.Side.EAST, 0.0, "wall_4x4")
@@ -180,7 +198,7 @@ func _motor_pool() -> void:
 ## The plant annex: a boiler house against the east wall with two stacks, a turbine deck and the
 ## conveyor head that feeds the works.
 func _plant_annex() -> void:
-	var rect := Rect2i(11, 0, 4, 5)
+	var rect := Rect2i(11, 0, 5, 5)
 	asm.floor_rect(rect, 0.0)
 	asm.ceiling_rect(rect, 4.0)
 	asm.wall_run(rect, RoomBuilder.Side.NORTH, 0.0, "wall_4x4")
@@ -240,7 +258,6 @@ func _links() -> void:
 		for sy in [-1, 1]:
 			asm.place_at("wall_4x4", Vector3(x + 2.0, 0.0, 10.0 + sy * 2.0), 0.0)
 		asm.place_at("ceiling_4x4", Vector3(x + 2.0, 3.4, 10.0), 0.0)
-		asm.place_at("floor_4x4", Vector3(x + 2.0, 0.0, 10.0), 0.0)
 	asm.place_at("ceiling_4x4", Vector3(-11.0, 3.4, 10.0), 0.0)
 	asm.light(Vector3(-6.0, 3.0, 10.0), Color("E8EEF2"), 1.6, 8.0, false)
 	asm.sign("TO WORKS", Vector3(-11.9, 2.2, 8.1), 0.0, 70, Color("C8FF1E"), true)
@@ -296,6 +313,91 @@ func _yard_services() -> void:
 	_lift_head()
 	hooks["yard"] = asm.grid_origin + Vector3(26.0, 0.1, -4.0)
 	hooks["south_yard"] = asm.grid_origin + Vector3(30.0, 0.1, 30.0)
+
+
+## The insertion apron: the drop plate outside the north fence. Khai's "land on the edge of the
+## complex" — the runner touches down on poured concrete in the grass under the wall, with the
+## gate to the west, the crates that make the burst over the fence to the east, and the works
+## reading over the coping. The plate sits at compound level so the fence is the 4.3 m climb the
+## parkour is tuned for, and it is carried down to the falling ground by two courses of footing.
+func _insertion_apron() -> void:
+	var plate := Rect2i(4, -8, 5, 3)
+	asm.floor_rect(plate, 0.0)
+	for i in range(plate.position.x, plate.end.x):
+		asm.place("floor_4x4_hazard", asm.cell_xform(Vector2i(i, -5), 0.0))
+		for row in [-9.0, -4.5]:
+			asm.place("perimeter_footing_4x4",
+					asm.edge_xform(Vector2i(i, plate.position.y), RoomBuilder.Side.NORTH, row), false)
+	for j in range(plate.position.y, -5):
+		for row in [-9.0, -4.5]:
+			asm.place("perimeter_footing_4x4",
+					asm.edge_xform(Vector2i(plate.position.x, j), RoomBuilder.Side.WEST, row), false)
+			asm.place("perimeter_footing_4x4",
+					asm.edge_xform(Vector2i(plate.end.x - 1, j), RoomBuilder.Side.EAST, row), false)
+	var centre := Vector3(26.0, 0.0, -26.0)
+	asm.decal("res://materials/textures/decal_hazard.png", centre + Vector3(0.0, 0.06, 0.0), 0.0,
+			Vector3(10.0, 1.0, 8.0))
+	asm.sign("LZ // 00", centre + Vector3(0.0, 2.6, -5.6), 0.0, 140, Color("C8FF1E"))
+	asm.sign("DROP 01 // manta", centre + Vector3(0.0, 1.4, -5.4), 0.0, 76, Color("FF6A1A"), true)
+	asm.sign("FACILITY EDGE // 04", centre + Vector3(-7.8, 2.2, 0.0), -PI * 0.5, 72,
+			Color("E6E8E3"), true)
+	asm.prop("crate_1_2", centre + Vector3(-4.2, 0.0, 3.0), 0.3)
+	asm.prop("crate_1_2", centre + Vector3(-3.0, 0.0, 3.2), 0.1)
+	asm.prop("barrel", centre + Vector3(4.6, 0.0, 2.4), 0.0)
+	asm.prop("cover_low", centre + Vector3(2.0, 0.0, 4.4), 0.0)
+	asm.prop("guard_post", centre + Vector3(-6.6, 0.0, 4.6), PI * 0.5)
+	asm.light(centre + Vector3(0.0, 4.4, -1.0), Color("C8FF1E"), 2.4, 12.0, false)
+	asm.light(centre + Vector3(0.0, 4.4, 4.4), Color("E8EEF2"), 2.0, 10.0, true)
+	# Cover at the plate edge: the tall grass and the pines the drop lands in.
+	_growth(Vector3(26.0, 0.0, -30.0), 9, 5.0)
+	hooks["drop"] = asm.grid_origin + Vector3(26.0, 0.25, -25.0)
+	hooks["insertion"] = asm.grid_origin + Vector3(26.0, 0.25, -25.0)
+
+
+## Reed clumps and umbrella pines around the plate: the drop has to land in cover, not on a slab in
+## the open, and the pines are what give the wall its scale when the runner looks up.
+func _growth(at: Vector3, pines: int, spread: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4407
+	var pine := _mesh("res://assets/environment/vegetation/pine_a.glb", "pine_a_lod0")
+	var reed := _mesh("res://assets/environment/vegetation/reed_a.glb", "reed_a_lod0")
+	if pine:
+		for i in pines:
+			var node := MeshInstance3D.new()
+			node.mesh = pine
+			node.position = asm.grid_origin + at + Vector3(rng.randf_range(-spread, spread), -1.0,
+					rng.randf_range(-spread * 0.6, spread * 0.6))
+			node.rotation.y = rng.randf() * TAU
+			node.scale = Vector3.ONE * rng.randf_range(1.0, 1.5)
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			asm.parent.add_child(node)
+	if reed:
+		for i in 26:
+			var node := MeshInstance3D.new()
+			node.mesh = reed
+			node.position = asm.grid_origin + at + Vector3(rng.randf_range(-spread - 4.0, spread + 4.0),
+					0.0, rng.randf_range(-spread, spread))
+			node.rotation.y = rng.randf() * TAU
+			node.scale = Vector3.ONE * rng.randf_range(0.8, 1.5)
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			asm.parent.add_child(node)
+
+
+func _mesh(path: String, node_name: String) -> Mesh:
+	if not ResourceLoader.exists(path):
+		return null
+	var packed: PackedScene = load(path)
+	if packed == null:
+		return null
+	var root := packed.instantiate()
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi.name == node_name and mi.mesh:
+			var mesh := mi.mesh
+			root.free()
+			return mesh
+	root.free()
+	return null
 
 
 ## A winding headframe over the lift shaft: four raked legs, a sheave deck at 14 m, hazard bands

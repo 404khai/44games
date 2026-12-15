@@ -122,7 +122,11 @@ func _stair_tower() -> void:
 		for j in range(2):
 			for i in range(2):
 				var cell := Vector2i(TOWER.position.x + i, TOWER.position.y + j)
-				asm.place("wall_4x4_concrete", asm.edge_xform(cell, RoomBuilder.Side.NORTH, band))
+				# The two cells share the z = 28 line: north walls only on the north cell, so the
+				# tower has one wall per line instead of two coplanar ones.
+				if j == 0:
+					asm.place("wall_4x4_concrete",
+							asm.edge_xform(cell, RoomBuilder.Side.NORTH, band))
 				asm.place("wall_4x4_concrete", asm.edge_xform(cell, RoomBuilder.Side.SOUTH, band))
 			# East wall: the U1 and U2 landings open off it.
 			var east := Vector2i(TOWER.position.x + 1, TOWER.position.y + j)
@@ -135,12 +139,18 @@ func _stair_tower() -> void:
 			if band != L3:
 				var west := Vector2i(TOWER.position.x, TOWER.position.y + j)
 				asm.place("wall_4x4_concrete", asm.edge_xform(west, RoomBuilder.Side.WEST, band))
-		if band >= U1:
+		if band == L3 or band == L3 - 8.0:
 			asm.stair_at(Vector3(x0 + 7.6, band - 4.0, z0 + 2.0), PI * 0.5)
 			asm.place_at("catwalk_4m", Vector3(x0 + 7.4, band - 4.05, z0 + 4.0), PI * 0.5)
 			asm.stair_at(Vector3(x0 + 1.2, band - 8.0, z0 + 6.0), -PI * 0.5)
 			asm.place_at("catwalk_4m", Vector3(x0 + 1.0, band - 7.98, z0 + 6.0), PI * 0.5)
-			asm.place_at("floor_4x4_hazard", Vector3(x0 + 4.0, band - 8.0, z0 + 6.0), 0.0)
+			# The landing has to be a floor, not a tile: the whole 8 x 8 tower is floored at every
+			# two-band landing, or the last step of the descent is a ledge over a well.
+			for lj in range(2):
+				for li in range(2):
+					asm.place("floor_4x4_hazard",
+							asm.cell_xform(Vector2i(TOWER.position.x + li, TOWER.position.y + lj),
+									band - 8.0))
 			asm.light(Vector3(x0 + 4.0, band - 1.0, z0 + 4.0), Color("22E0D6"), 2.0, 9.0, true)
 			asm.sign("DN %d" % int(band - 8.0), Vector3(x0 + 0.06, band - 2.2, z0 + 6.0),
 					-PI * 0.5, 96, Color("C8FF1E"), true)
@@ -201,6 +211,11 @@ func _service_shaft() -> void:
 	area.transform = Transform3D(Basis(Vector3.UP, PI * 0.5),
 			asm.grid_origin + Vector3(x0 + 1.9, U1, z0 + 4.0))
 	asm.parent.add_child(area)
+	# The foot of the drop is a floor and a doorway into the sump room, not a well.
+	for lj in range(2):
+		for li in range(2):
+			asm.place("floor_4x4_hazard",
+					asm.cell_xform(Vector2i(SHAFT.position.x + li, SHAFT.position.y + lj), U1))
 	asm.sign("UP // CORE", Vector3(x0 + 0.06, U1 + 2.2, z0 + 4.0), -PI * 0.5, 92,
 			Color("C8FF1E"), true)
 	hooks["service_shaft"] = asm.grid_origin + Vector3(x0 + 4.0, U1 + 0.1, z0 + 4.0)
@@ -251,7 +266,8 @@ func _u1() -> void:
 	# merged mesh has one wall per edge rather than two shells back to back.
 	_room(lobby, U1, LOW, {}, {RoomBuilder.Side.WEST: [0, 1], RoomBuilder.Side.NORTH: [0, 1],
 			RoomBuilder.Side.SOUTH: [0, 1], RoomBuilder.Side.EAST: [0]})
-	_room(sump, U1, LOW, {RoomBuilder.Side.SOUTH: [0]},
+	_room(sump, U1, LOW,
+			{RoomBuilder.Side.SOUTH: [0], RoomBuilder.Side.WEST: [1]},
 			{RoomBuilder.Side.EAST: [0, 1]})
 	_room(gallery, U1, LOW, {RoomBuilder.Side.WEST: [0]},
 			{RoomBuilder.Side.NORTH: [0, 1, 2, 3]})
@@ -348,14 +364,14 @@ func _u2() -> void:
 	# The anteroom: the lock. A poured vault frame with its disc standing open behind the sector
 	# door, hazard floor, the depth stencil and the board that explains what is behind it.
 	_landing(_cell_point(anteroom, 0, 0), "-40 m", "U2 // SECURE", Color("FF2A3D"))
-	asm.place_at("vault_door", _local(44.0, U2, 28.0), -PI * 0.5)
+	asm.place_at("vault_door", _local(44.0, U2, 26.0), -PI * 0.5)
 	asm.prop("cover_high", _local(41.0, U2, 24.6), 0.0)
 	asm.prop("cover_low", _local(38.0, U2, 29.0), PI * 0.5)
 	asm.light(_local(40.0, U2 + 2.7, 28.0), Color("FF2A3D"), 1.6, 8.0, false)
-	asm.sign("VAULT 02 // SECURE", _local(43.9, U2 + 2.2, 26.0), -PI * 0.5, 66, Color("FF2A3D"),
+	asm.sign("VAULT 02 // SECURE", _local(43.9, U2 + 2.2, 29.0), -PI * 0.5, 66, Color("FF2A3D"),
 			true)
-	asm.sign("T2 CLEARANCE", _local(43.9, U2 + 1.3, 26.0), -PI * 0.5, 44, Color("FFD21F"), true)
-	hooks["vault_gate"] = asm.grid_origin + Vector3(44.0, U2 + 1.0, 28.0)
+	asm.sign("T2 CLEARANCE", _local(43.9, U2 + 1.3, 29.0), -PI * 0.5, 44, Color("FFD21F"), true)
+	hooks["vault_gate"] = asm.grid_origin + Vector3(44.0, U2, 26.0)
 
 	# Records: lockers, a desk and the duty terminal — the paper trail that explains the vault.
 	for i in 3:
@@ -399,7 +415,7 @@ func _u2() -> void:
 	asm.prop("terminal_console", _local(58.0, U2, 24.0), PI * 0.5)
 	asm.prop("terminal_console", _local(66.0, U2, 24.0), -PI * 0.5)
 	asm.prop("cover_high", _local(58.4, U2, 28.6), PI * 0.5)
-	asm.spot(_local(62.0, U2 + CHAMBER_H - 0.3, 26.0), Color("FFE7C4"), 7.0, 16.0, 46.0)
+	asm.spot(_local(62.0, U2 + CHAMBER_H - 0.3, 26.0), Color("FFE7C4"), 5.8, 16.0, 46.0)
 	for bx in [58.5, 65.5]:
 		asm.light(_local(bx, U2 + 3.0, 30.0), Color("FF2A3D"), 1.2, 9.0, true)
 	asm.sign("ORDNANCE // CORE 02", _local(62.0, U2 + 2.9, 31.9), 0.0, 84, Color("FFD21F"), true)

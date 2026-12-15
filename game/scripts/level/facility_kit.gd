@@ -57,6 +57,7 @@ const COLLIDERS := {
 	"terminal_console": [[Vector3(1.5, 1.2, 0.72), Vector3(0, 0.6, 0)]],
 	# --- compound -------------------------------------------------------------------------------
 	"perimeter_wall_4x4": [[Vector3(4.0, 5.3, 0.66), Vector3(0, 2.55, 0)]],
+	"perimeter_footing_4x4": [],
 	# The panel collides to 3.9 m: the walkway deck at 4.05 is where a climb tops out, so the
 	# mantle has to be able to pass over the panel it just climbed.
 	"fence_4m": [[Vector3(4.0, 3.9, 0.14), Vector3(0, 1.95, 0)]],

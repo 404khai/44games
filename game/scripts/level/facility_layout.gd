@@ -462,8 +462,9 @@ func _build_l3() -> void:
 	asm.prop("cover_high", Vector3(20.0, y, 8.0), PI * 0.5)
 	asm.prop("cover_low", Vector3(20.0, y, 24.0), 0.0)
 	asm.sign("07 // CORE", Vector3(0.14, y + 3.0, 12.0), PI * 0.5, 220, Color("FF2A3D"))
-	asm.sign("ORDNANCE // DO NOT SEAL", Vector3(14.0, y + 5.4, 30.14), PI, 90, Color("FFD21F"), true)
+	asm.sign("ORDNANCE STORE // 07", Vector3(14.0, y + 5.4, 30.14), PI, 90, Color("FFD21F"), true)
 	asm.decal("res://materials/textures/decal_hazard.png", Vector3(14.0, y + 0.06, 20.0), 0.0,
 			Vector3(12, 1, 4))
-	hooks["bomb"] = asm.grid_origin + Vector3(14.0, y + 0.75, 16.0)
-	hooks["chamber"] = asm.grid_origin + Vector3(14.0, y + 0.1, 12.0)
+	# The charge moved to the secure deck: this hall is the store that used to hold it, and it
+	# publishes no bomb anchor (the sub-levels' anchors are the authoritative ones).
+	hooks["store"] = asm.grid_origin + Vector3(14.0, y + 0.1, 12.0)

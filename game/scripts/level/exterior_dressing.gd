@@ -194,9 +194,11 @@ func _facility_approach() -> void:
 	var y := float(pad["height"])
 	# Two emplacements covering the ramp, angled at the approach. Both sit on the terrain they stand
 	# on rather than at pad height, so they never float over the slope.
-	for spot in [Vector2(cx - 30.0, cz - 12.0), Vector2(cx - 26.0, cz - 30.0)]:
+	# The compound now stands where these used to be, so the pair covering the ramp sit outside
+	# the wall on the approach, not inside the motor pool.
+	for spot in [Vector2(cx - 52.0, cz - 34.0), Vector2(cx - 44.0, cz - 48.0)]:
 		var g := _ground(spot.x, spot.y)
-		asm.prop("emplacement", g + Vector3(0, -0.35, 0), 0.35 if spot.x > cx - 28.0 else -0.2)
+		asm.prop("emplacement", g + Vector3(0, -0.35, 0), 0.35 if spot.x > cx - 48.0 else -0.2)
 	# Perimeter posts marching along the apron, each sunk to its own ground height.
 	for i in 8:
 		var p := _ground(cx - 40.0 + i * 4.5, cz - 40.0)

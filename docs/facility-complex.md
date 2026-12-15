@@ -32,9 +32,14 @@ Cell (i, j) of the grid covers x ∈ [4i, 4i+4], z ∈ [4j, 4j+4]; `LevelParts.F
   boiler house, a fuel farm in the south-west corner.
 * **Light**: five `floodlight_mast` masts with real spots aimed into the yard, plus wall lamps along
   the north face. The compound is lit like a working site at night, not a flat wash.
+* **Insertion apron**: the drop lands on a poured plate outside the north fence at compound level
+  (`hooks["drop"]`, `hooks["insertion"]`), 9 m clear of the wire, in reed clumps and umbrella pines,
+  with the gate 12 m west and the burst crate stack 9 m east — so the first thing the runner does is
+  look up at the wall and pick a way over it. Two courses of footing carry the plate down to the
+  ground that falls away north of the pad.
 * **Anchors**: `compound_gate`, `gate_line`, `fence_ladder`, `fence_climb`, `fence_burst`,
-  `fence_walk`, `yard`, `south_yard`, `motor_pool`, `motor_door`, `plant`, `lift_head`,
-  `lift_shaft`, `west_link`.
+  `fence_walk`, `drop`, `insertion`, `yard`, `south_yard`, `motor_pool`, `motor_door`, `plant`,
+  `lift_head`, `lift_shaft`, `west_link`.
 
 ## The fence, and the three ways over it
 
@@ -76,7 +81,7 @@ room with the shaft landing. Ceilings are 3.0 m, walls are `wall_4x4_low`, the l
 practicals, and the deck is wet: pools, drips and spark emitters.
 
 `U2 secure` is containment: a vault anteroom with the disc door standing open behind the sector
-airlock, a records room, a containment hall with six cell fronts, and the bomb chamber — the charge
+airlock, a records room, a containment hall with three cell fronts, and the bomb chamber — the charge
 now sits at −40 m, in a 3.6 m chamber with one warm light and hazard everywhere. Ceilings are 3.0 m
 (3.6 in the chamber).
 
@@ -96,10 +101,10 @@ in engine with lavapipe (software Vulkan, so frame times say nothing about a GPU
 
 | Area | Triangles | Lights | Merged meshes |
 |---|---|---|---|
-| Works (L0–L3) | 626,696 | 88 | 105 |
-| Compound | 216,376 | 20 | 20 |
-| Sub-levels | 122,132 | 37 | 70 |
-| **Total** | **965,204** | **145** | **195** |
+| Works (L0–L3) | 672,896 | 87 | 105 |
+| Compound | 261,080 | 20 | 20 |
+| Sub-levels | 123,628 | 36 | 70 |
+| **Total** | **1,057,604** | **143** | **195** |
 
 The sub-levels are the cheap area on purpose: they are enclosed, so their cost is triangles and
 lights with no distance geometry, and their lighting is strips plus a handful of shadowed spots.

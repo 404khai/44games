@@ -44,12 +44,15 @@ func _build_car() -> void:
 		visual.name = "Cage"
 		visual.mesh = mesh
 		car.add_child(visual)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(2.6, 3.0, 2.6)
-	shape.shape = box
-	shape.position = Vector3(0.0, 1.5, 0.0)
-	car.add_child(shape)
+	# The cage's own collider table: floor, roof and a post. A single box around the whole car
+	# turns the lift into a 3 m wall a runner cannot board.
+	for entry in FacilityKit.COLLIDERS.get(CAGE, []):
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = entry[0]
+		shape.shape = box
+		shape.position = entry[1]
+		car.add_child(shape)
 	add_child(car)
 	car.position = Vector3.ZERO
 

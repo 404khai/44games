@@ -43,6 +43,7 @@ func _run() -> void:
 	if player == null:
 		return
 	_structure_checks()
+	_enclosure_checks()
 	await _fence_checks()
 	await _descent_checks()
 	await _lift_checks()
@@ -77,6 +78,66 @@ func _structure_checks() -> void:
 			walls += 1
 	_check(ladders >= 1, "ladder climb surfaces on the fence (%d)" % ladders)
 	_check(walls >= 1, "free climb surfaces on the fence (%d)" % walls)
+
+
+## The compound is closed and every descent ends on a floor: the review found four corner holes, a
+## vault that could be walked around, a service drop into a well and a stair landing over a void, so
+## each of those is a probe now.
+func _enclosure_checks() -> void:
+	var y := 1.2
+	for entry in [[Vector3(-30.0, y, -14.0), Vector3(-30.0, y, -18.0)],
+			[Vector3(62.0, y, -14.0), Vector3(62.0, y, -18.0)],
+			[Vector3(-30.0, y, 38.0), Vector3(-30.0, y, 42.0)],
+			[Vector3(62.0, y, 38.0), Vector3(62.0, y, 42.0)],
+			[Vector3(-30.0, y, -14.0), Vector3(-34.0, y, -14.0)],
+			[Vector3(62.0, y, -14.0), Vector3(66.0, y, -14.0)],
+			[Vector3(-30.0, y, 38.0), Vector3(-34.0, y, 38.0)],
+			[Vector3(62.0, y, 38.0), Vector3(66.0, y, 38.0)]]:
+		var corner: Variant = _ray_between(origin + entry[0], origin + entry[1])
+		if corner == null:
+			print("    corner probe open: %s -> %s" % [str(entry[0]), str(entry[1])])
+		_check(corner != null, "the wall closes the corner at %s" % str(entry[0]))
+	# The drop lands outside the fence on the compound's edge: the insertion apron is a floor at
+	# compound level, north of the fence line, with the works reading over it.
+	var plate: Variant = _ray_down(hooks["drop"] + Vector3(0.0, 1.0, 0.0), 2.0)
+	_check(plate != null and absf(plate.y - origin.y) < 0.5, "the insertion plate is at compound level")
+	_check((hooks["drop"] as Vector3).z < (hooks["gate_line"] as Vector3).z - 4.0,
+			"the drop lands outside the fence (%.1f m clear)" %
+			((hooks["gate_line"] as Vector3).z - (hooks["drop"] as Vector3).z))
+	# The vault opening: the leaf pair has to fill the 2.6 m doorway, not part of it.
+	var vault_open := 0
+	for z in [25.0, 25.8, 26.6, 27.4]:
+		var blocked: Variant = _ray_between(
+				origin + Vector3(42.5, DeepLevels.U2 + 1.2, z),
+				origin + Vector3(45.5, DeepLevels.U2 + 1.2, z))
+		if blocked != null:
+			vault_open += 1
+	_check(vault_open == 4, "the vault leaf fills its doorway (%d/4 probes blocked)" % vault_open)
+	# The service drop ends on a floor, and that floor reaches the sump room's door.
+	var drop_floor: Variant = _ray_down(hooks["service_shaft"] + Vector3(0.0, 1.0, 0.0), 3.0)
+	_check(drop_floor != null and absf(drop_floor.y - (origin.y + DeepLevels.U1)) < 0.5,
+			"the service drop lands on a floor")
+	var shaft_door: Variant = _ray_between(origin + Vector3(34.0, DeepLevels.U1 + 1.2, 21.0),
+			origin + Vector3(38.0, DeepLevels.U1 + 1.2, 21.0))
+	_check(shaft_door == null, "the service drop opens into the sump room")
+	# The stair tower's secure landing is floored across the tower, not one tile of it.
+	var landing_free := 0
+	for entry in [Vector3(30.0, 0.0, 26.0), Vector3(34.0, 0.0, 30.0), Vector3(29.5, 0.0, 31.0)]:
+		var floor_hit: Variant = _ray_down(origin + entry + Vector3(0.0, DeepLevels.U2 + 1.0, 0.0), 3.0)
+		if floor_hit != null and absf(floor_hit.y - (origin.y + DeepLevels.U2)) < 0.5:
+			landing_free += 1
+	_check(landing_free == 3, "the secure landing is floored across the tower (%d/3)" % landing_free)
+	# The lift car is open: a body crosses the shaft at the landing threshold instead of meeting a wall.
+	var into_car: Variant = _ray_between(origin + Vector3(38.0, DeepLevels.U1 + 1.2, 34.0),
+			origin + Vector3(42.0, DeepLevels.U1 + 1.2, 34.0))
+	_check(into_car == null, "the lift car can be boarded")
+	# The west link runs into the motor pool, and the boiler house closes on the east wall.
+	var link: Variant = _ray_between(origin + Vector3(-2.0, 1.2, 10.0),
+			origin + Vector3(-18.0, 1.2, 10.0))
+	_check(link == null, "the west link reaches the motor pool")
+	var annex: Variant = _ray_between(origin + Vector3(52.0, 1.2, 10.0),
+			origin + Vector3(66.0, 1.2, 10.0))
+	_check(annex != null, "the boiler house is closed on the east wall")
 
 
 # --- the fence routes ---------------------------------------------------------------------------
@@ -199,6 +260,11 @@ func _descent_checks() -> void:
 		await _physics(40)
 		_check(vault.is_open, "T2 clearance opens the vault")
 		vault.free()
+	# The decks are interiors: under the yard the level swaps to the interior preset, so the deep
+	# rooms never render under the exterior height fog (which pools by height and washed them out).
+	var env: Environment = level.active_environment()
+	_check(level.area_is_interior(), "the secure deck is lit as an interior")
+	_check(env != null and not env.fog_enabled, "the secure deck renders without exterior fog")
 
 
 # --- lift ----------------------------------------------------------------------------------------
@@ -212,10 +278,18 @@ func _lift_checks() -> void:
 	await _physics(600)
 	_check(lift.is_settled() and absf(lift.car_height() - 0.1) < 0.2,
 			"the lift parks at the yard (%.2f m)" % lift.car_height())
-	_check(lift.call_stop(0), "the lift answers a call at the service deck")
+	# A runner standing in the car rides it: the yard call arrives with the runner inside.
+	await _teleport(hooks["lift_shaft"] + Vector3(0.0, 0.4, 0.0))
+	await _physics(30)
+	var start_y := _local_y()
+	lift.call_stop(0)
 	await _physics(900)
-	_check(lift.is_settled() and absf(lift.car_height() - (DeepLevels.U1 + 0.1)) < 0.2,
-			"the lift parks at the service deck (%.2f m)" % lift.car_height())
+	_check(_local_y() < start_y - 20.0,
+			"a runner in the car rides it down (%.1f -> %.1f m)" % [start_y, _local_y()])
+	_check(lift.call_stop(2), "the lift answers a call back at the yard")
+	await _physics(900)
+	_check(lift.is_settled() and absf(lift.car_height() - 0.1) < 0.2,
+			"the lift parks back at the yard (%.2f m)" % lift.car_height())
 
 
 # --- budget --------------------------------------------------------------------------------------

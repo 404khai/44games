@@ -9,19 +9,19 @@ const O := LevelParts.FACILITY_ORIGIN
 
 
 func _ready() -> void:
-	views = _build_views()
-	# Stills are judged on the world, not on the HUD: the interface layer stays out of frame.
-	for layer in get_children():
-		if layer is CanvasLayer:
-			layer.visible = false
+	settle_frames = 5
+	views = route_views() if OS.get_cmdline_user_args().has("--playthrough") else _build_views()
+	# Stills are judged on the world, not on the HUD: every interface layer stays out of frame.
+	for layer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
 	super()
 
 
 func _build_views() -> Array[Dictionary]:
 	return [
 		# The approach: wall, fence, gate posts and the stencilled gate number.
-		{"name": "01_approach", "eye": O + Vector3(10.0, 3.6, -34.0),
-			"target": O + Vector3(10.0, 3.2, -14.0), "fov": 62.0},
+		{"name": "01_approach", "eye": O + Vector3(4.0, 10.0, -52.0),
+			"target": O + Vector3(12.0, 2.4, -8.0), "fov": 54.0},
 		# The fence close-up: ladder, walkway on gantry feet, angled top, hazard band.
 		{"name": "02_fence", "eye": O + Vector3(-4.0, 2.4, -22.0),
 			"target": O + Vector3(-9.0, 3.4, -15.0), "fov": 66.0},
@@ -37,6 +37,9 @@ func _build_views() -> Array[Dictionary]:
 		# The motor pool annex, seen from the yard.
 		{"name": "06_motor_pool", "eye": O + Vector3(-8.0, 2.0, 6.0),
 			"target": O + Vector3(-24.0, 2.0, 14.0), "fov": 70.0},
+		# The insertion plate: the drop lands here, outside the fence, in the reeds.
+		{"name": "13_insertion", "eye": O + Vector3(26.0, 1.9, -24.0),
+			"target": O + Vector3(24.0, 3.2, -13.0), "fov": 74.0},
 		# The gate line from above the walkway the Wardens are posted on.
 		{"name": "07_walkway", "eye": O + Vector3(9.0, 6.4, -14.0),
 			"target": O + Vector3(-6.0, 4.2, -16.5), "fov": 72.0},
