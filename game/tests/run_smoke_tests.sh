@@ -52,6 +52,10 @@ step structures gate res://levels/tests/structures_smoke.tscn
 step lighting gate res://tests/lighting_smoke.tscn
 step mission gate res://tests/mission_test.tscn
 step flow gate res://tests/flow_test.tscn
+# The release sweep: settings persistence and application, interact spam, the med-kit economy, a dry
+# gun, the charge under fire, death with the charge, the kill floor, pause at any moment, the opening
+# abandoned midway, a played session's console, teardown orphans and the menu focus ring.
+step shipping gate res://tests/shipping_test.tscn
 step audio gate res://tests/audio_test.tscn
 step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
@@ -85,6 +89,7 @@ grep -E "^  FAIL|^checks:|^STRUCTURES SMOKE" "$LOG_DIR/structures.log"
 grep -E "^  FAIL|^LIGHTING SMOKE" "$LOG_DIR/lighting.log"
 grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 grep -E "^  FAIL|^checks:|^FLOW TESTS" "$LOG_DIR/flow.log"
+grep -E "^  FAIL|^checks:|^SHIPPING TESTS" "$LOG_DIR/shipping.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
 grep -E "^  FAIL|^checks:|^VEGETATION TESTS|^  buffer:" "$LOG_DIR/vegetation.log"
 grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"

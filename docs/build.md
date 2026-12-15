@@ -1,8 +1,10 @@
 # Building Sector 44
 
 The playable artifact is a macOS app bundle, `Sector 44.app`, exported from the preset
-`macOS` in `game/export_presets.cfg`: universal architecture (arm64 + x86_64), and
-codesigning left to the packager so the bundle can be ad-hoc signed after the export.
+`macOS` in `game/export_presets.cfg`: universal architecture (arm64 + x86_64), with
+Godot's built-in ad-hoc signature (`codesign/codesign=1`, identity type Ad-Hoc) so the
+bundle is already signed when it leaves the exporter; a packager can re-sign it with
+its own tool afterwards.
 (The console wrapper is a Windows-only build option in 4.7.2; a macOS bundle has none.)
 Godot 4.7.2 is the only engine that can open the project, and the export templates must
 match it exactly.
@@ -59,6 +61,54 @@ ETC2 ASTC texture format is disabled. Enable it in the Project Settings (Renderi
 Textures > VRAM Compression > Import ETC2 ASTC).` Apple Silicon asks for ASTC texture
 data, so this is not optional for a build that has to run on an M-series Mac. The cost
 is one extra compressed variant per texture at import time.
+
+## Build on this Mac in one command
+
+`scripts/build_macos.sh` is the macOS-host path: export, sign, name and place the bundle.
+
+```bash
+scripts/build_macos.sh                                    # -> ~/Documents/sector44/Sector 44.app
+OUT_DIR=/tmp/s44 scripts/build_macos.sh                   # somewhere else
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot scripts/build_macos.sh
+```
+
+It is deliberately the same export as the cloud path, with the two checks a local build can
+add: it refuses unless `Godot --version` is exactly `4.7.2.stable` (a template mismatch fails
+silently at export time), and it refuses if the macOS template is missing. Then it warms the
+import cache with `--headless --editor --quit`, runs
+`--headless --path game --export-release macOS "<out>/Sector 44.app"`, sets `CFBundleName`,
+`CFBundleDisplayName` and `CFBundleIdentifier` (the project name is `DROP`, so the Finder entry
+would otherwise read that), ad-hoc signs with `codesign --force --deep --sign -`, verifies with
+`codesign --verify --deep --strict`, clears any quarantine attribute, and prints the app path,
+version, architecture and size.
+
+The bundle is self-contained: the assets are packed inside it, so it needs neither Godot nor the
+project folder to run. It does not track later code changes; rebuild after a change.
+
+What the preset states, and why:
+
+| Setting | Value | Why |
+|---|---|---|
+| `export_filter` | `all_resources` | every scene, script, shader, audio bank and .glb the runtime opens |
+| `export_path` | `build/Sector 44.app` | editor default; both scripts pass an absolute path |
+| `export/distribution_type` | `Testing` | a playtest build: no App Store wrapper, no notarization |
+| `binary_format/architecture` | `universal` | arm64 native on Apple Silicon, x86_64 under Rosetta |
+| `application/icon` | `res://icon.svg` | the project icon, converted to `.icns` during export |
+| `application/bundle_identifier` | `com.44games.sector44` | unique id for the local bundle |
+| `codesign/codesign` / `identity_type` | `Built-in (ad-hoc only)` / `Ad-Hoc` | no Developer ID here; ad-hoc keeps arm64 alive |
+| `notarization/notarization` | off | nothing ships outside this Mac |
+
+Audio and rendering are not export settings: the mix bus layout, `forward_plus`, and the shipped
+PERFORMANCE defaults (0.85 scale, 2x MSAA, 2048 shadow maps, `docs/style-guide.md` 3.1) come from
+`project.godot` and are carried into the export unchanged. Settings -> Graphics switches PRESET to
+NATIVE at runtime.
+
+Verification on this Mac:
+
+```bash
+codesign --verify --deep --strict "$HOME/Documents/sector44/Sector 44.app"
+lipo -archs "$HOME/Documents/sector44/Sector 44.app/Contents/MacOS/Sector 44"   # x86_64 arm64
+```
 
 ## Export on a Linux host
 

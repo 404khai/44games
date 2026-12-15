@@ -4,3 +4,4 @@
 harness.log
 __pycache__/
 *.pyc
+game/build/

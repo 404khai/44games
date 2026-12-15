@@ -91,10 +91,16 @@ var _preset_index := 0
 
 func _ready() -> void:
 	start_area = String(Game.cli_value("area", start_area))
+	# The hack bus belongs to this level: a fresh bus per run keeps a second drop from inheriting the
+	# first run's compromised readers, traces and dark sectors, and the node leaves with the level.
+	Hacknet.attach(self)
 	_build_world()
 	# The graphics tab has to reach the mission, not only the menu stages: the chosen lighting preset
 	# is what loads, and the fog/glow/quality toggles land on the environments the level swaps between.
 	apply_preset(DropSettings.graphics_preset)
+	# ...and they keep landing while the run is live: a change made from the pause menu re-applies to
+	# the environments this level is rendering under.
+	DropSettings.subscribe(_apply_display_settings)
 	if mission_layer == null:
 		mission_layer = get_node_or_null(^"MissionLayer") as MissionLayer
 	director = mission_layer.director if mission_layer else null
@@ -189,11 +195,22 @@ func _lighting() -> void:
 		break
 	if _world_env == null:
 		return
-	_exterior_env = _world_env.environment
+	# The preset scene's environment is a shared resource; the level takes a copy so the player's
+	# graphics switches can be written onto the frame it is actually rendering without editing the
+	# preset other levels load.
+	_exterior_env = _world_env.environment.duplicate()
 	_interior_env = (load(LevelParts.ENV_INTERIOR) as Environment).duplicate()
 	for key in LevelParts.INTERIOR_FOG:
 		_interior_env.set(key, LevelParts.INTERIOR_FOG[key])
 	_world_env.environment = _exterior_env
+	_apply_display_settings()
+
+
+## The player's own display switches (fog, glow, quality) on the presets this level renders under.
+## Subscribed to DropSettings, so a change made from the pause menu lands mid-mission.
+func _apply_display_settings() -> void:
+	for env in [_exterior_env, _interior_env]:
+		DropSettings.apply_to_environment(env)
 
 
 func apply_preset(index: int) -> void:
@@ -915,7 +932,9 @@ func _on_shot_fired(_definition: Variant = null) -> void:
 
 func _on_hit_confirmed(result: Dictionary) -> void:
 	hits += 1
-	if String(result.get("zone", "")) == "head":
+	# The zone is a DamageInfo.Zone enum, not a string: a string cast here aborted the handler on
+	# every hit that landed, so no run ever counted a headshot.
+	if int(result.get(&"zone", -1)) == DamageInfo.Zone.HEAD:
 		headshots += 1
 
 

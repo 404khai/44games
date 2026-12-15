@@ -61,6 +61,10 @@ func interaction_text(_by: Node3D) -> String:
 
 
 func interact(by: Node3D) -> bool:
+	# A face that was focused before the last press can still be on screen for a frame; the item
+	# checks itself too, so one kit can never pay out twice.
+	if not can_interact(by):
+		return false
 	var director := MissionDirector.find(self)
 	if director == null:
 		return false
