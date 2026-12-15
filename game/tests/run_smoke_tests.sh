@@ -46,6 +46,29 @@ step mission gate res://tests/mission_test.tscn
 step flow gate res://tests/flow_test.tscn
 step audio gate res://tests/audio_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+
+# The locomotion gate: every gait of every character, measured off the exported .glb - stride
+# against the speed the controller plays it at, foot contact time, and how far a planted sole
+# corner slips while it is on the floor. Pure stdlib, ~1 s, and it fails the build past the
+# thresholds in art/scripts/validate_locomotion.py rather than leaving a skid to be spotted in play.
+echo "== locomotion"
+# The gate has teeth on Sentinel, which is the reference implementation of the standard, and every
+# other character is measured and printed beside it. Sentinel was the first to reach 0 mm of slide
+# on all 20 gaits; Neuromancer, Killshot and the four WARDEN archetypes still carry the failures
+# listed in the pass report (Neuromancer: one jog stance 1 point short of its duty band; Killshot:
+# its .glb has not been rebuilt against the new engine yet; WARDENs: 8-30 mm single-frame pops on
+# some crouch and strafe clips, plus one officer strafe run at 82 mm/step). Gating all seven today
+# would land a permanently red build, so they are reported until those are cleared.
+python3 ../art/scripts/validate_locomotion.py --character sentinel --md "$LOG_DIR/locomotion.md" \
+	>"$LOG_DIR/locomotion.log" 2>&1
+if [ $? -ne 0 ]; then
+	echo "   Sentinel locomotion thresholds exceeded"; status=1
+fi
+for c in neuromancer killshot scout gunner marksman id_officer; do
+	python3 ../art/scripts/validate_locomotion.py --character $c --no-fail \
+		>>"$LOG_DIR/locomotion.log" 2>&1
+done
+grep -E "^[a-z]+ +[A-Z]|FAILURES|within the standard" "$LOG_DIR/locomotion.log" | head -140
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^movement checks:|^MOVEMENT" "$LOG_DIR/movement.log"
