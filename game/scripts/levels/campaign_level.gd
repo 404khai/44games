@@ -11,6 +11,9 @@ extends Node3D
 signal level_ready
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+## Metres of slack on the interior test once the interior preset is in force, so the environment
+## cannot flip back and forth while the runner stands on a doorway threshold.
+const HYSTERESIS := 1.5
 const SECTOR_DOOR := preload("res://scenes/mission/sector_door.tscn")
 const BOMB := preload("res://scenes/mission/bomb_cradle.tscn")
 const MEDKIT := preload("res://scenes/mission/pickup_medkit.tscn")
@@ -810,6 +813,9 @@ func _wire_mission() -> void:
 	director.belt_changed.connect(_on_belt_changed)
 	director.health_changed.connect(_on_health_changed)
 	director.checkpoint_saved.connect(_on_checkpoint)
+	# The interact prompt ("hold to seal", "take the chip") comes from the mission graph; the runner
+	# HUD owns the prompt panel, so the level forwards it rather than a second HUD drawing its own.
+	director.prompt_changed.connect(_on_prompt)
 	if _pause and _pause.has_signal(&"resumed"):
 		_pause.resumed.connect(_on_resumed)
 	_bind_combat_health()
@@ -818,7 +824,10 @@ func _wire_mission() -> void:
 	director.fallback_transform = Transform3D(Basis(Vector3.UP, _spawn_yaw()),
 			_spawn_anchor() + Vector3(0.0, 1.1, 0.0))
 	director.has_fallback = true
+	# The map's fog is per run: cleared here, restored below only when this entry is a continue.
+	MapReveal.reset()
 	_apply_continue_point()
+	_sync_map()
 	if Game.cli_flag("debug"):
 		director.debug_enabled = true
 
@@ -892,6 +901,11 @@ func _on_message(text: String, tone: StringName) -> void:
 		_hud.set_state(&"unleashed")
 
 
+func _on_prompt(text: String) -> void:
+	if _hud:
+		_hud.set_prompt(text)
+
+
 func _on_objective_changed(_id: StringName, state: int) -> void:
 	if _hud == null or director == null:
 		return
@@ -910,6 +924,7 @@ func _on_objective_changed(_id: StringName, state: int) -> void:
 		if focus == &"" and objective_state == MissionState.State.ACTIVE:
 			focus = definition.id
 	_hud.set_objectives(list)
+	_sync_map()
 	if focus != &"":
 		var definition := director.mission.objective(focus)
 		if definition:
@@ -1089,13 +1104,16 @@ func apply_area_environment(at: Vector3) -> void:
 		return
 	var local := at - LevelParts.FACILITY_ORIGIN
 	# Underground (below the yard) or inside one of the works' buildings: the compound's yards
-	# stay in the exterior preset.
-	var underground := local.y < -1.0
-	var in_works := local.y < 1.5 and local.x > -0.5 and local.x < 36.5 \
-			and local.z > -0.5 and local.z < 32.5
-	var in_annex := local.y < 1.5 and ((local.x > -32.5 and local.x < -11.5 \
-			and local.z > -0.5 and local.z < 20.5) or (local.x > 43.5 and local.x < 64.5 \
-			and local.z > -0.5 and local.z < 20.5))
+	# stay in the exterior preset. The test band widens by `HYSTERESIS` once the interior preset is
+	# in force: standing exactly on a threshold while the body idles would otherwise flip the
+	# environment and the sun every frame, and a whole-frame flash reads as the floor strobing.
+	var slack := HYSTERESIS if _inside else 0.0
+	var underground := local.y < -1.0 - slack
+	var in_works := local.y < 1.5 + slack and local.x > -0.5 - slack and local.x < 36.5 + slack \
+			and local.z > -0.5 - slack and local.z < 32.5 + slack
+	var in_annex := local.y < 1.5 + slack and ((local.x > -32.5 - slack and local.x < -11.5 + slack \
+			and local.z > -0.5 - slack and local.z < 20.5 + slack) or (local.x > 43.5 - slack \
+			and local.x < 64.5 + slack and local.z > -0.5 - slack and local.z < 20.5 + slack))
 	var inside := underground or in_works or in_annex
 	if inside != _inside:
 		_inside = inside
@@ -1129,14 +1147,93 @@ func _respawn() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"pause") and _pause and _pause.has_method(&"open"):
+	if event.is_action_pressed(&"pause") and _hud and _hud.map_open():
+		_hud.set_map_open(false)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"pause") and _pause and _pause.has_method(&"open"):
 		_pause.call(&"open")
+		get_viewport().set_input_as_handled()
+	elif _hud and not _is_netrunner() and InputMap.has_action(&"tablet") \
+			and event.is_action_pressed(&"tablet"):
+		# On a pad, the sheet is the tablet: BACK brings it up for the two runners who have no
+		# cyberdeck. Neuromancer's BACK belongs to his rig, so he keeps the keyboard key.
+		_hud.toggle_map()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"facility_map") and _hud:
+		_hud.toggle_map()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"objective_log") and _hud:
+		_hud.toggle_objectives()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"debug_cycle_environment"):
 		apply_preset((_preset_index + 1) % PRESETS.size())
 	elif event is InputEventMouseButton and event.pressed \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not get_tree().paused:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Everything the facility map draws that the level owns: the works' own origin, the live clearance
+## doors (so a gate on the sheet states the clearance the door actually enforces), the objective
+## waypoints the mission is on, every pickup the level placed, and the extraction pad. The plan's
+## rooms come from `FacilityPlan`, which quotes the layout constants the geometry is built with.
+func _sync_map() -> void:
+	if _hud == null:
+		return
+	var map := _hud.map_node()
+	if map == null:
+		return
+	var waypoints: Array[Dictionary] = []
+	if director:
+		for definition in director.mission.objectives:
+			if director.state.state_of(definition.id) != MissionState.State.ACTIVE:
+				continue
+			var marker: MissionMarker = _markers.get(definition.id)
+			if marker == null:
+				continue
+			waypoints.append({"position": marker.global_position, "kind": &"objective",
+					"label": short_label(definition.title)})
+	var gates: Array[Dictionary] = []
+	for door: SectorDoor in [_door, _vault]:
+		if door == null:
+			continue
+		gates.append({"id": StringName(door.name), "position": door.global_position,
+				"clearance": door.required_clearance, "title": door.clearance_label})
+	var amenities: Array[Dictionary] = []
+	for node in _mission_world.get_children():
+		var item := node as PickupItem
+		if item == null:
+			continue
+		amenities.append({"id": StringName(item.name), "position": item.global_position,
+				"kind": _amenity_kind(item.kind)})
+	map.set_world({
+		"origin": hooks.get("origin", Vector3.ZERO),
+		"gates": gates,
+		"amenities": amenities,
+		"extraction": _extraction.global_position if _extraction else Vector3(INF, INF, INF),
+		"waypoints": waypoints,
+	})
+
+
+## A waypoint's label as the map has room for it: the objective's own words, cut at the first
+## clause so a long mission line does not run across the sheet.
+func short_label(title: String) -> String:
+	var text := title.to_upper()
+	for separator in [" // ", " - ", "  "]:
+		if text.find(separator) > 0:
+			text = text.substr(0, text.find(separator))
+	return text.substr(0, 18)
+
+
+func _amenity_kind(kind: PickupItem.Kind) -> StringName:
+	match kind:
+		PickupItem.Kind.SHARD:
+			return &"shard"
+		PickupItem.Kind.MAGAZINE:
+			return &"magazine"
+		PickupItem.Kind.CHIP:
+			return &"chip"
+		_:
+			return &"medkit"
 
 
 ## The runner HUD's belt strip: one entry per belt item, in the order the belt holds them.

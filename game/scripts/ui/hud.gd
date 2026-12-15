@@ -65,8 +65,14 @@ var _clock: Label
 var _state_panel: HudStatePanel
 var _carry_banner: Control
 var _carry_label: Label
-var _objective_header: Label
-var _objective_rows: VBoxContainer
+var _objectives: HudObjectives
+var _map: HudMap
+var _layout: HudLayout
+var _zone_column: VBoxContainer
+var _vitals_root: Control
+var _product_mark: Label
+var _product_operation: Label
+var _ammo_root: VBoxContainer
 var _runner_name: Label
 var _health_number: Label
 var _weapon_name: Label
@@ -100,6 +106,8 @@ func _ready() -> void:
 	apply_scale()
 	resized.connect(apply_scale)
 	apply_scale.call_deferred()
+	if _boot:
+		_boot.play()
 	DropSettings.subscribe(_on_settings_changed)
 	if definition:
 		set_runner(definition)
@@ -138,7 +146,9 @@ func _build() -> void:
 
 	_cyber = HudCyber.new()
 	_cyber.name = "CyberOverlay"
-	_cyber.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# TOP_LEFT, not FULL_RECT: the layout pass owns its size (it is the virtual canvas), and setting
+	# a size on a full-rect control is exactly what the engine warns about.
+	_cyber.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_cyber.visible = false
 	_scale.add_child(_cyber)
 
@@ -163,6 +173,7 @@ func _build() -> void:
 	_build_extraction()
 	_build_subtitles()
 	_build_product_mark()
+	_build_map()
 
 	_boot = BootSequence.new()
 	add_child(_boot)
@@ -170,7 +181,8 @@ func _build() -> void:
 	# top edge, so it comes up with the frame instead of a slide of its own.
 	for node: Control in [_compass, _vitals, _belt, _state_panel, _ammo_label]:
 		_boot.stage(node, 0.02)
-	_boot.play()
+	# `play()` waits for the first layout pass (`_ready`): the boot slide must start from the rects
+	# the table reserves, or it tweens the clusters back to where they sat before the layout.
 
 
 ## One void plate per label cluster when the accessibility setting is on: the Label-based HUD is
@@ -196,9 +208,10 @@ func _build_contrast_plates() -> void:
 func _build_top_left() -> void:
 	var column := VBoxContainer.new()
 	column.name = "TopLeft"
-	column.position = Vector2(DropUi.HUD_MARGIN, 32.0)
+	column.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	column.add_theme_constant_override(&"separation", 2)
 	_scale.add_child(column)
+	_zone_column = column
 	_zone_label = DropUi.shadowed(DropUi.mono_bold("// 01  //  MARSH  -  GRAYBOX", 13, DropUi.ACID))
 	column.add_child(_zone_label)
 	_zone_sub = DropUi.shadowed(DropUi.mono("SECTOR ENTRY  -  NO THREAT", 15, DropUi.BONE))
@@ -210,33 +223,21 @@ func _build_top_left() -> void:
 ## The product mark: the game's name and the operation on it, bottom-centre of the field, small
 ## enough to stay out of the way and always the same string as the shell's wordmark.
 func _build_product_mark() -> void:
-	var mark := DropUi.shadowed(DropUi.mono_bold("SECTOR 44", 11, Color(DropUi.STEEL, 0.9)))
-	mark.name = "ProductMark"
-	mark.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	mark.offset_left = -120.0
-	mark.offset_right = 20.0
-	mark.offset_top = -32.0
-	mark.offset_bottom = -16.0
-	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_scale.add_child(mark)
-	var operation := DropUi.shadowed(DropUi.mono("//  OPERATION DROP-01", 11, Color(DropUi.STEEL, 0.55)))
-	operation.name = "ProductOperation"
-	operation.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	operation.offset_left = 14.0
-	operation.offset_right = 220.0
-	operation.offset_top = -32.0
-	operation.offset_bottom = -16.0
-	_scale.add_child(operation)
+	_product_mark = DropUi.shadowed(DropUi.mono_bold("SECTOR 44", 11, Color(DropUi.STEEL, 0.9)))
+	_product_mark.name = "ProductMark"
+	_product_mark.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_product_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_scale.add_child(_product_mark)
+	_product_operation = DropUi.shadowed(DropUi.mono("//  OPERATION DROP-01", 11, Color(DropUi.STEEL, 0.55)))
+	_product_operation.name = "ProductOperation"
+	_product_operation.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_scale.add_child(_product_operation)
 
 
 func _build_top_right() -> void:
 	_state_panel = HudStatePanel.new()
 	_state_panel.name = "StatePanel"
-	_state_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_state_panel.offset_left = -352.0
-	_state_panel.offset_top = 32.0
-	_state_panel.offset_right = -DropUi.HUD_MARGIN
-	_state_panel.offset_bottom = 160.0
+	_state_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_state_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scale.add_child(_state_panel)
 
@@ -244,22 +245,14 @@ func _build_top_right() -> void:
 func _build_compass() -> void:
 	_compass = HudCompass.new()
 	_compass.name = "Compass"
-	_compass.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_compass.offset_left = -360.0
-	_compass.offset_right = 360.0
-	_compass.offset_top = 22.0
-	_compass.offset_bottom = 86.0
+	_compass.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_scale.add_child(_compass)
 
 
 func _build_carry() -> void:
 	_carry_banner = Control.new()
 	_carry_banner.name = "CarryBanner"
-	_carry_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_carry_banner.offset_left = -220.0
-	_carry_banner.offset_right = 220.0
-	_carry_banner.offset_top = 96.0
-	_carry_banner.offset_bottom = 124.0
+	_carry_banner.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_carry_banner.visible = false
 	_scale.add_child(_carry_banner)
 	var holder := HBoxContainer.new()
@@ -273,32 +266,22 @@ func _build_carry() -> void:
 
 
 func _build_objectives() -> void:
-	var column := VBoxContainer.new()
-	column.name = "Objectives"
-	column.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	column.offset_left = -340.0
-	column.offset_top = 176.0
-	column.offset_right = -DropUi.HUD_MARGIN
-	column.offset_bottom = 360.0
-	column.add_theme_constant_override(&"separation", 4)
-	_scale.add_child(column)
-	_objective_header = DropUi.shadowed(DropUi.mono_bold("OBJECTIVES  //  00", 12, DropUi.BONE))
-	_objective_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	column.add_child(_objective_header)
-	_objective_rows = VBoxContainer.new()
-	_objective_rows.add_theme_constant_override(&"separation", 3)
-	column.add_child(_objective_rows)
+	# The log is one compact chamfered panel with its own backing (HudObjectives), not a column of
+	# floating labels: over fog the old label stack vanished, and at five objectives it read as a
+	# wall of text across the frame.
+	_objectives = HudObjectives.new()
+	_objectives.name = "Objectives"
+	_objectives.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_objectives.visible = false
+	_scale.add_child(_objectives)
 
 
 func _build_vitals() -> void:
 	var root := Control.new()
 	root.name = "Vitals"
-	root.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	root.offset_left = DropUi.HUD_MARGIN
-	root.offset_right = DropUi.HUD_MARGIN + 420.0
-	root.offset_top = -166.0
-	root.offset_bottom = -DropUi.HUD_MARGIN
+	root.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_scale.add_child(root)
+	_vitals_root = root
 
 	_runner_name = DropUi.shadowed(DropUi.mono_bold("KILLSHOT", 14, DropUi.BONE))
 	_runner_name.position = Vector2(0, 0)
@@ -317,25 +300,18 @@ func _build_vitals() -> void:
 func _build_belt() -> void:
 	_belt = HudBelt.new()
 	_belt.name = "Belt"
-	_belt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_belt.offset_left = DropUi.HUD_MARGIN
-	_belt.offset_top = -232.0
-	_belt.offset_right = DropUi.HUD_MARGIN + 216.0
-	_belt.offset_bottom = -186.0
+	_belt.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_scale.add_child(_belt)
 
 
 func _build_ammo() -> void:
 	var root := VBoxContainer.new()
 	root.name = "Ammo"
-	root.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	root.offset_left = -420.0
-	root.offset_top = -176.0
-	root.offset_right = -DropUi.HUD_MARGIN
-	root.offset_bottom = -DropUi.HUD_MARGIN
+	root.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	root.alignment = BoxContainer.ALIGNMENT_END
 	root.add_theme_constant_override(&"separation", 0)
 	_scale.add_child(root)
+	_ammo_root = root
 
 	_weapon_name = DropUi.shadowed(DropUi.mono("QDC LONGARM  //  RIFLE", 13, DropUi.BONE))
 	_weapon_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -371,11 +347,7 @@ func _build_ammo() -> void:
 func _build_interact() -> void:
 	_interact_root = Control.new()
 	_interact_root.name = "Interact"
-	_interact_root.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_interact_root.offset_left = -220.0
-	_interact_root.offset_top = 96.0
-	_interact_root.offset_right = 220.0
-	_interact_root.offset_bottom = 168.0
+	_interact_root.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_interact_root.visible = false
 	_scale.add_child(_interact_root)
 	_interact_text = DropUi.shadowed(DropUi.display("[E]  INTERACT", 26, DropUi.BONE))
@@ -396,11 +368,7 @@ func _build_interact() -> void:
 func _build_extraction() -> void:
 	_extraction_root = Control.new()
 	_extraction_root.name = "Extraction"
-	_extraction_root.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_extraction_root.offset_left = -280.0
-	_extraction_root.offset_right = 280.0
-	_extraction_root.offset_top = -118.0
-	_extraction_root.offset_bottom = -70.0
+	_extraction_root.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_extraction_root.visible = false
 	_scale.add_child(_extraction_root)
 	_extraction_label = DropUi.shadowed(DropUi.mono_bold("EXTRACTION  //  00%", 13, DropUi.ACID))
@@ -419,20 +387,23 @@ func _build_extraction() -> void:
 func _build_subtitles() -> void:
 	_subtitles = HudSubtitles.new()
 	_subtitles.name = "Subtitles"
-	_subtitles.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_subtitles.offset_left = -520.0
-	_subtitles.offset_right = 520.0
-	_subtitles.offset_top = -190.0
-	_subtitles.offset_bottom = -120.0
+	_subtitles.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_scale.add_child(_subtitles)
 
 	_lighting = DropUi.shadowed(DropUi.mono("LIGHTING  EXTERIOR HAZE  [F2]", 11, Color(DropUi.BONE, 0.8)))
-	_lighting.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_lighting.offset_left = DropUi.HUD_MARGIN
-	_lighting.offset_top = -26.0
-	_lighting.offset_right = 400.0
-	_lighting.offset_bottom = -12.0
+	_lighting.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	# Debug chrome, not shipping furniture: the preset name belongs in the debug readout, and it sat
+	# as a fourth line in the zone block.
+	_lighting.visible = Game.cli_flag("debug")
 	_scale.add_child(_lighting)
+
+
+func _build_map() -> void:
+	_map = HudMap.new()
+	_map.name = "FacilityMap"
+	_map.visible = false
+	_map.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_scale.add_child(_map)
 
 
 # --- Skin / scale ---------------------------------------------------------------
@@ -467,10 +438,9 @@ func _apply_skin() -> void:
 		_cyber.accent = skin.accent
 		_cyber.bandwidth_max = _bandwidth_max
 		_cyber.bandwidth = _bandwidth
-		_compass.offset_top = 48.0 if cyber_active else 32.0
-		_compass.offset_bottom = 112.0 if cyber_active else 96.0
-		_carry_banner.offset_top = 176.0 if cyber_active else 96.0
-		_carry_banner.offset_bottom = 204.0 if cyber_active else 124.0
+	if _map:
+		_map.set_mode(&"tablet" if cyber_active else &"suit")
+	_layout_pass()
 	_crosshair.color = DropUi.ACID
 	_vitals.skin = skin
 	_compass.optic = skin.accent
@@ -484,15 +454,129 @@ func _apply_skin() -> void:
 func apply_scale() -> void:
 	if _scale == null:
 		return
-	var factor := maxf(DropSettings.hud_scale(), 0.5)
 	var base := size if size.x > 16.0 else Vector2(1920, 1080)
+	# The scale setting may grow the sheet, but never past the smallest canvas it is designed for:
+	# at 720p MAXIMUM would otherwise leave a 984 px sheet to hold a 1280 px layout and the corners
+	# would collide. Capping is what keeps "larger" honest at every resolution.
+	var factor := HudLayout.effective_scale(base, DropSettings.hud_scale())
 	_scale.scale = Vector2.ONE * factor
+	# The virtual canvas the elements lay themselves out in: the screen divided by the accessibility
+	# scale, so a bigger HUD gets a smaller canvas to arrange itself in rather than running off the
+	# edge. `HudLayout` is what makes that canvas fit at every size.
 	_scale.size = base / factor
+	_scale.position = Vector2.ZERO
+	_apply_text_scale()
+	_layout_pass()
+
+
+## Places every cluster from one table (`HudLayout`), which is also what the layout suite asserts on:
+## the sheet a player sees and the sheet the test measures are the same numbers.
+func _layout_pass() -> void:
+	if _scale == null:
+		return
+	_layout = HudLayout.build(_scale.size, {
+		"cyber": cyber_active(),
+		"expanded": _objectives != null and _objectives.expanded,
+		"objectives": objectives.size(),
+		"zone_width": _zone_width(),
+	})
 	if _crosshair:
 		_crosshair.size = Vector2(80, 80)
 		_crosshair.position = _scale.size * 0.5 - Vector2(40, 40)
-	_scale.position = Vector2((base.x - _scale.size.x * factor) * 0.5, (base.y - _scale.size.y * factor) * 0.5)
-	_apply_text_scale()
+
+	if _zone_column:
+		_zone_column.position = _layout.zone.position
+	if _state_panel:
+		_state_panel.position = _layout.state.position
+		_state_panel.size = _layout.state.size
+	if _objectives:
+		_objectives.position = _layout.objectives.position
+		_objectives.width = _layout.objectives.size.x
+		_objectives.size = Vector2(_layout.objectives.size.x,
+				maxf(HudObjectives.height_for(objectives.size(), _objectives.expanded),
+						_layout.objectives.size.y))
+		_objectives.visible = not objectives.is_empty()
+	if _compass:
+		_compass.position = _layout.compass.position
+		_compass.size = _layout.compass.size
+	if _carry_banner:
+		_carry_banner.position = _layout.carry.position
+		_carry_banner.size = _layout.carry.size
+	if _vitals_root:
+		_vitals_root.position = _layout.vitals.position
+		_vitals_root.size = _layout.vitals.size
+		if _vitals:
+			_vitals.position = Vector2(0, 26)
+			_vitals.size = Vector2(392, 92)
+		if _health_number:
+			# The numeral sits at the right end of the bars it counts (HudVitals draws them at the
+			# bottom of its frame), so the cluster reads name, bar, number.
+			_health_number.position = Vector2(_layout.vitals.size.x - 60.0, 52.0)
+	if _belt:
+		_belt.position = _layout.belt.position
+		_belt.size = _layout.belt.size
+	if _ammo_root:
+		_ammo_root.position = _layout.ammo.position
+		_ammo_root.size = _layout.ammo.size
+	if _interact_root:
+		_interact_root.position = _layout.interact.position
+		_interact_root.size = _layout.interact.size
+	if _extraction_root:
+		_extraction_root.position = _layout.extraction.position
+		_extraction_root.size = _layout.extraction.size
+	if _subtitles:
+		_subtitles.position = _layout.subtitles.position
+		_subtitles.size = _layout.subtitles.size
+	if _product_mark:
+		_product_mark.position = _layout.product.position
+		_product_mark.size = Vector2(_layout.product.size.x * 0.5 - 8.0, 16.0)
+		_product_operation.position = _layout.product.position + Vector2(_layout.product.size.x * 0.5 + 6.0, 0.0)
+		_product_operation.size = Vector2(_layout.product.size.x * 0.5 - 6.0, 16.0)
+	if _lighting:
+		_lighting.position = _layout.zone.position + Vector2(0.0, _layout.zone.size.y - 4.0)
+	if _cyber:
+		_cyber.size = _scale.size
+		_cyber.band_rect = _layout.cyber_band
+		_cyber.scan_rect = _layout.cyber_scan
+		_cyber.quick_rect = _layout.cyber_quick
+		_cyber.prompt_rect = _layout.cyber_prompt
+		# The open log outranks the scan readout; the table already put the readout below the log's
+		# ceiling, and this keeps the two from ever sharing a frame while the log is up.
+		_cyber.show_target = not (cyber_active() and _objectives != null and _objectives.expanded)
+	if _map:
+		_map.size = _scale.size
+		_map.set_mode(&"tablet" if skin and skin.resource_mode == &"bandwidth" else &"suit")
+	_sync_plates()
+
+
+## The top-left block's natural width: the zone line is free text, so the layout has to be told how
+## wide it really is instead of guessing.
+func _zone_width() -> float:
+	if _zone_column == null:
+		return 452.0
+	var widest := 0.0
+	for child in _zone_column.get_children():
+		var label := child as Label
+		if label:
+			widest = maxf(widest, label.get_minimum_size().x)
+	return clampf(widest + 8.0, 240.0, 620.0)
+
+
+## Contrast plates follow the clusters they back, so the readability pass cannot drift from the
+## layout the player is looking at.
+func _sync_plates() -> void:
+	if _layout == null or _plates.is_empty():
+		return
+	var sources := [
+		_layout.zone.grow(8.0),
+		_layout.objectives.grow(6.0),
+		_layout.ammo.grow(6.0),
+	]
+	for i in _plates.size():
+		if i < sources.size():
+			var rect: Rect2 = sources[i]
+			_plates[i].position = rect.position
+			_plates[i].size = rect.size
 
 
 ## Type scale is separate from the layout scale: every label keeps its designed size as a baseline,
@@ -672,6 +756,12 @@ func cyber_active() -> bool:
 
 func objective_count() -> int:
 	return objectives.size()
+
+
+## The interaction prompt, for the mission's own prompt_changed signal. The `[E]` cap is part of the
+## prompt text so the HUD never has to guess which device the player is on.
+func set_prompt(text: String) -> void:
+	_on_interact(("[E]  " + text) if text != "" else "", 0.0)
 
 
 func set_lighting_name(preset_name: String) -> void:
@@ -1026,10 +1116,21 @@ func _on_action(action: StringName) -> void:
 # --- Frame ---------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if _map and player:
+		_map.player_world = player.global_position
+		_map.player_yaw = fposmod(rad_to_deg(player.global_rotation.y), 360.0)
+		if _map.auto_deck:
+			_map.deck_id = _map.deck_of(player.global_position).id
+		if _map.open:
+			_map.queue_redraw()
 	if player:
 		var speed := player.get_horizontal_speed()
 		_crosshair.spread = clampf(speed / maxf(player.sprint_speed, 0.1), 0.0, 1.0)
 		_crosshair.aiming = player.is_aiming
+		# Down the sights the weapon's own aiming point is the crosshair: the ticks would sit on top
+		# of the optic and tell the player nothing the reticle does not already say.
+		var sight := player.camera_rig.sight_picture if player.camera_rig else 0.0
+		_crosshair.visible = sight < 0.5
 		var flags := PackedStringArray()
 		if player.walk_mode:
 			flags.append("WALK-LOCK")
@@ -1127,30 +1228,93 @@ func _marker_for(entry: Dictionary, origin: Node3D) -> Dictionary:
 
 
 func _render_objectives() -> void:
-	for child in _objective_rows.get_children():
-		child.queue_free()
-	_objective_header.text = "OBJECTIVES  //  %02d" % objectives.size()
-	var shown := objectives.slice(0, 5)
-	for objective: Dictionary in shown:
-		var state: StringName = objective.state
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_END
-		row.add_theme_constant_override(&"separation", 8)
-		var glyph := _state_glyph(state)
-		var tint := _state_color(state)
-		var code := DropUi.shadowed(DropUi.mono_bold(glyph, 12, tint))
-		code.custom_minimum_size.x = 18.0
-		row.add_child(code)
-		var text := DropUi.shadowed(DropUi.mono(objective.text, 13, DropUi.BONE if state != &"complete" else DropUi.STEEL))
-		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		row.add_child(text)
-		if objective.meta != "":
-			row.add_child(DropUi.shadowed(DropUi.mono(objective.meta, 11, DropUi.STEEL)))
-		_objective_rows.add_child(row)
-	if objectives.size() > shown.size():
-		var more := DropUi.shadowed(DropUi.mono("+%d MORE" % (objectives.size() - shown.size()), 11, DropUi.STEEL))
-		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_objective_rows.add_child(more)
+	if _objectives == null:
+		return
+	_objectives.set_objectives(objectives)
+	_layout_pass()
+
+
+## The log opens and closes on one key: the compact panel is what the runner looks at, and the full
+## list is a deliberate second look.
+func toggle_objectives() -> void:
+	if _objectives == null:
+		return
+	_objectives.expanded = not _objectives.expanded
+	_layout_pass()
+
+
+func objectives_expanded() -> bool:
+	return _objectives != null and _objectives.expanded
+
+
+# --- The facility map ------------------------------------------------------------
+
+## The map is one system with two presentations (HudMap): Neuromancer's tablet, or the suit's visor.
+func toggle_map() -> void:
+	set_map_open(not map_open())
+
+
+func set_map_open(value: bool) -> void:
+	if _map == null or _map.open == value:
+		return
+	if value:
+		_objectives.expanded = false
+	_map.set_open(value)
+	_map.visible = value
+	_layout_pass()
+
+
+## Stops the boot slide and puts every cluster on its rect: the stills and the layout suite want the
+## settled sheet, not a frame of the intro.
+func skip_intro() -> void:
+	if _boot:
+		_boot.skip()
+	_layout_pass()
+
+
+func map_open() -> bool:
+	return _map != null and _map.open
+
+
+func map_node() -> HudMap:
+	return _map
+
+
+# --- Introspection (layout suite, stills) -----------------------------------------
+
+## The rect of every cluster as the HUD laid it out, in HUD space (before the accessibility scale).
+func layout_rects() -> Array[Dictionary]:
+	return _layout.rects() if _layout else []
+
+
+## The node that paints a cluster, so a test can compare what was laid out with what was placed.
+func cluster_node(id: String) -> Control:
+	match id:
+		"zone":
+			return _zone_column
+		"state":
+			return _state_panel
+		"objectives":
+			return _objectives
+		"compass":
+			return _compass
+		"carry":
+			return _carry_banner
+		"vitals":
+			return _vitals_root
+		"belt":
+			return _belt
+		"ammo":
+			return _ammo_root
+		"interact":
+			return _interact_root
+		"extraction":
+			return _extraction_root
+		"subtitles":
+			return _subtitles
+		"product":
+			return _product_mark
+	return null
 
 
 func _state_glyph(state: StringName) -> String:

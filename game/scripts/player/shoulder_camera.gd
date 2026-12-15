@@ -20,6 +20,19 @@ extends Node3D
 @export var aim_distance := 1.9
 @export var aim_fov := 52.0
 @export var sprint_fov := 76.0
+@export_group("Sight picture")
+## The weapon the player is holding (set by the combat kit when it equips one). When it carries
+## `Sight_Rear`/`Sight_Front` markers, aiming hands the view to the sight picture instead of the
+## shoulder framing: the camera moves onto the sight line, `sight_relief` behind the rear element,
+## and looks where the player looks — the chest leads it there (see AimOffset).
+var sights: WeaponSights
+## Metres behind the rear element the eye sits. The weapon resource sets it per weapon, because an
+## optic that fills the frame is a different number from a notch and post.
+@export var sight_relief := 0.12
+## How long the view takes to reach the sight picture, in seconds. The weapon's own ADS time.
+@export var sight_time := 0.16
+## Near plane while the eye is inside the receiver: the optic sits ~0.2 m from the lens.
+@export var sight_near := 0.02
 @export_group("Look")
 @export var mouse_sensitivity := 0.0022
 @export var gamepad_sensitivity := 3.4
@@ -40,6 +53,11 @@ var aiming := false
 var sprinting := false
 var crouch_drop := 0.0
 var input_enabled := true
+## 0 at the shoulder, 1 with the eye on the sights. The HUD reads it to drop the hip-fire crosshair:
+## the sights are the aiming point in the sight picture.
+var sight_picture := 0.0
+var _sight_camera: Camera3D
+var _sight_blend := 0.0
 ## Horizontal speed the rig uses for gait framing and bob (the controller writes it each frame).
 var gait_speed := 0.0
 var airborne := false
@@ -127,6 +145,84 @@ func _process(delta: float) -> void:
 	_fov_kick = move_toward(_fov_kick, 0.0, _kick_sharpness() * delta)
 	camera.fov = lerpf(camera.fov, goal_fov, frame_t)
 	_step_bob(delta)
+	_step_sight_picture(delta)
+
+
+## Aim through the weapon's own sights.
+##
+## The eye goes on the optical line the weapon's `Sight_Rear` and `Sight_Front` markers define, so
+## the two elements line up on the centre pixel by construction; the view keeps the player's yaw and
+## pitch, so the transition is a push in and never a swing. Both cameras share one basis, which is
+## what makes the handover invisible: at blend 0 the sight camera sits exactly on the shoulder
+## camera, and at blend 1 it sits on the sights.
+func _step_sight_picture(delta: float) -> void:
+	var wanted := aiming and sights != null and sights.valid()
+	var step := delta / maxf(sight_time, 0.01)
+	_sight_blend = move_toward(_sight_blend, 1.0 if wanted else 0.0, step)
+	sight_picture = _sight_blend
+	if _sight_blend <= 0.0:
+		if _sight_camera and _sight_camera.current:
+			_sight_camera.current = false
+			camera.current = true
+		if _sight_camera:
+			_sight_camera.fov = camera.fov
+		return
+	if _sight_camera == null:
+		_build_sight_camera()
+	var eased := smoothstep(0.0, 1.0, _sight_blend)
+	var seat_origin := sights.eye_point(sight_relief)
+	## The seated view looks down the weapon's own optical line, not the player's, so the two sight
+	## elements land on the centre pixel by construction. The aim servo keeps the line within a
+	## degree of the gaze, so this is a correction of under a pixel at full blend, never a swing.
+	var look_basis := Basis.looking_at(-camera.global_basis.z, camera.global_basis.y)
+	var seat_basis := look_basis
+	var axis := sights.axis()
+	if axis.length() > 0.001:
+		var sight_basis := Basis.looking_at(-axis.normalized(), camera.global_basis.y)
+		seat_basis = Basis(look_basis.get_rotation_quaternion().slerp(
+				sight_basis.get_rotation_quaternion(), eased))
+	_sight_camera.global_transform = Transform3D(seat_basis,
+			camera.global_position.lerp(seat_origin, eased))
+	_sight_camera.fov = lerpf(aim_fov, _sight_camera.fov, eased) if _sight_blend < 1.0 else aim_fov
+	_sight_camera.near = lerpf(camera.near, sight_near, eased)
+	if not _sight_camera.current:
+		_sight_camera.current = true
+
+
+func _build_sight_camera() -> void:
+	_sight_camera = Camera3D.new()
+	_sight_camera.name = "SightCamera"
+	_sight_camera.top_level = true
+	_sight_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_sight_camera.cull_mask = camera.cull_mask
+	_sight_camera.far = camera.far
+	_sight_camera.attributes = camera.attributes
+	_sight_camera.fov = camera.fov
+	_sight_camera.near = camera.near
+	add_child(_sight_camera)
+	_sight_camera.global_transform = camera.global_transform
+
+
+## Where the sights point, in degrees away from where the player is looking. The aim camera drives it
+## to zero — the chest leads the camera and the body blades until the weapon points at the target —
+## and the smoke suite fails the build if it cannot.
+func sight_error_degrees() -> float:
+	if sights == null or not sights.valid():
+		return 0.0
+	return sights.error_against(-camera.global_basis.z)
+
+
+## True when the view is the sight picture rather than the shoulder rig.
+func in_sight_picture() -> bool:
+	return _sight_blend > 0.5 and _sight_camera != null and _sight_camera.current
+
+
+## The screen point the two sights land on, for the alignment check: both have to sit on the same
+## pixel, and that pixel has to be the middle of the screen.
+func sight_projection() -> Vector2:
+	if not in_sight_picture():
+		return Vector2.INF
+	return _sight_camera.unproject_position(sights.rear_point())
 
 
 ## Per-gait FOV: walk -> run -> sprint, interpolated by the speed the controller reports.
@@ -223,10 +319,20 @@ func snap_follow() -> void:
 	_follow_snap = true
 
 
+## The camera the player is actually looking through: the sight camera while aiming down the sights,
+## the shoulder camera otherwise. Rounds and probes follow this one so the shot goes where the
+## sights are.
+func active_camera() -> Camera3D:
+	if _sight_camera and _sight_camera.current:
+		return _sight_camera
+	return camera
+
+
 ## Point under the screen centre, for aiming weapons from the character.
 func get_aim_point(max_range := 200.0) -> Vector3:
-	var from := camera.global_position
-	var to := from - camera.global_basis.z * max_range
+	var view := active_camera()
+	var from := view.global_position
+	var to := from - view.global_basis.z * max_range
 	var query := PhysicsRayQueryParameters3D.create(from, to, aim_collision_mask)
 	if target is CollisionObject3D:
 		query.exclude = [target.get_rid()]

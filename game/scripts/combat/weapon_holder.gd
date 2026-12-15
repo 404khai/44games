@@ -38,7 +38,15 @@ func _build_socket() -> void:
 		for child in model_root.find_children("*", "Skeleton3D", true, false):
 			skeleton = child as Skeleton3D
 			break
-	if skeleton and (skeleton.find_bone(grip_bone) >= 0 or skeleton.find_bone(fallback_grip_bone) >= 0):
+	# A rig can carry an authored grip socket: an empty parented to the hand bone (`RightHand_Grip`)
+	# that the animation clips were solved against — the clips put *that* frame on the weapon's own
+	# Grip marker, so the weapon has to hang off it, not off the hand bone, or the gun sits turned in
+	# the fist by however much the socket is rotated. Rigs without one (the WARDEN cast) fall back to
+	# a bone attachment and their own GRIP_BASIS.
+	var authored := skeleton.find_child(String(grip_bone), true, false) as Node3D if skeleton else null
+	if authored and authored != skeleton:
+		socket = authored
+	elif skeleton and (skeleton.find_bone(grip_bone) >= 0 or skeleton.find_bone(fallback_grip_bone) >= 0):
 		var attachment := BoneAttachment3D.new()
 		attachment.name = "WeaponSocket"
 		attachment.bone_name = grip_bone if skeleton.find_bone(grip_bone) >= 0 else fallback_grip_bone

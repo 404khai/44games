@@ -64,6 +64,13 @@ const DEFAULT_TUNING := preload("res://movement/default_tuning.tres")
 ## Extra forward reach per m/s of speed, so a running vault triggers a stride earlier.
 @export var vault_reach_per_speed := 0.1
 @export var vault_speed := 6.0
+@export_group("Aim offset")
+## While aiming, the chest leads the camera and the body blades until the weapon's own sights point
+## where the camera looks — otherwise a level aim clip walks the sights out of the screen the moment
+## the player looks up or down. This is the rate both corrections chase with.
+@export var aim_offset_sharpness := 9.0
+## Largest blade the body will take to line a weapon up, in degrees.
+@export var aim_blade_max := 60.0
 @export_group("Animation")
 ## Optional. If empty, the controller looks for a node named "AnimationTree" inside the model.
 @export var animation_tree: AnimationTree
@@ -105,6 +112,8 @@ var last_landing_safe := true
 ## Speed a traversal handed back to locomotion (0 when it was aborted).
 var last_exit_speed := 0.0
 
+var _aim_blade := 0.0
+var _aim_offset: AimOffset
 var _sprint_latched := false
 var _coyote := 0.0
 var _jump_buffer := 0.0
@@ -794,6 +803,7 @@ func _land(fall_speed: float) -> void:
 
 
 func _post_frame(delta: float) -> void:
+	_update_aim_offset(delta)
 	_update_facing(delta)
 	_update_state()
 	camera_rig.aiming = is_aiming
@@ -807,7 +817,7 @@ func _post_frame(delta: float) -> void:
 func _update_facing(delta: float) -> void:
 	var target_yaw := model_root.rotation.y
 	if is_aiming:
-		target_yaw = camera_rig.get_yaw()
+		target_yaw = camera_rig.get_yaw() + _aim_blade
 	elif is_sliding:
 		target_yaw = atan2(-_slide_dir.x, -_slide_dir.z)
 	elif parkour.busy():
@@ -827,6 +837,32 @@ func _update_facing(delta: float) -> void:
 		sharpness = tuning.turn_sprint
 	model_root.rotation.y = lerp_angle(model_root.rotation.y, target_yaw,
 			1.0 - exp(-sharpness * delta))
+
+
+## Line the weapon up with the view. The sights report where they point; the body takes the yaw
+## error into its facing (a bladed stance) and the chest takes the pitch error (an aim offset), so
+## the sight picture closes on the centre of the screen instead of drifting out of it.
+func _update_aim_offset(delta: float) -> void:
+	var sights := camera_rig.sights
+	var sighting := is_aiming and sights != null and sights.valid()
+	if _aim_offset:
+		_aim_offset.weight = camera_rig.sight_picture
+	if not sighting:
+		_aim_blade = lerp_angle(_aim_blade, 0.0, 1.0 - exp(-aim_offset_sharpness * delta))
+		if _aim_offset:
+			_aim_offset.pitch = 0.0
+		return
+	var look := -camera_rig.camera.global_basis.z
+	var axis := sights.axis()
+	if look.length() < 0.001 or axis.length() < 0.001:
+		return
+	var look_yaw := atan2(-look.x, -look.z)
+	var look_pitch := asin(clampf(look.y, -1.0, 1.0))
+	var err := wrapf(look_yaw - sights.yaw(), -PI, PI)
+	var gain := clampf(aim_offset_sharpness * delta, 0.0, 1.0)
+	_aim_blade = clampf(_aim_blade + err * gain, deg_to_rad(-aim_blade_max), deg_to_rad(aim_blade_max))
+	if _aim_offset:
+		_aim_offset.pitch = look_pitch - sights.pitch()
 
 
 func _update_state() -> void:
@@ -1000,6 +1036,13 @@ func _load_model() -> void:
 			model.rotation_degrees.y = 180.0
 		if model.has_method(&"apply_definition"):
 			model.call(&"apply_definition", definition)
+	_aim_offset = AimOffset.new()
+	_aim_offset.name = "AimOffset"
+	var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skeleton:
+		skeleton.add_child(_aim_offset)
+	else:
+		_aim_offset = null
 	if model.has_method(&"set_height"):
 		model.call(&"set_height", stand_height)
 	if animation_tree == null or not is_instance_valid(animation_tree):

@@ -75,9 +75,14 @@ const RENDER_PRESETS: Array[Dictionary] = [
 	},
 ]
 
-const HUD_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.3]
+## UI scales. MINIMAL exists because the shipped HUD read too large on a 1080p screen: a player who
+## wants the interface out of the way can now take it to three quarters.
+const HUD_SCALES: Array[float] = [0.75, 0.85, 1.0, 1.15, 1.3]
 const TEXT_SCALES: Array[float] = [0.9, 1.0, 1.15, 1.3]
-const HUD_SCALE_NAMES := ["COMPACT", "STANDARD", "LARGE", "MAXIMUM"]
+const HUD_SCALE_NAMES := ["MINIMAL", "COMPACT", "STANDARD", "LARGE", "MAXIMUM"]
+## The HUD scale list gained a step at the front; a profile written before that has its index moved
+## up one so the player keeps the size they chose.
+const SCALE_VERSION := 2
 const TEXT_SCALE_NAMES := ["SMALL", "STANDARD", "LARGE", "MAXIMUM"]
 
 ## Rebindable actions, grouped for the Controls tab. Each action carries a keyboard/mouse slot and a
@@ -104,6 +109,8 @@ const BIND_GROUPS: Array[Dictionary] = [
 	{"name": "SYSTEM", "actions": [
 		{"action": "interact", "label": "INTERACT"},
 		{"action": "pause", "label": "PAUSE"},
+		{"action": "facility_map", "label": "FACILITY MAP"},
+		{"action": "objective_log", "label": "OBJECTIVE LOG"},
 	]},
 ]
 
@@ -137,7 +144,7 @@ static var ambience_volume := 0.6
 static var voice_volume := 0.8
 
 # Accessibility.
-static var hud_scale_index := 1
+static var hud_scale_index := 2
 static var text_scale_index := 1
 static var colourblind_markers := true
 static var marker_labels := true
@@ -188,6 +195,8 @@ static func ensure_loaded() -> void:
 	particle_index = clampi(int(config.get_value("graphics", "particles", particle_index)), 0, PARTICLE_LEVELS.size() - 1)
 	motion_blur = bool(config.get_value("graphics", "motion_blur", motion_blur))
 	hud_scale_index = clampi(int(config.get_value("accessibility", "hud_scale", hud_scale_index)), 0, HUD_SCALES.size() - 1)
+	if int(config.get_value("accessibility", "scale_version", 1)) < SCALE_VERSION:
+		hud_scale_index = clampi(hud_scale_index + 1, 0, HUD_SCALES.size() - 1)
 	text_scale_index = clampi(int(config.get_value("accessibility", "text_scale", text_scale_index)), 0, TEXT_SCALES.size() - 1)
 	colourblind_markers = bool(config.get_value("accessibility", "colourblind_markers", colourblind_markers))
 	marker_labels = bool(config.get_value("accessibility", "marker_labels", marker_labels))
@@ -235,6 +244,7 @@ static func save() -> void:
 	config.set_value("display", "vsync", vsync)
 	config.set_value("display", "fps_cap", fps_cap_index)
 	config.set_value("accessibility", "hud_scale", hud_scale_index)
+	config.set_value("accessibility", "scale_version", SCALE_VERSION)
 	config.set_value("accessibility", "text_scale", text_scale_index)
 	config.set_value("accessibility", "colourblind_markers", colourblind_markers)
 	config.set_value("accessibility", "marker_labels", marker_labels)
@@ -294,7 +304,7 @@ static func reset() -> void:
 	glow = true
 	particle_index = 0
 	motion_blur = false
-	hud_scale_index = 1
+	hud_scale_index = 2
 	text_scale_index = 1
 	colourblind_markers = true
 	marker_labels = true
@@ -386,9 +396,25 @@ static func apply_display() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null:
 		var root := tree.root
-		root.scaling_3d_scale = render_scale
+		root.scaling_3d_scale = render_scale * resolution_fit()
 		root.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(msaa_index, 0, 2)]
 	apply_particle_budget(tree)
+
+
+## How far the render preset's scale has to come down for the window the game actually has. The
+## resolution setting is the rendering budget, not only the windowed size: a borderless fullscreen
+## window takes the panel's resolution, so on a 3024x1898 MacBook the 3D pass otherwise shades 2.8x
+## the pixels of 1080p and the PERFORMANCE preset stops being the preset that holds 60 fps. Returns
+## 1.0 whenever the window is at or under the chosen resolution.
+static func resolution_fit() -> float:
+	# A fullscreen window takes its size from the display, and the window may not have resized yet on
+	# the frame the mode is set, so fullscreen measures the screen instead.
+	var win := DisplayServer.screen_get_size() if window_mode != 0 else DisplayServer.window_get_size()
+	var budget := resolution()
+	if win.x <= 0 or win.y <= 0:
+		return 1.0
+	var ratio := float(budget.x * budget.y) / float(win.x * win.y)
+	return clampf(sqrt(ratio), 0.4, 1.0)
 
 
 ## Applies the effects section to every particle system in the tree and publishes the motion-blur

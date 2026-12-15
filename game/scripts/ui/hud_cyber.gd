@@ -31,6 +31,16 @@ var cloaked := false
 var exposure := 0.0
 var marked := false
 
+## Where the overlay's bands sit. The HUD's layout table owns these rects — the overlay used to place
+## itself at fixed y offsets, which put its bandwidth bar and visibility meter straight under the
+## carry banner on Neuromancer. A zero rect falls back to the authored offset.
+var band_rect := Rect2()
+var scan_rect := Rect2()
+var quick_rect := Rect2()
+var prompt_rect := Rect2()
+## The scan readout steps aside while a panel that outranks it (the open objective log) is up.
+var show_target := true
+
 var _pulse := 0.0
 
 
@@ -98,6 +108,10 @@ func _draw_bandwidth() -> void:
 	var width := 440.0
 	var x := size.x * 0.5 - width * 0.5 - 40.0
 	var y := 128.0
+	if band_rect.size.x > 0.0:
+		width = band_rect.size.x
+		x = band_rect.position.x
+		y = band_rect.position.y
 	_plate(Rect2(x - 8.0, y - 18.0, width + 190.0, 30.0))
 	_text(Vector2(x, y - 6.0), "BANDWIDTH", DropUi.BONE)
 	var segments := maxi(bandwidth_max, 1)
@@ -120,6 +134,8 @@ func _draw_bandwidth() -> void:
 		chip_text = "TRACING  %02d%%" % int(round(trace * 100.0))
 		chip_color = DropUi.SAFETY_ORANGE
 	var chip_rect := Rect2(x + width + 76.0, y - 8.0, 150.0, 24.0)
+	if band_rect.size.x > 0.0:
+		chip_rect = Rect2(band_rect.end.x + 8.0, y - 8.0, 150.0, 24.0)
 	draw_rect(chip_rect, Color(DropUi.VOID, 0.75))
 	draw_rect(chip_rect, Color(chip_color, 0.8), false, 1.0)
 	_text(chip_rect.position + Vector2(8, 16), chip_text, chip_color)
@@ -141,6 +157,9 @@ func _draw_visibility() -> void:
 	var width := 300.0
 	var x := size.x * 0.5 - width * 0.5
 	var y := 156.0
+	if band_rect.size.x > 0.0:
+		x = band_rect.position.x
+		y = band_rect.position.y + 30.0
 	_plate(Rect2(x - 8.0, y - 18.0, width + 140.0, 30.0))
 	_text(Vector2(x, y - 6.0), "VISIBILITY", DropUi.BONE)
 	var cells := 10
@@ -197,11 +216,17 @@ func _draw_quickhacks() -> void:
 		return
 	var x := DropUi.HUD_MARGIN
 	var y := 300.0
+	if quick_rect.size.x > 0.0:
+		x = quick_rect.position.x
+		y = quick_rect.position.y + 14.0
 	var width := 372.0
 	_plate(Rect2(x - 6.0, y - 14.0, 190.0, 20.0))
 	_text(Vector2(x, y), "QUICKHACKS  //  %02d" % hacks.size(), accent)
 	y += 12.0
-	for i in hacks.size():
+	var rows_fit := hacks.size()
+	if quick_rect.size.y > 0.0:
+		rows_fit = clampi(int((quick_rect.size.y - 26.0) / 54.0), 1, hacks.size())
+	for i in rows_fit:
 		var hack: Dictionary = hacks[i]
 		var row := Rect2(x, y, width, 48.0)
 		var state := StringName(hack.get("state", &"ready"))
@@ -231,6 +256,9 @@ func _draw_quickhacks() -> void:
 		draw_rect(chip, Color(line, 0.85), false, 1.0)
 		_text(chip.position + Vector2(7, 13), chip_label, line, 10)
 		y += 54.0
+	if hacks.size() > rows_fit:
+		_text(Vector2(x, y + 4.0), "+%02d MORE  //  DECK" % (hacks.size() - rows_fit),
+				Color(DropUi.STEEL, 0.9), 10, false)
 
 
 func _draw_hack_icon(at: Vector2, icon: StringName, tint: Color) -> void:
@@ -260,9 +288,15 @@ func _draw_hack_icon(at: Vector2, icon: StringName, tint: Color) -> void:
 # --- Scan target -----------------------------------------------------------------
 
 func _draw_target() -> void:
+	if not show_target:
+		return
 	var width := 396.0
 	var x := size.x - DropUi.HUD_MARGIN - width
 	var y := 300.0
+	if scan_rect.size.x > 0.0:
+		width = scan_rect.size.x
+		x = scan_rect.position.x
+		y = scan_rect.position.y + 10.0
 	_plate(Rect2(x - 6.0, y - 14.0, 150.0, 20.0))
 	_text(Vector2(x, y), "SCAN TARGET", accent)
 	y += 10.0
@@ -296,6 +330,9 @@ func _draw_prompts() -> void:
 		return
 	var x := size.x - DropUi.HUD_MARGIN
 	var y := size.y - 236.0
+	if prompt_rect.size.x > 0.0:
+		x = prompt_rect.end.x
+		y = prompt_rect.position.y + 16.0
 	for i in range(prompts.size() - 1, -1, -1):
 		var prompt: Dictionary = prompts[i]
 		var label := String(prompt.get("label", "")).to_upper()
