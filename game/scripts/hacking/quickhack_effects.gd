@@ -20,14 +20,19 @@ static func is_enemy(node: Node) -> bool:
 	return node != null and node.is_inside_tree() and node.is_in_group(&"enemies")
 
 
+## `is_alive` in Godot 4 matches methods as well as properties, so the call form is tried first: a
+## combat actor (EnemyAgent) exposes `is_alive()` and a level actor may expose a bool property. The
+## old order read the property of a method and errored on every live combat actor.
 static func is_alive(enemy: Node) -> bool:
-	if enemy == null:
+	if enemy == null or not is_instance_valid(enemy):
 		return false
-	if "is_alive" in enemy:
-		return bool(enemy.get("is_alive"))
 	if enemy.has_method(&"is_alive"):
 		return bool(enemy.call(&"is_alive"))
-	return is_instance_valid(enemy)
+	if "is_alive" in enemy:
+		var value: Variant = enemy.get("is_alive")
+		if value is bool:
+			return value
+	return true
 
 
 ## World point the deck's beam and the sight's lock-on attach to.
