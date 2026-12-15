@@ -164,6 +164,13 @@ func configure_weapon_holder(holder: Node) -> void:
 # --- driving ------------------------------------------------------------------
 
 
+func _process(_delta: float) -> void:
+	# the skeleton is posed after the tree processes, so the magazine is placed here: following it
+	# from the physics tick alone leaves it a frame behind the hand it is supposed to be in
+	if _mag_handed:
+		_follow_left_hand()
+
+
 func _physics_process(_delta: float) -> void:
 	if _mag_handed:
 		_follow_left_hand()

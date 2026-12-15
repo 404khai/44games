@@ -109,6 +109,7 @@ func _arch(arch: String, check: Callable) -> void:
 		if mag != null:
 			var home := mag.get_transform()
 			model._anim_event(&"mag_out")
+			await tree.physics_frame
 			await tree.process_frame
 			var hand := _left_hand_position(model)
 			var gap := mag.global_position.distance_to(hand)
