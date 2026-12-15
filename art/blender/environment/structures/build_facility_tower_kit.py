@@ -93,6 +93,8 @@ def wall(name: str, feature: str = None, stencil: str = None):
     p.box((BAY, WALL_T + 0.02, 0.9), loc=(0, 0, 0.45), material="HullDark", bevel=0.006)
     p.box((BAY, WALL_T + 0.02, 0.16), loc=(0, 0, WALL_H - 0.14), material="HullDark",
           bevel=0.004)
+    # The Wardens' cobalt band: the one saturated block that survives a 40 m read in fog.
+    p.band(BAY, 0.72, WALL_H - 1.30, "Cobalt", WALL_T)
     for i in range(3):
         x = -BAY / 2 + BAY * (i + 1) / 4
         p.box((0.04, WALL_T + 0.02, WALL_H - 1.05), loc=(x, 0, (WALL_H + 0.9) / 2),
@@ -100,10 +102,10 @@ def wall(name: str, feature: str = None, stencil: str = None):
     if feature:
         p.box((BAY - 1.4, 0.05, WALL_H - 1.5), loc=(0, -WALL_T / 2 - 0.02, WALL_H / 2 - 0.2),
               material=feature, bevel=0.006)
-        p.mark(1.5, 1.5, (1.5, 0.0, WALL_H / 2 + 0.1), kit.decal("decal_bay_07.png", 1.2),
+        p.mark(2.6, 2.6, (1.3, 0.0, WALL_H / 2 + 0.1), kit.decal("decal_bay_07.png", 1.2),
                WALL_T + 0.05)
     if stencil:
-        p.mark(3.2, 1.6, (-0.9, 0.0, WALL_H * 0.55), kit.decal(stencil, 1.2), WALL_T)
+        p.mark(4.4, 2.2, (-0.9, 0.0, WALL_H * 0.42), kit.decal(stencil, 1.2), WALL_T)
     p.box((BAY, WALL_T + 0.02, 0.12), loc=(0, 0, 0.06), material="SteelDark", bevel=0.004)
     return p
 
