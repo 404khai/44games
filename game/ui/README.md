@@ -49,6 +49,7 @@ signal hud_state_changed(state: StringName)                            # contain
 signal mission_time_changed(seconds: float)
 signal bandwidth_changed(used: int, capacity: int)                     # Neuromancer
 signal tool_state_changed(slot: int, ready: bool)                       # 0 sight, 1 deck, 2 tablet
+signal cloak_changed(exposure: float, cloaked: bool, marked: bool)     # Neuromancer's cloak state
 signal quickhacks_changed(hacks: Array)                                # {id, name, cost, state, icon}
 signal trace_changed(value: float, state: StringName)                  # clear / tracing / traced
 signal target_changed(target: Dictionary)                              # {name, archetype, affiliation, range, abilities, logged, resist}

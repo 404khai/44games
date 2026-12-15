@@ -48,7 +48,7 @@ func _draw() -> void:
 		var cardinal := _cardinal(bearing)
 		if cardinal != "":
 			draw_line(Vector2(x, tape_y - 11.0), Vector2(x, tape_y), Color(DropUi.BONE, 0.9), 1.5)
-			draw_string(font, Vector2(x - 20.0, tape_y - 15.0), cardinal, HORIZONTAL_ALIGNMENT_CENTER, 40.0, 12, DropUi.BONE)
+			draw_string(font, Vector2(x - 20.0, tape_y - 15.0), cardinal, HORIZONTAL_ALIGNMENT_CENTER, 40.0, DropUi.fs(12), DropUi.BONE)
 			draw_rect(Rect2(x - 1.0, 0.0, 2.0, 4.0), Color(DropUi.BONE, 0.8))
 		elif int(bearing) % 15 == 0:
 			draw_line(Vector2(x, tape_y - 6.0), Vector2(x, tape_y), Color(DropUi.STEEL, 0.75), 1.0)
@@ -86,24 +86,25 @@ func _draw_marker(marker: Dictionary, centre: float, px_per_degree: float, tape_
 	var range_text := ""
 	if marker.has("range"):
 		range_text = DropUi.metres_string(float(marker.range))
+	# Labels hang under the tape, never above it: y - 34 put them outside the 40 px margin.
 	if label != "" and kind == &"objective":
 		var text := label
 		var text_width := font_text_width(text, 11)
-		var box := Rect2(Vector2(x - text_width * 0.5 - 4.0, y - 34.0), Vector2(text_width + 8.0, 14.0))
+		var box := Rect2(Vector2(x - text_width * 0.5 - 4.0, y + 8.0), Vector2(text_width + 8.0, 15.0))
 		if DropSettings.high_contrast:
 			draw_rect(box, Color(DropUi.VOID, 0.72))
-		draw_string(DropUi.FONT_MONO, Vector2(box.position.x + 4.0, box.position.y + 11.0), text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, color)
+		draw_string(DropUi.FONT_MONO, Vector2(box.position.x + 4.0, box.position.y + 12.0), text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(11), color)
 	elif DropSettings.marker_labels and range_text != "":
 		var text_width := font_text_width(range_text, 10)
 		if DropSettings.high_contrast:
-			draw_rect(Rect2(Vector2(x - text_width * 0.5 - 2.0, y + 6.0), Vector2(text_width + 4.0, 12.0)), Color(DropUi.VOID, 0.66))
-		draw_string(DropUi.FONT_MONO, Vector2(x - text_width * 0.5, y + 16.0), range_text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(color, 0.9))
+			draw_rect(Rect2(Vector2(x - text_width * 0.5 - 2.0, y + 8.0), Vector2(text_width + 4.0, 13.0)), Color(DropUi.VOID, 0.66))
+		draw_string(DropUi.FONT_MONO, Vector2(x - text_width * 0.5, y + 19.0), range_text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(10), Color(color, 0.9))
 
 
 static func font_text_width(text: String, font_size: int) -> float:
-	return DropUi.FONT_MONO.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	return DropUi.FONT_MONO.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(font_size)).x
 
 
 static func _cardinal(bearing: float) -> String:

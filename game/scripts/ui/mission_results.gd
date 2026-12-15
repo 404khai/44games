@@ -93,7 +93,7 @@ func _build() -> void:
 ## Extraction timeline: the five hooks with their completion stamps, the mission's own record.
 func _build_timeline() -> void:
 	var block := VBoxContainer.new()
-	block.position = Vector2(DropUi.MENU_MARGIN, 700)
+	block.position = Vector2(DropUi.MENU_MARGIN, 762)
 	block.custom_minimum_size = Vector2(1000, 0)
 	block.add_theme_constant_override(&"separation", 3)
 	add_child(block)

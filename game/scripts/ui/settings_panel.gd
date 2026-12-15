@@ -311,7 +311,7 @@ func _build_accessibility() -> void:
 	_content.add_child(_options_row("HUD SCALE", DropSettings.HUD_SCALE_NAMES, DropSettings.hud_scale_index, _set_hud_scale))
 	_content.add_child(_options_row("TEXT SCALE", DropSettings.TEXT_SCALE_NAMES, DropSettings.text_scale_index, _set_text_scale))
 
-	_section("MARKERS AND CONTRAST", "shape codes stay on in addition to colour")
+	_section("MARKERS AND CONTRAST", "shape codes in addition to colour - off means colour only")
 	_content.add_child(_toggle_row("COLOURBLIND MARKER SHAPES", DropSettings.colourblind_markers, _set_markers))
 	_content.add_child(_toggle_row("MARKER DISTANCE LABELS", DropSettings.marker_labels, _set_marker_labels))
 	_content.add_child(_toggle_row("HIGH-CONTRAST PLATES", DropSettings.high_contrast, _set_contrast))

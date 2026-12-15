@@ -130,7 +130,7 @@ func _draw_cloak_lens(frame: Rect2) -> void:
 	var tag := Rect2(frame.position + Vector2(0, -18.0), Vector2(84, 15))
 	draw_rect(tag, Color(DropUi.VOID, 0.7))
 	draw_rect(tag, Color(tint, 0.8), false, 1.0)
-	draw_string(DropUi.FONT_MONO_BOLD, tag.position + Vector2(6, 11), "CLOAK", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, tint)
+	draw_string(DropUi.FONT_MONO_BOLD, tag.position + Vector2(6, 11), "CLOAK", HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(9), tint)
 
 
 func _dashed_rect(box: Rect2, tint: Color, width: float, dash: float, gap: float) -> void:
