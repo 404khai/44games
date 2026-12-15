@@ -23,7 +23,7 @@ def place_weapon(col, marker, world):
     rel = r.matrix_world.inverted() @ child(col, marker).matrix_world
     r.matrix_world = world @ rel.inverted(); bpy.context.view_layer.update()
 def hide_weapon(col, hide):
-    wroot(col).matrix_world = Matrix.Translation((0, 0, -20 if hide else 0))
+    wroot(col).matrix_world = Matrix.Translation((60 if hide else 0, 0, 0))
     bpy.context.view_layer.update()
 def attach(col, side, marker="Grip"):
     place_weapon(col, marker, O[side + "Hand_Grip"].matrix_world)
@@ -47,6 +47,28 @@ def align_hand(side, col, marker="Grip", fwd=(0, -1, 0), up=(0, 0, 1), iters=8, 
         bpy.context.view_layer.update()
         place_weapon(col, marker, O[side + "Hand_Grip"].matrix_world)   # the weapon follows the socket
     bpy.context.view_layer.update()
+def hand_for_socket(side, target_world):
+    """World matrix the Hand bone needs so its grip socket lands on target_world."""
+    s = O[side + "Hand_Grip"]; hb = RIG.pose.bones[side + "Hand"]; bpy.context.view_layer.update()
+    hand_w = RIG.matrix_world @ hb.matrix
+    rel = hand_w.inverted() @ s.matrix_world
+    return target_world @ rel.inverted()
+def arm_ik(side, wrist_world, hand_rot, pole):
+    """Two-bone IK: wrist onto wrist_world with the elbow toward pole; hand gets hand_rot (3x3 world)."""
+    A = RIG.matrix_world; Ai = A.inverted()
+    ub, lb, hb = (RIG.pose.bones[side + n] for n in ("UpperArm", "LowerArm", "Hand"))
+    l1 = (lb.bone.head_local - ub.bone.head_local).length; l2 = (hb.bone.head_local - lb.bone.head_local).length
+    S = Ai @ (A @ ub.head); Wt = Ai @ Vector(wrist_world); p = Ai.to_3x3() @ Vector(pole)
+    d = min((Wt - S).length, l1 + l2 - 1e-4); u = (Wt - S).normalized()
+    a = (l1*l1 - l2*l2 + d*d)/(2*d); h = math.sqrt(max(l1*l1 - a*a, 0))
+    v = (p - p.dot(u)*u).normalized(); E = S + u*a + v*h; W = S + u*d
+    n = (E - S).cross(W - E).normalized(); zs = -1 if side == "Left" else 1
+    def setm(pb, head, y, z):
+        y = y.normalized(); x = y.cross(z).normalized(); z = x.cross(y)
+        pb.matrix = Matrix.Translation(head) @ Matrix((x, y, z)).transposed().to_4x4(); bpy.context.view_layer.update()
+    setm(ub, S, E - S, n*zs); setm(lb, E, W - E, n*zs)
+    hr = Ai.to_3x3() @ hand_rot
+    hb.matrix = Matrix.Translation(W) @ hr.to_4x4(); bpy.context.view_layer.update()
 def weapon_bvh(col):
     dg = bpy.context.evaluated_depsgraph_get(); vs = []; ps = []
     for o in weapon_meshes(col):
@@ -95,11 +117,6 @@ def pose_pistol_aim():
     align_hand("Right", PISTOL); attach(PISTOL, "Right")
     close_fingers("Right", PISTOL)
     return "Right"
-RIFLE_AIM = {"Spine": [(Z, 10)], "UpperChest": [(Z, 8)], "Head": [(X, 10), (Z, -4)], "Neck": [(X, 2)],
-             "RightShoulder": [(Z, 10)], "RightUpperArm": [(Z, 62), (Y, -18)], "RightLowerArm": [(Z, 32)],
-             "LeftShoulder": [(Z, -6)], "LeftUpperArm": [(Z, 48), (Y, -34)], "LeftLowerArm": [(Z, 62)],
-             "LeftUpperLeg": [(Y, -10), (X, -4)], "RightUpperLeg": [(Y, 10), (X, 6)],
-             "LeftFoot": [(Y, 10)], "RightFoot": [(Y, -10)], "LeftLowerLeg": [(X, 6)], "RightLowerLeg": [(X, 4)]}
 RIFLE_AIM = {"Spine": [(Z, 10)], "UpperChest": [(Z, 8)], "Head": [(X, 8), (Z, -6)], "Neck": [(X, 2)],
              "LeftShoulder": [(Z, -10)], "RightShoulder": [(Z, 0)], "RightUpperArm": [(Z, 58), (Y, -14)], "RightLowerArm": [(Z, 40)],
              "LeftUpperLeg": [(Y, -10), (X, -4)], "RightUpperLeg": [(Y, 10), (X, 6)],
