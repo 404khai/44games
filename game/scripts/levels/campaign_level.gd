@@ -805,6 +805,9 @@ func _wire_mission() -> void:
 	director.belt_changed.connect(_on_belt_changed)
 	director.health_changed.connect(_on_health_changed)
 	director.checkpoint_saved.connect(_on_checkpoint)
+	# The interact prompt ("hold to seal", "take the chip") comes from the mission graph; the runner
+	# HUD owns the prompt panel, so the level forwards it rather than a second HUD drawing its own.
+	director.prompt_changed.connect(_on_prompt)
 	if _pause and _pause.has_signal(&"resumed"):
 		_pause.resumed.connect(_on_resumed)
 	_bind_combat_health()
@@ -888,6 +891,11 @@ func _on_message(text: String, tone: StringName) -> void:
 		_hud.push_callout(text, tone)
 	if tone == &"alarm" and _hud:
 		_hud.set_state(&"unleashed")
+
+
+func _on_prompt(text: String) -> void:
+	if _hud:
+		_hud.set_prompt(text)
 
 
 func _on_objective_changed(_id: StringName, state: int) -> void:
@@ -1134,7 +1142,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"pause") and _pause and _pause.has_method(&"open"):
 		_pause.call(&"open")
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"tablet") and _hud and not _is_netrunner():
+	elif _hud and not _is_netrunner() and InputMap.has_action(&"tablet") \
+			and event.is_action_pressed(&"tablet"):
 		# On a pad, the sheet is the tablet: BACK brings it up for the two runners who have no
 		# cyberdeck. Neuromancer's BACK belongs to his rig, so he keeps the keyboard key.
 		_hud.toggle_map()

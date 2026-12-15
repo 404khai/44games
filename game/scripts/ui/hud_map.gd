@@ -89,6 +89,7 @@ func set_mode(value: StringName) -> void:
 func select_deck(value: StringName) -> void:
 	auto_deck = false
 	deck_id = value
+	_refresh_geometry()
 	queue_redraw()
 
 
@@ -144,7 +145,16 @@ func _refresh_geometry() -> void:
 			Vector2(inner.end.x - plan_left, inner.size.y - header - footer - 16.0))
 	_section = Rect2(_directory.position + Vector2(0.0, FacilityPlan.DECKS.size() * DECK_ROW + 26.0),
 			Vector2(column, _directory.size.y - FacilityPlan.DECKS.size() * DECK_ROW - 26.0))
-	_site = FacilityPlan.site_bounds()
+	_frame_deck()
+
+
+## Every deck is fitted to its own extent: one shared scale left L3, U1 and U2 as a stamp in the
+## corner of the sheet, and the deck a player opens the map for is the secure deck. The footer states
+## the deck's extent and the scale, so the sheet still says how big the place is.
+func _frame_deck() -> void:
+	_site = FacilityPlan.bounds(deck_id).grow(15.0)
+	if _site.size.x < 1.0 or _site.size.y < 1.0:
+		_site = FacilityPlan.site_bounds()
 	var usable := _plan.grow(-14.0)
 	_fit = minf(usable.size.x / maxf(_site.size.x, 1.0), usable.size.y / maxf(_site.size.y, 1.0))
 
@@ -227,11 +237,13 @@ func _draw() -> void:
 	var accent := _accent()
 	var ink := _ink()
 	var rect := _panel
-	var ease := _open_t * _open_t * (3.0 - 2.0 * _open_t)
-	rect = Rect2(rect.position + Vector2(0.0, (1.0 - ease) * 10.0), rect.size)
+	var eased := _open_t * _open_t * (3.0 - 2.0 * _open_t)
+	rect = Rect2(rect.position + Vector2(0.0, (1.0 - eased) * 10.0), rect.size)
 
 	# A light scrim: the sheet is an overlay, but the world has to stay legible behind it.
-	draw_rect(Rect2(Vector2.ZERO, size), Color(DropUi.VOID, 0.35 * ease))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(DropUi.VOID, 0.35 * eased))
+	# The sheet comes up over 140 ms (§6.4), not on one frame.
+	modulate.a = eased if _open_t < 1.0 else 1.0
 	if mode == &"tablet":
 		_draw_tablet_bezel(rect, accent, ink)
 	else:
@@ -257,14 +269,15 @@ func _draw_tablet_bezel(rect: Rect2, accent: Color, ink: Color) -> void:
 	var shell := rect.grow(14.0)
 	draw_style_box(DropUi.chamfer(Color(DropUi.VOID, 0.97), Color(DropUi.STEEL, 0.55), 2, 26,
 			Vector4(22, 22, 22, 44)), shell)
-	draw_rect(Rect2(shell.position + Vector2(14.0, shell.size.y - 32.0),
-			Vector2(64.0, 4.0)), Color(accent, 0.75))
-	draw_string(DropUi.FONT_MONO_BOLD, shell.position + Vector2(88.0, shell.size.y - 26.0),
-			"NM-03  //  TABLET  //  DECK UPLINK", HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(10),
-			Color(ink, 0.55))
-	draw_circle(shell.end - Vector2(30.0, 24.0), 4.0, Color(accent, 0.8))
 	draw_style_box(DropUi.chamfer(Color("#0c0f12"), Color(accent, 0.45), 1, 18,
 			Vector4(16, 16, 16, 16)), rect)
+	# The chin is hardware: it is drawn after the screen, or the screen's inset paints over it.
+	var chin := Rect2(shell.position.x + 16.0, shell.end.y - 30.0, shell.size.x - 32.0, 22.0)
+	draw_rect(Rect2(chin.position, Vector2(64.0, 4.0)), Color(accent, 0.75))
+	draw_string(DropUi.FONT_MONO_BOLD, chin.position + Vector2(74.0, 16.0),
+			"NM-03  //  TABLET  //  DECK UPLINK", HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(10),
+			Color(ink, 0.55))
+	draw_circle(Vector2(chin.end.x, chin.position.y + 8.0), 4.0, Color(accent, 0.8))
 	# Scanlines: the deck's screen, not a printout.
 	var y := rect.position.y + 2.0
 	var lines := PackedVector2Array()
@@ -303,9 +316,9 @@ func _draw_header(rect: Rect2, accent: Color, ink: Color) -> void:
 	_text(Vector2(rect.position.x + 220.0, y), "SECTOR 44  //  ORDNANCE WORKS", Color(ink, 0.85), 11)
 	var reveal_text := "MAPPED  %02d%%" % int(round(100.0 * float(MapReveal.count_visited()) /
 			maxf(float(MapReveal.count_areas()), 1.0)))
-	var width := DropUi.FONT_MONO_BOLD.get_string_size(reveal_text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			DropUi.fs(11)).x
-	_text(Vector2(rect.end.x - 20.0 - width, y), reveal_text, Color(accent, 0.85), 11)
+	var text_width := DropUi.FONT_MONO_BOLD.get_string_size(reveal_text, HORIZONTAL_ALIGNMENT_LEFT,
+			-1, DropUi.fs(11)).x
+	_text(Vector2(rect.end.x - 20.0 - text_width, y), reveal_text, Color(accent, 0.85), 11)
 	draw_line(Vector2(rect.position.x + 18.0, rect.position.y + 34.0),
 			Vector2(rect.end.x - 18.0, rect.position.y + 34.0), Color(DropUi.LINE, 0.9), 1.0)
 
@@ -370,7 +383,10 @@ func _draw_section(accent: Color, ink: Color) -> void:
 	var surface := top + bar_height
 	draw_line(Vector2(_section.position.x, surface), Vector2(_section.end.x, surface),
 			Color(DropUi.HULL_WHITE, 0.35), 1.0)
-	_text(Vector2(_section.position.x, _section.end.y - 2.0), "GRADE  0.00", Color(DropUi.STEEL, 0.6), 9)
+	_text(Vector2(_section.position.x + _section.size.x - 62.0, surface - 4.0), "±00.00",
+			Color(DropUi.STEEL, 0.75), 10, false)
+	_text(Vector2(_section.position.x + _section.size.x - 62.0, _section.end.y - 2.0), "−40.00",
+			Color(DropUi.STEEL, 0.6), 10, false)
 
 
 func _draw_plan(accent: Color, ink: Color) -> void:
@@ -423,14 +439,15 @@ func _draw_area(area: Dictionary, accent: Color, ink: Color) -> void:
 	var tint := Color(DropUi.STEEL, 0.75)
 	if not known:
 		# Unknown: a dashed footprint with a hatch, the way a plan shows a space it cannot enter.
-		_dashed_rect(rect, Color(DropUi.GUNMETAL, 0.7), 1.0, 5.0, 4.0)
-		var hatch := PackedVector2Array()
+		draw_rect(rect, Color(DropUi.VOID, 0.55))
+		_dashed_rect(rect, Color(DropUi.GUNMETAL, 0.75), 1.0, 5.0, 4.0)
+		var comb := PackedVector2Array()
 		var x := rect.position.x + 4.0
-		while x < rect.end.x:
-			hatch.append(Vector2(x, rect.position.y + 2.0))
-			hatch.append(Vector2(x, minf(rect.end.y - 2.0, rect.position.y + 10.0)))
+		while x < rect.end.x - 2.0:
+			comb.append(Vector2(x, rect.position.y + 2.0))
+			comb.append(Vector2(x, rect.end.y - 2.0))
 			x += 8.0
-		draw_multiline(hatch, Color(DropUi.GUNMETAL, 0.35), 1.0)
+		draw_multiline(comb, Color(DropUi.GUNMETAL, 0.45), 1.0)
 		return
 	match kind:
 		FacilityPlan.Kind.SECURE:
@@ -440,10 +457,12 @@ func _draw_area(area: Dictionary, accent: Color, ink: Color) -> void:
 		_:
 			tint = Color(DropUi.STEEL, 0.7)
 	var fill := Color(DropUi.GRAPHITE, 0.55 if shell else 0.96)
-	if kind == FacilityPlan.Kind.SECURE:
-		fill = Color(DropUi.SAFETY_ORANGE, 0.1)
-	elif kind == FacilityPlan.Kind.CHAMBER:
-		fill = Color(DropUi.SIGNAL_RED, 0.12)
+	if kind == FacilityPlan.Kind.CHAMBER:
+		# The guide's UNLEASHED fill, not a transparent red over graphite: an alpha lift turned the
+		# ordnance chamber into a brown box.
+		fill = Color("#140a0b")
+	elif kind == FacilityPlan.Kind.SECURE:
+		fill = Color("#0e0c08")
 	elif kind == FacilityPlan.Kind.YARD:
 		fill = Color(DropUi.VOID, 0.0)
 	if fill.a > 0.0:
@@ -458,8 +477,10 @@ func _draw_area(area: Dictionary, accent: Color, ink: Color) -> void:
 		draw_line(rect.position + Vector2(0.0, 8.0), rect.position, Color(tint, 0.9), 2.0)
 		draw_line(rect.position, rect.position + Vector2(8.0, 0.0), Color(tint, 0.9), 2.0)
 	if standing:
-		draw_rect(rect, Color(accent, 0.10))
-		draw_rect(rect, accent, false, 1.5)
+		draw_rect(rect, Color(accent, 0.07))
+	# A state rail on the spaces the mission gates or hides behind clearance.
+	if kind == FacilityPlan.Kind.SECURE or kind == FacilityPlan.Kind.CHAMBER:
+		draw_rect(Rect2(rect.position, Vector2(3.0, rect.size.y)), Color(tint, 0.9))
 	if rect.size.x < 46.0 or rect.size.y < 18.0:
 		return
 	var label_y := rect.position.y + 13.0
@@ -548,7 +569,7 @@ func _draw_gates(accent: Color, ink: Color) -> void:
 			continue
 		var label := "T%d" % int(entry.get("clearance", 0))
 		var width := DropUi.FONT_MONO_BOLD.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				DropUi.fs(9)).x
+				DropUi.fs(10)).x
 		var chip := Rect2(at + Vector2(11.0, -7.0), Vector2(width + 8.0, 14.0))
 		draw_rect(chip, Color(DropUi.VOID, 0.85))
 		draw_rect(chip, Color(tint, 0.85), false, 1.0)
@@ -644,10 +665,15 @@ func _draw_footer(rect: Rect2, accent: Color, ink: Color) -> void:
 	_text(Vector2(rect.position.x + 20.0, y), "[M] CLOSE", Color(ink, 0.75), 10)
 	_text(Vector2(rect.position.x + 108.0, y), "[TAB] OBJECTIVES", Color(ink, 0.75), 10)
 	_text(Vector2(rect.position.x + 256.0, y), "[Q / E] DECK", Color(ink, 0.75), 10)
-	var legend := "◆ OBJECTIVE    ▮ EXTRACT    + MED    ◆ LOG    ▮ AMMO    ║ T2 GATE"
-	var width := DropUi.FONT_MONO.get_string_size(legend, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			DropUi.fs(9)).x
-	_text(Vector2(rect.end.x - 20.0 - width, y), legend, Color(DropUi.STEEL, 0.85), 9, false)
+	var extent := FacilityPlan.bounds(deck_id).size
+	var scale_text := "%02d × %02d M   //   1:%d" % [int(round(extent.x)), int(round(extent.y)),
+			int(round(220.0 / maxf(_fit, 0.01)))]
+	_text(Vector2(rect.position.x + 386.0, y), scale_text, Color(DropUi.STEEL, 0.8), 10, false)
+	if rect.size.x > 900.0:
+		var legend := "◇ OBJECTIVE   ▮ EXTRACT   + MED   ◈ LOG   ▮ AMMO   ║ T2 GATE"
+		var legend_width := DropUi.FONT_MONO.get_string_size(legend, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				DropUi.fs(10)).x
+		_text(Vector2(rect.end.x - 20.0 - legend_width, y), legend, Color(DropUi.STEEL, 0.85), 10, false)
 	draw_line(Vector2(rect.position.x + 18.0, rect.end.y - 22.0),
 			Vector2(rect.end.x - 18.0, rect.end.y - 22.0), Color(DropUi.LINE, 0.9), 1.0)
 
