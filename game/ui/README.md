@@ -86,9 +86,11 @@ the UI scale, and the scale is capped so that canvas never falls below 1280×720
 
 Rules the table keeps, and the suite proves at 1920×1080 and 1280×720 across every UI scale:
 
-- every cluster is inside the frame;
-- no two clusters intersect (the open objective log and the map are deliberate overlays and are
-  checked for being in frame only);
+- every cluster is inside the frame, including the open objective log and Neuromancer's overlay bands
+  (the bandwidth strip, the scan readout, the quickhack column and the keycap prompts), which are in
+  the same table as the rest;
+- no two clusters intersect, with the zone block's measured width swept from 452 to 620 px and nine
+  objectives in the log; only the map, which is a full-sheet overlay, is exempt;
 - the bottom band is two side blocks with a corridor between them, and the centre column — subtitles,
   extraction, product mark — is fitted to that corridor and sits above the vitals, not under them;
 - the compass keeps the screen's centre where the tape fits and moves into the free span between the
@@ -100,6 +102,10 @@ Rules the table keeps, and the suite proves at 1920×1080 and 1280×720 across e
 |---|---|---|
 | `objective_log` (TAB / d-pad right) | `RunnerHud.toggle_objectives()` | Opens the full log in place. Collapsed it is one objective plus a count. |
 | `facility_map` (M / right stick click) | `RunnerHud.toggle_map()` | Opens the facility map. `ESC` closes it before it reaches the pause menu. |
+
+One owner per panel: `MissionLayer`'s `MissionHud` keeps only the checkpoint banner and the toast
+queue, and the runner HUD draws the log, belt, carry banner, extraction hold and interact prompt from
+the same director signals. Before that split the player was looking at two objective lists.
 
 The log numbers objectives with two-digit indices and colours their state as the style guide's state
 palette does (acid active, steel complete or optional, signal red failed). The map's data contract —
@@ -137,7 +143,7 @@ sequence of the map being opened and closed in play.
 
 ## Tests
 
-`godot --headless --path game res://tests/hud_layout_test.tscn` — 3027 checks over the HUD's layout at
+`godot --headless --path game res://tests/hud_layout_test.tscn` — 8687 checks over the HUD's layout at
 both supported resolutions and all five UI scales, plus the objective panel's behaviour and the fact
 that the UI scale setting really drives the sheet.
 

@@ -55,11 +55,18 @@ func _draw() -> void:
 		elif int(bearing) % 5 == 0:
 			draw_line(Vector2(x, tape_y - 3.0), Vector2(x, tape_y), Color(DropUi.STEEL, 0.4), 1.0)
 
-	for marker in markers:
-		_draw_marker(marker, centre, px_per_degree, tape_y)
+	# Marker labels share one row under the tape, so they are placed in bearing order and a label
+	# that would land on one already drawn is dropped: two markers close together read "14 IGATE".
+	var occupied: Array[Rect2] = []
+	var ordered := markers.duplicate()
+	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return (a.get("kind", &"") == &"objective") and b.get("kind", &"") != &"objective")
+	for marker in ordered:
+		_draw_marker(marker, centre, px_per_degree, tape_y, occupied)
 
 
-func _draw_marker(marker: Dictionary, centre: float, px_per_degree: float, tape_y: float) -> void:
+func _draw_marker(marker: Dictionary, centre: float, px_per_degree: float, tape_y: float,
+		occupied: Array[Rect2]) -> void:
 	var kind: StringName = marker.get("kind", &"waypoint")
 	var bearing: float = float(marker.get("bearing", 0.0))
 	var relative := wrapf(bearing - heading, -180.0, 180.0)
@@ -91,16 +98,30 @@ func _draw_marker(marker: Dictionary, centre: float, px_per_degree: float, tape_
 		var text := label
 		var text_width := font_text_width(text, 11)
 		var box := Rect2(Vector2(x - text_width * 0.5 - 4.0, y + 8.0), Vector2(text_width + 8.0, 15.0))
+		if _blocked(box, occupied):
+			return
+		occupied.append(box)
 		if DropSettings.high_contrast:
 			draw_rect(box, Color(DropUi.VOID, 0.72))
 		draw_string(DropUi.FONT_MONO, Vector2(box.position.x + 4.0, box.position.y + 12.0), text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(11), color)
 	elif DropSettings.marker_labels and range_text != "":
 		var text_width := font_text_width(range_text, 10)
+		var band := Rect2(Vector2(x - text_width * 0.5 - 2.0, y + 8.0), Vector2(text_width + 4.0, 13.0))
+		if _blocked(band, occupied):
+			return
+		occupied.append(band)
 		if DropSettings.high_contrast:
 			draw_rect(Rect2(Vector2(x - text_width * 0.5 - 2.0, y + 8.0), Vector2(text_width + 4.0, 13.0)), Color(DropUi.VOID, 0.66))
 		draw_string(DropUi.FONT_MONO, Vector2(x - text_width * 0.5, y + 19.0), range_text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(10), Color(color, 0.9))
+
+
+static func _blocked(box: Rect2, occupied: Array[Rect2]) -> bool:
+	for other in occupied:
+		if other.intersects(box):
+			return true
+	return false
 
 
 static func font_text_width(text: String, font_size: int) -> float:

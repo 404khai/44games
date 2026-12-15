@@ -392,6 +392,9 @@ func _build_subtitles() -> void:
 
 	_lighting = DropUi.shadowed(DropUi.mono("LIGHTING  EXTERIOR HAZE  [F2]", 11, Color(DropUi.BONE, 0.8)))
 	_lighting.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	# Debug chrome, not shipping furniture: the preset name belongs in the debug readout, and it sat
+	# as a fourth line in the zone block.
+	_lighting.visible = Game.cli_flag("debug")
 	_scale.add_child(_lighting)
 
 
@@ -506,7 +509,9 @@ func _layout_pass() -> void:
 			_vitals.position = Vector2(0, 26)
 			_vitals.size = Vector2(392, 92)
 		if _health_number:
-			_health_number.position = Vector2(_layout.vitals.size.x - 62.0, -10.0)
+			# The numeral sits at the right end of the bars it counts (HudVitals draws them at the
+			# bottom of its frame), so the cluster reads name, bar, number.
+			_health_number.position = Vector2(_layout.vitals.size.x - 60.0, 52.0)
 	if _belt:
 		_belt.position = _layout.belt.position
 		_belt.size = _layout.belt.size
@@ -531,6 +536,13 @@ func _layout_pass() -> void:
 		_lighting.position = _layout.zone.position + Vector2(0.0, _layout.zone.size.y - 4.0)
 	if _cyber:
 		_cyber.size = _scale.size
+		_cyber.band_rect = _layout.cyber_band
+		_cyber.scan_rect = _layout.cyber_scan
+		_cyber.quick_rect = _layout.cyber_quick
+		_cyber.prompt_rect = _layout.cyber_prompt
+		# The open log outranks the scan readout; the table already put the readout below the log's
+		# ceiling, and this keeps the two from ever sharing a frame while the log is up.
+		_cyber.show_target = not (cyber_active() and _objectives != null and _objectives.expanded)
 	if _map:
 		_map.size = _scale.size
 		_map.set_mode(&"tablet" if skin and skin.resource_mode == &"bandwidth" else &"suit")
@@ -744,6 +756,12 @@ func cyber_active() -> bool:
 
 func objective_count() -> int:
 	return objectives.size()
+
+
+## The interaction prompt, for the mission's own prompt_changed signal. The `[E]` cap is part of the
+## prompt text so the HUD never has to guess which device the player is on.
+func set_prompt(text: String) -> void:
+	_on_interact(("[E]  " + text) if text != "" else "", 0.0)
 
 
 func set_lighting_name(preset_name: String) -> void:

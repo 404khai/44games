@@ -36,15 +36,18 @@ func _table_checks() -> void:
 			var canvas := resolution / factor
 			for expanded in [false, true]:
 				for cyber in [false, true]:
-					var label := "%dx%d %s %s%s" % [int(resolution.x), int(resolution.y),
-							DropSettings.HUD_SCALE_NAMES[index], "open" if expanded else "log",
-							" cyber" if cyber else ""]
-					var layout := HudLayout.build(canvas, {
-						"cyber": cyber, "expanded": expanded, "objectives": 6,
-						"zone_width": 452.0,
-					})
-					_assert_inside(layout, canvas, label)
-					_assert_disjoint(layout, label)
+					# The zone block is free text: the HUD measures up to 620 px of it, so both ends of
+					# that range are laid out here, not only the short one.
+					for zone_width: float in [452.0, 620.0]:
+						var label := "%dx%d %s %s%s zone%d" % [int(resolution.x), int(resolution.y),
+								DropSettings.HUD_SCALE_NAMES[index], "open" if expanded else "log",
+								" cyber" if cyber else "", int(zone_width)]
+						var layout := HudLayout.build(canvas, {
+							"cyber": cyber, "expanded": expanded, "objectives": 9,
+							"zone_width": zone_width,
+						})
+						_assert_inside(layout, canvas, label)
+						_assert_disjoint(layout, label)
 
 
 func _assert_inside(layout: HudLayout, canvas: Vector2, label: String) -> void:
@@ -55,17 +58,12 @@ func _assert_inside(layout: HudLayout, canvas: Vector2, label: String) -> void:
 		_check(ok, "%s: %s inside the frame %s" % [label, entry.id, str(rect)])
 
 
-## The open log is a deliberate overlay over the rest of the sheet (the map has the same licence), so
-## it is checked for being inside the frame and left out of the pairwise pass. The compact panel —
-## what the player sees while playing — is always in it.
+## Every cluster in the table takes part, including the open objective log and Neuromancer's overlay
+## bands: an exemption by name is how the last review's overlaps stayed hidden.
 func _assert_disjoint(layout: HudLayout, label: String) -> void:
 	var entries := layout.rects()
 	for i in entries.size():
-		if entries[i].id == "objectives" and layout.objectives.size.y > 130.0:
-			continue
 		for j in range(i + 1, entries.size()):
-			if entries[j].id == "objectives" and layout.objectives.size.y > 130.0:
-				continue
 			var a: Rect2 = entries[i].rect
 			var b: Rect2 = entries[j].rect
 			if a.intersects(b):

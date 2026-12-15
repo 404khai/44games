@@ -26,9 +26,11 @@ const DECKS: Array[Dictionary] = [
 enum Kind { YARD, ROOM, CORRIDOR, CORE, SECURE, CHAMBER, ANNEX }
 
 ## Every named space, in the layouts' own cell rects. `sign` is the board the level hangs on it.
+## `code` numbers the space *within its deck* (01…08, top to bottom), so a sheet's numbers identify one
+## room each; the level's own board numbers live in `sign` and are not renumbered.
 const AREAS: Array[Dictionary] = [
 	# --- ground: the compound and the works' ground floor ---
-	{"id": &"apron", "deck": &"ground", "code": "00", "title": "INSERTION APRON",
+	{"id": &"apron", "deck": &"ground", "code": "01", "title": "INSERTION APRON",
 		"kind": Kind.YARD, "cells": Rect2i(4, -8, 5, 3), "sign": "LZ // 00"},
 	{"id": &"compound", "deck": &"ground", "code": "00", "title": "COMPOUND",
 		"kind": Kind.YARD, "cells": Rect2i(-8, -4, 24, 14), "sign": "SECTOR 44 // ORDNANCE WORKS",
@@ -41,11 +43,11 @@ const AREAS: Array[Dictionary] = [
 		"kind": Kind.ANNEX, "cells": Rect2i(11, 0, 5, 5), "sign": "BOILER HOUSE // 04"},
 	{"id": &"fuel_farm", "deck": &"ground", "code": "05", "title": "FUEL FARM",
 		"kind": Kind.ANNEX, "cells": Rect2i(-8, 7, 3, 3), "sign": "FUEL // 05"},
-	{"id": &"lift_head", "deck": &"ground", "code": "02", "title": "LIFT HEADFRAME",
+	{"id": &"lift_head", "deck": &"ground", "code": "06", "title": "LIFT HEADFRAME",
 		"kind": Kind.CORE, "cells": Rect2i(10, 8, 2, 2), "sign": "SUB // LIFT 02"},
-	{"id": &"l0_hall", "deck": &"ground", "code": "01", "title": "ENTRY HALL",
+	{"id": &"l0_hall", "deck": &"ground", "code": "07", "title": "ENTRY HALL",
 		"kind": Kind.ROOM, "cells": FacilityLayout.L0_HALL, "sign": "SEAL // 01"},
-	{"id": &"l0_storage", "deck": &"ground", "code": "03", "title": "STORAGE",
+	{"id": &"l0_storage", "deck": &"ground", "code": "08", "title": "STORAGE",
 		"kind": Kind.ROOM, "cells": FacilityLayout.L0_STORAGE, "sign": "03"},
 	{"id": &"stair_a", "deck": &"ground", "code": "A", "title": "STAIR A",
 		"kind": Kind.CORE, "cells": Rect2i(FacilityLayout.STAIR_A_CELL, Vector2i(2, 2)), "sign": "DN L1"},
@@ -55,49 +57,49 @@ const AREAS: Array[Dictionary] = [
 		"kind": Kind.CORE, "cells": Rect2i(FacilityLayout.SHAFT_CELL, Vector2i(2, 2)), "sign": "UP // EXIT"},
 
 	# --- L1: admin, the clearance gate ---
-	{"id": &"l1_admin", "deck": &"l1", "code": "02", "title": "OPS",
+	{"id": &"l1_admin", "deck": &"l1", "code": "01", "title": "OPS",
 		"kind": Kind.ROOM, "cells": FacilityLayout.L1_ADMIN, "sign": "OPS // CLEARANCE"},
 	{"id": &"l1_server", "deck": &"l1", "code": "02", "title": "SERVER ROOM",
 		"kind": Kind.ROOM, "cells": FacilityLayout.L1_SERVER, "sign": "02"},
-	{"id": &"l1_corridor", "deck": &"l1", "code": "02", "title": "SEC-02 CORRIDOR",
+	{"id": &"l1_corridor", "deck": &"l1", "code": "03", "title": "SEC-02 CORRIDOR",
 		"kind": Kind.CORRIDOR, "cells": FacilityLayout.L1_CORRIDOR, "sign": "SECTOR B // CLEARANCE REQUIRED"},
 	{"id": &"l1_mech", "deck": &"l1", "code": "04", "title": "SECTOR B",
 		"kind": Kind.SECURE, "cells": FacilityLayout.L1_MECH, "sign": "04"},
 
 	# --- L2: industrial hall ---
-	{"id": &"l2_hall", "deck": &"l2", "code": "05", "title": "SECTOR C HALL",
+	{"id": &"l2_hall", "deck": &"l2", "code": "01", "title": "SECTOR C HALL",
 		"kind": Kind.ROOM, "cells": FacilityLayout.L2_HALL, "sign": "SECTOR C // AUX POWER"},
-	{"id": &"l2_server", "deck": &"l2", "code": "06", "title": "SERVER HALL",
+	{"id": &"l2_server", "deck": &"l2", "code": "02", "title": "SERVER HALL",
 		"kind": Kind.ROOM, "cells": FacilityLayout.L2_SERVER, "sign": "06"},
 
 	# --- L3: the core chamber ---
-	{"id": &"l3_chamber", "deck": &"l3", "code": "07", "title": "ORDNANCE CORE",
+	{"id": &"l3_chamber", "deck": &"l3", "code": "01", "title": "ORDNANCE CORE",
 		"kind": Kind.CHAMBER, "cells": FacilityLayout.L3_CHAMBER, "sign": "07 // CORE"},
 	{"id": &"l3_tunnel", "deck": &"l3", "code": "02", "title": "LIFT TUNNEL",
 		"kind": Kind.CORRIDOR, "cells": Rect2i(7, 8, 3, 2), "sign": "LIFT 02 // TO YARD"},
 
 	# --- U1: service and utility ---
-	{"id": &"u1_lobby", "deck": &"u1", "code": "U1", "title": "SERVICE LOBBY",
+	{"id": &"u1_lobby", "deck": &"u1", "code": "01", "title": "SERVICE LOBBY",
 		"kind": Kind.ROOM, "cells": Rect2i(9, 6, 2, 2), "sign": "SERVICE DECK // U1"},
-	{"id": &"u1_sump", "deck": &"u1", "code": "01", "title": "SUMP",
+	{"id": &"u1_sump", "deck": &"u1", "code": "02", "title": "SUMP",
 		"kind": Kind.ROOM, "cells": Rect2i(9, 4, 2, 2), "sign": "SERVICE SHAFT"},
-	{"id": &"u1_gallery", "deck": &"u1", "code": "01", "title": "GALLERY",
+	{"id": &"u1_gallery", "deck": &"u1", "code": "03", "title": "GALLERY",
 		"kind": Kind.CORRIDOR, "cells": Rect2i(11, 6, 4, 1), "sign": ""},
-	{"id": &"u1_pumps", "deck": &"u1", "code": "01", "title": "PUMP HALL",
+	{"id": &"u1_pumps", "deck": &"u1", "code": "04", "title": "PUMP HALL",
 		"kind": Kind.ROOM, "cells": Rect2i(11, 4, 2, 2), "sign": "PUMPS // 01"},
-	{"id": &"u1_power", "deck": &"u1", "code": "11", "title": "POWER ROOM",
+	{"id": &"u1_power", "deck": &"u1", "code": "05", "title": "POWER ROOM",
 		"kind": Kind.ROOM, "cells": Rect2i(13, 4, 2, 2), "sign": "POWER // 11 kV"},
-	{"id": &"u1_lift", "deck": &"u1", "code": "02", "title": "LIFT 02",
+	{"id": &"u1_lift", "deck": &"u1", "code": "06", "title": "LIFT 02",
 		"kind": Kind.CORE, "cells": Rect2i(9, 8, 1, 1), "sign": ""},
 
 	# --- U2: secure ---
-	{"id": &"u2_anteroom", "deck": &"u2", "code": "02", "title": "VAULT ANTEROOM",
+	{"id": &"u2_anteroom", "deck": &"u2", "code": "01", "title": "VAULT ANTEROOM",
 		"kind": Kind.SECURE, "cells": Rect2i(9, 6, 2, 2), "sign": "VAULT 02 // SECURE"},
-	{"id": &"u2_records", "deck": &"u2", "code": "U2", "title": "RECORDS",
+	{"id": &"u2_records", "deck": &"u2", "code": "02", "title": "RECORDS",
 		"kind": Kind.ROOM, "cells": Rect2i(9, 4, 2, 2), "sign": "RECORDS // U2"},
-	{"id": &"u2_containment", "deck": &"u2", "code": "U2", "title": "CONTAINMENT",
+	{"id": &"u2_containment", "deck": &"u2", "code": "03", "title": "CONTAINMENT",
 		"kind": Kind.ROOM, "cells": Rect2i(11, 5, 3, 3), "sign": "CONTAINMENT"},
-	{"id": &"u2_chamber", "deck": &"u2", "code": "07", "title": "BOMB CHAMBER",
+	{"id": &"u2_chamber", "deck": &"u2", "code": "04", "title": "BOMB CHAMBER",
 		"kind": Kind.CHAMBER, "cells": Rect2i(14, 5, 3, 3), "sign": "ORDNANCE // CORE 02"},
 ]
 
