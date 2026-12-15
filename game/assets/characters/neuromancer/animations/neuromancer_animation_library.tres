@@ -2697,10 +2697,39 @@ tracks/52/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbDistal")
 tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45224392, -0.5524071, -0.65368557, 0.2510322)
+tracks/53/type = "method"
+tracks/53/imported = false
+tracks/53/enabled = true
+tracks/53/path = NodePath(".")
+tracks/53/interp = 1
+tracks/53/loop_wrap = true
+tracks/53/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/54/type = "method"
+tracks/54/imported = false
+tracks/54/enabled = true
+tracks/54/path = NodePath(".")
+tracks/54/interp = 1
+tracks/54/loop_wrap = true
+tracks/54/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_gq6g6"]
 resource_name = "Neuromancer_Crouch_BL"
 length = 0.6333333
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -3072,10 +3101,39 @@ tracks/52/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbDistal")
 tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45224392, -0.5524071, -0.65368557, 0.25103214)
+tracks/53/type = "method"
+tracks/53/imported = false
+tracks/53/enabled = true
+tracks/53/path = NodePath(".")
+tracks/53/interp = 1
+tracks/53/loop_wrap = true
+tracks/53/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/54/type = "method"
+tracks/54/imported = false
+tracks/54/enabled = true
+tracks/54/path = NodePath(".")
+tracks/54/interp = 1
+tracks/54/loop_wrap = true
+tracks/54/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_wd35n"]
 resource_name = "Neuromancer_Crouch_BR"
 length = 0.6333333
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -3447,10 +3505,39 @@ tracks/52/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbDistal")
 tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45224392, -0.5524071, -0.65368557, 0.25103214)
+tracks/53/type = "method"
+tracks/53/imported = false
+tracks/53/enabled = true
+tracks/53/path = NodePath(".")
+tracks/53/interp = 1
+tracks/53/loop_wrap = true
+tracks/53/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/54/type = "method"
+tracks/54/imported = false
+tracks/54/enabled = true
+tracks/54/path = NodePath(".")
+tracks/54/interp = 1
+tracks/54/loop_wrap = true
+tracks/54/keys = {
+"times": PackedFloat32Array(0.33333334),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_0sikg"]
 resource_name = "Neuromancer_Crouch_Dagger_B"
 length = 0.6333333
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -3826,6 +3913,7 @@ tracks/52/keys = PackedFloat32Array(0, 1, 0.42507535, -0.48475188, -0.70531833, 
 [sub_resource type="Animation" id="Animation_q8he7"]
 resource_name = "Neuromancer_Crouch_Dagger_F"
 length = 0.46666667
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -4201,6 +4289,7 @@ tracks/52/keys = PackedFloat32Array(0, 1, 0.42507535, -0.48475188, -0.70531833, 
 [sub_resource type="Animation" id="Animation_guih7"]
 resource_name = "Neuromancer_Crouch_Dagger_Idle"
 length = 2.8
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -4576,6 +4665,7 @@ tracks/52/keys = PackedFloat32Array(0, 1, 0.42507532, -0.48475188, -0.70531833, 
 [sub_resource type="Animation" id="Animation_bdb0s"]
 resource_name = "Neuromancer_Crouch_Dagger_L"
 length = 0.5
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -4951,6 +5041,7 @@ tracks/52/keys = PackedFloat32Array(0, 1, 0.42507532, -0.48475188, -0.70531833, 
 [sub_resource type="Animation" id="Animation_vlj7r"]
 resource_name = "Neuromancer_Crouch_Dagger_R"
 length = 0.5
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -5698,10 +5789,39 @@ tracks/52/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbDistal")
 tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45224392, -0.5524071, -0.65368557, 0.2510322)
+tracks/53/type = "method"
+tracks/53/imported = false
+tracks/53/enabled = true
+tracks/53/path = NodePath(".")
+tracks/53/interp = 1
+tracks/53/loop_wrap = true
+tracks/53/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/54/type = "method"
+tracks/54/imported = false
+tracks/54/enabled = true
+tracks/54/path = NodePath(".")
+tracks/54/interp = 1
+tracks/54/loop_wrap = true
+tracks/54/keys = {
+"times": PackedFloat32Array(0.23333333),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_irg5a"]
 resource_name = "Neuromancer_Crouch_FL"
 length = 0.4
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -6073,10 +6193,39 @@ tracks/52/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbDistal")
 tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4522439, -0.5524071, -0.65368557, 0.2510322)
+tracks/53/type = "method"
+tracks/53/imported = false
+tracks/53/enabled = true
+tracks/53/path = NodePath(".")
+tracks/53/interp = 1
+tracks/53/loop_wrap = true
+tracks/53/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/54/type = "method"
+tracks/54/imported = false
+tracks/54/enabled = true
+tracks/54/path = NodePath(".")
+tracks/54/interp = 1
+tracks/54/loop_wrap = true
+tracks/54/keys = {
+"times": PackedFloat32Array(0.2),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_jb8wp"]
 resource_name = "Neuromancer_Crouch_FR"
 length = 0.4
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -6448,6 +6597,34 @@ tracks/52/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbDistal")
 tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45224392, -0.5524071, -0.65368557, 0.25103217)
+tracks/53/type = "method"
+tracks/53/imported = false
+tracks/53/enabled = true
+tracks/53/path = NodePath(".")
+tracks/53/interp = 1
+tracks/53/loop_wrap = true
+tracks/53/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/54/type = "method"
+tracks/54/imported = false
+tracks/54/enabled = true
+tracks/54/path = NodePath(".")
+tracks/54/interp = 1
+tracks/54/loop_wrap = true
+tracks/54/keys = {
+"times": PackedFloat32Array(0.2),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_rjj56"]
 resource_name = "Neuromancer_Crouch_Idle"
@@ -7200,6 +7377,34 @@ tracks/52/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbDistal")
 tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45224392, -0.5524071, -0.65368557, 0.25103214)
+tracks/53/type = "method"
+tracks/53/imported = false
+tracks/53/enabled = true
+tracks/53/path = NodePath(".")
+tracks/53/interp = 1
+tracks/53/loop_wrap = true
+tracks/53/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/54/type = "method"
+tracks/54/imported = false
+tracks/54/enabled = true
+tracks/54/path = NodePath(".")
+tracks/54/interp = 1
+tracks/54/loop_wrap = true
+tracks/54/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_y15g3"]
 resource_name = "Neuromancer_Crouch_R"
@@ -7576,6 +7781,34 @@ tracks/52/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbDistal")
 tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45224392, -0.5524071, -0.65368557, 0.2510322)
+tracks/53/type = "method"
+tracks/53/imported = false
+tracks/53/enabled = true
+tracks/53/path = NodePath(".")
+tracks/53/interp = 1
+tracks/53/loop_wrap = true
+tracks/53/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
+tracks/54/type = "method"
+tracks/54/imported = false
+tracks/54/enabled = true
+tracks/54/path = NodePath(".")
+tracks/54/interp = 1
+tracks/54/loop_wrap = true
+tracks/54/keys = {
+"times": PackedFloat32Array(0.26666668),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"footstep"],
+"method": &"_anim_event"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_u5agn"]
 resource_name = "Neuromancer_Crouch_To_Stand"
@@ -20642,7 +20875,7 @@ tracks/54/path = NodePath(".")
 tracks/54/interp = 1
 tracks/54/loop_wrap = true
 tracks/54/keys = {
-"times": PackedFloat32Array(0.26666668),
+"times": PackedFloat32Array(0.33333334),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -21798,7 +22031,7 @@ tracks/54/path = NodePath(".")
 tracks/54/interp = 1
 tracks/54/loop_wrap = true
 tracks/54/keys = {
-"times": PackedFloat32Array(0.26666668),
+"times": PackedFloat32Array(0.33333334),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -26027,7 +26260,7 @@ tracks/54/path = NodePath(".")
 tracks/54/interp = 1
 tracks/54/loop_wrap = true
 tracks/54/keys = {
-"times": PackedFloat32Array(0.23333333),
+"times": PackedFloat32Array(0.33333334),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -27183,7 +27416,7 @@ tracks/54/path = NodePath(".")
 tracks/54/interp = 1
 tracks/54/loop_wrap = true
 tracks/54/keys = {
-"times": PackedFloat32Array(0.23333333),
+"times": PackedFloat32Array(0.3),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -31023,7 +31256,7 @@ tracks/54/path = NodePath(".")
 tracks/54/interp = 1
 tracks/54/loop_wrap = true
 tracks/54/keys = {
-"times": PackedFloat32Array(0.16666667),
+"times": PackedFloat32Array(0.26666668),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -32179,7 +32412,7 @@ tracks/54/path = NodePath(".")
 tracks/54/interp = 1
 tracks/54/loop_wrap = true
 tracks/54/keys = {
-"times": PackedFloat32Array(0.16666667),
+"times": PackedFloat32Array(0.23333333),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -39870,7 +40103,7 @@ tracks/54/path = NodePath(".")
 tracks/54/interp = 1
 tracks/54/loop_wrap = true
 tracks/54/keys = {
-"times": PackedFloat32Array(0.33333334),
+"times": PackedFloat32Array(0.26666668),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],
@@ -41026,7 +41259,7 @@ tracks/54/path = NodePath(".")
 tracks/54/interp = 1
 tracks/54/loop_wrap = true
 tracks/54/keys = {
-"times": PackedFloat32Array(0.33333334),
+"times": PackedFloat32Array(0.3),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [&"footstep"],

@@ -94,15 +94,15 @@ def head(b):
         (1.892, 0.170, 0.164, 0.0, 0.030)], ch=0.22)
 
     # ---- face plate: sunken black band + red glyph -------------------------
-    b.box("NM_VisorWell", "NM_Ink", "Head", (0.0, -0.056, 1.810), (0.168, 0.036, 0.130),
+    b.box("NM_VisorWell", "NM_Ink", "Head", (0.0, -0.056, 1.810), (0.182, 0.036, 0.142),
           bevel=0.002, taper=(1.0, 1.0))
-    b.box("NM_VisorBezel", "NM_Ink", "Head", (0.0, -0.078, 1.810), (0.158, 0.014, 0.120),
+    b.box("NM_VisorBezel", "NM_Ink", "Head", (0.0, -0.078, 1.810), (0.174, 0.014, 0.132),
           bevel=0.003, taper=(0.985, 0.985))
     b.box("NM_VisorLipL", "NM_PlateD", "Head", (0.086, -0.064, 1.810), (0.022, 0.032, 0.134),
           bevel=0.002)
     b.box("NM_VisorLipR", "NM_PlateD", "Head", (-0.086, -0.064, 1.810), (0.022, 0.032, 0.134),
           bevel=0.002)
-    b.dq("NM_FaceGlyph", "Head", "face", (0.0, -0.0855, 1.810), (0.146, 0.110),
+    b.dq("NM_FaceGlyph", "Head", "face", (0.0, -0.0855, 1.810), (0.164, 0.122),
          mat="NM_Face", off=0.0016)
     # brow hood over the band, chin shelf under it (the band reads as a slot)
     b.box("NM_Brow", "NM_Plate", "Head", (0.0, -0.088, 1.876), (0.192, 0.042, 0.038),
@@ -117,8 +117,8 @@ def head(b):
     # ---- crown: overhanging slab with the K stencil ------------------------
     b.box("NM_CrownLip", "NM_Ink", "Head", (0.0, -0.010, 1.886), (0.196, 0.206, 0.012),
           bevel=0.002)
-    b.box("NM_Crown", "NM_Khaki", "Head", (0.0, -0.014, 1.918), (0.216, 0.228, 0.060),
-          rot=(R(2), 0, 0), taper=(0.95, 0.95), bevel=0.005)
+    b.box("NM_Crown", "NM_Khaki", "Head", (0.0, -0.006, 1.920), (0.222, 0.246, 0.072),
+          rot=(R(2), 0, 0), taper=(0.94, 0.94), bevel=0.005)
     b.box("NM_CrownTop", "NM_Khaki", "Head", (0.0, -0.020, 1.948), (0.196, 0.208, 0.014),
           rot=(R(2), 0, 0), taper=(0.94, 0.94), bevel=0.003)
     b.dq("NM_Crown_K_R", "Head", "crown", (-0.109, -0.010, 1.918), (0.130, 0.048), (-1, 0, 0))
@@ -183,7 +183,13 @@ def pack(b):
     # ---- central crate ----------------------------------------------------
     b.box("NM_PackBody", "NM_Lime", UC, (0.0, 0.176, 1.586), (0.250, 0.150, 0.334),
           taper=(0.92, 0.94), bevel=0.006)
-    b.box("NM_PackEdge", "NM_LimeD", UC, (0.0, 0.252, 1.586), (0.238, 0.010, 0.322),
+    b.box("NM_PackEdge", "NM_LimeD", UC, (0.0, 0.252, 1.586), (0.250, 0.010, 0.330),
+          bevel=0.002)
+    # three tiers, divided by black panel breaks, as on the sheet
+    for z, hh in ((1.688, 0.016), (1.472, 0.014)):
+        b.box("NM_PackTier%d" % int(z * 1000), "NM_Ink", UC, (0.0, 0.256, z),
+              (0.244, 0.012, hh), bevel=0.002)
+    b.box("NM_PackSpineCol", "NM_Ink", UC, (0.0, 0.256, 1.586), (0.020, 0.012, 0.200),
           bevel=0.002)
     # raised top block, notched in the middle
     b.box("NM_PackTopBar", "NM_Lime", UC, (0.0, 0.178, 1.766), (0.220, 0.132, 0.048),
@@ -217,11 +223,11 @@ def pack(b):
 
     # ---- shoulder rails: forward over the deltoid, slotted ----------------
     for sgn, side in ((1, "L"), (-1, "R")):
-        b.box("NM_Harness_" + side, "NM_Lime", UC, (sgn * 0.244, -0.004, 1.652),
-              (0.126, 0.104, 0.048), rot=(R(10), R(26 * sgn), 0), bevel=0.005)
+        b.box("NM_Harness_" + side, "NM_Lime", UC, (sgn * 0.252, -0.004, 1.638),
+              (0.126, 0.104, 0.046), rot=(R(10), R(28 * sgn), 0), bevel=0.005)
         for i in range(3):
             b.box("NM_HarnessSlot_%s%d" % (side, i), "NM_Ink", UC,
-                  (sgn * (0.208 + i * 0.026), -0.038, 1.658),
+                  (sgn * (0.216 + i * 0.026), -0.038, 1.644),
                   (0.009, 0.026, 0.026), rot=(R(10), R(26 * sgn), 0), bevel=0.001)
         b.box("NM_HarnessLink_" + side, "NM_LimeD", UC, (sgn * 0.168, 0.098, 1.680),
               (0.064, 0.150, 0.046), rot=(R(-4), R(16 * sgn), 0), bevel=0.003)
@@ -284,16 +290,23 @@ def pack(b):
           rot=(0, R(-4), R(3)), bevel=0.003)
     b.box("NM_BackPort", "NM_SageD", UC, (0.130, 0.116, 1.500), (0.026, 0.132, 0.180),
           rot=(0, R(4), 0), taper=(1.0, 0.96), bevel=0.004)
-    b.dq("NM_BackPort_Print", UC, "lens", (0.1445, 0.116, 1.500), (0.126, 0.168),
+    b.dq("NM_BackPort_Print", UC, "uescring", (0.1445, 0.116, 1.500), (0.126, 0.168),
          (1, 0, 0))
     b.box("NM_BackPortPad", "NM_Lime", UC, (0.140, 0.116, 1.404), (0.032, 0.112, 0.032),
           rot=(0, R(4), 0), bevel=0.002)
 
     # ---- antenna array on the right shoulder ------------------------------
-    b.box("NM_AntBracket", "NM_Frame", UC, (-0.118, 0.230, 1.812), (0.032, 0.052, 0.048),
+    b.box("NM_AntBracket", "NM_Frame", UC, (-0.118, 0.230, 1.812), (0.036, 0.056, 0.052),
           rot=(R(-8), 0, 0), bevel=0.003)
-    for i, (tip, r0, r1) in enumerate((((-0.134, 0.288, 2.062), 0.0060, 0.0034),
-                                       ((-0.106, 0.270, 1.996), 0.0050, 0.0030))):
+    # ring boss at the mast foot and a cross-bar, as on the sheet
+    b.cyl("NM_AntBoss", "NM_PlateD", UC, 0.030, 0.026, (-0.118, 0.236, 1.824),
+          rot=(R(90), 0, 0), seg=18)
+    b.cyl("NM_AntBossRing", "NM_Lime", UC, 0.036, 0.008, (-0.118, 0.244, 1.824),
+          rot=(R(90), 0, 0), seg=18)
+    b.box("NM_AntBar", "NM_Frame", UC, (-0.124, 0.252, 1.860), (0.070, 0.014, 0.014),
+          bevel=0.002)
+    for i, (tip, r0, r1) in enumerate((((-0.140, 0.304, 2.128), 0.0060, 0.0030),
+                                       ((-0.104, 0.276, 2.046), 0.0050, 0.0026))):
         a0 = Vector((-0.118, 0.238, 1.828))
         b.seg("NM_Antenna%d" % i, "NM_Frame", UC, tuple(a0), tip, r0, r1, ch=0.5, seg=1,
               bevel=0.0008)
@@ -328,10 +341,8 @@ def chest(b):
               (0.108, 0.074, 0.052), rot=(R(-20), 0, R(-24 * sgn)), taper=(0.8, 0.9),
               bevel=0.004)
         # incised panel: the pale T glyph sits in a shallow recess
-        b.box("NM_PecRecess_" + side, "NM_PlateD", UC, (sgn * 0.108, -0.127, 1.556),
-              (0.062, 0.008, 0.056), rot=(R(-3), R(-9 * sgn), 0), bevel=0.0015)
-        b.dq("NM_Pec_%s_Glyph" % side, UC, "tplate", (sgn * 0.108, -0.1305, 1.556),
-             (0.058, 0.052), (0.16 * sgn, -1, 0.05))
+        b.dq("NM_Pec_%s_Glyph" % side, UC, "tplate", (sgn * 0.108, -0.1275, 1.556),
+             (0.062, 0.056), (0.16 * sgn, -1, 0.05))
         b.dq("NM_Pec_%s_Cross" % side, UC, "cross", (sgn * 0.108, -0.1295, 1.482),
              (0.070, 0.056), (0.16 * sgn, -1, 0.05))
         b.dq("NM_Pec_%s_Micro" % side, UC, "micro_b", (sgn * 0.172, -0.104, 1.454),
@@ -426,10 +437,10 @@ def waist(b):
 def hips(b):
     HP = "Hips"
     b.loft("NM_Pelvis", "NM_Plate", HP, [
-        (0.900, 0.264, 0.176, 0.0, 0.002),
-        (0.952, 0.310, 0.196, 0.0, 0.000),
-        (1.010, 0.322, 0.200, 0.0, 0.000),
-        (1.058, 0.286, 0.186, 0.0, 0.002)], ch=0.26)
+        (0.900, 0.248, 0.170, 0.0, 0.002),
+        (0.952, 0.292, 0.190, 0.0, 0.000),
+        (1.010, 0.304, 0.194, 0.0, 0.000),
+        (1.058, 0.272, 0.180, 0.0, 0.002)], ch=0.26)
     b.box("NM_Belt", "NM_PlateD", HP, (0.0, 0.0, 1.056), (0.316, 0.212, 0.034),
           taper=(0.98, 0.98), bevel=0.004)
     b.box("NM_BeltPlate", "NM_PlateL", HP, (0.0, -0.100, 1.052), (0.088, 0.024, 0.030),
@@ -462,17 +473,20 @@ def arms(b):
     for sgn, side in ((1, "Left"), (-1, "Right")):
         UA, LA, HD, SH = side + "UpperArm", side + "LowerArm", side + "Hand", side + "Shoulder"
         # pauldron: two layered plates tilting out over the deltoid
-        b.box("NM_Pauldron_" + side, "NM_Plate", SH, (sgn * 0.276, -0.016, 1.578),
-              (0.228, 0.176, 0.062), rot=(0, R(40 * sgn), 0), taper=(0.82, 0.88),
-              bevel=0.008)
-        b.box("NM_PauldronTip_" + side, "NM_PlateL", SH, (sgn * 0.344, -0.016, 1.514),
-              (0.092, 0.156, 0.044), rot=(0, R(40 * sgn), 0), taper=(0.9, 0.94), bevel=0.004)
-        b.box("NM_PauldronLip_" + side, "NM_PlateD", SH, (sgn * 0.272, -0.012, 1.524),
-              (0.166, 0.150, 0.042), rot=(0, R(40 * sgn), 0), taper=(0.92, 0.94), bevel=0.004)
-        b.box("NM_PauldronRidge_" + side, "NM_PlateD", SH, (sgn * 0.256, -0.016, 1.610),
-              (0.150, 0.166, 0.022), rot=(0, R(40 * sgn), 0), taper=(0.9, 0.94), bevel=0.003)
-        b.box("NM_PauldronSkirt_" + side, "NM_PlateD", SH, (sgn * 0.330, -0.014, 1.500),
-              (0.070, 0.150, 0.070), rot=(0, R(40 * sgn), 0), taper=(0.86, 0.9), bevel=0.004)
+        b.box("NM_Pauldron_" + side, "NM_SageD", SH, (sgn * 0.272, -0.014, 1.580),
+              (0.238, 0.188, 0.086), rot=(0, R(34 * sgn), 0), taper=(0.80, 0.86),
+              bevel=0.009)
+        b.box("NM_PauldronTip_" + side, "NM_Lime", SH, (sgn * 0.360, -0.014, 1.512),
+              (0.084, 0.168, 0.062), rot=(0, R(34 * sgn), 0), taper=(0.9, 0.94), bevel=0.005)
+        b.box("NM_PauldronLip_" + side, "NM_PlateD", SH, (sgn * 0.268, -0.010, 1.518),
+              (0.176, 0.164, 0.048), rot=(0, R(34 * sgn), 0), taper=(0.92, 0.94), bevel=0.005)
+        b.box("NM_PauldronRidge_" + side, "NM_Sage", SH, (sgn * 0.250, -0.014, 1.622),
+              (0.158, 0.174, 0.024), rot=(0, R(34 * sgn), 0), taper=(0.9, 0.94), bevel=0.003)
+        b.box("NM_PauldronSkirt_" + side, "NM_SageD", SH, (sgn * 0.336, -0.012, 1.494),
+              (0.066, 0.158, 0.086), rot=(0, R(34 * sgn), 0), taper=(0.86, 0.9), bevel=0.004)
+        # blade down the outside of the upper arm, as on the sheet
+        b.box("NM_UpArmBlade_" + side, "NM_PlateL", UA, (sgn * 0.312, -0.030, 1.500),
+              (0.036, 0.052, 0.150), rot=(0, R(7 * sgn), 0), taper=(0.8, 0.9), bevel=0.003)
         b.dq("NM_Pauldron_%s_Print" % side, SH, "micro_b", (sgn * 0.300, -0.034, 1.628),
              (0.044, 0.058), (sgn * 0.86, -0.36, 0.36))
         # deltoid + upper arm
@@ -482,6 +496,12 @@ def arms(b):
               (sgn * 0.470, 0.0, SH_Z), 0.062, 0.056, ch=0.34)
         b.box("NM_UpArmPlate_" + side, "NM_PlateD", UA, (sgn * 0.352, -0.030, 1.556),
               (0.148, 0.086, 0.092), rot=(0, R(3 * sgn), 0), taper=(0.92, 0.92), bevel=0.004)
+        b.box("NM_UpArmSleeve_" + side, "NM_Plate", UA, (sgn * 0.366, -0.014, 1.548),
+              (0.176, 0.116, 0.126), rot=(0, R(2 * sgn), 0), taper=(0.86, 0.90), bevel=0.005)
+        b.dq("NM_UpArmSleeve_%s_Type" % side, UA, "farc", (sgn * 0.366, -0.0755, 1.548),
+             (0.120, 0.043), (0, -1, 0))
+        b.dq("NM_UpArmSleeve_%s_Micro" % side, UA, "micro_a", (sgn * 0.332, -0.0735, 1.594),
+             (0.062, 0.024), (0, -1, 0.2))
         b.dq("NM_UpArm_%s_Cross" % side, UA, "scross", (sgn * 0.352, -0.0745, 1.560),
              (0.046, 0.042), (0, -1, 0))
         b.dq("NM_UpArm_%s_N1" % side, UA, "n1" if False else "h1", (sgn * 0.430, -0.056, 1.538),
@@ -493,6 +513,10 @@ def arms(b):
                scale=(1.0, 1.0, 0.96))
         b.cyl("NM_ElbowCap_" + side, "NM_Metal", LA, 0.034, 0.020, (sgn * 0.492, -0.002, SH_Z),
               rot=(0, R(90), 0), seg=16)
+        b.seg("NM_ArmCable_" + side, "NM_RedCable", UA, (sgn * 0.300, 0.058, 1.560),
+              (sgn * 0.468, 0.050, 1.512), 0.0070, 0.0062, seg=1)
+        b.seg("NM_ArmCableB_" + side, "NM_RedCable", LA, (sgn * 0.516, 0.052, 1.502),
+              (sgn * 0.700, 0.044, 1.512), 0.0058, 0.0052, seg=1)
         # forearm: core, gauntlet plate, prints
         b.seg("NM_Forearm_" + side, "NM_MeshD", LA, (sgn * 0.492, 0.0, SH_Z),
               (sgn * 0.744, 0.0, SH_Z), 0.058, 0.048, ch=0.34)
@@ -601,11 +625,11 @@ def legs(b):
             (0.930, 0.140, 0.152, sgn * 0.136, 0.000),
             (1.000, 0.152, 0.164, sgn * 0.132, 0.002)], ch=0.34)
         b.loft("NM_ThighPlate_" + side, "NM_Plate", UL, [
-            (0.686, 0.140, 0.146, sgn * 0.150, -0.014),
-            (0.740, 0.172, 0.180, sgn * 0.149, -0.010),
-            (0.820, 0.188, 0.194, sgn * 0.142, -0.005),
-            (0.918, 0.192, 0.196, sgn * 0.136, 0.000),
-            (0.998, 0.166, 0.176, sgn * 0.132, 0.002)], ch=0.30)
+            (0.686, 0.132, 0.140, sgn * 0.150, -0.014),
+            (0.744, 0.156, 0.172, sgn * 0.149, -0.010),
+            (0.824, 0.170, 0.186, sgn * 0.142, -0.005),
+            (0.918, 0.174, 0.188, sgn * 0.136, 0.000),
+            (0.998, 0.152, 0.168, sgn * 0.132, 0.002)], ch=0.30)
         # thigh prints
         b.dq("NM_Thigh_%s_Glyph" % side, UL, "tplate", (sgn * 0.108, -0.104, 0.884),
              (0.070, 0.076), (0, -1, 0.04))
@@ -632,23 +656,19 @@ def legs(b):
                scale=(1.0, 1.0, 0.94))
         b.box("NM_KneeCap_" + side, "NM_PlateL", LL, (sgn * 0.148, -0.056, 0.618),
               (0.104, 0.052, 0.124), rot=(R(-4), 0, 0), taper=(0.80, 0.88), bevel=0.005)
-        b.dq("NM_Knee_%s_N" % side, LL, "n3" if side == "Left" else "n4",
+        b.dq("NM_Knee_%s_N" % side, LL, "n4" if side == "Left" else "n3",
              (sgn * 0.148, -0.0865, 0.622), (0.072, 0.058), (0, -1, 0))
         # calf + shin plate + the red cable channel at the back
         b.loft("NM_Calf_" + side, "NM_Plate", LL, [
-            (0.236, 0.098, 0.108, sgn * 0.156, 0.002),
-            (0.330, 0.114, 0.128, sgn * 0.152, 0.000),
-            (0.430, 0.130, 0.150, sgn * 0.148, -0.004),
-            (0.528, 0.136, 0.156, sgn * 0.146, 0.000),
-            (0.578, 0.126, 0.144, sgn * 0.146, 0.002)], ch=0.30)
+            (0.236, 0.084, 0.096, sgn * 0.156, 0.002),
+            (0.330, 0.096, 0.112, sgn * 0.152, 0.000),
+            (0.430, 0.110, 0.132, sgn * 0.148, -0.004),
+            (0.528, 0.116, 0.138, sgn * 0.146, 0.000),
+            (0.578, 0.108, 0.126, sgn * 0.146, 0.002)], ch=0.30)
         b.box("NM_ShinPlate_" + side, "NM_PlateL", LL, (sgn * 0.150, -0.062, 0.400),
               (0.094, 0.036, 0.250), rot=(R(1), 0, 0), taper=(0.78, 0.92), bevel=0.004)
-        if side == "Right":
-            b.dq("NM_Shin_%s_Glyph" % side, LL, "glyph3", (sgn * 0.150, -0.0815, 0.392),
-                 (0.066, 0.120), (0, -1, 0))
-        else:
-            b.dq("NM_Shin_%s_Mark" % side, LL, "micro_b", (sgn * 0.150, -0.0815, 0.400),
-                 (0.040, 0.070), (0, -1, 0))
+        b.dq("NM_Shin_%s_Glyph" % side, LL, "glyph3", (sgn * 0.150, -0.0815, 0.396),
+             (0.062, 0.116), (0, -1, 0))
         b.box("NM_ShinSeam_%s" % side, "NM_Ink", LL, (sgn * 0.150, -0.080, 0.300),
               (0.096, 0.010, 0.006), bevel=0.0006)
         b.box("NM_CalfChannel_" + side, "NM_Ink", LL, (sgn * 0.150, 0.056, 0.404),
@@ -676,36 +696,38 @@ def _boot(b, sgn, side, FT, TO):
     """Cream boot: dark shell over a thick pale sole, black crosses, lime toe tab."""
     b.box("NM_BootShaft_" + side, "NM_PlateD", FT, (sgn * 0.156, 0.000, 0.170),
           (0.132, 0.132, 0.116), taper=(0.94, 0.96), bevel=0.004)
-    b.box("NM_BootShell_" + side, "NM_PlateD", FT, (sgn * 0.156, -0.020, 0.116),
-          (0.142, 0.196, 0.096), rot=(R(-2), 0, 0), taper=(0.94, 0.90), bevel=0.005)
+    b.box("NM_BootShell_" + side, "NM_PlateD", FT, (sgn * 0.156, -0.034, 0.116),
+          (0.152, 0.246, 0.100), rot=(R(-2), 0, 0), taper=(0.94, 0.90), bevel=0.005)
     b.box("NM_BootInstep_" + side, "NM_Plate", FT, (sgn * 0.156, -0.058, 0.156),
           (0.104, 0.086, 0.048), rot=(R(-12), 0, 0), taper=(0.94, 0.96), bevel=0.003)
     # thick pale sole slab, wraparound
-    b.box("NM_Sole_" + side, "NM_Rubber", FT, (sgn * 0.156, -0.022, 0.042),
-          (0.148, 0.222, 0.058), rot=(R(-1), 0, 0), taper=(0.96, 0.98), bevel=0.004)
-    b.box("NM_SoleLip_" + side, "NM_Grey", FT, (sgn * 0.156, -0.022, 0.014),
-          (0.152, 0.226, 0.028), taper=(0.94, 0.96), bevel=0.003)
+    b.box("NM_Sole_" + side, "NM_Rubber", FT, (sgn * 0.156, -0.030, 0.044),
+          (0.152, 0.262, 0.062), rot=(R(-1), 0, 0), taper=(0.96, 0.98), bevel=0.004)
+    b.box("NM_SoleLip_" + side, "NM_GreyD", FT, (sgn * 0.156, -0.030, 0.009),
+          (0.158, 0.268, 0.018), taper=(0.94, 0.96), bevel=0.002)
     b.box("NM_SoleEdge_" + side, "NM_GreyD", FT, (sgn * 0.156, -0.126, 0.030),
           (0.128, 0.026, 0.032), rot=(R(-6), 0, 0), bevel=0.002)
     # heel counter slab with the black cross
-    b.box("NM_Heel_" + side, "NM_Grey", FT, (sgn * 0.156, 0.048, 0.094),
-          (0.144, 0.116, 0.126), rot=(R(7), 0, 0), taper=(0.94, 0.96), bevel=0.004)
-    b.dq("NM_Heel_%s_Cross" % side, FT, "bootx", (sgn * 0.156, 0.1085, 0.094),
-         (0.108, 0.100), (0, 1, 0))
-    b.dq("NM_Heel_%s_CrossOut" % side, FT, "bootx", (sgn * 0.2285, 0.062, 0.092),
-         (0.066, 0.098), (sgn, 0, 0))
+    b.box("NM_Heel_" + side, "NM_Grey", FT, (sgn * 0.156, 0.040, 0.086),
+          (0.136, 0.098, 0.104), rot=(R(7), 0, 0), taper=(0.94, 0.96), bevel=0.004)
+    b.dq("NM_Heel_%s_Checks" % side, FT, "checks", (sgn * 0.156, 0.0825, 0.116),
+         (0.100, 0.030), (0, 0.6, 1))
+    b.dq("NM_Heel_%s_Cross" % side, FT, "bootx", (sgn * 0.156, 0.0905, 0.086),
+         (0.096, 0.084), (0, 1, 0))
+    b.dq("NM_Heel_%s_CrossOut" % side, FT, "bootx", (sgn * 0.2245, 0.040, 0.086),
+         (0.060, 0.086), (sgn, 0, 0))
     # toe: pale toe cap and the raised cross plates
-    b.box("NM_ToeCap_" + side, "NM_GreyD", TO, (sgn * 0.156, -0.112, 0.046),
-          (0.124, 0.058, 0.042), rot=(R(-4), 0, 0), taper=(0.94, 0.96), bevel=0.003)
-    b.box("NM_ToeCrossV_" + side, "NM_Grey", TO, (sgn * 0.156, -0.126, 0.080),
-          (0.018, 0.014, 0.040), bevel=0.0015)
-    for i, (dx, dz) in enumerate(((-0.026, 0.0), (0.026, 0.0), (0.0, 0.024))):
+    b.box("NM_ToeCap_" + side, "NM_GreyD", TO, (sgn * 0.156, -0.148, 0.046),
+          (0.132, 0.070, 0.044), rot=(R(-4), 0, 0), taper=(0.94, 0.96), bevel=0.003)
+    b.box("NM_ToeCrossV_" + side, "NM_Grey", TO, (sgn * 0.156, -0.164, 0.082),
+          (0.020, 0.014, 0.044), bevel=0.0015)
+    for i, (dx, dz) in enumerate(((-0.028, 0.0), (0.028, 0.0), (0.0, 0.026))):
         b.box("NM_ToeCross_%s%d" % (side, i), "NM_Grey", TO,
-              (sgn * 0.156 + dx, -0.126, 0.080 + dz), (0.022, 0.013, 0.011), bevel=0.0015)
-    b.box("NM_ToeTab_" + side, "NM_Lime", TO, (sgn * 0.156, -0.132, 0.030),
-          (0.040, 0.012, 0.026), bevel=0.0015)
-    b.dq("NM_Toe_%s_Mark" % side, TO, "n3" if side == "Left" else "n4",
-         (sgn * 0.156, -0.146, 0.058), (0.042, 0.020), (0, -1, -0.1))
+              (sgn * 0.156 + dx, -0.164, 0.082 + dz), (0.024, 0.013, 0.012), bevel=0.0015)
+    b.box("NM_ToeTab_" + side, "NM_Lime", TO, (sgn * 0.156, -0.170, 0.030),
+          (0.044, 0.012, 0.028), bevel=0.0015)
+    b.dq("NM_Toe_%s_Mark" % side, TO, "checks", (sgn * 0.156, -0.182, 0.062),
+         (0.058, 0.026), (0, -1, -0.1))
 
 
 # ------------------------------------------------------------------ holster --
