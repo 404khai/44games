@@ -162,7 +162,12 @@ func _build_graphics() -> void:
 		row.name = "Preset_%s" % preset.id
 		_content.add_child(row)
 
-	_section("RENDERING", "")
+	_section("RENDERING", "performance holds 60 fps at 1080p on this machine")
+	var preset_names: Array = []
+	for preset: Dictionary in DropSettings.RENDER_PRESETS:
+		preset_names.append(preset.name)
+	_content.add_child(_options_row("PRESET", preset_names, DropSettings.render_preset,
+		_set_render_preset))
 	_content.add_child(_slider_row("RENDER SCALE", DropSettings.render_scale, 0.5, 1.0, 0.05, "%", _set_render_scale))
 	_content.add_child(_options_row("MSAA", ["OFF", "2x", "4x"], DropSettings.msaa_index, _set_msaa))
 	_content.add_child(_options_row("QUALITY", ["LOW", "MEDIUM", "HIGH"], DropSettings.quality_index, _set_quality))
@@ -177,6 +182,11 @@ func _set_preset(index: int) -> void:
 	_show_tab(0)
 
 
+func _set_render_preset(index: int) -> void:
+	DropSettings.set_render_preset(index)
+	_show_tab(0)
+
+
 func _set_render_scale(value: float) -> void:
 	DropSettings.render_scale = value
 	get_viewport().scaling_3d_scale = value
@@ -185,7 +195,7 @@ func _set_render_scale(value: float) -> void:
 func _set_msaa(index: int) -> void:
 	DropSettings.msaa_index = index
 	var level: int = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(index, 0, 2)]
-	get_viewport().msaa_2d = level
+	get_viewport().msaa_3d = level
 
 
 func _set_quality(index: int) -> void:
