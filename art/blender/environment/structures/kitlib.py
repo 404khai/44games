@@ -258,7 +258,7 @@ class Piece:
                      material=material)
         return self
 
-    def quad(self, w, h, loc=(0, 0, 0), rot=(0, 0, 0), material=None, flip=False):
+    def quad(self, w, h, loc=(0, 0, 0), rot=(0, 0, 0), material=None, flip=False, mirror=False):
         """A decal quad in the local XZ plane facing +Y, with UVs covering the whole image."""
         m = Euler(rot, "XYZ").to_matrix()
         corners = [(-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, 0, h), (-w / 2, 0, h)]
@@ -267,9 +267,24 @@ class Piece:
         face = self.bm.faces.new([verts[i] for i in order])
         face.material_index = self._slot(self._resolve(material))
         uvs = {0: (0.0, 0.0), 1: (1.0, 0.0), 2: (1.0, 1.0), 3: (0.0, 1.0)}
+        if mirror:
+            uvs = {k: (1.0 - u, v) for k, (u, v) in uvs.items()}
         for loop in face.loops:
             loop[self._uv].uv = uvs[verts.index(loop.vert)]
         self.faces += 1
+        return self
+
+    def mark(self, w, h, centre, material, thickness=0.06, lift=0.008):
+        """A lettered decal on both faces of a slab: reads correctly from either side.
+
+        Wall and door modules are placed on all four sides of a room, so a one-sided decal is
+        mirrored from two of them. `centre` is (x, y_mid, z_bottom) and `thickness` the slab's
+        depth; the two quads face out of each face with opposite U so both read.
+        """
+        x, y, z = centre
+        self.quad(w, h, loc=(x, y - thickness / 2 - lift, z), mirror=True, material=material)
+        self.quad(w, h, loc=(x, y + thickness / 2 + lift, z), rot=(0, math.pi, 0),
+                  mirror=True, material=material)
         return self
 
     # --- composites --------------------------------------------------------------------------

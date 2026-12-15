@@ -123,8 +123,7 @@ def wall(name: str, damaged=False, solid=True):
             p.box((0.05, WALL_T + 0.02, WALL_H), loc=(x, 0, WALL_H / 2), material="ConcreteDark",
                   bevel=0.004)
         p.box((BAY, WALL_T + 0.02, 0.06), loc=(0, 0, 0.9), material="ConcreteDark", bevel=0.004)
-        p.quad(2.0, 1.0, loc=(0.9, -WALL_T / 2 - 0.007, 1.8),
-               material=kit.decal("decal_floor_l07.png", 1.0))
+        p.mark(2.0, 1.0, (0.9, 0.0, 1.8), kit.decal("decal_floor_l07.png", 1.0), WALL_T)
     else:
         # A blown-out wall: two piers, a spandrel and ragged material between them.
         for sx in (-1, 1):
@@ -140,8 +139,7 @@ def wall(name: str, damaged=False, solid=True):
         for i in range(5):
             p.bar((-1.2 + i * 0.6, 0.02, WALL_H - 0.7), (-1.0 + i * 0.65, 0.04, 0.6), 0.02,
                   material="Rebar")
-        p.quad(1.4, 0.5, loc=(-1.9, -WALL_T / 2 - 0.007, 1.4),
-               material=kit.decal("decal_derelict_noentry.png", 1.1))
+        p.mark(1.4, 0.5, (-1.9, 0.0, 1.4), kit.decal("decal_derelict_noentry.png", 1.1), WALL_T)
     return p
 
 
@@ -196,8 +194,7 @@ def door_set():
     p.box((3.04, WALL_T + 0.06, 0.12), loc=(0, 0, 2.52), material="SteelDark", bevel=0.006)
     p.box((0.24, 0.05, 0.34), loc=(1.72, -WALL_T / 2 - 0.03, 1.2), material="Graphite",
           bevel=0.006)
-    p.quad(0.9, 0.32, loc=(-0.4, -WALL_T / 2 - 0.007, 1.6),
-           material=kit.decal("decal_floor_l07.png", 1.0))
+    p.mark(0.9, 0.32, (-0.4, 0.0, 1.6), kit.decal("decal_floor_l07.png", 1.0), WALL_T)
     leaf = kit.piece("door_leaf_derelict")
     with leaf.local((0, 0, 0)):
         leaf.box((1.55, 0.06, 2.46), loc=(0.775, 0, 1.23), material="Steel", bevel=0.006)
