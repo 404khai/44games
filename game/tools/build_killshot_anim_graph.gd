@@ -31,7 +31,7 @@ func _initialize() -> void:
 	var kept := 0
 	for name in player.get_animation_list():
 		if String(name).begins_with("KS_"):
-			library.add_animation(name, player.get_animation(name).duplicate())
+			library.add_animation(name, _rebased(player.get_animation(name)))
 			kept += 1
 	var err := ResourceSaver.save(library, CLIP_LIBRARY)
 	print("clips: %d of %d saved to %s (err %d)" % [kept, player.get_animation_list().size(), CLIP_LIBRARY, err])
@@ -43,6 +43,18 @@ func _initialize() -> void:
 	else:
 		print("tree: MISSING CLIPS ", _missing)
 	quit(0 if _missing.is_empty() else 1)
+
+
+## The rig is instanced under `Model` in every runner scene, so a clip lifted straight out of the
+## imported GLB has to have that segment added or its tracks resolve to nothing and the pose silently
+## never applies.
+func _rebased(source: Animation) -> Animation:
+	var anim := source.duplicate() as Animation
+	for i in anim.get_track_count():
+		var path := anim.track_get_path(i)
+		if not String(path).begins_with("Model/"):
+			anim.track_set_path(i, NodePath("Model/" + String(path)))
+	return anim
 
 
 func _build_tree() -> AnimationNodeBlendTree:

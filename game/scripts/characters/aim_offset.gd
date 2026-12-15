@@ -18,7 +18,7 @@ extends SkeletonModifier3D
 ## carries the weapon.
 @export var bone := &"UpperChest"
 ## Reflection this will apply, so looking almost straight up does not fold the character in half.
-@export var max_degrees := 30.0
+@export var max_degrees := 45.0
 ## Radians the chest still needs to pitch to match the camera. Written by the character controller.
 var pitch := 0.0
 ## 0..1, the aim blend the camera is running.
