@@ -29,8 +29,8 @@ emission_shape = 1
 emission_sphere_radius = 0.02
 direction = Vector3(0, 1, 0)
 spread = 62.0
-initial_velocity_min = 5.0
-initial_velocity_max = 12.0
+initial_velocity_min = 3.5
+initial_velocity_max = 8.0
 damping_min = 0.5
 damping_max = 1.5
 scale_min = 0.7
@@ -41,7 +41,7 @@ turbulence_noise_scale = 2.0
 turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_t7mjl"]
-size = Vector2(0.01, 0.14)
+size = Vector2(0.011, 0.154)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_nnl2j"]
 resource_local_to_scene = true
@@ -156,27 +156,27 @@ resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("5_0fxsp")
 shader_parameter/tint = Color(0.9490196, 0.93333334, 0.8862745, 1)
-shader_parameter/intensity = 4.2
+shader_parameter/intensity = 3.2
 shader_parameter/spikes = 4.0
-shader_parameter/spike_sharpness = 2.8
-shader_parameter/core_radius = 0.34
+shader_parameter/spike_sharpness = 5.0
+shader_parameter/core_radius = 0.26
 shader_parameter/reach = 1.0
 shader_parameter/stretch = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_5jhnx"]
 size = Vector2(0.12, 0.12)
 
-[node name="impact_concrete" type="Node3D" unique_id=967619841]
+[node name="impact_concrete" type="Node3D" unique_id=988949471]
 script = ExtResource("1_7lm5n")
 light_energy = 0.9
 duration = 0.8
 
-[node name="SparkStreaks" type="GPUParticles3D" parent="." unique_id=885221916]
+[node name="SparkStreaks" type="GPUParticles3D" parent="." unique_id=2027154708]
 material_override = SubResource("ShaderMaterial_fl5a4")
 cast_shadow = 0
 emitting = false
-amount = 6
-lifetime = 0.2
+amount = 7
+lifetime = 0.3
 one_shot = true
 explosiveness = 1.0
 randomness = 0.5
@@ -186,7 +186,7 @@ transform_align = 2
 process_material = SubResource("ParticleProcessMaterial_qr3oj")
 draw_pass_1 = SubResource("QuadMesh_t7mjl")
 
-[node name="Sparks" type="GPUParticles3D" parent="." unique_id=1895125579]
+[node name="Sparks" type="GPUParticles3D" parent="." unique_id=1730708286]
 material_override = SubResource("ShaderMaterial_nnl2j")
 cast_shadow = 0
 emitting = false
@@ -200,7 +200,7 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_d34h4")
 draw_pass_1 = SubResource("QuadMesh_avmua")
 
-[node name="Chips" type="GPUParticles3D" parent="." unique_id=1758372766]
+[node name="Chips" type="GPUParticles3D" parent="." unique_id=1827695059]
 material_override = SubResource("StandardMaterial3D_vsgwy")
 cast_shadow = 0
 emitting = false
@@ -213,7 +213,7 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_xu4xk")
 draw_pass_1 = SubResource("BoxMesh_6hhdr")
 
-[node name="Dust" type="GPUParticles3D" parent="." unique_id=1744967336]
+[node name="Dust" type="GPUParticles3D" parent="." unique_id=549184357]
 material_override = SubResource("ShaderMaterial_7v26o")
 cast_shadow = 0
 emitting = false
@@ -227,14 +227,14 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_8dcr0")
 draw_pass_1 = SubResource("QuadMesh_8a4sy")
 
-[node name="Flash" type="MeshInstance3D" parent="." unique_id=521129810]
+[node name="Flash" type="MeshInstance3D" parent="." unique_id=269089707]
 visible = false
 material_override = SubResource("ShaderMaterial_lpx8j")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_5jhnx")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=115796374]
+[node name="Light" type="OmniLight3D" parent="." unique_id=446584987]
 visible = false
 light_color = Color(0.9019608, 0.8784314, 0.8235294, 1)
-light_energy = 0.45
-omni_range = 1.4
+light_energy = 0.28
+omni_range = 1.0

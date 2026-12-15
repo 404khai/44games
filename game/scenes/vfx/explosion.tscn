@@ -12,8 +12,8 @@ resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("2_h3a20")
 shader_parameter/tint = Color(1, 0.90588236, 0.6901961, 1)
-shader_parameter/intensity = 4.0
-shader_parameter/falloff = 1.8
+shader_parameter/intensity = 2.4
+shader_parameter/falloff = 2.2
 shader_parameter/pulse_speed = null
 shader_parameter/pulse_depth = null
 
@@ -197,31 +197,31 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="QuadMesh" id="QuadMesh_w60b0"]
 size = Vector2(0.9, 0.9)
 
-[node name="Explosion" type="Node3D" unique_id=1179716335]
+[node name="Explosion" type="Node3D" unique_id=486529107]
 script = ExtResource("1_8r6e1")
-flash_energy = 6.0
+flash_energy = 4.5
 core_size = 1.0
 duration = 2.6
 
-[node name="Core" type="MeshInstance3D" parent="." unique_id=549850742]
+[node name="Core" type="MeshInstance3D" parent="." unique_id=53478587]
 transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 0, 0, 0)
 material_override = SubResource("ShaderMaterial_k0elm")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_qqk2b")
 
-[node name="Ring" type="MeshInstance3D" parent="." unique_id=794918373]
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=120580936]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 material_override = SubResource("ShaderMaterial_y0kbr")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_tw768")
 
-[node name="Ring2" type="MeshInstance3D" parent="." unique_id=1000610295]
+[node name="Ring2" type="MeshInstance3D" parent="." unique_id=1221991314]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 material_override = SubResource("ShaderMaterial_fveb3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_5r3ir")
 
-[node name="Debris" type="GPUParticles3D" parent="." unique_id=1487118845]
+[node name="Debris" type="GPUParticles3D" parent="." unique_id=1962540031]
 material_override = SubResource("StandardMaterial3D_jcd00")
 cast_shadow = 0
 emitting = false
@@ -235,7 +235,7 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_0mq6u")
 draw_pass_1 = SubResource("BoxMesh_yt2l8")
 
-[node name="Shards" type="GPUParticles3D" parent="." unique_id=687483188]
+[node name="Shards" type="GPUParticles3D" parent="." unique_id=906293514]
 material_override = SubResource("ShaderMaterial_t0tf6")
 cast_shadow = 0
 emitting = false
@@ -250,7 +250,7 @@ transform_align = 2
 process_material = SubResource("ParticleProcessMaterial_n6fv6")
 draw_pass_1 = SubResource("QuadMesh_rj2xb")
 
-[node name="Flash" type="GPUParticles3D" parent="." unique_id=899549986]
+[node name="Flash" type="GPUParticles3D" parent="." unique_id=1246803275]
 material_override = SubResource("ShaderMaterial_mojjd")
 cast_shadow = 0
 emitting = false
@@ -263,7 +263,7 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_wwbo5")
 draw_pass_1 = SubResource("QuadMesh_y5560")
 
-[node name="Smoke" type="GPUParticles3D" parent="." unique_id=1553950148]
+[node name="Smoke" type="GPUParticles3D" parent="." unique_id=457340602]
 material_override = SubResource("ShaderMaterial_08u4j")
 cast_shadow = 0
 emitting = false
@@ -277,9 +277,9 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_5fcqj")
 draw_pass_1 = SubResource("QuadMesh_w60b0")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=1127635221]
+[node name="Light" type="OmniLight3D" parent="." unique_id=654425537]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 visible = false
 light_color = Color(1, 0.9490196, 0.8392157, 1)
-light_energy = 6.0
-omni_range = 11.0
+light_energy = 4.5
+omni_range = 9.0

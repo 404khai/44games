@@ -19,16 +19,16 @@ size = Vector2(0.02, 1)
 [sub_resource type="QuadMesh" id="QuadMesh_kjnu8"]
 size = Vector2(0.02, 1)
 
-[node name="tracer_rifle" type="Node3D" unique_id=1658721026]
+[node name="tracer_rifle" type="Node3D" unique_id=2010759900]
 script = ExtResource("1_fsyqy")
 duration = 0.055
 
-[node name="Quad0" type="MeshInstance3D" parent="." unique_id=1922999354]
+[node name="Quad0" type="MeshInstance3D" parent="." unique_id=2008472352]
 material_override = SubResource("ShaderMaterial_p26uo")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_vtri4")
 
-[node name="Quad1" type="MeshInstance3D" parent="." unique_id=1793778753]
+[node name="Quad1" type="MeshInstance3D" parent="." unique_id=628757418]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 0)
 material_override = SubResource("ShaderMaterial_p26uo")
 cast_shadow = 0

@@ -315,10 +315,10 @@ func _box(size: Vector3, at: Vector3, material: Material, no_cast := false) -> M
 	return instance
 
 
-func _wall(at: Vector3, size: Vector3, material: Material, inset: float) -> void:
-	var mesh := _box(size, at, material)
-	if inset > 0.0:
-		mesh.position.y = HEIGHT * 0.5
+func _wall(at: Vector3, size: Vector3, material: Material, _inset := 0.0) -> void:
+	# Walls are always centred on the compartment height: an uncentred bulkhead leaves the top
+	# half of the compartment open to the sky.
+	_box(size, Vector3(at.x, HEIGHT * 0.5, at.z), material)
 
 
 func _chevron(material: Material) -> Node3D:
@@ -346,8 +346,10 @@ func _hazard_band(x: float, y: float, length: float) -> void:
 	var count := int(length / step)
 	for i in count:
 		var material := _material(HAZARD if i % 2 == 0 else GRAPHITE, 0.5)
-		var strip := _box(Vector3(0.02, 0.1, step * 0.72), Vector3(x, y, -length * 0.5 + float(i) * step + step * 0.5), material)
-		strip.rotation.y = deg_to_rad(38.0)
+		var strip := _box(Vector3(0.02, 0.1, step * 0.72),
+				Vector3(x, y, -length * 0.5 + float(i) * step + step * 0.5), material)
+		# Stripes run across the wall plane, so they read as 45 degree hazard banding.
+		strip.rotation.x = deg_to_rad(38.0)
 
 
 func _hazard_chevrons(z: float) -> void:

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"neuromancer"
+display_name = "NEUROMANCER"
+designation = "NM-03 // GHOSTWIRE DECK FRAME"
+tagline = "Deck runner. Sees the room through its cameras before he opens the door."
+role = "NETRUNNER"
+weapons = PackedStringArray("CYBER SIGHT // ENEMY SHORT-CIRCUIT", "CYBERDECK // CCTV / SAT-JAM / GRID DOWN", "TABLET // REMOTE TERMINAL LINK", "DAGGER // SHORT BLADE")
+primary_color = Color(0.140961, 0.238812, 0.180029, 1)
+secondary_color = Color(0.085661, 0.112512, 0.097248, 1)
+accent_color = Color(0.752941, 1, 0.062745, 1)
+walk_speed = 2.0
+run_speed = 4.5
+sprint_speed = 7.2
+crouch_speed = 2.1
+aim_speed = 2.7
+jump_velocity = 5.1
+stand_height = 1.90
+crouch_height = 1.14
+stat_mobility = 0.75
+stat_armor = 0.35
+stat_range = 0.45
