@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Environment" path="res://environments/env_drop_storm.tres" id="1_ojltl"]
+
+[node name="Preset_DropStorm" type="Node3D" unique_id=1186502613]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1687376740]
+environment = ExtResource("1_ojltl")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1339226860]
+transform = Transform3D(-0.8660254, -0.120960966, 0.48514792, 0, 0.9702957, 0.2419219, -0.50000006, 0.2095105, -0.84030074, 0, 0, 0)
+light_color = Color(0.7254902, 0.827451, 0.8745098, 1)
+light_energy = 0.9
+light_volumetric_fog_energy = 2.4
+light_angular_distance = 1.5
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.0
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 160.0

@@ -1,0 +1,248 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="Shader" path="res://ui/shaders/grid_backdrop.gdshader" id="2_grid"]
+[ext_resource type="Shader" path="res://ui/shaders/hazard_stripes.gdshader" id="3_stripes"]
+
+[sub_resource type="ShaderMaterial" id="Backdrop"]
+shader = ExtResource("2_grid")
+
+[sub_resource type="ShaderMaterial" id="Stripes"]
+shader = ExtResource("3_stripes")
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+material = SubResource("Backdrop")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="StripeBand" type="ColorRect" parent="."]
+material = SubResource("Stripes")
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="TitleBlock" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 120.0
+offset_top = 96.0
+offset_right = 1000.0
+offset_bottom = 440.0
+mouse_filter = 2
+
+[node name="Kicker" type="Label" parent="TitleBlock"]
+layout_mode = 0
+offset_right = 600.0
+offset_bottom = 20.0
+theme_type_variation = &"MicroAccent"
+text = "// EXTRACTION PROTOCOL  -  TAU CETI IV  -  ISLAND SECTOR 07"
+
+[node name="GhostA" type="Label" parent="TitleBlock"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 0.117647, 0.619608, 0.7)
+layout_mode = 0
+offset_top = 10.0
+offset_right = 700.0
+offset_bottom = 290.0
+theme_type_variation = &"Title"
+text = "DROP"
+
+[node name="GhostB" type="Label" parent="TitleBlock"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(0.0941176, 0.901961, 0.941176, 0.7)
+layout_mode = 0
+offset_top = 10.0
+offset_right = 700.0
+offset_bottom = 290.0
+theme_type_variation = &"Title"
+text = "DROP"
+
+[node name="Title" type="Label" parent="TitleBlock"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 10.0
+offset_right = 700.0
+offset_bottom = 290.0
+theme_type_variation = &"Title"
+text = "DROP"
+
+[node name="Tagline" type="Label" parent="TitleBlock"]
+layout_mode = 0
+offset_top = 290.0
+offset_right = 880.0
+offset_bottom = 316.0
+theme_type_variation = &"Body"
+theme_override_colors/font_color = Color(0.556863, 0.580392, 0.6, 1)
+text = "somewhere above the island, the hatch is opening."
+
+[node name="Menu" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 120.0
+offset_top = 500.0
+offset_right = 700.0
+offset_bottom = 820.0
+theme_override_constants/separation = 14
+
+[node name="PlayRow" type="HBoxContainer" parent="Menu"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Index" type="Label" parent="Menu/PlayRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_type_variation = &"Index"
+text = "01"
+
+[node name="Play" type="Button" parent="Menu/PlayRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "PLAY"
+alignment = 0
+
+[node name="SelectRow" type="HBoxContainer" parent="Menu"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Index" type="Label" parent="Menu/SelectRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_type_variation = &"Index"
+text = "02"
+
+[node name="CharacterSelect" type="Button" parent="Menu/SelectRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CHARACTER SELECT"
+alignment = 0
+
+[node name="QuitRow" type="HBoxContainer" parent="Menu"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Index" type="Label" parent="Menu/QuitRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_type_variation = &"Index"
+text = "03"
+
+[node name="Quit" type="Button" parent="Menu/QuitRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "QUIT"
+alignment = 0
+
+[node name="RunnerCard" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -640.0
+offset_top = -470.0
+offset_right = -120.0
+offset_bottom = -120.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Rows" type="VBoxContainer" parent="RunnerCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Kicker" type="Label" parent="RunnerCard/Rows"]
+layout_mode = 2
+theme_type_variation = &"MicroAccent"
+text = "// SELECTED RUNNER"
+
+[node name="RunnerSwatch" type="ColorRect" parent="RunnerCard/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+color = Color(0.701961, 0.0705882, 0.121569, 1)
+
+[node name="RunnerName" type="Label" parent="RunnerCard/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "KILLSHOT"
+
+[node name="RunnerMeta" type="Label" parent="RunnerCard/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Micro"
+text = "KR-01"
+
+[node name="RoleRow" type="HBoxContainer" parent="RunnerCard/Rows"]
+layout_mode = 2
+
+[node name="Chip" type="PanelContainer" parent="RunnerCard/Rows/RoleRow"]
+layout_mode = 2
+theme_type_variation = &"AccentChip"
+
+[node name="RunnerRole" type="Label" parent="RunnerCard/Rows/RoleRow/Chip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipLabel"
+text = "ASSAULT"
+
+[node name="RunnerWeapons" type="Label" parent="RunnerCard/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Body"
+text = "WEAPON"
+
+[node name="Footer" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 120.0
+offset_top = -60.0
+offset_right = 900.0
+offset_bottom = -40.0
+grow_vertical = 0
+theme_type_variation = &"Micro"
+text = "BUILD 0.1.0  //  GODOT 4.7  FORWARD+  //  SYS.OK"
+
+[node name="FooterRight" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -620.0
+offset_top = -60.0
+offset_right = -120.0
+offset_bottom = -40.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"Micro"
+text = "44GAMES  //  NAVIGATE  ENTER  ESC"
+horizontal_alignment = 2

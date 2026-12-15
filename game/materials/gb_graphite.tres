@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materials/graybox_grid.gdshader" id="1_mmdw2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mmdw2")
+shader_parameter/base_color = Color(0.16470589, 0.1764706, 0.19215687, 1)
+shader_parameter/line_color = Color(0.22745098, 0.24313726, 0.2627451, 1)
+shader_parameter/major_color = Color(0.2901961, 0.30980393, 0.33333334, 1)
+shader_parameter/minor_size = null
+shader_parameter/major_every = null
+shader_parameter/line_width = null
+shader_parameter/line_fade_distance = null
+shader_parameter/roughness_value = 0.5
+shader_parameter/metallic_value = null

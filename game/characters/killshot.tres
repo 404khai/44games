@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"killshot"
+display_name = "KILLSHOT"
+designation = "KR-01 // KIRCHHOFF FRAME"
+tagline = "Heavy assault chassis. Holds the line, breaks the line."
+role = "ASSAULT"
+weapons = PackedStringArray("SIDEARM // BLANK SLATE V11", "RIFLE // QDC LONGARM")
+primary_color = Color(0.70196, 0.070588, 0.121569, 1)
+secondary_color = Color(0.133333, 0.141176, 0.156863, 1)
+accent_color = Color(0.552941, 0.756863, 0.92549, 1)
+walk_speed = 1.8
+run_speed = 4.2
+sprint_speed = 6.6
+crouch_speed = 1.7
+aim_speed = 2.4
+jump_velocity = 4.8
+stand_height = 1.95
+crouch_height = 1.2
+stat_mobility = 0.45
+stat_armor = 0.85
+stat_range = 0.8

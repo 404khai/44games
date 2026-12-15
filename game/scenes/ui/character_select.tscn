@@ -1,0 +1,308 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/character_select.gd" id="1_select"]
+[ext_resource type="Shader" path="res://ui/shaders/grid_backdrop.gdshader" id="2_grid"]
+[ext_resource type="Shader" path="res://ui/shaders/hazard_stripes.gdshader" id="3_stripes"]
+[ext_resource type="PackedScene" path="res://environments/preset_menu.tscn" id="4_env"]
+
+[sub_resource type="ShaderMaterial" id="Backdrop"]
+shader = ExtResource("2_grid")
+
+[sub_resource type="ShaderMaterial" id="Stripes"]
+shader = ExtResource("3_stripes")
+
+[sub_resource type="StandardMaterial3D" id="PlinthMat"]
+albedo_color = Color(0.109804, 0.117647, 0.129412, 1)
+roughness = 0.35
+metallic = 0.4
+
+[sub_resource type="CylinderMesh" id="Plinth"]
+material = SubResource("PlinthMat")
+top_radius = 1.1
+bottom_radius = 1.15
+height = 0.08
+radial_segments = 48
+
+[sub_resource type="StandardMaterial3D" id="RingMat"]
+albedo_color = Color(0.784314, 1, 0.117647, 1)
+emission_enabled = true
+emission = Color(0.784314, 1, 0.117647, 1)
+emission_energy_multiplier = 1.4
+
+[sub_resource type="TorusMesh" id="Ring"]
+material = SubResource("RingMat")
+inner_radius = 1.12
+outer_radius = 1.16
+rings = 64
+
+[sub_resource type="StyleBoxFlat" id="StatBack"]
+bg_color = Color(0.109804, 0.117647, 0.129412, 1)
+
+[node name="CharacterSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_select")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+material = SubResource("Backdrop")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="StripeBand" type="ColorRect" parent="."]
+material = SubResource("Stripes")
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Header" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 72.0
+offset_right = 1000.0
+offset_bottom = 190.0
+theme_override_constants/separation = 0
+
+[node name="Kicker" type="Label" parent="Header"]
+layout_mode = 2
+theme_type_variation = &"MicroAccent"
+text = "// RUNNER SELECT  -  SHELL BAY 02"
+
+[node name="Title" type="Label" parent="Header"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "CHOOSE YOUR RUNNER"
+
+[node name="CardList" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 240.0
+offset_right = 620.0
+offset_bottom = 560.0
+theme_override_constants/separation = 16
+
+[node name="PreviewFrame" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -306.0
+offset_top = 164.0
+offset_right = 306.0
+offset_bottom = 890.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Preview" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 170.0
+offset_right = 300.0
+offset_bottom = 884.0
+grow_horizontal = 2
+mouse_filter = 2
+stretch = true
+
+[node name="Viewport" type="SubViewport" parent="Preview"]
+own_world_3d = true
+handle_input_locally = false
+msaa_3d = 2
+size = Vector2i(600, 760)
+render_target_update_mode = 4
+
+[node name="Lighting" parent="Preview/Viewport" instance=ExtResource("4_env")]
+
+[node name="Camera3D" type="Camera3D" parent="Preview/Viewport"]
+transform = Transform3D(1, 0, 0, 0, 0.990268, 0.139173, 0, -0.139173, 0.990268, 0, 1.45, 4.1)
+fov = 40.0
+
+[node name="Plinth" type="MeshInstance3D" parent="Preview/Viewport"]
+mesh = SubResource("Plinth")
+
+[node name="Ring" type="MeshInstance3D" parent="Preview/Viewport"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+mesh = SubResource("Ring")
+
+[node name="Turntable" type="Node3D" parent="Preview/Viewport"]
+unique_name_in_owner = true
+transform = Transform3D(0.819152, 0, 0.573576, 0, 1, 0, -0.573576, 0, 0.819152, 0, 0.04, 0)
+
+[node name="RimLight" type="OmniLight3D" parent="Preview/Viewport"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 2.4, -1.6)
+light_color = Color(0.784314, 1, 0.117647, 1)
+light_energy = 3.0
+omni_range = 5.0
+
+[node name="FeedLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -284.0
+offset_top = 184.0
+offset_right = 284.0
+offset_bottom = 204.0
+grow_horizontal = 2
+theme_type_variation = &"MicroAccent"
+text = "SHELL BAY 02  //  LIVE FEED"
+
+[node name="Details" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -640.0
+offset_top = 240.0
+offset_right = -120.0
+offset_bottom = 820.0
+grow_horizontal = 0
+
+[node name="Rows" type="VBoxContainer" parent="Details"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Kicker" type="Label" parent="Details/Rows"]
+layout_mode = 2
+theme_type_variation = &"MicroAccent"
+text = "// SHELL PROFILE"
+
+[node name="Swatch" type="ColorRect" parent="Details/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="RunnerName" type="Label" parent="Details/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "RUNNER"
+
+[node name="Designation" type="Label" parent="Details/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Micro"
+
+[node name="RoleRow" type="HBoxContainer" parent="Details/Rows"]
+layout_mode = 2
+
+[node name="Chip" type="PanelContainer" parent="Details/Rows/RoleRow"]
+layout_mode = 2
+theme_type_variation = &"AccentChip"
+
+[node name="Role" type="Label" parent="Details/Rows/RoleRow/Chip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipLabel"
+
+[node name="Tagline" type="Label" parent="Details/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_type_variation = &"Body"
+autowrap_mode = 3
+
+[node name="WeaponsKicker" type="Label" parent="Details/Rows"]
+layout_mode = 2
+theme_type_variation = &"MicroAccent"
+text = "// LOADOUT"
+
+[node name="Weapons" type="Label" parent="Details/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Body"
+
+[node name="StatsKicker" type="Label" parent="Details/Rows"]
+layout_mode = 2
+theme_type_variation = &"MicroAccent"
+text = "// PERFORMANCE"
+
+[node name="MobilityLabel" type="Label" parent="Details/Rows"]
+layout_mode = 2
+theme_type_variation = &"Micro"
+text = "MOBILITY"
+
+[node name="Mobility" type="ProgressBar" parent="Details/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("StatBack")
+show_percentage = false
+
+[node name="ArmorLabel" type="Label" parent="Details/Rows"]
+layout_mode = 2
+theme_type_variation = &"Micro"
+text = "ARMOR"
+
+[node name="Armor" type="ProgressBar" parent="Details/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("StatBack")
+show_percentage = false
+
+[node name="RangeLabel" type="Label" parent="Details/Rows"]
+layout_mode = 2
+theme_type_variation = &"Micro"
+text = "RANGE"
+
+[node name="Range" type="ProgressBar" parent="Details/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("StatBack")
+show_percentage = false
+
+[node name="Buttons" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 120.0
+offset_top = -150.0
+offset_right = -120.0
+offset_bottom = -80.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 16
+
+[node name="Back" type="Button" parent="Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+text = "BACK"
+
+[node name="Spacer" type="Control" parent="Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Confirm" type="Button" parent="Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+text = "CONFIRM"
+
+[node name="Deploy" type="Button" parent="Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(264, 0)
+layout_mode = 2
+text = "DEPLOY"

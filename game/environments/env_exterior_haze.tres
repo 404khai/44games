@@ -1,0 +1,57 @@
+[gd_resource type="Environment" format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_hnrgr"]
+sky_top_color = Color(0.30980393, 0.4627451, 0.5647059, 1)
+sky_horizon_color = Color(0.6627451, 0.76862746, 0.827451, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.14901961, 0.20392157, 0.23921569, 1)
+ground_horizon_color = Color(0.6627451, 0.76862746, 0.827451, 1)
+ground_curve = 0.06
+sun_angle_max = 25.0
+sun_curve = 0.1
+
+[sub_resource type="Sky" id="Sky_apsj3"]
+sky_material = SubResource("ProceduralSkyMaterial_hnrgr")
+
+[resource]
+resource_name = "exterior_haze"
+background_mode = 2
+sky = SubResource("Sky_apsj3")
+ambient_light_source = 3
+ambient_light_energy = 0.6
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 0.92
+tonemap_agx_contrast = 1.35
+ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 1.8
+ssao_power = 1.6
+ssao_light_affect = 0.15
+glow_enabled = true
+glow_levels/2 = 0.6
+glow_levels/3 = 0.8
+glow_levels/4 = 0.5
+glow_levels/5 = 0.25
+glow_intensity = 0.6
+glow_bloom = 0.02
+glow_hdr_threshold = 0.95
+fog_enabled = true
+fog_light_color = Color(0.62352943, 0.7254902, 0.7882353, 1)
+fog_sun_scatter = 0.15
+fog_density = 0.0035
+fog_aerial_perspective = 0.35
+fog_sky_affect = 0.55
+fog_height = 1.5
+fog_height_density = 0.06
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.018
+volumetric_fog_albedo = Color(0.827451, 0.8784314, 0.9098039, 1)
+volumetric_fog_gi_inject = 0.6
+volumetric_fog_anisotropy = 0.45
+volumetric_fog_length = 96.0
+volumetric_fog_ambient_inject = 0.15
+volumetric_fog_sky_affect = 0.35
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 1.12

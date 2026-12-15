@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Environment" path="res://environments/env_interior_facility.tres" id="1_6nenn"]
+
+[node name="Preset_InteriorFacility" type="Node3D" unique_id=1204231614]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=947637152]
+environment = ExtResource("1_6nenn")

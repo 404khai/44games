@@ -1,0 +1,277 @@
+## Headless smoke + controller tests. Fails (exit 1) on any error, warning or failed check.
+## Run: tests/run_smoke_tests.sh   (or godot --headless --path game res://tests/smoke_test.tscn)
+extends Node
+
+const ErrorCapture := preload("res://tests/error_capture.gd")
+const SCAN_DIRS := ["res://scenes", "res://environments", "res://characters", "res://materials", "res://ui", "res://scripts"]
+const SCENE_DIRS := ["res://scenes", "res://environments"]
+const GRAYBOX := "res://scenes/levels/graybox.tscn"
+
+var capture := ErrorCapture.new()
+var failures: PackedStringArray = []
+var checks := 0
+
+
+func _ready() -> void:
+	OS.add_logger(capture)
+	await _run()
+	OS.remove_logger(capture)
+	_report()
+
+
+func _run() -> void:
+	for path in _files(SCAN_DIRS, ["gd", "tres", "gdshader"]):
+		_check(load(path) != null, "load " + path)
+	for path in _files(SCENE_DIRS, ["tscn"]):
+		await _smoke_scene(path)
+	await _controller_suite()
+
+
+func _smoke_scene(path: String) -> void:
+	var before := capture.snapshot()
+	var packed: PackedScene = load(path)
+	if not _check(packed != null, "load scene " + path):
+		return
+	var node := packed.instantiate()
+	add_child(node)
+	for i in 20:
+		await get_tree().process_frame
+	get_tree().paused = false
+	node.queue_free()
+	await get_tree().process_frame
+	var after := capture.snapshot()
+	_check(after == before, "scene runs clean: %s" % path)
+	print("  scene ok  %s" % path)
+
+
+# --- Controller behaviour in the graybox ------------------------------------
+
+func _controller_suite() -> void:
+	var level: Node3D = (load(GRAYBOX) as PackedScene).instantiate()
+	add_child(level)
+	var player: ThirdPersonCharacter = level.player
+	await _physics(30)
+	_check(player.is_on_floor(), "player lands on spawn floor")
+
+	# Camera framing: behind and over the right shoulder.
+	var cam := player.camera_rig.camera
+	var local := player.global_transform.affine_inverse() * cam.global_position
+	_check(local.z > 2.0 and local.x > 0.3 and local.y > 1.2, "camera sits behind right shoulder (%s)" % local)
+
+	# Run.
+	var start := player.global_position
+	_press(&"move_forward")
+	await _physics(45)
+	var run_speed := player.get_horizontal_speed()
+	_check(absf(run_speed - player.run_speed) < 0.3, "run speed %.2f ~ %.2f" % [run_speed, player.run_speed])
+	_check(start.z - player.global_position.z > 2.0, "run moves forward")
+
+	# Sprint.
+	_press(&"sprint")
+	await _physics(40)
+	_check(player.is_sprinting and absf(player.get_horizontal_speed() - player.sprint_speed) < 0.4, "sprint speed %.2f" % player.get_horizontal_speed())
+	_release(&"sprint")
+	_release(&"move_forward")
+	await _physics(30)
+	_check(player.get_horizontal_speed() < 0.2, "stops when input released")
+
+	# Walk toggle.
+	_tap(&"walk_toggle")
+	_press(&"move_forward")
+	await _physics(30)
+	_check(player.walk_mode and absf(player.get_horizontal_speed() - player.walk_speed) < 0.25, "walk toggle speed %.2f" % player.get_horizontal_speed())
+	_release(&"move_forward")
+	_tap(&"walk_toggle")
+	await _physics(20)
+
+	# Jump.
+	_teleport(player, Vector3(-3, 0.05, 2))
+	await _physics(15)
+	var ground_y := player.global_position.y
+	_tap(&"jump")
+	var peak := ground_y
+	for i in 40:
+		await get_tree().physics_frame
+		peak = maxf(peak, player.global_position.y)
+	_check(peak - ground_y > 0.8, "jump apex %.2f m" % (peak - ground_y))
+	await _physics(30)
+	_check(player.is_on_floor(), "lands after jump")
+
+	# Crouch.
+	_tap(&"crouch")
+	await _physics(40)
+	var capsule := player.collision.shape as CapsuleShape3D
+	_check(player.is_crouching and absf(capsule.height - player.crouch_height) < 0.05, "crouch capsule %.2f" % capsule.height)
+	_tap(&"crouch")
+	await _physics(40)
+	_check(not player.is_crouching and absf(capsule.height - player.stand_height) < 0.05, "stand capsule %.2f" % capsule.height)
+
+	# Aim.
+	_press(&"aim")
+	_press(&"move_forward")
+	await _physics(40)
+	_check(player.is_aiming and player.get_horizontal_speed() <= player.aim_speed + 0.1, "aim slows to %.2f" % player.get_horizontal_speed())
+	_check(cam.fov < player.camera_rig.fov - 10.0, "aim zooms fov to %.1f" % cam.fov)
+	_release(&"aim")
+	_release(&"move_forward")
+	await _physics(20)
+
+	# Vault 0.5 m (box front face at z = -5.6).
+	await _vault_check(player, Vector3(0, 0.05, -4.4), 0.5, true)
+	# Mantle 1.6 m (front face at z = -23).
+	await _vault_check(player, Vector3(0, 0.05, -22.2), 1.6, true)
+	# 3 m wall must refuse (front face at z = -29).
+	await _vault_check(player, Vector3(0, 0.05, -28.2), 3.0, false)
+
+	# Camera collision: back to the facility south wall, camera must pull in.
+	_teleport(player, Vector3(-16, 0.15, -11.0))
+	await _physics(5)
+	for i in 30:
+		await get_tree().process_frame
+	var boom := player.camera_rig.get_node(^"Yaw/Pitch/ShoulderArm/BoomArm") as SpringArm3D
+	_check(boom.get_hit_length() < 1.5, "camera collides with wall (boom %.2f m)" % boom.get_hit_length())
+
+	# Combat action hooks.
+	var seen: Array[StringName] = []
+	var on_action := func(a: StringName) -> void: seen.append(a)
+	player.action_triggered.connect(on_action)
+	for action in ThirdPersonCharacter.COMBAT_ACTIONS:
+		_tap(action)
+	await _physics(2)
+	_check(seen.size() == ThirdPersonCharacter.COMBAT_ACTIONS.size(), "combat action hooks fire (%s)" % [seen])
+
+	# Aim ray stops on enemies (layer 3), not only world geometry.
+	var dummy := StaticBody3D.new()
+	dummy.collision_layer = 4
+	dummy.collision_mask = 0
+	var dummy_shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.6
+	dummy_shape.shape = sphere
+	dummy.add_child(dummy_shape)
+	add_child(dummy)
+	_teleport(player, Vector3(0, 0.05, 6))
+	player.camera_rig.snap_to(0.0, 0.0)
+	dummy.global_position = player.camera_rig.camera.global_position + Vector3(0, 0, -12)
+	for i in 5:
+		await get_tree().process_frame
+	_check(player.camera_rig.get_aim_point().distance_to(dummy.global_position) < 0.7, "aim ray hits enemies")
+	dummy.queue_free()
+
+	# Runner swap with an AnimationTree present must rebind, not keep a freed reference.
+	var stale_tree := AnimationTree.new()
+	player.model.add_child(stale_tree)
+	player.animation_tree = stale_tree
+	player.set_definition(load("res://characters/sentinel.tres"))
+	await get_tree().process_frame
+	await _physics(3)
+	_check(player.run_speed == 4.6 and player.model != null, "swap to Sentinel definition")
+	_check(not is_instance_valid(player.animation_tree) or player.animation_tree != stale_tree, "swap drops the old AnimationTree")
+
+	# Lighting presets.
+	for i in level.PRESETS.size():
+		level.apply_preset(i)
+		for f in 10:
+			await get_tree().process_frame
+	_check(true, "lighting presets cycle")
+
+	level.queue_free()
+	await get_tree().process_frame
+
+
+func _vault_check(player: ThirdPersonCharacter, from: Vector3, height: float, expect: bool) -> void:
+	_teleport(player, from)
+	await _physics(10)
+	var heights: Array[float] = []
+	var states: Array[StringName] = []
+	var on_vault := func(h: float) -> void:
+		heights.append(h)
+		states.append(player.state)
+	player.vaulted.connect(on_vault)
+	_press(&"move_forward")
+	await _physics(2)
+	_tap(&"jump")
+	await _physics(60)
+	_release(&"move_forward")
+	await _physics(20)
+	player.vaulted.disconnect(on_vault)
+	if expect:
+		_check(heights.size() == 1 and absf(heights[0] - height) < 0.1, "vault/mantle %.1f m (%s)" % [height, heights])
+		var expected_state := &"mantle" if height > 1.0 else &"vault"
+		_check(states.size() == 1 and states[0] == expected_state, "reads as %s at %.1f m (got %s)" % [expected_state, height, states])
+		_check(player.global_position.y > height - 0.2 or player.global_position.z < from.z - 2.0, "ends on/over the %.1f m obstacle (%s)" % [height, player.global_position])
+	else:
+		_check(heights.is_empty(), "refuses %.1f m wall" % height)
+
+
+# --- Helpers -------------------------------------------------------------------
+
+func _teleport(player: ThirdPersonCharacter, at: Vector3) -> void:
+	player.velocity = Vector3.ZERO
+	player.global_position = at
+	player.model_root.rotation.y = 0.0
+	player.camera_rig.snap_to(0.0)
+	player.reset_physics_interpolation()
+
+
+func _physics(frames: int) -> void:
+	for i in frames:
+		await get_tree().physics_frame
+
+
+func _press(action: StringName) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	e.strength = 1.0
+	Input.parse_input_event(e)
+
+
+func _release(action: StringName) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = false
+	Input.parse_input_event(e)
+
+
+func _tap(action: StringName) -> void:
+	_press(action)
+	_release(action)
+
+
+func _check(ok: bool, label: String) -> bool:
+	checks += 1
+	if not ok:
+		failures.append(label)
+		print("  FAIL  " + label)
+	else:
+		print("  pass  " + label)
+	return ok
+
+
+func _files(dirs: Array, extensions: Array) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for dir in dirs:
+		_walk(dir, extensions, out)
+	out.sort()
+	return out
+
+
+func _walk(dir: String, extensions: Array, out: PackedStringArray) -> void:
+	for file in DirAccess.get_files_at(dir):
+		if file.get_extension() in extensions:
+			out.append(dir.path_join(file))
+	for sub in DirAccess.get_directories_at(dir):
+		_walk(dir.path_join(sub), extensions, out)
+
+
+func _report() -> void:
+	print("")
+	print("checks: %d  failures: %d  errors: %d  warnings: %d" % [checks, failures.size(), capture.errors.size(), capture.warnings.size()])
+	for e in capture.errors:
+		print("  ERROR   " + e)
+	for w in capture.warnings:
+		print("  WARNING " + w)
+	var ok := failures.is_empty() and capture.errors.is_empty() and capture.warnings.is_empty()
+	print("SMOKE TESTS %s" % ("PASSED" if ok else "FAILED"))
+	get_tree().quit(0 if ok else 1)

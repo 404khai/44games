@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"sentinel"
+display_name = "SENTINEL"
+designation = "SN-02 // R-S CAPED FRAME"
+tagline = "Close-quarters blade runner. Silent in, silent out."
+role = "INFILTRATOR"
+weapons = PackedStringArray("BLADE // SENTINEL LONGSWORD")
+primary_color = Color(0.117647, 0.207843, 0.784314, 1)
+secondary_color = Color(0.054902, 0.062745, 0.105882, 1)
+accent_color = Color(0.85098, 0.878431, 0.478431, 1)
+walk_speed = 2.0
+run_speed = 4.6
+sprint_speed = 7.4
+crouch_speed = 2.0
+aim_speed = 2.8
+jump_velocity = 5.2
+stand_height = 1.88
+crouch_height = 1.12
+stat_mobility = 0.9
+stat_armor = 0.4
+stat_range = 0.25

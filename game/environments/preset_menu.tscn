@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Environment" path="res://environments/env_menu.tres" id="1_x3so2"]
+
+[node name="Preset_Menu" type="Node3D" unique_id=1171302022]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1590763043]
+environment = ExtResource("1_x3so2")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1591276878]
+transform = Transform3D(0.8480481, -0.24878204, 0.46789092, 0, 0.88294756, 0.46947157, -0.52991927, -0.39813447, 0.748782, 0, 0, 0)
+light_color = Color(0.9490196, 0.95686275, 0.9372549, 1)
+light_energy = 1.6
+light_angular_distance = 0.5
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.0
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 30.0

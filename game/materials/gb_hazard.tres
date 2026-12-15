@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materials/hazard_stripes_3d.gdshader" id="1_ncdsy"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ncdsy")
+shader_parameter/color_a = null
+shader_parameter/color_b = null
+shader_parameter/period = null
+shader_parameter/roughness_value = null
