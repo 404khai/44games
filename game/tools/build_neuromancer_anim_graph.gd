@@ -20,11 +20,11 @@ const LIBRARY := ANIM_DIR + "/neuromancer_animation_library.tres"
 const TREE := "res://scenes/characters/neuromancer_animation_tree.tres"
 const MODEL_PREFIX := "Model/"
 
-## blend-space speed = speed / sprint_speed (the controller's walk 1.9, run 4.4, sprint 7.0, and
-## his jog pose authored at 3.0 m/s)
-const SPEED_WALK := 0.271
-const SPEED_JOG := 0.429
-const SPEED_RUN := 0.629
+## blend-space speed = gameplay speed / sprint_speed, from `characters/neuromancer.tres`
+## (walk 2.0, sprint 7.2) and the pace his jog clip is authored at (3.0)
+const SPEED_WALK := 0.278
+const SPEED_JOG := 0.417
+const SPEED_RUN := 0.625
 
 const EIGHT_WAY := {
 	&"F": Vector2(0.0, 1.0),
@@ -244,9 +244,9 @@ func _tablet_tree() -> AnimationNodeBlendTree:
 	tree.connect_node("output", 0, "speed")
 	speed.add_blend_point(_clip(&"Neuromancer_Tablet_Idle"), 0.0, -1, "idle")
 	if animations.has(&"Neuromancer_Tablet_Walk"):
-		speed.add_blend_point(_clip(&"Neuromancer_Tablet_Walk"), 0.33, -1, "walk")
+		speed.add_blend_point(_clip(&"Neuromancer_Tablet_Walk"), SPEED_WALK, -1, "walk")
 	if animations.has(&"Neuromancer_Tablet_Run"):
-		speed.add_blend_point(_clip(&"Neuromancer_Tablet_Run"), 0.72, -1, "run")
+		speed.add_blend_point(_clip(&"Neuromancer_Tablet_Run"), SPEED_RUN, -1, "run")
 	return tree
 
 

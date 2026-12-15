@@ -141,10 +141,10 @@ blend_point_0/node = SubResource("AnimationNodeAnimation_ig5sp")
 blend_point_0/pos = 0.0
 blend_point_0/name = &"idle"
 blend_point_1/node = SubResource("AnimationNodeBlendSpace2D_5ulyu")
-blend_point_1/pos = 0.271
+blend_point_1/pos = 0.278
 blend_point_1/name = &"dagger_walk"
 blend_point_2/node = SubResource("AnimationNodeBlendSpace2D_f8n20")
-blend_point_2/pos = 0.429
+blend_point_2/pos = 0.417
 blend_point_2/name = &"dagger_jog"
 
 [sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_5m70y"]
@@ -437,13 +437,13 @@ blend_point_0/node = SubResource("AnimationNodeAnimation_scpat")
 blend_point_0/pos = 0.0
 blend_point_0/name = &"idle"
 blend_point_1/node = SubResource("AnimationNodeBlendSpace2D_cadup")
-blend_point_1/pos = 0.271
+blend_point_1/pos = 0.278
 blend_point_1/name = &"walk"
 blend_point_2/node = SubResource("AnimationNodeBlendSpace2D_crlm6")
-blend_point_2/pos = 0.429
+blend_point_2/pos = 0.417
 blend_point_2/name = &"jog"
 blend_point_3/node = SubResource("AnimationNodeBlendSpace2D_62my3")
-blend_point_3/pos = 0.629
+blend_point_3/pos = 0.625
 blend_point_3/name = &"run"
 blend_point_4/node = SubResource("AnimationNodeBlendSpace2D_sjmjp")
 blend_point_4/pos = 1.0
@@ -543,10 +543,10 @@ blend_point_0/node = SubResource("AnimationNodeAnimation_mhbjh")
 blend_point_0/pos = 0.0
 blend_point_0/name = &"idle"
 blend_point_1/node = SubResource("AnimationNodeAnimation_73hde")
-blend_point_1/pos = 0.33
+blend_point_1/pos = 0.278
 blend_point_1/name = &"walk"
 blend_point_2/node = SubResource("AnimationNodeAnimation_2eaxf")
-blend_point_2/pos = 0.72
+blend_point_2/pos = 0.625
 blend_point_2/name = &"run"
 
 [sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_yqn3n"]

@@ -53,9 +53,10 @@ runners the way theirs retargets onto him.
 ### His gait
 
 Killshot is the heavy end of the cast and Sentinel is the armoured end; the Neuromancer is the
-quiet one. Against Sentinel's tables: shorter strides, quicker cadence (walk 1.8 m/s over 20 frames,
-jog 3.0 over 16, run 4.4 over 14, sprint 6.8 over 11), a lower bob (18 mm at a walk versus 26 mm),
-less arm swing (85 mm versus 110 mm), and **toe-first contacts** — the stance phase starts at a +6°
+quiet one. Against Sentinel's tables: shorter strides, quicker cadence (walk 2.0 m/s over 20 frames,
+jog 3.0 over 16, run 4.5 over 14, sprint 7.2 over 11 — his own `CharacterDefinition` speeds, so the
+graph's blend points land on the pace each clip was authored at and the feet do not skate), a lower
+bob (18 mm at a walk versus 26 mm), less arm swing (85 mm versus 110 mm), and **toe-first contacts** — the stance phase starts at a +6°
 ball contact instead of a heel strike, which is what makes him sound different in the world. His
 weight sits forward: +2.5° hips pitch and +3.4° spine pitch in the idle, and the left forearm is
 carried up around the deck cradle so his hands are on his kit even at rest.
@@ -120,7 +121,8 @@ AnimationNodeStateMachine (46 states)
 
 Blend spaces are driven with `blend_position`; directions are unit vectors where **+Y is forward and
 +X is his left** (`left_sign` is measured off the skeleton at runtime). Blend speeds are
-`speed / sprint_speed`: idle 0.0, walk 0.271, jog 0.429, run 0.629, sprint 1.0.
+`speed / sprint_speed`: idle 0.0, walk 0.278, jog 0.417, run 0.625, sprint 1.0 (and the tablet
+blend uses the same walk and run points).
 
 ### Parameter contract
 
@@ -154,6 +156,16 @@ writes `parameters/melee/variant/transition_request` when the tree has it, becau
 `AnimationNodeTransition` takes its input by name.
 
 ### Controller hook
+
+### One-shots versus held states
+
+`play()` is for clips that finish: it takes the model busy and hands control back on
+`animation_finished`. A **looping** clip never emits that signal, so the held states — `slide`,
+`hang`, `dagger_block` — are travelled to like a base state and left by whatever turns them off
+(`is_sliding`, `parkour.hanging()`, a lowered guard, a swing). `melee` is a one-shot *chapter*: one
+state, four cuts, and its `animation_finished` returns the model to the dagger stance. The smoke
+suite asserts both halves ("a one-shot hands control back", "the sprint slide is a held state, not a
+busy one-shot"), because a looping clip behind `play()` wedges the whole brain.
 
 `NeuromancerModel._ready()` points the controller's `anim_param_speed` export at
 `parameters/locomotion/speed/blend_position`, then drives state travel from the controller's own

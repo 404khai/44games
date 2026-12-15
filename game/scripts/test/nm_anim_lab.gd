@@ -34,7 +34,7 @@ const STATES: Array[Array] = [
 	[&"cloak", "CLOAK moving gait"],
 	[&"dagger_move", "DAGGER locomotion blend"],
 	[&"dagger_block", "DAGGER block idle"],
-	[&"melee", "MELEE cut (variant 0 slash)"],
+	[&"melee", "MELEE cuts (slash / backhand / stab / backstab)"],
 	[&"jump", "JUMP takeoff"],
 	[&"land_soft", "LAND soft"],
 	[&"land_hard", "LAND hard"],
@@ -58,8 +58,6 @@ const STATES: Array[Array] = [
 	[&"cloak_stun", "CLOAK stun (caught)"],
 	[&"dagger_draw", "DAGGER draw"],
 	[&"dagger_slash", "DAGGER slash"],
-	[&"dagger_stab", "DAGGER stab"],
-	[&"dagger_backstab", "DAGGER backstab takedown"],
 	[&"dagger_block_impact", "DAGGER block impact"],
 	[&"dagger_stow_hip", "DAGGER stow to hip"],
 	[&"dagger_stow_forearm", "DAGGER stow to forearm"],
@@ -192,7 +190,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	_review_state(model.current_state())
+	# in review mode every key re-syncs the list; in autodrive the kit keys must leave the
+	# controller driving, so nothing here may freeze autodrive by accident
+	var was_review := review
 	match key.keycode:
 		KEY_TAB:
 			review = not review
@@ -204,7 +204,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_COMMA:
 			selected = (selected - 1 + STATES.size()) % STATES.size()
 			_review_state(StringName(STATES[selected][0]))
-		KEY_ENTER, KEY_KP_ENTER, KEY_P:
+		KEY_ENTER, KEY_KP_ENTER, KEY_O:
 			_review_state(StringName(STATES[selected][0]))
 		KEY_V:
 			model.set_decked(not model.decked)
@@ -238,22 +238,29 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_Y:
 			model.stow_dagger(false)
 			_review_state(model.current_state())
-		KEY_O:
+		KEY_K:
 			model.play(&"knockdown")
 			_review_state(&"knockdown")
 		KEY_P:
 			model.play(&"stagger")
 			_review_state(&"stagger")
+		KEY_N:
+			model.play(&"hit_front")
+			_review_state(&"hit_front")
 		KEY_R:
 			model.play(&"thruster")
 			_review_state(&"thruster")
-		KEY_K:
+		KEY_APOSTROPHE:
 			model.freefall = not model.freefall
 		KEY_L:
 			model.ledge_hanging = not model.ledge_hanging
 		KEY_U:
 			if _help:
 				_help.visible = not _help.visible
+	if was_review or review:
+		model.autodrive = false
+		player.input_enabled = false
+		model.review(StringName(STATES[selected][0]))
 	_changed()
 
 

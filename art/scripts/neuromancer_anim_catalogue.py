@@ -308,13 +308,13 @@ def crouch_base():
 # he is a light hybrid of an operator and a machine, not a 2 m armoured knight.
 
 STYLES = {
-    "Walk": dict(frames=20, speed=1.8, duty=0.64, lift=0.055, lean=4.5, arm=0.085, bob=0.018,
+    "Walk": dict(frames=20, speed=2.0, duty=0.62, lift=0.055, lean=4.5, arm=0.085, bob=0.018,
                  sway=0.012, elbow=0.09, shoulder=5.0, hip_yaw=5.0, hip_roll=2.2, drop=0.070),
     "Jog": dict(frames=16, speed=3.0, duty=0.47, lift=0.100, lean=8.0, arm=0.150, bob=0.026,
                 sway=0.009, elbow=0.17, shoulder=9.0, hip_yaw=7.0, hip_roll=3.0, drop=0.088),
-    "Run": dict(frames=14, speed=4.4, duty=0.37, lift=0.160, lean=12.5, arm=0.215, bob=0.034,
+    "Run": dict(frames=14, speed=4.5, duty=0.37, lift=0.160, lean=12.5, arm=0.215, bob=0.034,
                 sway=0.007, elbow=0.24, shoulder=13.0, hip_yaw=9.0, hip_roll=3.6, drop=0.100),
-    "Sprint": dict(frames=11, speed=6.8, duty=0.30, lift=0.210, lean=18.0, arm=0.265, bob=0.041,
+    "Sprint": dict(frames=11, speed=7.2, duty=0.30, lift=0.210, lean=18.0, arm=0.265, bob=0.041,
                    sway=0.005, elbow=0.30, shoulder=17.0, hip_yaw=11.0, hip_roll=4.0, drop=0.112),
 }
 
@@ -989,7 +989,7 @@ def tablet_clips():
 
     out.append(Clip("Neuromancer_Tablet_Idle", 108, loop=True, tag="devices", fn=tab_idle))
 
-    for style, frames, speed in (("Walk", 24, 1.6), ("Run", 16, 3.6)):
+    for style, frames, speed in (("Walk", 24, 2.0), ("Run", 16, 4.5)):
         loc = Locomotion("Walk" if style == "Walk" else "Jog", "F", hands="tablet")
         loc.p["frames"] = frames
         loc.p["speed"] = speed
