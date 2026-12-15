@@ -13,11 +13,14 @@ const LAB := "res://scenes/test/grass_lab.tscn"
 
 ## Reels: where the runner starts, how it moves, how long to film, and where the camera sits.
 const REELS := [
-	{"name": "01_walk_through", "start": Vector3(0.0, 0.2, 6.4), "gait": "walk", "frames": 132,
+	{"name": "01_walk_through", "start": Vector3(0.0, 0.2, 6.8), "gait": "walk", "frames": 220,
+		"until_z": -3.5,
 		"camera": Vector3(6.4, 1.9, 1.2), "look": Vector3(0.0, 0.7, 0.6), "fov": 46.0},
-	{"name": "02_sprint_through", "start": Vector3(0.0, 0.2, 7.0), "gait": "sprint", "frames": 120,
+	{"name": "02_sprint_through", "start": Vector3(0.0, 0.2, 7.0), "gait": "sprint", "frames": 150,
+		"until_z": -4.0,
 		"camera": Vector3(6.8, 2.1, 1.6), "look": Vector3(0.0, 0.7, 0.4), "fov": 48.0},
-	{"name": "03_crouch_through", "start": Vector3(0.0, 0.2, 6.0), "gait": "crouch", "frames": 156,
+	{"name": "03_crouch_through", "start": Vector3(0.0, 0.2, 6.4), "gait": "crouch", "frames": 260,
+		"until_z": -3.0,
 		"camera": Vector3(5.6, 1.15, 1.2), "look": Vector3(0.0, 0.35, 0.4), "fov": 42.0},
 	{"name": "04_wash_over", "start": Vector3(0.0, 0.2, 22.0), "gait": "still", "frames": 126,
 		"camera": Vector3(7.5, 3.0, 5.0), "look": Vector3(0.5, 0.5, 0.5), "fov": 52.0},
@@ -46,6 +49,10 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	out_dir = _arg(args, "--out", out_dir)
 	_only = _arg(args, "--only", "")
+	# Software rendering spends a second or more per frame, and a process frame is allowed eight
+	# physics steps: a scripted walk would jump a metre between captured frames. One step a frame turns
+	# the reels into a real per-frame sequence (time dilation, not slow motion of a skipped walk).
+	Engine.max_physics_steps_per_frame = 1
 	lab = (load(LAB) as PackedScene).instantiate()
 	add_child(lab)
 	for i in 30:
@@ -76,58 +83,68 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
+## Reels are driven by where the runner is, not by a frame count: under software rendering one
+## process frame can carry 0.13 s of physics, so a fixed number of frames would run the body clean out
+## of the stand before the reel ended.
 func _reels() -> void:
 	for reel: Dictionary in REELS:
 		var dir := "%s/%s" % [out_dir, reel["name"]]
 		DirAccess.make_dir_recursive_absolute(dir)
 		_place_camera(reel["camera"], reel["look"], float(reel.get("fov", 50.0)))
-		var start: Vector3 = reel["start"]
-		lab.call(&"place_runner", start, 0.0)
+		lab.call(&"place_runner", reel["start"], 0.0)
 		_set_gait(String(reel["gait"]))
 		for i in 8:
 			await get_tree().process_frame
 		var gait := String(reel["gait"])
+		# the wash spray fills the lens from three metres away: it only joins its own reel
+		_park_wash(5.5, Vector3(40.0, 0.0, 0.0))
 		if gait != "still":
 			Input.action_press(&"move_forward")
 		var shot := 0
+		var target: float = reel.get("until_z", -99.0)
 		for frame in int(reel["frames"]):
 			await get_tree().process_frame
-			if frame == 70 and String(reel["name"]).begins_with("04"):
-				_park_wash(1.4)
-			if frame % 6 == 0:
+			if frame == 8 and String(reel["name"]).begins_with("04"):
+				_park_wash(1.4, Vector3(4.0, 0.0, 1.0))
+			if frame % 1 == 0:
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [dir, shot])
 				shot += 1
+			if gait != "still" and (lab.get(&"player") as Node3D).global_position.z <= target:
+				break
 		if gait != "still":
 			Input.action_release(&"move_forward")
 		_set_gait("walk")
-		_park_wash(5.5)
-		print("reel %s: %d frames, movers %d, buffer %.3f ms" % [reel["name"], shot,
-			Vegetation.mover_count, Vegetation.last_upload_msec])
+		_park_wash(5.5, Vector3(40.0, 0.0, 0.0))
+		print("reel %s: %d frames, ended at %s" % [reel["name"], shot,
+			(lab.get(&"player") as Node3D).global_position])
 
 
 func _stills() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	lab.call(&"place_runner", Vector3(1.6, 0.2, 3.4), 0.0)
+	lab.call(&"place_runner", Vector3(1.6, 0.2, 5.0), 0.0)
+	for i in 10:
+		await get_tree().process_frame
+	Input.action_press(&"move_forward")
+	for i in 200:
+		await get_tree().process_frame
+		if (lab.get(&"player") as Node3D).global_position.z <= 1.2:
+			break
+	Input.action_release(&"move_forward")
 	for i in 12:
 		await get_tree().process_frame
-	# walk a short lane so the parting is real in the still
-	Input.action_press(&"move_forward")
-	for i in 90:
-		await get_tree().process_frame
-	Input.action_release(&"move_forward")
-	for i in 18:
-		await get_tree().process_frame
+	_park_wash(5.5, Vector3(40.0, 0.0, 0.0))
 	var spot: Vector3 = (lab.get(&"player") as Node3D).global_position
+	print("stills around the runner at %s" % spot)
 	for view: Dictionary in STILL_VIEWS:
 		if String(view["name"]).ends_with("no_mover"):
 			# the same view with nothing in it: the reference for "the blades are only parted
 			# because a body is there"
-			lab.call(&"place_runner", Vector3(0.0, 0.2, 30.0), 0.0)
-			for i in 40:
+			lab.call(&"place_runner", Vector3(0.0, 0.2, 26.0), 0.0)
+			for i in 30:
 				await get_tree().process_frame
 		_place_camera(spot + view["offset"], spot + view["look_offset"], float(view["fov"]))
-		for i in 14:
+		for i in 12:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var path := "%s/%s.png" % [out_dir, view["name"]]
@@ -148,9 +165,9 @@ func _set_gait(gait: String) -> void:
 				lab.call(&"toggle_crouch")
 
 
-func _park_wash(height: float) -> void:
+func _park_wash(height: float, at := Vector3(4.0, 0.0, 1.0)) -> void:
 	var wash: Node3D = lab.get(&"wash") as Node3D
-	wash.global_position = Vector3(4.0, height, 1.0)
+	wash.global_position = Vector3(at.x, height, at.z)
 
 
 func _place_camera(at: Vector3, look: Vector3, fov: float) -> void:

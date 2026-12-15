@@ -3,20 +3,19 @@ extends Node
 func _ready() -> void:
 	var lab = (load("res://scenes/test/grass_lab.tscn") as PackedScene).instantiate()
 	add_child(lab)
-	for i in 8:
-		await get_tree().physics_frame
+	for i in 30:
+		await get_tree().process_frame
 	var p: ThirdPersonCharacter = lab.get(&"player")
-	print("player at ", p.global_position, " model_root children ", p.model_root.get_child_count())
-	for c in p.model_root.get_children():
-		print("  model ", c.name, " visible ", c.visible)
-	var meshes := p.find_children("*", "MeshInstance3D", true, false)
-	print("meshes under player: ", meshes.size())
-	if meshes.size() > 0:
-		print("first mesh aabb ", (meshes[0] as MeshInstance3D).get_aabb())
+	print("before place ", p.global_position)
+	lab.call(&"place_runner", Vector3(1.6, 0.2, 3.4), 0.0)
+	for i in 12:
+		await get_tree().process_frame
+	print("after place ", p.global_position, " floor ", p.is_on_floor())
 	Input.action_press(&"move_forward")
 	for i in 90:
-		await get_tree().physics_frame
+		await get_tree().process_frame
 	Input.action_release(&"move_forward")
-	print("after walk: ", p.global_position)
-	var bytes := 0
+	for i in 18:
+		await get_tree().process_frame
+	print("end ", p.global_position, " floor ", p.is_on_floor(), " vel ", p.velocity)
 	get_tree().quit(0)

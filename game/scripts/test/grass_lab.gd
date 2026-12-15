@@ -49,7 +49,9 @@ func _build_ground() -> void:
 	body.collision_mask = 0
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(120.0, 1.0, 80.0)
+	# big enough that a capture run at a slow frame rate cannot walk off it: software rendering gives
+	# one process frame up to 0.13 s of physics, so a scripted walk covers metres per frame
+	box.size = Vector3(600.0, 1.0, 600.0)
 	shape.shape = box
 	shape.position = Vector3(0.0, -0.5, 0.0)
 	body.add_child(shape)
@@ -57,7 +59,7 @@ func _build_ground() -> void:
 	var plane := MeshInstance3D.new()
 	plane.name = "GroundMesh"
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(120.0, 80.0)
+	mesh.size = Vector2(600.0, 600.0)
 	plane.mesh = mesh
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color("3B3F37")
