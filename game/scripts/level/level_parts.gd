@@ -13,12 +13,18 @@ const FACILITY_ORIGIN := Vector3(100.0, 18.0, 122.0)
 ## preset's colour and height structure but put the haze back at the style guide's target
 ## (30-60% contrast at 40-90 m). Measured numbers are in the CAPY-9 report.
 const EXTERIOR_FOG := {
-	"volumetric_fog_density": 0.0075,
+	"volumetric_fog_density": 0.0058,
 	"volumetric_fog_gi_inject": 0.3,
-	"volumetric_fog_ambient_inject": 0.06,
+	"volumetric_fog_ambient_inject": 0.03,
 	"volumetric_fog_length": 120.0,
-	"fog_density": 0.0022,
+	"fog_density": 0.0016,
 	"fog_light_color": Color("9FB9C9"),
+	# The preset's fog albedo is near white (#D3E0E8), which is what turned the whole exterior past
+	# 40 m into milk. The style guide's own haze token keeps it teal instead, and the tint holds the
+	# wet marsh read the references are built on.
+	"volumetric_fog_albedo": Color("A9C4D3"),
+	"tonemap_exposure": 0.88,
+	"adjustment_saturation": 1.2,
 }
 
 
@@ -64,6 +70,26 @@ static func make_vegetation(host: Node3D, terrain: IslandTerrain) -> VegetationS
 	return veg
 
 
+## Marsh water: the terrain shader paints the flats below the waterline, but without a surface the
+## seabed fogs to the same value as the sky and the shoreline disappears. One flat teal plane gives
+## the exterior the bright water the marsh references are built on, and the hard land/water edge the
+## composition needs. Matches the look the intro drop builds (scripts/cinematic/island_drop.gd).
+static func make_water(host: Node3D) -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(900.0, 900.0)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://levels/island/water.gdshader")
+	var water := MeshInstance3D.new()
+	water.name = "Marsh"
+	water.mesh = plane
+	water.position = Vector3(0.0, IslandTerrain.SEA_LEVEL, 0.0)
+	water.material_override = mat
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	host.add_child(water)
+	return water
+
+
 static func make_exterior(host: Node3D, terrain: IslandTerrain) -> Dictionary:
 	var dressing := ExteriorDressing.new()
 	dressing.name = "ExteriorDressing"
@@ -71,6 +97,7 @@ static func make_exterior(host: Node3D, terrain: IslandTerrain) -> Dictionary:
 	var builder := RoomBuilder.new(dressing)
 	dressing.asm = builder
 	var hooks := dressing.build(terrain, builder)
+	make_water(host)
 	return hooks
 
 
