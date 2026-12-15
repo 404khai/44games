@@ -25,6 +25,7 @@ func _run() -> void:
 	for path in _files(SCENE_DIRS, ["tscn"]):
 		await _smoke_scene(path)
 	await _controller_suite()
+	await _cinematic_suite()
 
 
 func _smoke_scene(path: String) -> void:
@@ -202,6 +203,111 @@ func _vault_check(player: ThirdPersonCharacter, from: Vector3, height: float, ex
 		_check(player.global_position.y > height - 0.2 or player.global_position.z < from.z - 2.0, "ends on/over the %.1f m obstacle (%s)" % [height, player.global_position])
 	else:
 		_check(heights.is_empty(), "refuses %.1f m wall" % height)
+
+
+# --- Intro cinematic -----------------------------------------------------------
+
+const INTRO_SCENE := "res://scenes/cinematic/intro_cinematic.tscn"
+
+
+func _cinematic_suite() -> void:
+	await _cinematic_runs_through()
+	await _cinematic_skips()
+	await _cinematic_resumes()
+	await _cinematic_runners()
+
+
+## The whole sequence, stepped on its own clock: beats in order, then control back at the landing.
+func _cinematic_runs_through() -> void:
+	Game.reset_intro()
+	var intro: IntroCinematic = await _spawn_intro(false)
+	var started_in_bay := intro.beat == IntroCinematic.Beat.INTAKE
+	var beats: Array[int] = []
+	var on_beat := func(b: int) -> void: beats.append(b)
+	intro.beat_changed.connect(on_beat)
+	var guard := 0
+	while not intro.handed_off and guard < 4000:
+		intro.advance(1.0 / 60.0)
+		guard += 1
+	_check(intro.handed_off, "intro hands control back (%d frames)" % guard)
+	_check(started_in_bay and beats == [1, 2, 3], "intro runs intake, pan, drop, landed (%s)" % [beats])
+	var player := intro.player
+	_check(player.input_enabled, "intro handoff enables the controller")
+	_check(is_equal_approx(player.capsule_radius, player.definition.capsule_radius), "handoff keeps the runner capsule")
+	_check(not intro.cam.current and player.camera_rig.camera.current, "handoff hands the camera to the shoulder rig")
+	_check(Game.spawn_set, "handoff records a spawn point")
+	_check(Game.spawn_transform.origin.distance_to(intro.island.spawn_transform().origin) < 0.5,
+			"spawn point sits on the island landing zone")
+	_check(Game.intro_progress == 3, "intro progress reaches landed")
+	await _physics(6)
+	_check(player.is_on_floor(), "runner stands on the island after the drop")
+	var camera_local := player.global_transform.affine_inverse() * player.camera_rig.camera.global_position
+	_check(camera_local.z > 2.0 and camera_local.y > 1.0 and camera_local.y < 3.2,
+			"handoff camera sits behind the runner (%s)" % camera_local)
+	intro.queue_free()
+	await get_tree().process_frame
+
+
+## Escape skips to the landing, and skipping twice is harmless.
+func _cinematic_skips() -> void:
+	Game.reset_intro()
+	var intro: IntroCinematic = await _spawn_intro(false)
+	for i in 30:
+		intro.advance(1.0 / 60.0)
+	_check(intro.state() == &"intake", "intro starts in the bay (%s)" % intro.state())
+	intro.skip()
+	_check(intro.handed_off and intro.state() == &"landed", "skip lands the runner (%s)" % intro.state())
+	_check(intro.player.input_enabled, "skip hands over control")
+	intro.skip()
+	_check(intro.handed_off, "skipping twice is a no-op")
+	intro.advance(1.0 / 60.0)
+	await _physics(4)
+	_check(intro.player.is_on_floor(), "skipped runner stands on the island")
+	intro.queue_free()
+	await get_tree().process_frame
+
+
+## A quit mid-sequence resumes at the beat it stopped on instead of replaying the bay.
+func _cinematic_resumes() -> void:
+	Game.reset_intro()
+	Game.intro_progress = 2
+	var intro: IntroCinematic = await _spawn_intro(false, &"", false)
+	_check(intro.state() == &"drop", "resumes at the drop (%s)" % intro.state())
+	for i in 120:
+		intro.advance(1.0 / 60.0)
+	_check(intro.state() == &"drop" and intro.altitude < 200.0, "resumed drop is falling (alt %.1f)" % intro.altitude)
+	intro.queue_free()
+	await get_tree().process_frame
+	Game.reset_intro()
+
+
+## Both runners drive the same sequence, with their own HUD skin.
+func _cinematic_runners() -> void:
+	for id in [&"killshot", &"sentinel"]:
+		Game.reset_intro()
+		var intro: IntroCinematic = await _spawn_intro(true, id)
+		_check(intro.hud.skin == id, "HUD skin follows the runner (%s)" % id)
+		_check(intro.player.definition.id == id, "sequence loads the %s model" % id)
+		var guard := 0
+		while not intro.handed_off and guard < 4000:
+			intro.advance(1.0 / 60.0)
+			guard += 1
+		_check(intro.handed_off, "%s sequence completes" % id)
+		intro.queue_free()
+		await get_tree().process_frame
+
+
+func _spawn_intro(showcase: bool, runner := &"", replay := true) -> IntroCinematic:
+	var path := INTRO_SCENE
+	if showcase:
+		path = "res://scenes/cinematic/intro_showcase_%s.tscn" % runner
+	var intro := (load(path) as PackedScene).instantiate() as IntroCinematic
+	intro.replay = replay
+	add_child(intro)
+	intro.set_process(false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return intro
 
 
 # --- Helpers -------------------------------------------------------------------
