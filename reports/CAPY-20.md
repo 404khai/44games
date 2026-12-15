@@ -7,8 +7,8 @@ each with a playable showcase and a smoke suite that proves it.
 
 | Kit | Grid | Pieces | Showcase scene | Route |
 |---|---|---|---|---|
-| Oil platform `oil` | 4.0 m deck, 3.6 m levels | 35 (30 static, 1 door leaf, 3 luminaires, 1 beacon) | `game/levels/structures/oil_platform.tscn` | 102 m: landing, gangway, deck, pump control room, crew quarters, stair to the topside mezzanine, catwalk drop |
-| Abandoned tower `derelict` | 6.0 m bay, 3.6 m floors | 31 | `game/levels/structures/derelict_tower.tscn` | 112 m: entry, ground plate, stair core ×3, collapsed slab, balcony, roof plant |
+| Oil platform `oil` | 4.0 m deck, 3.6 m levels | 35 (static plate, lattice, cabins, plant; plus a door leaf, 6 luminaires and masts) | `game/levels/structures/oil_platform.tscn` | 102 m: landing, gangway, deck, pump control room, crew quarters, stair to the topside mezzanine, catwalk drop |
+| Abandoned tower `derelict` | 6.0 m bay, 3.6 m floors | 32 | `game/levels/structures/derelict_tower.tscn` | 112 m: entry, ground plate, stair core ×3, collapsed slab, balcony, roof plant |
 | Facility tower `facility` | 6.0 m bay, 4.5 m floors | 34 | `game/levels/structures/facility_tower.tscn` | 106 m: antechamber, server hall, stair, control room, gantry, roof observation deck |
 | Future structures `future` | 8.0 m span | 26 | `game/levels/structures/future_structures.tscn` | 101 m: plaza, uplink interior, stair, cantilever, two bridges, tower deck, lower catwalk back |
 | Electric props `electric` | 2.0 m | 6 | `game/scenes/vfx/spark_*.tscn` (4 scenes) | placed by `SparkSpawner` |
@@ -28,9 +28,7 @@ drawn as additive crossed ribbons so it reads through volumetric fog at gameplay
 
 ## PR
 
-No PR (crew rule: main only). Landed on main through Graft from the `structures`, `signage`,
-`sheets`, `fixes` and `art-direction` grafts. main is at `589f970` plus the `deliverables` commit
-that adds `renders/CAPY-20/` and this report.
+No PR (crew rule: main only). Landed on main through Graft from the `structures` graft, base `78585d1`.
 
 Commits on main:
 - `af678f6` Structures: four modular environment kits, electricity feature and showcases
@@ -38,9 +36,8 @@ Commits on main:
 - `352f0f6` Structures: signage reads from both faces of a wall module
   (landed as `f23bc93`; main after the merge with other threads: `6cd7723`)
 - `3ca0786` Structures: capture rig applies the forced preset after entering the tree
-- `9c589d9` Structures: independent-review fixes (door hinges, oil practicals, stair colliders,
-  exposure, ground surfaces), merged to main as `0a9c3ac`
-- `589f970` Structures: painted bands, 30 m stencils, lit windows, graded presets
+- `@FIXES@` Structures: independent-review fixes (door hinges, oil practicals, stair colliders,
+  exposure, ground surfaces)
 
 ## Needs
 
@@ -151,13 +148,6 @@ saturated, graphic, dense and dramatic. For these kits that became five changes,
 helper's `-Y` quad carried a double mirror, so the derelict "L 07", the Wardens stencils and the bay
 numbers all read correct from one approach and reversed from the other. Fixed in
 `kitlib.Piece.mark()` and verified by cropping the derelict hero: both faces now read "L 07".
-
-## Where the pictures are
-
-`renders/CAPY-20/` in the repo holds the five comparison sheets (our render and in-engine captures
-beside the Marathon still they answer), the four showcase heroes, the three interiors, the live
-spark frame and the oil deck. The full set - every kit row, every detail still of every piece, both
-post-review recapture rounds - stays in `~/.capy/artifacts/captain-andre/renders/CAPY-20/` (64 PNGs).
 
 ## Verification
 
