@@ -3,8 +3,9 @@
 extends Node
 
 const ErrorCapture := preload("res://tests/error_capture.gd")
-const SCAN_DIRS := ["res://scenes", "res://environments", "res://characters", "res://materials", "res://ui", "res://scripts"]
-const SCENE_DIRS := ["res://scenes", "res://environments"]
+const CombatSmoke := preload("res://tests/combat_smoke.gd")
+const SCAN_DIRS := ["res://scenes", "res://environments", "res://characters", "res://materials", "res://ui", "res://scripts", "res://combat"]
+const SCENE_DIRS := ["res://scenes", "res://environments", "res://scenes/combat"]
 const GRAYBOX := "res://scenes/levels/graybox.tscn"
 
 var capture := ErrorCapture.new()
@@ -26,6 +27,7 @@ func _run() -> void:
 		await _smoke_scene(path)
 	await _controller_suite()
 	await _cinematic_suite()
+	await _combat_suite()
 
 
 func _smoke_scene(path: String) -> void:
@@ -177,6 +179,15 @@ func _controller_suite() -> void:
 	_check(true, "lighting presets cycle")
 
 	level.queue_free()
+	await get_tree().process_frame
+
+
+func _combat_suite() -> void:
+	var suite := CombatSmoke.new()
+	suite.name = "CombatSmoke"
+	add_child(suite)
+	await suite.run(Callable(self, "_check"))
+	suite.queue_free()
 	await get_tree().process_frame
 
 
