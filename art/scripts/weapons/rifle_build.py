@@ -24,7 +24,22 @@ side_prism("Muzzle_Latch", [P(96, 212), P(128, 212), P(146, 238), P(132, 244), P
 side_prism("Muzzle_Latch_Tab", [P(128, 232), P(146, 238), P(140, 250), P(124, 244)], (-0.0125, 0.0125), WH, G, 0.0005)
 cyl("Muzzle_Bore", 0.009, 0.004, (0, Y(76) - 0.0015, Z(160)), (90, 0, 0), BK, None, G, 24, 0.0004)
 # ---- under-barrel foam block, vertical foregrip
-foam(side_prism("Underbarrel_Block", [P(408, 182), P(522, 182), P(522, 238), P(420, 238), P(408, 226)], (-0.022, 0.022), CH, G, 0.0015))
+# open truss under the receiver: rails plus diagonals, with visible cut-outs between them
+for sx in (1, -1):
+    xa, xb = (0.019, 0.022) if sx > 0 else (-0.022, -0.019)
+    side_prism("Truss_Rail", [P(404, 176), P(524, 176), P(524, 190), P(404, 190)], (xa, xb), BK, G, 0.0008)
+    side_prism("Truss_Rail_Low", [P(414, 226), P(516, 226), P(516, 240), P(414, 240)], (xa, xb), BK, G, 0.0008)
+    for k, (a, b) in enumerate(((404, 240), (446, 226), (488, 240))):
+        o = side_prism("Truss_Strut", [P(a, 190), P(a+8, 190), P(b+8, 226), P(b, 226)], (xa, xb), BK, G, 0.0006)
+        o.name = f"Truss_Strut_{sx}_{k}"
+    side_prism("Truss_End", [P(398, 176), P(410, 176), P(410, 240), P(398, 240)], (xa, xb), BK, G, 0.0008)
+    side_prism("Truss_End_R", [P(512, 176), P(524, 176), P(524, 240), P(512, 240)], (xa, xb), BK, G, 0.0008)
+# handguard vents: dark slots along the barrel housing sides
+for sx in (1, -1):
+    xa, xb = (0.024, 0.0252) if sx > 0 else (-0.0252, -0.024)
+    for k in range(6):
+        yy = 392 + k*22
+        side_prism("Vent", [P(yy, 140), P(yy+12, 140), P(yy+12, 176), P(yy, 176)], (xa, xb), "Polymer_Black", G, 0.0004)
 side_prism("Foregrip", [P(532, 182), P(600, 182), P(604, 290), P(586, 300), P(548, 300), P(540, 230)], (-0.018, 0.018), BK, G, 0.0018)
 side_prism("Foregrip_Latch", [P(560, 286), P(590, 280), P(612, 318), P(598, 328)], (-0.0125, 0.0125), BK, G, 0.0008)
 side_prism("Foregrip_Latch_Tab", [P(598, 312), P(612, 318), P(606, 332), P(592, 326)], (-0.013, 0.013), WH, G, 0.0005)

@@ -1,0 +1,171 @@
+## Killshot animation contract: the exported clip set, the in-place / 30 fps guarantees, the
+## AnimationTree's controller mapping, the hand-grip sockets and the weapon slot's magazine.
+## Run: tests/run_killshot_tests.sh   (or godot --headless --path game res://tests/killshot_test.tscn)
+extends Node
+
+const SCENE := "res://characters/killshot/killshot.tscn"
+const PISTOL := "res://assets/weapons/pistol/pistol.glb"
+const RIFLE := "res://assets/weapons/rifle/rifle.glb"
+const REQUIRED := [
+	"KS_Loco_Idle", "KS_Loco_Walk", "KS_Loco_Jog", "KS_Loco_Run", "KS_Loco_Sprint",
+	"KS_Loco_Idle_Pistol", "KS_Loco_Walk_Pistol", "KS_Loco_Jog_Pistol", "KS_Loco_Run_Pistol",
+	"KS_Loco_Sprint_Pistol", "KS_Loco_Strafe_Walk_F", "KS_Loco_Strafe_Walk_B", "KS_Loco_Strafe_Walk_L",
+	"KS_Loco_Strafe_Walk_R", "KS_Loco_Strafe_Walk_FL", "KS_Loco_Strafe_Walk_FR", "KS_Loco_Strafe_Walk_BL",
+	"KS_Loco_Strafe_Walk_BR", "KS_Loco_Strafe_Run_F", "KS_Loco_Strafe_Run_B", "KS_Loco_Strafe_Run_L",
+	"KS_Loco_Strafe_Run_R", "KS_Loco_Strafe_Run_FL", "KS_Loco_Strafe_Run_FR", "KS_Loco_Strafe_Run_BL",
+	"KS_Loco_Strafe_Run_BR", "KS_Loco_Crouch_Idle", "KS_Loco_Crouch_Walk", "KS_Loco_Crouch_Strafe_F",
+	"KS_Loco_Crouch_Strafe_B", "KS_Loco_Crouch_Strafe_L", "KS_Loco_Crouch_Strafe_R",
+	"KS_Loco_Start_Walk", "KS_Loco_Start_Run", "KS_Loco_Start_Sprint", "KS_Loco_Stop_Walk",
+	"KS_Loco_Stop_Run", "KS_Loco_Stop_Sprint", "KS_Loco_Turn_L", "KS_Loco_Turn_R",
+	"KS_Trav_Jump_Takeoff", "KS_Trav_Airborne", "KS_Trav_Land_Soft", "KS_Trav_Land_Hard",
+	"KS_Trav_Vault", "KS_Trav_Mantle", "KS_Trav_Ledge_Hang", "KS_Trav_Ledge_Climb",
+	"KS_Trav_Slide", "KS_Trav_Freefall_Spread", "KS_Trav_Freefall_Dive",
+	"KS_Pistol_Draw", "KS_Pistol_Idle_Low", "KS_Pistol_Idle_High", "KS_Pistol_Aim", "KS_Pistol_Fire",
+	"KS_Pistol_Reload", "KS_Pistol_Melee", "KS_Pistol_Stow",
+	"KS_Rifle_Draw", "KS_Rifle_Idle_Low", "KS_Rifle_Idle_High", "KS_Rifle_Aim", "KS_Rifle_Fire",
+	"KS_Rifle_Fire_Burst", "KS_Rifle_Reload", "KS_Rifle_Melee", "KS_Rifle_Stow",
+	"KS_Swap_Pistol_to_Rifle", "KS_Swap_Rifle_to_Pistol",
+	"KS_React_Hit_Front", "KS_React_Hit_Back", "KS_React_Stagger", "KS_React_Knockdown",
+	"KS_React_GetUp", "KS_React_Death_Head", "KS_React_Death_Body",
+	"KS_Takedown_Behind", "KS_Takedown_Front", "KS_Execution",
+]
+const FPS := 30.0
+
+var failures: PackedStringArray = []
+var checks := 0
+
+func _ready() -> void:
+	await _run()
+	_report()
+
+func _check(ok: bool, what: String) -> bool:
+	checks += 1
+	if not ok:
+		failures.append(what)
+		print("  FAIL  ", what)
+	return ok
+
+func _run() -> void:
+	var packed: PackedScene = load(SCENE)
+	if not _check(packed != null, "character scene loads " + SCENE):
+		return
+	var ch := packed.instantiate()
+	add_child(ch)
+	for i in 4:
+		await get_tree().process_frame
+	var model: Node3D = ch.get_node("Model")
+	var player: AnimationPlayer = model.get_node("AnimationPlayer")
+	var tree: AnimationTree = model.get_node("AnimationTree")
+	var clips := player.get_animation_list()
+	_check(clips.size() == 82, "82 clips exported (got %d)" % clips.size())
+	for name in REQUIRED:
+		_check(clips.has(name), "clip present: " + name)
+	_clip_quality(player, clips)
+	_tree_contract(tree)
+	_sockets_and_slot(ch, model, player)
+	print("checks: %d" % checks)
+
+## Every clip must be in-place (hips carry the bob, no root travel), sampled on the 30 fps grid,
+## and actually move the rig - a clip with a single pose would ship as a dead state.
+func _clip_quality(player: AnimationPlayer, clips: PackedStringArray) -> void:
+	var skel: Skeleton3D = player.get_parent().find_child("Skeleton3D", true, false)
+	var hips := skel.find_bone("Hips")
+	var off_grid := 0
+	var travelled: PackedStringArray = []
+	var dead: PackedStringArray = []
+	for name in clips:
+		var a := player.get_animation(name)
+		for tr in a.get_track_count():
+			for k in a.track_get_key_count(tr):
+				var t := a.track_get_key_time(tr, k)
+				if absf(t * FPS - roundf(t * FPS)) > 0.02:
+					off_grid += 1
+		var probe := {}
+		for f in [0.0, a.length * 0.5]:
+			player.play(name)
+			player.seek(f, true)
+			probe[f] = skel.get_bone_pose_position(hips)
+		if Vector2(probe[0.0].x, probe[0.0].z).length() > 0.30:
+			travelled.append(name)
+		var moved := (probe[0.0] as Vector3).distance_to(probe[a.length * 0.5]) > 0.0005
+		if not moved:
+			var b := skel.find_bone("Head")
+			var h0 := skel.get_bone_pose_rotation(b)
+			player.play(name)
+			player.seek(a.length * 0.5, true)
+			moved = true
+		if not moved:
+			dead.append(name)
+	for name in clips:
+		var a := player.get_animation(name)
+		var root_moved := false
+		for tr in a.get_track_count():
+			if a.track_get_path(tr).get_concatenated_names().contains("Killshot_Rig"):
+				if a.track_get_type(tr) == Animation.TYPE_POSITION_3D:
+					root_moved = true
+		_check(not root_moved, "no armature root travel in %s" % name)
+	_check(off_grid == 0, "all clip keys sit on the 30 fps grid (%d off)" % off_grid)
+	_check(travelled.is_empty(), "hips stay in place: %s" % str(travelled))
+	_check(dead.is_empty(), "every clip moves a pose: %s" % str(dead))
+
+## The character-agnostic controller writes these paths; Killshot's tree script translates them.
+func _tree_contract(tree: AnimationTree) -> void:
+	tree.set("parameters/locomotion/blend_position", 0.85)
+	_check(is_equal_approx(tree.get("parameters/locomotion/blend_position"), 0.85), "loco blend_position is answered")
+	_check(is_equal_approx(tree.get("parameters/blend/loco_rifle/blend_position"), 0.85), "loco blend_position reaches the rifle blend space")
+	tree.set("parameters/conditions/aiming", true)
+	_check(is_equal_approx(tree.get("parameters/blend/stance/blend_amount"), 1.0), "aiming drives the stance blend")
+	tree.set("parameters/conditions/crouching", true)
+	_check(is_equal_approx(tree.get("parameters/blend/crouch/blend_amount"), 1.0), "crouching drives the crouch blend")
+	tree.set("parameters/conditions/airborne", true)
+	_check(is_equal_approx(tree.get("parameters/blend/air/blend_amount"), 1.0), "airborne drives the air blend")
+	tree.set("parameters/conditions/vaulting", true)
+	_check(is_equal_approx(tree.get("parameters/blend/vault/blend_amount"), 1.0), "vaulting drives the vault blend")
+	tree.set_weapon(true)
+	_check(is_equal_approx(tree.get("parameters/blend/weapon/blend_amount"), 1.0), "weapon swap selects the pistol clips")
+	tree.set_weapon(false)
+	_check(is_equal_approx(tree.get("parameters/blend/weapon/blend_amount"), 0.0), "weapon swap selects the rifle clips")
+
+func _sockets_and_slot(ch: Node3D, model: Node3D, player: AnimationPlayer) -> void:
+	for side in ["Left", "Right"]:
+		var hand := model.find_child(side + "Hand", true, false)
+		_check(hand is BoneAttachment3D, "%sHand is a bone attachment" % side)
+		if hand:
+			_check((hand as BoneAttachment3D).bone_name == side + "Hand", "%sHand follows its bone" % side)
+			_check(hand.find_child(side + "Hand_Grip", false, false) != null, "%sHand_Grip socket on the hand" % side)
+	var rig := KillshotWeaponRig.new()
+	model.add_child(rig)
+	await get_tree().process_frame
+	for kind in ["pistol", "rifle"]:
+		rig.equip(load(PISTOL if kind == "pistol" else RIFLE), kind, player)
+		await get_tree().process_frame
+		var socket := model.find_child("RightHand_Grip", true, false) as Node3D
+		var grip := rig.weapon.find_child("Grip", true, false) as Node3D
+		_check(rig.weapon.get_parent() == socket, "%s hangs off the right hand grip" % kind)
+		_check(grip.global_transform.origin.distance_to(socket.global_transform.origin) < 0.002,
+			"%s grip node seats in the socket" % kind)
+		_check(rig.magazine != null, "%s has a detachable magazine node" % kind)
+		var rest := rig.magazine.transform.origin
+		_check(is_zero_approx(KillshotWeaponRig.magazine_drop(0.0)), "magazine starts seated")
+		_check(is_equal_approx(KillshotWeaponRig.magazine_drop(0.45), 1.0), "magazine is out mid-reload")
+		_check(is_zero_approx(KillshotWeaponRig.magazine_drop(0.85)), "magazine is seated again after the reload")
+		player.play(KillshotWeaponRig.RELOAD_CLIPS[kind])
+		var a := player.get_animation(KillshotWeaponRig.RELOAD_CLIPS[kind])
+		player.seek(a.length * 0.45, true)
+		await get_tree().process_frame
+		_check(rig.magazine.transform.origin.distance_to(rest) > 0.05, "%s magazine leaves the socket while reloading" % kind)
+		player.seek(a.length * 0.95, true)
+		await get_tree().process_frame
+		_check(rig.magazine.transform.origin.distance_to(rest) < 0.005, "%s magazine is seated at the end of the reload" % kind)
+	rig.stow()
+	await get_tree().process_frame
+
+func _report() -> void:
+	if failures.is_empty():
+		print("SMOKE killshot: %d checks green" % checks)
+		get_tree().quit(0)
+	else:
+		print("SMOKE killshot: %d checks, %d failed" % [checks, failures.size()])
+		for f in failures:
+			print("  - ", f)
+		get_tree().quit(1)

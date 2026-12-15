@@ -27,7 +27,7 @@ def perforation_images(size=256, cells=16):
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     c = size/cells; fx = (xx % c)/c - 0.5; fy = (yy % c)/c - 0.5
     r = np.sqrt(fx*fx + fy*fy); hole = np.clip((0.3 - r)/0.06, 0, 1)
-    base = np.array(srgb("2350a8")); dark = np.array(srgb("0b1636"))
+    base = np.array(srgb("2f63c8")); dark = np.array(srgb("1a2f6b"))
     alb = base[None, None, :]*(1-hole[..., None]) + dark[None, None, :]*hole[..., None]
     h = -hole; gy, gx = np.gradient(h); s = 2.0
     n = np.dstack((-gx*s, -gy*s, np.ones_like(h))); n /= np.linalg.norm(n, axis=2, keepdims=True)

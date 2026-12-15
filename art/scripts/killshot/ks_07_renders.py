@@ -5,6 +5,7 @@ setup_render()
 sc = bpy.context.scene
 sc.eevee.taa_render_samples = 48
 hide_weapon(PISTOL, True); hide_weapon(RIFLE, True)
+for o in C["Weapon_Preview"].all_objects: o.hide_render = True
 from mathutils import Vector
 # cameras
 CF = cam("R_Cam_Front", (0, -4.4, 1.15), (0, 0, 1.02), 62, C["Environment"])
@@ -43,7 +44,7 @@ c = cam("R_Cam_Leg", kn + Vector((0.55, -0.85, 0.15)), kn + Vector((0, 0, -0.25)
 sh = RIG.matrix_world @ RIG.pose.bones["RightUpperArm"].head
 c.location = sh + Vector((-0.75, -0.85, 0.3)); O["R_Cam_Leg_Target"].location = sh; shot("closeup-pauldron", c, 1200, 1200)
 # --- weapons on their own (character parked out of frame, weapon centred)
-for o in C["Killshot"].all_objects: o.hide_render = True
+RIG.location = (0, 0, -40)   # park the character out of frame (hide_render is unreliable through collections)
 hide_weapon(RIFLE, True); hide_weapon(PISTOL, False)
 place_weapon(PISTOL, "Grip", Matrix.Translation((0, 0, 0.90)) @ Matrix.Rotation(R(90), 4, 'X'))
 CW = cam("R_Cam_W", (0.70, -0.55, 1.02), (0, 0.0, 0.90), 85, C["Environment"])
@@ -57,4 +58,5 @@ CW.location = (2.2, -0.05, 0.90); O["R_Cam_W_Target"].location = (0, -0.20, 0.90
 shot("rifle-side", CW, 1700, 700)
 CW.location = (1.5, -1.5, 1.30); CW.data.lens = 60; shot("rifle-3q", CW, 1600, 900)
 CW.location = (1.1, -1.1, 2.05); shot("rifle-top", CW, 1600, 900)
+RIG.location = (0, 0, 0)
 print("renders done")

@@ -7,9 +7,10 @@ O = bpy.data.objects; C = bpy.data.collections
 TORSO = O["Torso_Pivot"]; HEAD = O["Head_Pivot"]
 
 # ---------- chest: bulkier core, chunkier pecs, blue box wider than the red plates
-cc = O["Chest_Core"]; cc.scale = (1.12, 1.3, 1.25); cc.location = (0, 0.02, 0.41)
+cc = O["Chest_Core"]; cc.scale = (1.42, 1.52, 1.42); cc.location = (0, 0.03, 0.42)
 rm("Midsection_Blue")
-box("Midsection_Blue", (0.60, 0.34, 0.22), (0, 0.0, 0.185), m="Blue", parent=TORSO, col=C["Torso"], bevel=0.008, taper=(1.02, 1.02))
+# the blue is the torso core: a tall waist block the red plates sit around, wider than them on both sides
+box("Midsection_Blue", (0.44, 0.36, 0.26), (0, 0.01, 0.225), m="Blue", parent=TORSO, col=C["Torso"], bevel=0.012, taper=(0.98, 0.98))
 O["Midsection_Frame"].scale = (1.45, 1.5, 1)
 def frustum(name, size, front, parent):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
@@ -19,14 +20,18 @@ def frustum(name, size, front, parent):
         v.co = Vector((x, y, z))
     return mk(name, bm, "Red", C["Torso"], parent, bevel=0.006)
 for s, sx in (("R", -1), ("L", 1)):
-    pm = O[f"Pec_{s}_Mount"]; pm.scale = (1, 1, 1); pm.location = (0.14*sx, -0.17, 0.445); pm.rotation_euler = (R(-14), 0, R(22*sx))
-    frustum(f"Chest_Pec_Plate_{s}", (0.2, 0.19, 0.19), 0.74, pm)
-    cr = O[f"Chest_Cross_{s}"]; cr.location = (0, -0.0965, 0); cr.scale = (1.35, 1, 1.35)
+    pm = O[f"Pec_{s}_Mount"]; pm.scale = (1, 1, 1); pm.location = (0.155*sx, -0.20, 0.45); pm.rotation_euler = (R(-12), 0, R(20*sx))
+    frustum(f"Chest_Pec_Plate_{s}", (0.235, 0.215, 0.215), 0.78, pm)
+    cr = O[f"Chest_Cross_{s}"]; cr.location = (0, -0.112, 0); cr.scale = (1.5, 1, 1.5)
     for k in range(3): O[f"Rib_{s}_{k+1}"].location.x = 0.272*sx
     O[f"Rib_Spine_{s}"].location.x = 0.255*sx
-    O[f"Trapezius_{s}_Mount"].location.x = 0.17*sx
-    O[f"Shoulder_{s}_Pivot"].location.x = 0.355*sx
-st = O["Sternum_Mount"]; st.scale = (1.3, 1.2, 1.15); st.location = (0, -0.175, 0.33)
+    O[f"Trapezius_{s}_Mount"].location.x = 0.185*sx
+    O[f"Trapezius_{s}_Mount"].location.z = 0.60
+    tr = O[f"Trapezius_Plate_{s}"]; tr.scale.x = 1.15; tr.scale.y = 1.15
+    O[f"Shoulder_{s}_Pivot"].location.x = 0.45*sx
+st = O["Sternum_Mount"]; st.scale = (1.45, 1.3, 1.25); st.location = (0, -0.205, 0.335)
+bp = O["Back_Pack"]; bp.scale = (1.2, 1.15, 1.15); bp.location.y = 0.20
+rk = O["Back_Plate"]; rk.scale = (1.25, 1, 1.15); rk.location.y = 0.29
 
 # ---------- head: integrated jaw guard and cheek plates conforming to the skull
 for n in ("Chin_Guard", "Cheek_Plate_R", "Cheek_Plate_L", "Face_Mount"): rm(n)
@@ -61,7 +66,7 @@ for s, sx in (("R", -1), ("L", 1)):
     mk(f"Upper_Arm_Band_{s}", bm_loft([(-0.252, 0.158, 0.162), (-0.232, 0.162, 0.166)], chamfer=0.42), "Charcoal", C["Arms"], sh, bevel=0.003, angle=30)
 
 # ---------- big pauldron: steeper angle; wider arch so it clears the shoulder ball when it lifts
-pm_ = O["Pauldron_R_Mount"]; w, h, d, rc = 0.3, 0.37, 0.4, 0.2
+pm_ = O["Pauldron_R_Mount"]; w, h, d, rc = 0.31, 0.37, 0.41, 0.2
 pts = [(-w/2, -h/2), (w/2-rc, -h/2)]
 for i in range(1, 12):
     t = R(180-90*i/12); pts.append((w/2+rc*math.cos(t), -h/2+rc*math.sin(t)))
@@ -80,8 +85,8 @@ for s, sx in (("R", -1), ("L", 1)):
     O[f"Thigh_Pouch_Strap_{s}"].location.x = sx*(w/2+0.03)
     # shoulders: no axle into the ribs; ribs pulled in to clear the shoulder ball
     rm(f"Shoulder_Axle_{s}")
-    for k in range(3): O[f"Rib_{s}_{k+1}"].location.x = 0.235*sx
-    O[f"Rib_Spine_{s}"].location.x = 0.222*sx
+    for k in range(3): O[f"Rib_{s}_{k+1}"].location.x = 0.30*sx
+    O[f"Rib_Spine_{s}"].location.x = 0.285*sx
     # wrists: ball instead of a cylinder
     rm(f"Wrist_Joint_{s}")
     sphere(f"Wrist_Joint_{s}", 0.042, (0, 0, 0), "Charcoal", O[f"Wrist_{s}_Pivot"], C["Arms"])
@@ -142,8 +147,23 @@ for s, sx in (("R", -1), ("L", 1)):
             seg.location.z = -(start+end)/2
             pass
 
+# shoulder plates sit further out now that the ribcage is bigger
 for s, sx in (("R", -1), ("L", 1)):
-    m = O[f"Pauldron_{s}_Mount"]; m.location.x += 0.03*sx; m.location.z += 0.02
+    m = O[f"Pauldron_{s}_Mount"]; m.location.x += 0.02*sx; m.location.z += 0.02
+# ---------- glove: a real hollow palm (C-section cup) the fingers curl onto, plus a thumb pad
+for s, sx in (("R", -1), ("L", 1)):
+    hp = O[f"Hand_{s}_Pivot"]
+    rm(f"Hand_Palm_{s}")
+    cup = [(0.030, -0.003), (0.030, -0.087), (-0.030, -0.087), (-0.030, -0.066),
+           (0.012, -0.066), (0.012, -0.026), (-0.030, -0.026), (-0.030, -0.003)]
+    prism(f"Hand_Palm_{s}", cup, 0.095, 'Y', m="Glove", parent=hp, col=C["Arms"], bevel=0.005)
+    box(f"Hand_Thumb_Pad_{s}", (0.034, 0.026, 0.05), (0.0, -0.056, -0.045), m="Glove", parent=hp, col=C["Arms"], bevel=0.008)
+    box(f"Hand_Heel_{s}", (0.05, 0.07, 0.03), (0.0, 0.0, -0.002), m="Glove", parent=hp, col=C["Arms"], bevel=0.008)
+# ---------- fuller tassets and chunkier boots
+for s, sx in (("R", -1), ("L", 1)):
+    t = O[f"Thigh_Tasset_{s}"]; t.scale = (t.scale.x*1.16, t.scale.y*1.16, t.scale.z*1.06)
+    for n in (f"Foot_Sole_{s}", f"Foot_Toe_{s}", f"Foot_Instep_{s}", f"Foot_Heel_{s}"):
+        o = O[n]; o.scale = (o.scale.x*1.14, o.scale.y*1.14, o.scale.z*1.12)
 O["Neck_Joint_Lower"].scale = (0.86,)*3
 bpy.context.view_layer.update()
 # ---------- hips and knees for deep flexion:
