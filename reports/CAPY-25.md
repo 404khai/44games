@@ -16,9 +16,10 @@ suite, and landed through Graft in the prescribed order. `main` ends at
 | 2. Mission systems | `wip/CAPY-13-r2` | `7931e3b` | `2b58262`, pushed in `1644f62` | 1746 checks, 0 failures, 0 errors |
 | 3. VFX | `wip/CAPY-11` | `3683e3c` | already on main (`db4a499` + `4b615fe`) — no delta to land | VFX smoke: 182 checks, 1 pre-existing failure, see below |
 
-Green run that the final claim rests on: `main` @ `1644f62`, `game/tests/run_smoke_tests.sh`
-headless, `ALL GREEN`, exit 0 — UI 66, smoke 455, hacking 101, levels 70, structures 121,
-mission 80, audio 853 = **1746 checks, 0 failures, 0 errors, 0 warnings**.
+Green runs the final claim rests on: `main` @ `1644f62` and again on the pushed head
+@ `4ab67b1`, `game/tests/run_smoke_tests.sh` headless, `ALL GREEN`, exit 0 — UI 66, smoke 455,
+hacking 101, levels 70, structures 121, mission 80, audio 853 = **1746 checks, 0 failures,
+0 errors, 0 warnings**. The only commits after `4ab67b1` touch `reports/` only.
 
 The known unrelated failure "handoff camera sits behind the runner" did **not** appear in any
 run: it passes on main (`smoke_test.gd:258`, `pass handoff camera sits behind the runner
