@@ -33,6 +33,8 @@ func _ready() -> void:
 func _run() -> void:
 	await _spawn()
 	await _device_checks()
+	await _input_checks()
+	await _model_checks()
 	await _lash_checks()
 	await _chain_checks()
 	await _gates_checks()
@@ -93,6 +95,9 @@ func _device_checks() -> void:
 func _lash_checks() -> void:
 	if lash == null or bundle == null:
 		return
+	# The control check above fired a real shot: a station is only ever attacked from a cold device.
+	await _settle_lash()
+	_ready_lash()
 	var near := _warden(&"near")
 	var health := near.get_health()
 	var before := health.health
@@ -102,7 +107,8 @@ func _lash_checks() -> void:
 	lash.latched.connect(func(target: Node3D, point: Vector3, _result: Dictionary) -> void:
 		latched_target[0] = target
 		contact[0] = point)
-	_check(lab.call("attack", &"near"), "the lash fires at the near warden")
+	var fired: bool = lab.call("attack", &"near")
+	_check(fired, "the lash fires at the near warden (failure %d)" % lash.last_failure)
 	_check(lash.phase == TendrilLash.Phase.WINDUP, "it winds up before the cables leave")
 	_check(lash.trigger() == false and lash.last_failure == HackTypes.Failure.INTERRUPTED,
 			"a second trigger during the wind-up is refused")
@@ -141,6 +147,23 @@ func _chain_checks() -> void:
 	var pair_damage := pair_hp.max_health - pair_hp.health
 	_check(pair_damage > 0.0 and pair_damage < near_damage * 0.75,
 			"chain damage lands at a reduced rate (%.0f vs %.0f)" % [pair_damage, near_damage])
+	# A shell covers the neighbours the wires wrap, not only the body they are aimed at.
+	var cage := FaradayZone.new()
+	cage.name = "ChainCage"
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.8, 2.4, 1.8)
+	shape.shape = box
+	cage.add_child(shape)
+	lab.add_child(cage)
+	cage.global_position = pair.global_position + Vector3(0.0, 1.2, 0.0)
+	await get_tree().physics_frame
+	var caged_before := pair_hp.health
+	lash._chain(near, QuickhackEffects.centre(near))
+	_check(absf(pair_hp.health - caged_before) < 0.01,
+			"a Faraday cage stops the current wrapping a neighbour")
+	cage.queue_free()
+	await get_tree().physics_frame
 
 
 # --- gates ------------------------------------------------------------------------------------
@@ -171,6 +194,7 @@ func _faraday_checks() -> void:
 	var shielded := _warden(&"shielded")
 	var health := shielded.get_health()
 	var before := health.health
+	var spent_before := sight.bandwidth if sight else 0.0
 	var failures: Array = []
 	var handler := func(reason: int) -> void: failures.append(reason)
 	lash.refused.connect(handler)
@@ -182,6 +206,8 @@ func _faraday_checks() -> void:
 	_check(failures.has(HackTypes.Failure.FARADAY), "the Faraday cage refuses the link")
 	_check(absf(health.health - before) < 0.01, "the caged warden takes no shock")
 	_check(lash.cooldown_left() > 0.0, "a refused link still costs the cooldown")
+	_check(sight == null or sight.bandwidth >= spent_before - 0.5,
+			"a refused link costs no bandwidth (%.1f -> %.1f)" % [spent_before, sight.bandwidth])
 
 
 func _cover_checks() -> void:
@@ -211,17 +237,105 @@ func _reach_checks() -> void:
 	var distance := far.global_position.distance_to(player.global_position)
 	_check(distance > lash.reach, "the far warden is outside reach (%.1f m > %.1f m)"
 			% [distance, lash.reach])
+	var grounded := [false]
+	var handler := func(_point: Vector3) -> void: grounded[0] = true
+	lash.grounded.connect(handler)
 	_ready_lash()
 	_check(lab.call("attack", &"far"), "the lash fires at the far warden")
 	await _wait(1.3)
 	Engine.time_scale = 1.0
+	lash.grounded.disconnect(handler)
 	_check(absf(health.health - before) < 0.01, "a target past the reach takes no shock")
+	_check(not grounded[0], "the cable falls short of the far warden rather than catching him")
+
+
+# --- the control ------------------------------------------------------------------------------
+
+
+## The brief's control has to be reachable in play: the action exists, no other action already owns
+## its key or its pad button, and a real press fires the lash through the rig.
+func _input_checks() -> void:
+	HackInput.ensure()
+	if lash == null:
+		return
+	_check(InputMap.has_action(&"tendril_lash"), "the lash has an input action")
+	var keys: Array = []
+	var pads: Array = []
+	for event in InputMap.action_get_events(&"tendril_lash"):
+		if event is InputEventKey:
+			keys.append((event as InputEventKey).physical_keycode)
+		elif event is InputEventJoypadButton:
+			pads.append((event as InputEventJoypadButton).button_index)
+	_check(not keys.is_empty(), "the lash has a keyboard binding")
+	_check(not pads.is_empty(), "the lash has a pad binding")
+	var clashes: Array = []
+	for other in InputMap.get_actions():
+		if other == &"tendril_lash" or String(other).begins_with("ui_"):
+			continue
+		for event in InputMap.action_get_events(other):
+			if event is InputEventKey and keys.has((event as InputEventKey).physical_keycode):
+				clashes.append("%s/%s" % [OS.get_keycode_string(
+						(event as InputEventKey).physical_keycode), other])
+			elif event is InputEventJoypadButton and pads.has(
+					(event as InputEventJoypadButton).button_index):
+				clashes.append("pad%d/%s" % [(event as InputEventJoypadButton).button_index, other])
+	_check(clashes.is_empty(), "no other action owns the lash's bindings (%s)"
+			% ", ".join(clashes))
+	_check(HackInput.keycap(&"tendril_lash") != String(&"tendril_lash").to_upper(),
+			"the HUD keycap names the real control (%s)" % HackInput.keycap(&"tendril_lash"))
+	# A press on the action has to reach the ability: this is the path that shipped broken. The lab
+	# turns the rig's own input off (nothing has the keyboard in a headless run), so it comes back on
+	# for this check and off again afterwards.
+	var auto_run: bool = rig.auto_run
+	rig.auto_run = true
+	_ready_lash()
+	Input.action_press(&"tendril_lash")
+	await _physics(3)
+	Input.action_release(&"tendril_lash")
+	_check(lash.busy(), "a lash press reaches the ability through the rig")
+	rig.auto_run = auto_run
+	await _settle_lash()
+
+
+# --- the arm -----------------------------------------------------------------------------------
+
+
+## The ability drives the runner's own arm: it resolves the model itself (the rig's `model_root` is
+## a container, not the model) and walks the react, the live hold, the recoil and the stowed idle.
+func _model_checks() -> void:
+	var model := _model()
+	_check(model != null, "the runner carries the Neuromancer model")
+	if model == null or lash == null:
+		return
+	await _settle_lash()
+	model.call("end_tendril")
+	await _await_free(model, 180)
+	lash._model(&"react")
+	await _physics(4)
+	_check(bool(model.get("tendriled")), "the ability resolves the model and arms it")
+	var reacted := await _await_state(model, &"tendril_react", 60)
+	_check(reacted, "the react clip plays from the ability (got %s)" % model.call("current_state"))
+	lash._model(&"fire")
+	var held := await _await_state(model, &"tendril_fire", 60)
+	_check(held, "the live hold follows the react (got %s)" % model.call("current_state"))
+	lash._model(&"retract")
+	await _physics(4)
+	_check(not bool(model.get("tendriled")) and bool(model.get("tendril_stowed")),
+			"the recoil hands the arm back to the stowed idle")
+	var idle := await _await_state(model, &"tendril_idle", 120)
+	_check(idle, "the stowed idle holds the arm (got %s)" % model.call("current_state"))
+	await _wait(float(model.get("tendril_idle_seconds")) + 0.4)
+	_check(model.call("current_state") != &"tendril_idle",
+			"the idle gives the device back on its own (got %s)" % model.call("current_state"))
 
 
 # --- animation and housekeeping ---------------------------------------------------------------
 
 
 func _animation_checks() -> void:
+	# Nothing else may drive the arm while this checks the beats on its own: a live shot would land
+	# its own react/fire calls in the middle of the sequence.
+	await _settle_lash()
 	var model := _model()
 	_check(model != null, "the runner is the Neuromancer and carries his animation model")
 	if model == null:
@@ -233,13 +347,14 @@ func _animation_checks() -> void:
 	var tree := player.find_child("AnimationTree", true, false) as AnimationTree
 	var path := "parameters/conditions/tendril"
 	_check(tree != null and tree.get(path) != null, "the ability's tendril condition exists")
+	await _await_free(model, 180)
 	model.call("tendril_react")
-	await _physics(4)
-	_check(model.call("current_state") == &"tendril_react" or model.call("is_busy"),
-			"the react state plays when the device arms")
+	var reacted := await _await_state(model, &"tendril_react", 60)
+	_check(reacted, "the react state plays when the device arms (got %s)"
+			% model.call("current_state"))
 	model.call("tendril_fire")
-	await _physics(4)
-	_check(model.call("current_state") == &"tendril_fire", "the live hold is a held state")
+	var held := await _await_state(model, &"tendril_fire", 60)
+	_check(held, "the live hold is a held state (got %s)" % model.call("current_state"))
 	model.call("end_tendril")
 	await _physics(10)
 	_check(not model.get("tendriled"), "the model lets go of the device")
@@ -252,7 +367,16 @@ func _regression_checks() -> void:
 	await _wait(1.0)
 	_check(bundle.open_amount < 0.2, "the port seals after the retract (%.2f)" % bundle.open_amount)
 	_check(not bundle.is_live(), "the wires are home and dark")
-	_check(lash.cooldown_fraction() <= 1.0, "the cooldown fraction stays in range")
+	lash._cooldown_left = 0.0
+	_check(lash.cooldown_fraction() <= 0.01, "the HUD ring is empty when it is ready (%.2f)"
+			% lash.cooldown_fraction())
+	lash._cooldown_left = lash.cooldown * 0.5
+	_check(absf(lash.cooldown_fraction() - 0.5) < 0.01,
+			"the HUD ring tracks the cooldown (%.2f)" % lash.cooldown_fraction())
+	lash._cooldown_left = 0.0
+	var near := _warden(&"near")
+	_check(near.has_method(&"stun") and near.stun_left() > 0.0,
+			"the shock's stun lands on a real warden (%.2f s)" % near.stun_left())
 	var tip := bundle.tip_of(0)
 	_check(tip.distance_to(bundle.muzzle_position()) < 0.2, "the strands collapse into the drum")
 
@@ -279,6 +403,34 @@ func _model() -> Node:
 		if node.has_method(&"tendril_react") and node.has_method(&"all_states"):
 			return node
 	return null
+
+
+## Waits for the attack to finish and come home, so the next station starts from a clean device.
+func _settle_lash() -> void:
+	var frames := 0
+	while lash and lash.phase != TendrilLash.Phase.READY and frames < 300:
+		await get_tree().physics_frame
+		frames += 1
+	Engine.time_scale = 1.0
+	await _physics(2)
+
+
+## Waits for any one-shot to finish: the `animation_finished` of the previous clip would otherwise
+## clear the beat that was just requested.
+func _await_free(model: Node, frames: int) -> void:
+	for i in frames:
+		if not bool(model.call("is_busy")):
+			return
+		await get_tree().physics_frame
+
+
+## Waits for the tree to actually reach a state: a crossfade out of a held loop takes a few frames.
+func _await_state(model: Node, wanted: StringName, frames: int) -> bool:
+	for i in frames:
+		if model.call("current_state") == wanted:
+			return true
+		await get_tree().physics_frame
+	return model.call("current_state") == wanted
 
 
 func _bone_position(bone: String) -> Vector3:

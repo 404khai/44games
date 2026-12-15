@@ -382,7 +382,9 @@ func _pose_chain(s: int, points: PackedVector3Array) -> void:
 		skeleton.set_bone_global_pose_override(index, Transform3D(basis, a), 1.0, true)
 		last = a
 	if not _tips.is_empty():
-		_tips[s] = skeleton.global_transform * last
+		# The bones are resampled at eleven points for ten bones, so the tip is the path's own end:
+		# reporting the last bone's head would leave `tip_of` a tenth of a wire short.
+		_tips[s] = skeleton.global_transform * local[local.size() - 1]
 
 
 ## Wires home: every strand's bones sit collapsed at the muzzle, inside the drum.
@@ -407,8 +409,6 @@ func _draw_crackle() -> void:
 		for k in _chain[s].size():
 			var index: int = _chain[s][k]
 			local.append(inverse * (skeleton.global_transform * skeleton.get_bone_global_pose(index).origin))
-		local.append(inverse * (skeleton.global_transform * skeleton.get_bone_global_pose(
-				_chain[s][_chain[s].size() - 1]).origin))
 		_crackle[s].set_path(local)
 		_crackle[s].set_fade(1.0 if state == State.OUT else 0.35)
 

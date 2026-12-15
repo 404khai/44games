@@ -170,6 +170,13 @@ func weapons_down() -> bool:
 			or (sight != null and sight.active)
 
 
+## A heavy attack is the one thing that stays live with the optics up, so the lash only waits for
+## the deck or a camera feed to be out of the hands.
+func _hands_full() -> bool:
+	return (deck != null and (deck.deployed or deck.deploying)) \
+			or (hud != null and hud.is_feed_open())
+
+
 ## The game's own HUD owns the quickhack overlay when the level has one: the hacking HUD feeds it
 ## real values instead of drawing a second copy over the top.
 func _bind_game_hud() -> void:
@@ -380,7 +387,10 @@ func _process(_delta: float) -> void:
 			hud.toggle_help()
 	# Tendril lash: the signature attack, on its own key. It spends bandwidth out of the sight's
 	# pool even with the sight down, which is why it is not inside the sight's own input block.
-	if Input.is_action_just_pressed(&"tendril_lash"):
+	# Hands on the deck, or streaming a camera feed: the lash waits, exactly like the trigger does.
+	# A raised sight does not block it — the wires are a physical attack, and the sight is the
+	# mode that reads its telegraph.
+	if Input.is_action_just_pressed(&"tendril_lash") and not _hands_full():
 		if tendril and tendril.trigger():
 			cloak.notify_attack()
 	# Cloak: a toggle, not a hold, and it drops the moment the runner attacks.
@@ -493,7 +503,8 @@ func _bus_target() -> Dictionary:
 func _bus_prompts() -> Array:
 	var prompts_first: Array = []
 	if tendril:
-		prompts_first.append({"key": "G", "label": tendril.hud_tag()})
+		prompts_first.append({"key": HackInput.keycap(&"tendril_lash"),
+				"label": tendril.hud_tag()})
 	if deck and deck.deployed:
 		return [{"key": "LMB", "label": "RUN HACK"}, {"key": "V", "label": "STOW"}]
 	if sight and sight.active:
