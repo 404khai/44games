@@ -163,7 +163,7 @@ def pose_overhead():
     ground()
 
 
-DECK_HOLD = dict(loc=(0.0, -0.470, 1.250), rot=(-50.0, 0.0, 0.0), spread=0.152, rise=0.030)
+DECK_HOLD = dict(loc=(0.0, -0.400, 1.155), rot=(-16.0, 0.0, 0.0))
 
 
 def deck_matrix():
@@ -173,26 +173,26 @@ def deck_matrix():
 
 
 def pose_deckhold(deck_root=None):
-    """Both hands on the deck's ribbed grip bars, deck tilted up toward the face."""
+    """Deck held in both hands, screen up and readable, wrists on the grip bars."""
     reset()
     M = deck_matrix()
     if deck_root is not None:
         deck_root.matrix_world = M
         bpy.context.view_layer.update()
-    gL = M @ Vector((-DECK_HOLD["spread"], 0.0, DECK_HOLD["rise"]))
-    gR = M @ Vector((DECK_HOLD["spread"], 0.0, DECK_HOLD["rise"]))
-    for side, target, pole in (("Left", gL, (0.55, -0.55, 0.30)),
-                               ("Right", gR, (-0.55, -0.55, 0.30))):
-        two_bone_ik(side + "UpperArm", side + "LowerArm",
-                    target + Vector((0, 0.030, 0.016)), pole)
-        point_dir(side + "Hand", (0, -0.55, -0.30))
-        fingers(side, (46, 52, 40))
-    rot("Spine", X, 8)
-    rot("Chest", X, 5)
-    rot("Neck", X, 12)
-    rot("Head", X, 6)
+    back = Vector((0.0, 0.086, -0.030))     # wrist sits behind and below the grip bar
+    for sgn, side, pole in ((1, "Left", (0.62, -0.45, 0.36)),
+                            (-1, "Right", (-0.62, -0.45, 0.36))):
+        grip = Vector((sgn * 0.151, 0.0, 0.021))     # Grip_L / Grip_R in deck space
+        target = M @ (grip + back)
+        two_bone_ik(side + "UpperArm", side + "LowerArm", target, pole)
+        point_dir(side + "Hand", (0, -0.62, -0.30))
+        fingers(side, (52, 58, 44))
+    rot("Spine", X, 9)
+    rot("Chest", X, 6)
+    rot("Neck", X, 14)
+    rot("Head", X, 8)
     ground()
-    return gL, gR
+    return M @ Vector((-0.151, 0.0, 0.021)), M @ Vector((0.151, 0.0, 0.021))
 
 
 POSES = {"tpose": pose_tpose, "squat": pose_squat, "overhead": pose_overhead,

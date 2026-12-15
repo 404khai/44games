@@ -1,12 +1,12 @@
 {
  "character": {
   "file": "game/assets/characters/neuromancer/neuromancer.glb",
-  "kb": 1000.0,
-  "nodes": 197,
-  "meshes": 136,
-  "materials": 21,
+  "kb": 1196.9,
+  "nodes": 204,
+  "meshes": 143,
+  "materials": 20,
   "images": 2,
-  "tris": 22606,
+  "tris": 27662,
   "joints": [
    "Root",
    "Hips",
@@ -72,32 +72,32 @@
  },
  "cyberdeck": {
   "file": "game/assets/props/cyberdeck/cyberdeck.glb",
-  "kb": 592.4,
+  "kb": 622.0,
   "nodes": 44,
   "meshes": 36,
   "materials": 14,
   "images": 2,
-  "tris": 12798,
+  "tris": 14054,
   "joints": []
  },
  "tablet": {
   "file": "game/assets/props/tablet/tablet.glb",
-  "kb": 577.4,
+  "kb": 575.5,
   "nodes": 35,
   "meshes": 30,
   "materials": 15,
   "images": 2,
-  "tris": 12436,
+  "tris": 13792,
   "joints": []
  },
  "dagger": {
   "file": "game/assets/weapons/dagger/dagger.glb",
-  "kb": 95.0,
+  "kb": 105.2,
   "nodes": 10,
   "meshes": 6,
   "materials": 6,
   "images": 0,
-  "tris": 4476,
+  "tris": 4928,
   "joints": []
  }
 }
