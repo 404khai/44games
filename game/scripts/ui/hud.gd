@@ -1030,6 +1030,10 @@ func _process(delta: float) -> void:
 		var speed := player.get_horizontal_speed()
 		_crosshair.spread = clampf(speed / maxf(player.sprint_speed, 0.1), 0.0, 1.0)
 		_crosshair.aiming = player.is_aiming
+		# Down the sights the weapon's own aiming point is the crosshair: the ticks would sit on top
+		# of the optic and tell the player nothing the reticle does not already say.
+		var sight := player.camera_rig.sight_picture if player.camera_rig else 0.0
+		_crosshair.visible = sight < 0.5
 		var flags := PackedStringArray()
 		if player.walk_mode:
 			flags.append("WALK-LOCK")

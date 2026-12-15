@@ -1,0 +1,176 @@
+[gd_resource type="AnimationNodeBlendTree" format=3]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jwhkv"]
+animation = &"KS_Pistol_Idle_Low"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_l8bti"]
+animation = &"KS_Pistol_Idle_High"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_tyfrq"]
+animation = &"KS_Pistol_Aim"
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_wng11"]
+min_space = 0.0
+blend_point_0/node = SubResource("AnimationNodeAnimation_jwhkv")
+blend_point_0/pos = 0.0
+blend_point_0/name = &"0"
+blend_point_1/node = SubResource("AnimationNodeAnimation_l8bti")
+blend_point_1/pos = 0.25
+blend_point_1/name = &"1"
+blend_point_2/node = SubResource("AnimationNodeAnimation_tyfrq")
+blend_point_2/pos = 0.5
+blend_point_2/name = &"2"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_41f00"]
+animation = &"KS_Rifle_Idle_Low"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3mwr4"]
+animation = &"KS_Rifle_Idle_High"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_gpc3e"]
+animation = &"KS_Rifle_Aim"
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_wgcx4"]
+min_space = 0.0
+blend_point_0/node = SubResource("AnimationNodeAnimation_41f00")
+blend_point_0/pos = 0.0
+blend_point_0/name = &"0"
+blend_point_1/node = SubResource("AnimationNodeAnimation_3mwr4")
+blend_point_1/pos = 0.25
+blend_point_1/name = &"1"
+blend_point_2/node = SubResource("AnimationNodeAnimation_gpc3e")
+blend_point_2/pos = 0.5
+blend_point_2/name = &"2"
+
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_5u0p7"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_wjwal"]
+animation = &"KS_Trav_Airborne"
+
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_uko4e"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hhfvl"]
+animation = &"KS_Loco_Crouch_Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ihrrw"]
+animation = &"KS_Loco_Crouch_Walk"
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_cv751"]
+min_space = 0.0
+blend_point_0/node = SubResource("AnimationNodeAnimation_hhfvl")
+blend_point_0/pos = 0.0
+blend_point_0/name = &"0"
+blend_point_1/node = SubResource("AnimationNodeAnimation_ihrrw")
+blend_point_1/pos = 0.25
+blend_point_1/name = &"1"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_i1mnw"]
+animation = &"KS_Loco_Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rq8j7"]
+animation = &"KS_Loco_Walk_Pistol"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0smyk"]
+animation = &"KS_Loco_Jog_Pistol"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rb2jh"]
+animation = &"KS_Loco_Run_Pistol"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_v5s72"]
+animation = &"KS_Loco_Sprint_Pistol"
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_6tgc2"]
+min_space = 0.0
+blend_point_0/node = SubResource("AnimationNodeAnimation_i1mnw")
+blend_point_0/pos = 0.0
+blend_point_0/name = &"0"
+blend_point_1/node = SubResource("AnimationNodeAnimation_rq8j7")
+blend_point_1/pos = 0.25
+blend_point_1/name = &"1"
+blend_point_2/node = SubResource("AnimationNodeAnimation_0smyk")
+blend_point_2/pos = 0.5
+blend_point_2/name = &"2"
+blend_point_3/node = SubResource("AnimationNodeAnimation_rb2jh")
+blend_point_3/pos = 0.75
+blend_point_3/name = &"3"
+blend_point_4/node = SubResource("AnimationNodeAnimation_v5s72")
+blend_point_4/pos = 1.0
+blend_point_4/name = &"4"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_bcv5u"]
+animation = &"KS_Loco_Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u2ysy"]
+animation = &"KS_Loco_Walk"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_n1q5p"]
+animation = &"KS_Loco_Jog"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_22i3k"]
+animation = &"KS_Loco_Run"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1b4bh"]
+animation = &"KS_Loco_Sprint"
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_fmcu3"]
+min_space = 0.0
+blend_point_0/node = SubResource("AnimationNodeAnimation_bcv5u")
+blend_point_0/pos = 0.0
+blend_point_0/name = &"0"
+blend_point_1/node = SubResource("AnimationNodeAnimation_u2ysy")
+blend_point_1/pos = 0.25
+blend_point_1/name = &"1"
+blend_point_2/node = SubResource("AnimationNodeAnimation_n1q5p")
+blend_point_2/pos = 0.5
+blend_point_2/name = &"2"
+blend_point_3/node = SubResource("AnimationNodeAnimation_22i3k")
+blend_point_3/pos = 0.75
+blend_point_3/name = &"3"
+blend_point_4/node = SubResource("AnimationNodeAnimation_1b4bh")
+blend_point_4/pos = 1.0
+blend_point_4/name = &"4"
+
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_tpqhh"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_stjtr"]
+animation = &"KS_Trav_Vault"
+
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_26st8"]
+
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_38thc"]
+
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_74f1f"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_xm662"]
+nodes/loco_rifle/node = SubResource("AnimationNodeBlendSpace1D_fmcu3")
+nodes/loco_rifle/position = Vector2(0, 0)
+nodes/loco_pistol/node = SubResource("AnimationNodeBlendSpace1D_6tgc2")
+nodes/loco_pistol/position = Vector2(0, 0)
+nodes/aim_rifle/node = SubResource("AnimationNodeBlendSpace1D_wgcx4")
+nodes/aim_rifle/position = Vector2(0, 0)
+nodes/aim_pistol/node = SubResource("AnimationNodeBlendSpace1D_wng11")
+nodes/aim_pistol/position = Vector2(0, 0)
+nodes/crouch_loco/node = SubResource("AnimationNodeBlendSpace1D_cv751")
+nodes/crouch_loco/position = Vector2(0, 0)
+nodes/airborne/node = SubResource("AnimationNodeAnimation_wjwal")
+nodes/airborne/position = Vector2(0, 0)
+nodes/vault/node = SubResource("AnimationNodeAnimation_stjtr")
+nodes/vault/position = Vector2(0, 0)
+nodes/weapon/node = SubResource("AnimationNodeBlend2_38thc")
+nodes/weapon/position = Vector2(0, 0)
+nodes/weapon_aim/node = SubResource("AnimationNodeBlend2_74f1f")
+nodes/weapon_aim/position = Vector2(0, 0)
+nodes/stance/node = SubResource("AnimationNodeBlend2_tpqhh")
+nodes/stance/position = Vector2(0, 0)
+nodes/crouch/node = SubResource("AnimationNodeBlend2_uko4e")
+nodes/crouch/position = Vector2(0, 0)
+nodes/air/node = SubResource("AnimationNodeBlend2_5u0p7")
+nodes/air/position = Vector2(0, 0)
+nodes/vault_end/node = SubResource("AnimationNodeBlend2_26st8")
+nodes/vault_end/position = Vector2(0, 0)
+node_connections = [&"output", 0, &"vault_end", &"weapon", 0, &"loco_rifle", &"weapon", 1, &"loco_pistol", &"weapon_aim", 0, &"aim_rifle", &"weapon_aim", 1, &"aim_pistol", &"stance", 0, &"weapon", &"stance", 1, &"weapon_aim", &"crouch", 0, &"stance", &"crouch", 1, &"crouch_loco", &"air", 0, &"crouch", &"air", 1, &"airborne", &"vault_end", 0, &"air", &"vault_end", 1, &"vault"]
+
+[resource]
+nodes/blend/node = SubResource("AnimationNodeBlendTree_xm662")
+nodes/blend/position = Vector2(0, 0)
+node_connections = [&"output", 0, &"blend"]
