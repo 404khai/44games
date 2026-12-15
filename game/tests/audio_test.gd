@@ -13,12 +13,14 @@ const AUDIO_DIR := "res://assets/audio"
 const DISK_BUDGET_BYTES := 26_000_000
 
 var capture := ErrorCapture.new()
+var _last_event: StringName = &""
 var failures: PackedStringArray = []
 var checks := 0
 
 
 func _ready() -> void:
 	OS.add_logger(capture)
+	Audio.event_played.connect(_on_event)
 	await _run()
 	OS.remove_logger(capture)
 	_report()
@@ -37,7 +39,31 @@ func _run() -> void:
 	await _music()
 	await _ambience()
 	await _heartbeat()
+	await _menu_wiring()
 	await _teardown()
+
+
+## Menus are wired from the bridge, so a plain BaseButton must get sound without any UI code.
+func _menu_wiring() -> void:
+	var button := Button.new()
+	button.text = "PLAY"
+	add_child(button)
+	await get_tree().process_frame
+	_check(button.has_meta(&"audio_hooked"), "menu buttons are hooked by the bridge")
+	_last_event = &""
+	button.focus_entered.emit()
+	await get_tree().process_frame
+	_check(_last_event == &"ui.move", "focus plays the menu move (%s)" % _last_event)
+	_last_event = &""
+	button.pressed.emit()
+	await get_tree().process_frame
+	_check(_last_event == &"ui.confirm", "press plays the confirm (%s)" % _last_event)
+	button.queue_free()
+	await get_tree().process_frame
+
+
+func _on_event(event: StringName, _position: Vector3) -> void:
+	_last_event = event
 
 
 func _teardown() -> void:

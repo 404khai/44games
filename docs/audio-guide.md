@@ -269,6 +269,8 @@ imports it:
 | `SliceDirector.objective_completed` | `ui.checkpoint` |
 | `SliceDirector.clearance_granted` | `ui.clearance_granted` |
 | `SliceDirector.gate_opened` | a structural groan at the gate |
+| any `BaseButton` focus / press | `ui.move` on focus, `ui.confirm` on press (menus and HUD get audio with no UI code) |
+| a `CanvasLayer` with a `resumed` signal (the pause menu) | `ui.back` |
 
 Footsteps are driven by distance travelled (1.05 m stride, ×1.25 sprinting, 0.72 m crouched) and
 the surface is resolved from a downward raycast: `node.set_meta("surface", "metal")` on any
@@ -278,7 +280,8 @@ collider overrides it, otherwise the node's name decides, and concrete is the fa
 
 These have no signal to listen to yet. The API exists and is documented; wiring them is one line.
 
-- **Combat/AI**: `Audio.play_weapon_fire(id, at)` for enemy shooters, `Audio.play_impact(surface,
+- **Combat/AI**: `Audio.music.set_state(&"combat")` is the one call that is still nobody's job —
+  aggro and disengage should drive it. `Audio.play_weapon_fire(id, at)` for enemy shooters, `Audio.play_impact(surface,
   at)` on bullet hit, `Audio.play(&"impact.ricochet", at)` on ricochet, `Audio.play(&"impact.whizzby",
   camera_position)` on a near miss, `Audio.play_footstep(archetype, surface, feet)` for enemy
   locomotion, `Audio.music.set_state(&"combat")` on aggro and `&"explore"` on disengage.
@@ -296,7 +299,7 @@ These have no signal to listen to yet. The API exists and is documented; wiring 
   extraction, `Audio.play_ui(&"ui.mission_complete")` / `&"ui.mission_fail"` at the end,
   `Audio.play_ui(&"ui.pickup")` on a medkit or collectible.
 - **HUD**: `Audio.set_low_health(health < 30)` for the heartbeat, `Audio.play_ui(&"ui.damage")` on
-  taking a hit.
+  taking a hit, `Audio.play_ui(&"ui.heartbeat")` is managed for you.
 - **Cinematics**: `Audio.music.set_state(&"silent")` plus `Audio.ambience.play_set(&"dropship" |
   &"freefall")`; duck with `Audio.duck("music", -8.0, duration)` under dialogue.
 - **Level**: drop an `AudioReverbZone` (Area3D + `reverb_zone.gd`) into each room; set
