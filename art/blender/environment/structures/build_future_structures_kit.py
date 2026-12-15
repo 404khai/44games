@@ -37,14 +37,15 @@ PALETTE = {
     "Orange": ("#FF6A1A", 0.45, 0.05),
     "Glass": ("#8DC1EC", 0.06, 0.10),
     "Void": ("#0A0B0D", 0.30, 0.00),
+    "LensCool": ("#BCCCD3", 0.38, 0.00),
     "StripCool": ("#E8F4F8", 0.40, 0.00),
     "StripCyan": ("#22E0D6", 0.40, 0.00),
     "StripAcid": ("#C8FF1E", 0.40, 0.00),
     "StripRed": ("#FF2A3D", 0.40, 0.00),
     "StripViolet": ("#7A2CFF", 0.40, 0.00),
 }
-EMISSIVE = {"StripCool": 4.5, "StripCyan": 4.0, "StripAcid": 4.0, "StripRed": 4.0,
-            "StripViolet": 4.0}
+EMISSIVE = {"LensCool": 0.85, "StripCool": 2.0, "StripCyan": 2.3, "StripAcid": 2.4, "StripRed": 2.4,
+            "StripViolet": 2.4}
 
 kit = K.Kit("future", PALETTE, EMISSIVE)
 
@@ -162,11 +163,12 @@ def skybridge(open_air: bool = False):
                 p.box((0.1, 0.24, 1.5), loc=(-SPAN / 2 + SPAN * (i + 0.5) / 4, sy * 1.3, 0.95),
                       material="SteelDark", bevel=0.004)
             p.box((SPAN, 0.9, 0.22), loc=(0, sy * 1.3, 1.78), material="HullDark", bevel=0.008)
-    p.box((SPAN, 2.7, 0.22), loc=(0, 0, 1.85), material="Hull", bevel=0.01)
-    p.box((SPAN - 0.4, 0.5, 0.1), loc=(0, 0, 1.72), material="StripCool", bevel=0.0)
-    for sx in (-1, 1):
-        p.quad(2.2, 1.0, loc=(sx * 3.4, -1.38, 1.0), rot=(0, 0, 0),
-               material=kit.decal("decal_uplink_mark.png", 1.0))
+    if not open_air:
+        p.box((SPAN, 2.7, 0.22), loc=(0, 0, 1.85), material="Hull", bevel=0.01)
+        p.box((SPAN - 0.4, 0.5, 0.1), loc=(0, 0, 1.72), material="StripCool", bevel=0.0)
+        for sx in (-1, 1):
+            p.quad(2.2, 1.0, loc=(sx * 3.4, -1.38, 1.0), rot=(0, 0, 0),
+                   material=kit.decal("decal_uplink_mark.png", 1.0))
     return p
 
 
@@ -203,7 +205,7 @@ def uplink_shell():
     c = kit.piece("uplink_ceiling_8x8")
     c.box((SPAN, SPAN, 0.26), loc=(0, 0, 0.13), material="Hull", bevel=0.014)
     c.cyl(2.2, 0.3, loc=(0, 0, 0.0), segments=24, material="SteelDark")
-    c.cyl(1.9, 0.06, loc=(0, 0, -0.16), segments=24, material="StripCool")
+    c.cyl(1.9, 0.06, loc=(0, 0, -0.16), segments=24, material="LensCool")
     for i in range(4):
         c.box((SPAN - 1.0, 0.14, 0.12), loc=(0, -SPAN / 2 + 1.0 + i * 2.0, -0.05),
               material="SteelDark", bevel=0.004)

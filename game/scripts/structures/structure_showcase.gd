@@ -56,6 +56,7 @@ func _build() -> void:
 	var root := Node3D.new()
 	root.name = "Structure"
 	add_child(root)
+	_add_ground()
 	builder = StructureBuilder.new(root, kit_id())
 	sparks = SparkSpawner.new()
 	sparks.name = "Sparks"
@@ -63,6 +64,42 @@ func _build() -> void:
 	build_world()
 	builder.commit()
 	hooks["spawn"] = spawn_point()
+
+
+## The surface the structure stands on. Empty means the kit floats, which no showcase should do.
+func ground() -> Dictionary:
+	return {}
+
+
+## A slab or sea surface under the kit, so a showcase never reads as geometry in grey fog.
+func _add_ground() -> void:
+	var spec := ground()
+	if spec.is_empty():
+		return
+	var size := float(spec.get("size", 260.0))
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(size, size)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = spec.get("colour", Color("2A2E2E"))
+	mat.roughness = float(spec.get("roughness", 0.94))
+	mat.metallic = float(spec.get("metallic", 0.0))
+	var mi := MeshInstance3D.new()
+	mi.name = "Ground"
+	mi.mesh = plane
+	mi.material_override = mat
+	mi.position = Vector3(0.0, float(spec.get("height", 0.0)), 0.0)
+	add_child(mi)
+	var body := StaticBody3D.new()
+	body.name = "GroundBody"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size, 1.0, size)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.position = mi.position - Vector3(0.0, 0.5, 0.0)
+	body.add_child(cs)
+	add_child(body)
 
 
 ## The kit id this level assembles ("oil", "derelict", "facility" or "future").

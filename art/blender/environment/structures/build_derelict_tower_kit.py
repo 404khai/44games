@@ -110,7 +110,7 @@ def column():
     for z in (0.0, WALL_H - 0.24):
         p.box((0.86, 0.86, 0.24), loc=(0, 0, z + 0.12), material="ConcreteDark", bevel=0.012)
     p.box((0.74, 0.74, 0.10), loc=(0, 0, 1.6), material="ConcreteDark", bevel=0.006)
-    p.quad(0.6, 0.6, loc=(0, -0.361, 1.0), material=kit.decal("decal_pixel_glyph.png", 0.9))
+    p.quad(0.6, 0.1, loc=(0, -0.361, 2.2), material=kit.decal("decal_hazard_band.png", 0.9))
     return p
 
 

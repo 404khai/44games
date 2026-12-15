@@ -23,8 +23,10 @@ const VIEWS := {
 	"facility_tower": {
 		"hero": [Vector3(-10.0, 9.0, -10.0), Vector3(12.0, 5.0, 10.0), 60.0],
 		"deck": [Vector3(12.0, 2.0, 16.0), Vector3(8.0, 1.8, 4.0), 76.0],
-		"interior": [Vector3(5.0, 4.4, 13.0), Vector3(14.0, 3.4, 5.0), 80.0],
+		"interior": [Vector3(5.0, 2.4, 13.6), Vector3(14.0, 2.6, 5.0), 80.0],
 		"upper": [Vector3(3.0, 7.0, 3.0), Vector3(14.0, 6.0, 12.0), 72.0],
+		"spark": [Vector3(12.0, 1.9, 12.2), Vector3(16.9, 1.3, 8.4), 72.0],
+		"spark_wide": [Vector3(4.0, 2.4, 16.0), Vector3(16.9, 1.6, 8.4), 68.0],
 	},
 	"future_structures": {
 		"hero": [Vector3(-16.0, 15.0, 40.0), Vector3(16.0, 6.0, 8.0), 52.0],
@@ -78,8 +80,22 @@ func _ready() -> void:
 		camera.global_position = spec[0]
 		camera.look_at(spec[1], Vector3.UP)
 		camera.fov = spec[2]
+		var spark := opts.has("spark")
 		for i in settle:
+			if spark and scene.get(&"sparks") != null:
+				(scene.sparks as SparkSpawner).fire_all()
 			await RenderingServer.frame_post_draw
+		# Software rendering draws about two frames a second and an arc decays on frame delta, so a
+		# burst is gone before its own frame is drawn. Fire, then freeze the emitters, so the still
+		# shows the burst a player sees at 60 Hz.
+		if spark and scene.get(&"sparks") != null:
+			(scene.sparks as SparkSpawner).fire_all()
+			var live := 0
+			for prop in (scene.sparks as SparkSpawner).props:
+				for emitter in (prop as SparkProp).emitters:
+					(emitter as SparkEmitter).set_process(false)
+					live += (emitter as SparkEmitter).live_arcs()
+			print("live arcs: %d" % live)
 		await RenderingServer.frame_post_draw
 		var image := get_viewport().get_texture().get_image()
 		var file := "%s/%s_%s.png" % [out, level, name]

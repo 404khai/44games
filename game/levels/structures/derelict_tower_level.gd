@@ -18,6 +18,11 @@ func kit_id() -> String:
 	return "derelict"
 
 
+func ground() -> Dictionary:
+	# The tower stands on a wrecked slab, not in fog.
+	return {"height": -0.4, "colour": Color("2B2C28"), "roughness": 0.95, "size": 260.0}
+
+
 func spawn_point() -> Vector3:
 	return Vector3(15.0, 1.0, 15.0)
 
@@ -92,8 +97,11 @@ func _perimeter() -> void:
 			builder.place(front, builder.edge_xform(Vector2i(i, 0), 0, y))
 			builder.place("window_wall_6x3_3" if glazed else "wall_6x3_3",
 					builder.edge_xform(Vector2i(i, 2), 1, y))
-		builder.place("wall_6x3_3_damaged" if f == 0 else "window_wall_6x3_3",
-				builder.edge_xform(Vector2i(0, 1), 2, y))
+		for i in 3:
+			var flank := "window_wall_6x3_3" if glazed else "wall_6x3_3"
+			if f == 0 and i == 1:
+				flank = "wall_6x3_3_damaged"
+			builder.place(flank, builder.edge_xform(Vector2i(0, i), 2, y))
 		builder.place("window_wall_6x3_3" if glazed else "wall_6x3_3",
 				builder.edge_xform(Vector2i(2, 1), 3, y))
 	# The entry: the ground floor's south wall becomes a doorway, its leaf standing open.

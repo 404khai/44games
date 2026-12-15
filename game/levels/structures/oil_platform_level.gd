@@ -17,6 +17,12 @@ func kit_id() -> String:
 	return "oil"
 
 
+func ground() -> Dictionary:
+	# The platform stands in open water: a sea plane, so the lattice emerges from something.
+	return {"height": -6.0, "colour": Color("1E2E31"), "roughness": 0.18, "metallic": 0.35,
+			"size": 320.0}
+
+
 func spawn_point() -> Vector3:
 	return Vector3(6.0, 1.0, -6.0)
 
@@ -95,11 +101,8 @@ func _mezzanine() -> void:
 		builder.place("rail_4m", Transform3D(Basis(Vector3.UP, PI * 0.5),
 				Vector3(24.0, LEVEL, z)))
 	# Stair from the deck up to the mezzanine's south edge: base 5.6 m back, rising -Z.
-	builder.place("stairs_3m6", Transform3D(Basis(), Vector3(18.0, 0.0, 17.6)))
-	for i in 14:
-		var t := (i + 0.5) / 14.0
-		builder.add_box(Vector3(1.2, 0.4, 0.25),
-				Transform3D(Basis(), Vector3(18.0, 0.25 + t * 3.5, 17.6 - t * 5.6)))
+	builder.stairs("stairs_3m6", Transform3D(Basis(), Vector3(18.0, 0.0, 17.6)), 14, 0.25, 0.40,
+			1.2)
 	# A catwalk west off the mezzanine, ending over the control room roof: drop down to it, then
 	# to the deck, which is the level's second route down.
 	builder.place("catwalk_4m", Transform3D(Basis(), Vector3(14.0, LEVEL, 10.0)))
@@ -163,20 +166,20 @@ func _plant() -> void:
 
 func _lighting() -> void:
 	# Control room: cool tubes on the ceiling and a work light over the console.
-	builder.fixture("light_ceiling_tube", Transform3D(Basis(), Vector3(6.0, 0.0, 2.78)),
+	builder.fixture("light_ceiling_tube", Transform3D(Basis(), Vector3(8.0, 2.72, 6.0)),
 			{"energy": 3.4, "range": 8.0, "at": Vector3(0, -0.15, 0)})
-	builder.fixture("light_ceiling_tube", Transform3D(Basis(), Vector3(10.0, 0.0, 2.78)),
+	builder.fixture("light_ceiling_tube", Transform3D(Basis(), Vector3(8.0, 2.72, 10.0)),
 			{"energy": 3.0, "range": 7.5, "at": Vector3(0, -0.15, 0)})
 	builder.fixture("light_ceiling_tube", Transform3D(Basis(Vector3.UP, PI * 0.5),
-			Vector3(6.0, 0.0, 5.0)), {"energy": 2.4, "range": 6.5, "at": Vector3(0, -0.15, 0)})
+			Vector3(5.0, 2.72, 8.0)), {"energy": 2.4, "range": 6.5, "at": Vector3(0, -0.15, 0)})
 	builder.fixture("light_emergency", Transform3D(Basis(Vector3.UP, PI), Vector3(8.0, 1.9, 12.1)),
 			{"energy": 0.8, "range": 4.0, "colour": Color("FF2A3D"), "flicker": 0.12})
 	# Crew quarters and the topside floods.
-	builder.fixture("light_ceiling_tube", Transform3D(Basis(), Vector3(6.0, 0.0, 2.78)),
-			{"energy": 2.6, "range": 6.5, "at": Vector3(0, -0.15, 0)})
+	builder.fixture("light_ceiling_tube", Transform3D(Basis(), Vector3(6.0, 2.72, 17.6)),
+			{"energy": 2.6, "range": 7.0, "at": Vector3(0, -0.15, 0)})
 	builder.fixture("light_emergency", Transform3D(Basis(), Vector3(4.2, 1.9, 17.0)),
 			{"energy": 0.7, "range": 3.5, "colour": Color("FF2A3D"), "flicker": 0.1})
-	for pos in [Vector3(17.0, LEVEL + 3.0, 12.6), Vector3(23.0, LEVEL + 3.0, 8.6)]:
+	for pos in [Vector3(17.0, LEVEL, 12.6), Vector3(23.0, LEVEL, 8.6)]:
 		builder.place("beacon_mast_6m", Transform3D(Basis(), pos))
 		builder.fixture("light_flood", Transform3D(Basis(Vector3.UP, PI), pos + Vector3(0, 1.2, 0.0)),
 				{"energy": 2.4, "range": 14.0, "spot": false, "at": Vector3(0, 0, -0.3)})
