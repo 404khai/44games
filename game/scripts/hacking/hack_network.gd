@@ -42,6 +42,8 @@ func refresh() -> void:
 		var hackable := node as HackableNode
 		if hackable:
 			_nodes.append(hackable)
+			if not hackable.removed.is_connected(_on_node_removed):
+				hackable.removed.connect(_on_node_removed)
 	for i in _nodes.size():
 		for j in range(i + 1, _nodes.size()):
 			if _meshed(_nodes[i], _nodes[j]):
@@ -49,15 +51,43 @@ func refresh() -> void:
 	refreshed.emit()
 
 
+## Drop every node a level or a firefight has freed. Combat destroys devices, and one dead
+## reference must not blind the deck to the rest of the level.
+func _prune() -> bool:
+	var keep := {}
+	var alive: Array[HackableNode] = []
+	for i in _nodes.size():
+		if is_instance_valid(_nodes[i]):
+			keep[i] = alive.size()
+			alive.append(_nodes[i])
+	if alive.size() == _nodes.size():
+		return false
+	_nodes = alive
+	var kept: Array[Vector2i] = []
+	for link in _links:
+		if keep.has(link.x) and keep.has(link.y):
+			kept.append(Vector2i(keep[link.x], keep[link.y]))
+	_links = kept
+	return true
+
+
+func _on_node_removed(_node: HackableNode) -> void:
+	# The node emits this from _exit_tree, so its own references are still valid right now.
+	_prune()
+
+
 func nodes() -> Array[HackableNode]:
+	_prune()
 	return _nodes.duplicate()
 
 
 func links() -> Array[Vector2i]:
+	_prune()
 	return _links.duplicate()
 
 
 func node_index(id: String) -> int:
+	_prune()
 	for i in _nodes.size():
 		if _nodes[i].node_id == id:
 			return i
@@ -70,6 +100,7 @@ func node_by_id(id: String) -> HackableNode:
 
 
 func sectors() -> Array[StringName]:
+	_prune()
 	var out: Array[StringName] = []
 	for node in _nodes:
 		if not out.has(node.sector):
@@ -78,6 +109,7 @@ func sectors() -> Array[StringName]:
 
 
 func nodes_in(sector: StringName) -> Array[HackableNode]:
+	_prune()
 	var out: Array[HackableNode] = []
 	for node in _nodes:
 		if node.sector == sector:
@@ -86,6 +118,7 @@ func nodes_in(sector: StringName) -> Array[HackableNode]:
 
 
 func compromised_count() -> int:
+	_prune()
 	var count := 0
 	for node in _nodes:
 		if node.state == HackTypes.NodeState.COMPROMISED:
@@ -94,6 +127,7 @@ func compromised_count() -> int:
 
 
 func neighbours(node: HackableNode) -> Array[HackableNode]:
+	_prune()
 	var out: Array[HackableNode] = []
 	var i := _nodes.find(node)
 	if i < 0:
@@ -122,6 +156,7 @@ func _meshed(a: HackableNode, b: HackableNode) -> bool:
 ## {node, strength, hops, via} where `via` is the compromised node the deck hopped through (or
 ## null for a direct link), and `strength` already carries the hop penalties.
 func reachable_from(origin: Vector3, exclude: Array = [], include_busy := false) -> Array[Dictionary]:
+	_prune()
 	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	var entries: Array[Dictionary] = []
 	var direct := {}
@@ -152,6 +187,8 @@ func reachable_from(origin: Vector3, exclude: Array = [], include_busy := false)
 			for neighbour in neighbours(relay):
 				if neighbour.state == HackTypes.NodeState.OFFLINE:
 					continue
+				if _hop_blocked(relay, neighbour):
+					continue
 				var known: Dictionary = best.get(neighbour.node_id, {})
 				if known and int(known.hops) <= hops:
 					continue
@@ -165,6 +202,19 @@ func reachable_from(origin: Vector3, exclude: Array = [], include_busy := false)
 		frontier = next
 	entries.sort_custom(func(a, b): return float(a.strength) > float(b.strength))
 	return entries
+
+
+## A relay hop is a physical link between two devices too: it cannot cross a Faraday cage, and with
+## link occlusion on it has to clear the same geometry a direct link does.
+func _hop_blocked(from: HackableNode, to: HackableNode) -> bool:
+	var scene := get_tree().current_scene if is_inside_tree() else null
+	if FaradayZone.blocks(scene, from.anchor_position(), to.anchor_position()):
+		return true
+	if not require_los_for_links or not is_inside_tree():
+		return false
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(from.anchor_position(), to.anchor_position(), occlusion_mask)
+	return not space.intersect_ray(query).is_empty()
 
 
 func _has_entry(entries: Array[Dictionary], node: HackableNode) -> bool:

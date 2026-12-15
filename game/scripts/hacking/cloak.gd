@@ -157,7 +157,9 @@ func _process(delta: float) -> void:
 		break_cloak(&"spent")
 		return
 	if _pool():
-		_pool().bandwidth = maxf(_pool().bandwidth - drain_per_second * delta, 0.0)
+		# Through the sight's own spend path: a raw write here is refilled by the sight's recharge
+		# in the same frame, which made the cloak free.
+		_pool().draw_pool(drain_per_second * delta)
 	_update_shell()
 
 

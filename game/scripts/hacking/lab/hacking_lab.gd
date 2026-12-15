@@ -303,7 +303,9 @@ func _spawn_player() -> void:
 	add_child(hud)
 	hud.bind_player(player)
 	hud.set_lighting_name("Interior Facility")
-	if capture_mouse:
+	# Only grab the pointer when there is a focused window to grab it in (a headless or unfocused
+	# X server logs "NO GRAB" and the lab scene stops reading as clean).
+	if capture_mouse and DisplayServer.get_name() != "headless" and get_window() != null and get_window().has_focus():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

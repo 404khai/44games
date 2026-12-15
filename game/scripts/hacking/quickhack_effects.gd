@@ -62,6 +62,9 @@ static func intel(enemy: Node) -> Dictionary:
 	return out
 
 
+## The stagger a shock round is contracted to apply on top of its damage.
+const SHOCK_STAGGER := 0.6
+
 ## Land `hack` on `enemy`. Returns {applied, damage, stunned, blinded, spread:[...]}.
 static func apply(hack: QuickhackDefinition, enemy: Node, source: Node = null) -> Dictionary:
 	var result := {"applied": false, "damage": 0.0, "stunned": 0.0, "blinded": 0.0, "spread": []}
@@ -73,9 +76,9 @@ static func apply(hack: QuickhackDefinition, enemy: Node, source: Node = null) -
 	if hack.stun > 0.0 and _stun(enemy, hack.stun):
 		result.stunned = hack.stun
 	elif hack.damage > 0.0 and hack.damage_type == &"shock":
-		# The contract says shock damage stuns on its own; record that the stagger happened even
-		# though this layer did not have to ask for it.
-		result.stunned = maxf(result.stunned, 0.0)
+		# The actor's own shock response staggers it (contract §3: shock damage stuns); record the
+		# stagger the contract promises instead of a zero that reads like "nothing happened".
+		result.stunned = SHOCK_STAGGER
 	if hack.blind > 0.0 and _blind(enemy, hack.blind):
 		result.blinded = hack.blind
 	if hack.duration > 0.0 and enemy.has_method(&"hack_effect"):

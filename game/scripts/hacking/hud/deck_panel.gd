@@ -53,6 +53,15 @@ func _draw() -> void:
 		draw_string(font_display, inner, "NO NODE IN REACH", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(HackKit.BONE, 0.6))
 		draw_string(font_mono, inner + Vector2(0, 30), "MOVE CLOSER OR TAKE A RELAY NODE FIRST.",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, HackKit.STEEL)
+		# The refusal: a node under the reticle that the deck cannot act on says why.
+		var refused := deck.refusal()
+		if not refused.is_empty():
+			var reason := int(refused.get("reason", HackTypes.Failure.BLOCKED))
+			var node: HackableNode = refused.node
+			draw_string(font_mono, inner + Vector2(0, 60), "%s  //  %s" % [node.display_name(),
+					HackTypes.failure_text(reason)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, HackKit.SIGNAL_RED)
+			draw_string(font_mono, inner + Vector2(0, 80), HackTypes.failure_code(reason),
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(HackKit.STEEL, 0.9))
 	else:
 		var node: HackableNode = entry.node
 		var strength: float = entry.strength
@@ -79,6 +88,10 @@ func _draw() -> void:
 		# A risk bar, so the number has a shape.
 		draw_rect(Rect2(inner + Vector2(0, 150), Vector2(size.x - 40, 4)), Color(HackKit.GRAPHITE), true)
 		draw_rect(Rect2(inner + Vector2(0, 150), Vector2((size.x - 40) * risk, 4)), HackKit.SAFETY_ORANGE, true)
+
+	# The sector / relay block below the identity card gets its own plate, so it stays readable over a
+	# lit wall and is never drawn outside the panel.
+	_box(Rect2(Vector2(-8.0, rect.end.y + 12.0), Vector2(size.x - 4.0, size.y - rect.end.y - 62.0)))
 
 	# Session progress.
 	if deck.is_hacking():
@@ -117,7 +130,7 @@ func _draw() -> void:
 			if node.state == HackTypes.NodeState.COMPROMISED:
 				owned.append("%s %s" % [node.code(), node.display_name()])
 	var y3 := y2 + 56.0
-	furniture_draw_list(font_display, font_mono, owned, y3)
+	furniture_draw_list(font_display, font_mono, owned, y3, sector)
 
 	# Message line, the one piece of text that has to cut through.
 	if Time.get_ticks_msec() < _message_until and not last_message.is_empty():
@@ -128,18 +141,19 @@ func _draw() -> void:
 
 
 ## The compromised-node list and the trace meter, drawn as one block.
-func furniture_draw_list(font_display: Font, font_mono: Font, owned: Array[String], y: float) -> void:
+func furniture_draw_list(font_display: Font, font_mono: Font, owned: Array[String], y: float,
+		sector: StringName) -> void:
 	draw_string(font_display, Vector2(0, y), "RELAYS COMPROMISED  //  %02d" % owned.size(), HORIZONTAL_ALIGNMENT_LEFT,
 			-1, 22, HackKit.BONE)
 	var row := y + 26.0
 	for entry in owned:
 		draw_string(font_mono, Vector2(8, row), entry, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, HackKit.ACID)
 		row += 20.0
-	var trace := Hacknet.trace(&"A")
+	var trace := Hacknet.trace(sector)
 	draw_string(font_mono, Vector2(0, row + 16), "TRACE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, HackKit.STEEL)
 	draw_rect(Rect2(Vector2(60, row + 4), Vector2(240, 6)), Color(HackKit.GRAPHITE), true)
 	draw_rect(Rect2(Vector2(60, row + 4), Vector2(240 * clampf(trace / 1.3, 0.0, 1.0), 6)), HackKit.MAGENTA, true)
-	draw_string(font_mono, Vector2(312, row + 12), "%.2f  //  %s" % [trace, HackTypes.alert_name(Hacknet.alert_level(&"A"))],
+	draw_string(font_mono, Vector2(312, row + 12), "%.2f  //  %s" % [trace, HackTypes.alert_name(Hacknet.alert_level(sector))],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 13, HackKit.MAGENTA)
 
 
