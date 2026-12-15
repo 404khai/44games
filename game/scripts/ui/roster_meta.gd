@@ -33,7 +33,7 @@ static func count_word(count: int) -> String:
 const ATTACHMENTS := {
 	&"killshot": ["OPTIC  //  NONE FITTED", "BARREL  //  FACTORY", "BELT  //  MED x2  -  CHIP x1"],
 	&"sentinel": ["SHEATH  //  BACK MOUNT", "CAPE  //  CLOTH CHAIN", "BELT  //  MED x2  -  CHIP x1"],
-	&"neuromancer": ["DECK  //  MKI CYBERDECK", "OPTIC  //  CYBER SIGHT", "BLADE  //  SHORT DAGGER (SHEATHED)"],
+	&"neuromancer": ["DECK  //  MKI CYBERDECK", "OPTIC  //  CYBER SIGHT", "TABLET  //  REMOTE LINK", "BLADE  //  SHORT DAGGER (SHEATHED)"],
 }
 
 

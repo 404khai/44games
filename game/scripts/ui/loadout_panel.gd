@@ -24,7 +24,8 @@ var _weapons_title: Label
 var _role: Label
 
 
-func _init() -> void:
+func _init(is_compact := false) -> void:
+	compact = is_compact
 	add_theme_stylebox_override(&"panel", DropUi.chamfer(Color(DropUi.PANEL, 0.92), DropUi.LINE_BRIGHT, 1, 18, Vector4(22, 16, 22, 16)))
 	_build()
 

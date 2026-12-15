@@ -68,18 +68,14 @@ func _build_card_rail() -> void:
 		_add_card(i, Game.characters[i], rail)
 
 	_idle_line = DropUi.mono("STAGE  //  TURNTABLE IDLE", 11, Color(DropUi.STEEL, 0.85))
-	_idle_line.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_idle_line.offset_left = -580.0
-	_idle_line.offset_top = 300.0
-	_idle_line.offset_right = -380.0
+	_idle_line.position = Vector2(1072, 824)
+	_idle_line.custom_minimum_size = Vector2(300, 16)
 	_idle_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_idle_line)
 
 	_placeholder_tag = DropUi.mono_bold("MODEL PENDING  //  CAPY-18", 11, DropUi.SAFETY_ORANGE)
-	_placeholder_tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_placeholder_tag.offset_left = -580.0
-	_placeholder_tag.offset_top = 322.0
-	_placeholder_tag.offset_right = -380.0
+	_placeholder_tag.position = Vector2(1072, 846)
+	_placeholder_tag.custom_minimum_size = Vector2(300, 16)
 	_placeholder_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_placeholder_tag.visible = false
 	add_child(_placeholder_tag)
@@ -193,8 +189,7 @@ func _build_stage() -> void:
 
 
 func _build_side() -> void:
-	_loadout = LoadoutPanel.new()
-	_loadout.compact = true
+	_loadout = LoadoutPanel.new(true)
 	_loadout.position = Vector2(1420, 240)
 	_loadout.custom_minimum_size = Vector2(372, 512)
 	add_child(_loadout)
