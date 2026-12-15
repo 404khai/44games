@@ -95,6 +95,7 @@ const COLLIDERS := {
 		"wall_6x3_3": [[Vector3(6.0, 3.26, 0.2), Vector3(0, 1.63, 0)]],
 		"wall_6x3_3_damaged": [[Vector3(6.0, 3.26, 0.2), Vector3(0, 1.63, 0)]],
 		"window_wall_6x3_3": [[Vector3(6.0, 3.26, 0.2), Vector3(0, 1.63, 0)]],
+		"window_wall_6x3_3_lit": [[Vector3(6.0, 3.26, 0.2), Vector3(0, 1.63, 0)]],
 		"door_frame_6x3_3": [
 			[Vector3(1.6, 3.26, 0.2), Vector3(-2.2, 1.63, 0)],
 			[Vector3(1.6, 3.26, 0.2), Vector3(2.2, 1.63, 0)],

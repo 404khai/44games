@@ -42,10 +42,10 @@ PALETTE = {
     "NM_PlateD":   dict(hexc="#16241B", rough=0.50),   # deep green, shadow panels
     "NM_PlateL":   dict(hexc="#34543E", rough=0.44),   # raised / lit green
     "NM_Sage":     dict(hexc="#8FA08A", rough=0.44),   # pale green-grey glyph plates
-    "NM_Grey":     dict(hexc="#C9D2D1", rough=0.42),   # boots and light panels
-    "NM_GreyD":    dict(hexc="#9AA6A4", rough=0.44),
-    "NM_Lime":     dict(hexc="#C0FF10", rough=0.42),   # faction lime: the pack
-    "NM_LimeD":    dict(hexc="#8FA50E", rough=0.46),   # olive-lime shoulder pads
+    "NM_Grey":     dict(hexc="#7E868B", rough=0.42),   # boot/instep grey, sampled #697373-#8A9296
+    "NM_GreyD":    dict(hexc="#5E666B", rough=0.44),
+    "NM_Lime":     dict(hexc="#C9CC6E", rough=0.42),   # faction chartreuse: the pack (#ADB055-#E6E47D)
+    "NM_LimeD":    dict(hexc="#9FA45A", rough=0.46),   # olive-chartreuse shoulder pads
     "NM_Khaki":    dict(hexc="#5B684A", rough=0.46),   # helmet crown
     "NM_Mesh":     dict(hexc="#1B2A21", rough=0.70),   # under-suit weave
     "NM_MeshD":    dict(hexc="#121C16", rough=0.76),
@@ -151,7 +151,7 @@ def glow_only_material(name, stem, strength=4.0, rough=0.18):
 
 def print_materials():
     print_material("NM_Print", "nm_prints", 2.2, rough=0.46)
-    glow_only_material("NM_Face", "nm_prints", 4.4, 0.16)
+    glow_only_material("NM_Face", "nm_prints", 2.2, 0.16)
     # one family atlas drives every screen on the deck and the tablet
     print_material("NM_Deck_Print", "nm_deck", 3.0, rough=0.22)
     print_material("NM_Tablet_Print", "nm_deck", 3.0, rough=0.22)

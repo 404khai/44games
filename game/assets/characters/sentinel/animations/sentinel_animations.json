@@ -1,0 +1,966 @@
+[
+ {
+  "name": "Sentinel_Walk_F",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Walk_B",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Walk_L",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Walk_R",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Walk_FL",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Walk_FR",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Walk_BL",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Walk_BR",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Jog_F",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    8,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Jog_B",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    8,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Jog_L",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Jog_R",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Jog_FL",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Jog_FR",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Jog_BL",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Jog_BR",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Run_F",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    7,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Run_B",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    7,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Run_L",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Run_R",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Run_FL",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Run_FR",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Run_BL",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Run_BR",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Sprint_F",
+  "group": "locomotion",
+  "frames": 11,
+  "duration": 0.367,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    5,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Sprint_B",
+  "group": "locomotion",
+  "frames": 11,
+  "duration": 0.367,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    5,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Sprint_L",
+  "group": "locomotion",
+  "frames": 11,
+  "duration": 0.367,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Sprint_R",
+  "group": "locomotion",
+  "frames": 11,
+  "duration": 0.367,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Sprint_FL",
+  "group": "locomotion",
+  "frames": 11,
+  "duration": 0.367,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Sprint_FR",
+  "group": "locomotion",
+  "frames": 11,
+  "duration": 0.367,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Sprint_BL",
+  "group": "locomotion",
+  "frames": 11,
+  "duration": 0.367,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Sprint_BR",
+  "group": "locomotion",
+  "frames": 11,
+  "duration": 0.367,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Idle",
+  "group": "locomotion",
+  "frames": 132,
+  "duration": 4.4,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "settle"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Crouch_Idle",
+  "group": "locomotion",
+  "frames": 96,
+  "duration": 3.2,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Crouch_F",
+  "group": "locomotion",
+  "frames": 26,
+  "duration": 0.867,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Crouch_B",
+  "group": "locomotion",
+  "frames": 30,
+  "duration": 1.0,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Crouch_L",
+  "group": "locomotion",
+  "frames": 28,
+  "duration": 0.933,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Crouch_R",
+  "group": "locomotion",
+  "frames": 28,
+  "duration": 0.933,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Turn_L",
+  "group": "locomotion",
+  "frames": 26,
+  "duration": 0.833,
+  "loop": false,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Turn_R",
+  "group": "locomotion",
+  "frames": 26,
+  "duration": 0.833,
+  "loop": false,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Start",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.5,
+  "loop": false,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Stop",
+  "group": "locomotion",
+  "frames": 24,
+  "duration": 0.767,
+  "loop": false,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Stop_Hard",
+  "group": "locomotion",
+  "frames": 28,
+  "duration": 0.9,
+  "loop": false,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Jump_Start",
+  "group": "traversal",
+  "frames": 14,
+  "duration": 0.433,
+  "loop": false,
+  "tag": "traversal",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Airborne",
+  "group": "traversal",
+  "frames": 28,
+  "duration": 0.933,
+  "loop": true,
+  "tag": "traversal",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Land_Soft",
+  "group": "traversal",
+  "frames": 18,
+  "duration": 0.567,
+  "loop": false,
+  "tag": "traversal",
+  "events": [
+   [
+    4,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Land_Hard",
+  "group": "traversal",
+  "frames": 30,
+  "duration": 0.967,
+  "loop": false,
+  "tag": "traversal",
+  "events": [
+   [
+    4,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Vault",
+  "group": "traversal",
+  "frames": 36,
+  "duration": 1.167,
+  "loop": false,
+  "tag": "traversal",
+  "events": [
+   [
+    24,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Mantle",
+  "group": "traversal",
+  "frames": 64,
+  "duration": 2.1,
+  "loop": false,
+  "tag": "traversal",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Ledge_Hang_Idle",
+  "group": "traversal",
+  "frames": 96,
+  "duration": 3.2,
+  "loop": true,
+  "tag": "traversal",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Climb_Up",
+  "group": "traversal",
+  "frames": 56,
+  "duration": 1.833,
+  "loop": false,
+  "tag": "traversal",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Sprint_Slide",
+  "group": "traversal",
+  "frames": 46,
+  "duration": 1.5,
+  "loop": false,
+  "tag": "traversal",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Freefall_Spread",
+  "group": "traversal",
+  "frames": 84,
+  "duration": 2.8,
+  "loop": true,
+  "tag": "traversal",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Freefall_Dive",
+  "group": "traversal",
+  "frames": 72,
+  "duration": 2.4,
+  "loop": true,
+  "tag": "traversal",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Draw",
+  "group": "combat",
+  "frames": 34,
+  "duration": 1.1,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    7,
+    "sword_hand"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Sheathe",
+  "group": "combat",
+  "frames": 38,
+  "duration": 1.233,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    24,
+    "sword_hip"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Combat_Idle",
+  "group": "combat",
+  "frames": 96,
+  "duration": 3.2,
+  "loop": true,
+  "tag": "sword",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Attack_L1",
+  "group": "combat",
+  "frames": 24,
+  "duration": 0.767,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    9,
+    "hit"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Attack_L2",
+  "group": "combat",
+  "frames": 26,
+  "duration": 0.833,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    11,
+    "hit"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Attack_L3",
+  "group": "combat",
+  "frames": 32,
+  "duration": 1.033,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    17,
+    "hit"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Attack_Heavy_Overhead",
+  "group": "combat",
+  "frames": 44,
+  "duration": 1.433,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    25,
+    "hit"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Attack_Heavy_Thrust",
+  "group": "combat",
+  "frames": 38,
+  "duration": 1.233,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    23,
+    "hit"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Block_Idle",
+  "group": "combat",
+  "frames": 72,
+  "duration": 2.4,
+  "loop": true,
+  "tag": "sword",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Block_Impact",
+  "group": "combat",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    3,
+    "block"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Parry",
+  "group": "combat",
+  "frames": 24,
+  "duration": 0.767,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    8,
+    "parry"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Riposte",
+  "group": "combat",
+  "frames": 30,
+  "duration": 0.967,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    14,
+    "hit"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Dodge_Roll",
+  "group": "combat",
+  "frames": 34,
+  "duration": 1.1,
+  "loop": false,
+  "tag": "sword",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Backstep",
+  "group": "combat",
+  "frames": 24,
+  "duration": 0.767,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Takedown_Front",
+  "group": "combat",
+  "frames": 92,
+  "duration": 3.033,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    50,
+    "hit"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Takedown_Back",
+  "group": "combat",
+  "frames": 92,
+  "duration": 3.033,
+  "loop": false,
+  "tag": "sword",
+  "events": [
+   [
+    52,
+    "hit"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Combat_Walk_F",
+  "group": "combat",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Walk_B",
+  "group": "combat",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Walk_L",
+  "group": "combat",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Walk_R",
+  "group": "combat",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Jog_F",
+  "group": "combat",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Jog_B",
+  "group": "combat",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Jog_L",
+  "group": "combat",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Jog_R",
+  "group": "combat",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Run_F",
+  "group": "combat",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Run_B",
+  "group": "combat",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Run_L",
+  "group": "combat",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Combat_Run_R",
+  "group": "combat",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "combat",
+  "events": []
+ },
+ {
+  "name": "Sentinel_Hit_Front",
+  "group": "reactions",
+  "frames": 22,
+  "duration": 0.7,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    4,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Hit_Back",
+  "group": "reactions",
+  "frames": 22,
+  "duration": 0.7,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    4,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Stagger",
+  "group": "reactions",
+  "frames": 46,
+  "duration": 1.5,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    8,
+    "footstep"
+   ],
+   [
+    20,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Knockdown",
+  "group": "reactions",
+  "frames": 48,
+  "duration": 1.567,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    18,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Get_Up",
+  "group": "reactions",
+  "frames": 56,
+  "duration": 1.833,
+  "loop": false,
+  "tag": "reaction",
+  "events": []
+ }
+]

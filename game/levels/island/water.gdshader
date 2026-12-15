@@ -5,8 +5,8 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, specular_schlick_ggx, diffuse_burley;
 
-uniform vec3 shallow_color : source_color = vec3(0.207, 0.835, 0.819);
-uniform vec3 deep_color : source_color = vec3(0.043, 0.239, 0.302);
+uniform vec3 shallow_color : source_color = vec3(0.129, 0.804, 0.780);
+uniform vec3 deep_color : source_color = vec3(0.020, 0.200, 0.280);
 uniform float base_alpha = 0.28;
 uniform float rim_alpha = 0.88;
 uniform float surface_roughness = 0.07;

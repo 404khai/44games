@@ -274,6 +274,16 @@ class Piece:
         self.faces += 1
         return self
 
+    def band(self, width, height, z, material, thickness=0.2, proud=0.04):
+        """A bold accent band across a module: one slab standing proud of both faces.
+
+        Distance graphics, not a decal: a painted colour block survives fog and a 30 m read where
+        a small stencil turns to mush.
+        """
+        self.box((width, thickness + proud * 2, height), loc=(0, 0, z + height / 2),
+                 material=material, bevel=0.005)
+        return self
+
     def mark(self, w, h, centre, material, thickness=0.06, lift=0.008):
         """A lettered decal on both faces of a slab: reads correctly from either side.
 
@@ -282,7 +292,7 @@ class Piece:
         depth; the two quads face out of each face with opposite U so both read.
         """
         x, y, z = centre
-        self.quad(w, h, loc=(x, y - thickness / 2 - lift, z), mirror=True, material=material)
+        self.quad(w, h, loc=(x, y - thickness / 2 - lift, z), material=material)
         self.quad(w, h, loc=(x, y + thickness / 2 + lift, z), rot=(0, math.pi, 0),
                   mirror=True, material=material)
         return self

@@ -1,10 +1,15 @@
-## Over-the-shoulder camera rig with collision on both the shoulder and boom axes.
+## Over-the-shoulder camera rig with collision on both the shoulder and boom axes, plus the movement
+## system's camera feel: per-gait FOV, head bob that can be switched off, a burst FOV kick and a
+## landing impact. Numbers come from the runner's MovementTuning when one is assigned.
+##
 ## Tree: ShoulderCamera (top level) > Yaw > Pitch > ShoulderArm (SpringArm3D, casts +X)
 ##       > BoomArm (SpringArm3D, casts +Z) > Camera3D
 class_name ShoulderCamera
 extends Node3D
 
 @export var target: Node3D
+## Optional. The runner assigns its (duplicated) tuning here; without one the exports below win.
+@export var tuning: MovementTuning
 @export_group("Framing")
 @export var pivot_height := 1.6
 @export var shoulder_offset := 0.6
@@ -35,11 +40,22 @@ var aiming := false
 var sprinting := false
 var crouch_drop := 0.0
 var input_enabled := true
+## Horizontal speed the rig uses for gait framing and bob (the controller writes it each frame).
+var gait_speed := 0.0
+var airborne := false
+## Head bob is on by default and can be switched off in one place: here or in the tuning resource.
+var bob_enabled := true
 
 var _yaw := 0.0
 var _pitch := -0.12
 var _height := 0.0
 var _follow_snap := false
+var _fov_kick := 0.0
+var _impact := 0.0
+var _bob_phase := 0.0
+var _bob := 0.0
+var _bob_side := 0.0
+var _shoulder := 0.0
 
 @onready var _yaw_node: Node3D = $Yaw
 @onready var _pitch_node: Node3D = $Yaw/Pitch
@@ -90,7 +106,9 @@ func _process(delta: float) -> void:
 			add_look(-stick.x * scale, -stick.y * scale * (-1.0 if invert_y else 1.0))
 
 	var frame_t := 1.0 - exp(-framing_sharpness * delta)
-	_height = lerpf(_height, pivot_height - crouch_drop, frame_t)
+	_impact = maxf(_impact - delta * _dip_sharpness(), 0.0)
+	var dip := _impact * _dip_height() * sin(clampf(_impact, 0.0, 1.0) * PI)
+	_height = lerpf(_height, pivot_height - crouch_drop - dip, frame_t)
 	if target:
 		var goal := _target_origin() + Vector3.UP * _height
 		if _follow_snap:
@@ -99,10 +117,74 @@ func _process(delta: float) -> void:
 		else:
 			global_position = global_position.lerp(goal, 1.0 - exp(-follow_sharpness * delta))
 
-	_shoulder_arm.spring_length = lerpf(_shoulder_arm.spring_length, aim_shoulder_offset if aiming else shoulder_offset, frame_t)
-	_boom_arm.spring_length = lerpf(_boom_arm.spring_length, aim_distance if aiming else distance, frame_t)
-	var goal_fov := aim_fov if aiming else (sprint_fov if sprinting else fov)
+	var shift := (tuning.sprint_shoulder_shift if tuning else 0.0) if sprinting else 0.0
+	_shoulder = lerpf(_shoulder, aim_shoulder_offset if aiming else shoulder_offset + shift, frame_t)
+	_shoulder_arm.spring_length = _shoulder
+	_boom_arm.spring_length = lerpf(_boom_arm.spring_length, aim_distance if aiming else distance,
+			frame_t)
+	var goal_fov := aim_fov if aiming else _gait_fov()
+	goal_fov += _fov_kick
+	_fov_kick = move_toward(_fov_kick, 0.0, _kick_sharpness() * delta)
 	camera.fov = lerpf(camera.fov, goal_fov, frame_t)
+	_step_bob(delta)
+
+
+## Per-gait FOV: walk -> run -> sprint, interpolated by the speed the controller reports.
+func _gait_fov() -> float:
+	if tuning == null:
+		return sprint_fov if sprinting else fov
+	var walk := tuning.fov_walk
+	var run := tuning.fov_run
+	var sprint := tuning.fov_sprint
+	var speed := maxf(gait_speed, 0.0)
+	if speed <= tuning.walk_speed:
+		return lerpf(fov, walk, clampf(speed / maxf(tuning.walk_speed, 0.1), 0.0, 1.0))
+	if speed <= tuning.run_speed:
+		return lerpf(walk, run, (speed - tuning.walk_speed)
+				/ maxf(tuning.run_speed - tuning.walk_speed, 0.1))
+	return lerpf(run, sprint, clampf((speed - tuning.run_speed)
+			/ maxf(tuning.sprint_speed - tuning.run_speed, 0.1), 0.0, 1.0))
+
+
+## A burst, a heavy landing or a scripted moment can kick the FOV out; it decays back on its own.
+func fov_kick(degrees: float) -> void:
+	_fov_kick = maxf(_fov_kick, degrees)
+
+
+## Landing impact: 0 is a hop, 1 is a bone-shaking drop.
+func impact(strength: float) -> void:
+	_impact = clampf(strength, 0.0, 1.0)
+
+
+func _dip_height() -> float:
+	return tuning.landing_dip if tuning else 0.2
+
+
+func _dip_sharpness() -> float:
+	return tuning.landing_dip_sharpness if tuning else 2.6
+
+
+func _kick_sharpness() -> float:
+	return (tuning.fov_sharpness if tuning else 6.0) * 4.0
+
+
+func _step_bob(delta: float) -> void:
+	var on := bob_enabled and (tuning == null or tuning.bob_enabled)
+	var vertical := tuning.bob_vertical if tuning else 0.03
+	var lateral := tuning.bob_lateral if tuning else 0.02
+	var frequency := tuning.bob_frequency if tuning else 1.7
+	var reference := tuning.bob_speed_reference if tuning else 4.4
+	if not on or airborne or aiming or gait_speed < 0.4:
+		_bob = lerpf(_bob, 0.0, 1.0 - exp(-8.0 * delta))
+		_bob_side = lerpf(_bob_side, 0.0, 1.0 - exp(-8.0 * delta))
+	elif not airborne:
+		var rate := clampf(gait_speed / maxf(reference, 0.1), 0.35, 2.0)
+		_bob_phase += delta * TAU * frequency * rate
+		var amp := clampf(gait_speed / maxf(reference, 0.1), 0.4, 1.6)
+		_bob = sin(_bob_phase * 2.0) * vertical * amp
+		_bob_side = cos(_bob_phase) * lateral * amp
+	camera.v_offset = _bob
+	camera.h_offset = _bob_side
 
 
 func add_look(yaw_delta: float, pitch_delta: float) -> void:

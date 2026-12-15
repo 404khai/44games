@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="CharacterDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/core/character_definition.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://scenes/characters/sentinel.tscn" id="2_scene"]
 
 [resource]
 script = ExtResource("1_def")
+model_scene = ExtResource("2_scene")
 id = &"sentinel"
 display_name = "SENTINEL"
 designation = "SN-02 // R-S CAPED FRAME"
@@ -23,4 +25,5 @@ stand_height = 1.88
 crouch_height = 1.12
 stat_mobility = 0.9
 stat_armor = 0.4
+thruster_tier = 0
 stat_range = 0.25

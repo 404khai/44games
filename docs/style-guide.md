@@ -236,10 +236,15 @@ Shared rules: particles are **geometric** (squares, lines, `+`, arcs), never org
 
 | Element | Size |
 |---|---|
-| Vault | 0.3–1.0 m obstacle → vault |
-| Mantle | 1.0–1.7 m → mantle |
-| No climb | > 1.7 m |
-| Jump gap | ≤ 2.5 m at run, ≤ 3.5 m at sprint (jump apex ≈ 1.2 m) |
+| Hurdle | 0.3–1.05 m thin obstacle (a railing) → hurdle |
+| Speed vault | ≤ 1.3 m thin obstacle, taken at ≥ 0.6 × run speed |
+| Crate vault | ≤ 1.45 m and ≤ 1.5 m deep (a crate) |
+| Window dive | opening with a 0.55–1.5 m sill and ≥ 2.3 m head; the body needs 1.0 m of capsule |
+| Mantle | ≤ 2.35 m to a standable top |
+| Ledge | 1.5–2.55 m above the feet → grab, hang, shimmy, pull up |
+| Climb | flagged surfaces only (`ClimbSurface`), ≤ 3.4 m per attach |
+| Jump gap | ≤ 3.3 m at run, ≤ 5.2 m at sprint (jump apex ≈ 1.27 m) |
+| Burst gap | ≤ 8.0 m (thruster burst adds ≈ 6.9 m of height and ≈ 3.2 m of travel) |
 | Door | 2.6 m wide × 3.0 m high |
 | Corridor | ≥ 3 m wide, ceiling ≥ 4 m (the camera needs room) |
 | Cover | low 1.0 m, high 1.6 m |

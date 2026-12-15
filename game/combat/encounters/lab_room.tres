@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="EncounterDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/encounter_definition.gd" id="1_def"]
+[ext_resource type="Resource" path="res://combat/archetypes/scout.tres" id="2_scout"]
+[ext_resource type="Resource" path="res://combat/archetypes/gunner.tres" id="3_gunner"]
+[ext_resource type="Resource" path="res://combat/archetypes/marksman.tres" id="4_marksman"]
+[ext_resource type="Resource" path="res://combat/archetypes/id_officer.tres" id="5_officer"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"lab-room"
+display_name = "COMBAT LAB"
+budget = 8
+max_alive = 6
+reinforcement_budget = 3
+waves = Array[Dictionary]([{
+"archetype": ExtResource("2_scout"),
+"count": 1,
+"cost": 1,
+"delay": 0.0
+}, {
+"archetype": ExtResource("3_gunner"),
+"count": 1,
+"cost": 2,
+"delay": 0.0
+}, {
+"archetype": ExtResource("4_marksman"),
+"count": 1,
+"cost": 2,
+"delay": 0.0
+}, {
+"archetype": ExtResource("5_officer"),
+"count": 1,
+"cost": 2,
+"delay": 0.0
+}])
+hard_waves = Array[Dictionary]([{
+"archetype": ExtResource("2_scout"),
+"count": 2,
+"cost": 1,
+"delay": 0.0
+}, {
+"archetype": ExtResource("3_gunner"),
+"count": 1,
+"cost": 2,
+"delay": 0.0
+}, {
+"archetype": ExtResource("4_marksman"),
+"count": 2,
+"cost": 2,
+"delay": 0.0
+}, {
+"archetype": ExtResource("5_officer"),
+"count": 1,
+"cost": 2,
+"delay": 0.0
+}])
+reinforcements = Array[Dictionary]([{
+"archetype": ExtResource("2_scout"),
+"count": 2
+}])
