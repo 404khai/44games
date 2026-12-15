@@ -138,7 +138,7 @@ if [ "$SIGN" = "1" ]; then
 fi
 
 say "package"
-COMMIT=$(git -C "$ROOT" rev-parse --short HEAD)
+COMMIT="${COMMIT:-$(git -C "$ROOT" rev-parse --short HEAD)}"
 sed -e "s/@COMMIT@/$COMMIT/" -e "s/@DATE@/$(date -u +%Y-%m-%d)/" \
 	"$ROOT/packaging/macos/README.txt" >"$OUT/README.txt"
 install -m755 "$ROOT/packaging/macos/PLAY.command" "$OUT/PLAY.command"
