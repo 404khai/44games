@@ -20,6 +20,7 @@ func build(with_terrain: IslandTerrain, builder: RoomBuilder) -> Dictionary:
 	_drop_zone()
 	_landmarks()
 	_wayfinding()
+	_sightline_landmarks()
 	_marsh_crossing()
 	_facility_approach()
 	_extraction()
@@ -75,6 +76,26 @@ func _basalt(value: float) -> StandardMaterial3D:
 	mat.metallic = 0.0
 	mat.specular = 0.5
 	return mat
+
+
+## Emissive pylons on the drop sightline: from the landing pad the player has to read the route
+## through the haze before anything else is in view, so the ridge crest carries a lit mast and the
+## second ridge answers it. Style guide §8.3: every vista needs one landmark in signal colour.
+func _sightline_landmarks() -> void:
+	# Heights are chosen against the drop viewpoint: the ground falls away from the pad, so a mast
+	# only breaks the skyline from 130 m out at 26 m tall. The near mast is the exception: it stands
+	# on the plateau edge and reads against the ridge instead.
+	var pylons := [
+		[Vector2(-86.0, -150.0), 10.0, Color("C8FF1E")],
+		[Vector2(-88.0, -64.0), 24.0, Color("C8FF1E")],
+		[Vector2(-46.0, -28.0), 30.0, Color("22E0D6")],
+		[Vector2(24.0, 8.0), 26.0, Color("C8FF1E")],
+	]
+	for p in pylons:
+		var base: Vector3 = _ground(p[0].x, p[0].y)
+		# The head is oversized on purpose: a 0.9 m lamp at 100 m through this haze is a couple of
+		# pixels, so the sightline markers carry a 3 m emissive plate instead.
+		_beacon(base, float(p[1]), p[2], 3.0)
 
 
 func _drop_zone() -> void:
@@ -291,7 +312,7 @@ func _load_mesh(path: String, node_name: String) -> Mesh:
 # --- emissive helpers ----------------------------------------------------------------------------
 
 ## A beacon mast: stacked slabs with a glowing core, readable through fog from a long way out.
-func _beacon(base: Vector3, height: float, colour: Color) -> void:
+func _beacon(base: Vector3, height: float, colour: Color, head_scale := 1.0) -> void:
 	var mast := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.34, height, 0.34)
@@ -315,7 +336,7 @@ func _beacon(base: Vector3, height: float, colour: Color) -> void:
 
 	var head := MeshInstance3D.new()
 	var head_mesh := BoxMesh.new()
-	head_mesh.size = Vector3(0.9, 0.22, 0.9)
+	head_mesh.size = Vector3(0.9, 0.22, 0.9) * head_scale
 	head.mesh = head_mesh
 	head.position = base + Vector3(0, height, 0)
 	head.material_override = _glow(colour, 4.0)
