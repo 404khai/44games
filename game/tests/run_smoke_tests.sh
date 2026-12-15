@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# CI-style check: import, open the project in the editor, then run the smoke + controller suite.
+# CI-style check: import, open the project in the editor, then run the smoke + controller suite,
+# the movement (parkour) suite, the level smoke and the audio suite.
 # Fails on any ERROR / WARNING line from Godot or on a failed check.
 set -uo pipefail
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
@@ -35,9 +36,11 @@ step() {
 step import no-gate --import
 step editor gate --editor --quit
 step smoke gate res://tests/smoke_test.tscn
+step movement gate res://tests/movement_test.tscn
 step levels gate res://levels/tests/level_smoke.tscn
 step audio gate res://tests/audio_test.tscn
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
+grep -E "^  FAIL|^movement checks:|^MOVEMENT" "$LOG_DIR/movement.log"
 grep -E "^  FAIL|^checks:|^LEVEL SMOKE" "$LOG_DIR/levels.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"

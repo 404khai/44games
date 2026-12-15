@@ -18,10 +18,13 @@ game/
     ui/                     main_menu, character_select, hud, pause_menu
   scripts/
     core/                   game_state.gd (autoload "Game"), character_definition.gd
-    player/                 third_person_character.gd, shoulder_camera.gd, placeholder_model.gd
+    player/                 third_person_character.gd, shoulder_camera.gd, placeholder_model.gd,
+                            movement_tuning.gd, parkour/ (probe, ledge, traversal, climb surface)
+  movement/                 default_tuning.tres (every movement number; see movement-tuning.md)
     levels/ ui/
   ui/theme/ ui/shaders/     drop_theme.tres, menu backdrop + hazard stripe shaders
-  tests/                    smoke_test.tscn + run_smoke_tests.sh
+  tests/                    smoke_test.tscn, movement_test.tscn + run_smoke_tests.sh
+  scenes/tests/             movement_gym.tscn (the parkour gym, 12 stations)
   tools/                    bootstrap builders (theme, input map, presets, graybox) and capture
 art/blender/  art/scripts/  Blender sources and build/export scripts
 docs/                       style-guide.md, style-refs/, this file
@@ -33,11 +36,20 @@ docs/                       style-guide.md, style-refs/, this file
 game/tests/run_smoke_tests.sh
 ```
 
-The script imports the project, opens it in the editor headless (`--editor --quit`), and runs `tests/smoke_test.tscn`. That scene does three things:
+The script imports the project, opens it in the editor headless (`--editor --quit`), then runs
+`tests/smoke_test.tscn`, `tests/movement_test.tscn`, `levels/tests/level_smoke.tscn` and
+`tests/audio_test.tscn`. `smoke_test.tscn` does three things:
 
 - Loads every script, resource and shader.
 - Runs every scene for 20 frames.
 - Drives the controller in the graybox: run, sprint, walk toggle, jump, crouch, aim, vault 0.5 m, mantle 1.6 m, refuse a 3 m wall, camera collision, combat action signals, runner swap, and preset cycling.
+
+`movement_test.tscn` is the parkour suite: it walks the movement gym's stations and asserts that each
+traversal move fires on the geometry it belongs to and is refused on the geometry it does not,
+that ledges are found on the kit-built walls and catwalks, that a burst adds measurable height and
+distance (and crosses a 6.2 m rooftop gap), that stamina ends infinite sprint, that a slide keeps its
+momentum, and that no scripted move can outlive its watchdog. Its checks and numbers are listed in
+[movement-tuning.md](movement-tuning.md).
 
 The run fails on any engine or script error or warning, or on any failed check. Set `GODOT=/path/to/Godot` to use another binary.
 
@@ -78,6 +90,56 @@ The controller (`ThirdPersonCharacter`) doesn't depend on any particular charact
 5. **Optional hooks.** A model may implement `apply_definition(def)`, `set_height(h)` and `set_crouch_amount(t)`. The placeholder uses all three.
 
 Character select lists `Game.characters` (in `scripts/core/game_state.gd`), so adding a runner means adding its `.tres` to that array.
+
+## Movement system
+
+The controller is a full parkour controller. One button (`jump`) covers contextual traversal, and
+the geometry in front of the runner decides which move plays:
+
+| Press | What happens |
+|---|---|
+| jump on the ground with a stick into an obstacle | hurdle / speed vault / crate vault / window dive / mantle, whichever the probe measured |
+| jump on the ground in the open | a normal jump |
+| jump in the air with a charge | thruster burst (once per airtime, recharges on the ground) |
+| jump while falling beside a lip | nothing: the ledge is grabbed automatically and then jump pulls up or vaults over |
+| jump while hanging | pull-up (no stick) or vault-up (stick forward) |
+| jump while climbing / on a ladder | push off the wall |
+| jump while wall sliding | wall jump |
+| crouch at sprint speed | slide, keeping momentum; crouch again drops out |
+| crouch while hanging | drop |
+| walk into a flagged climbable surface or a ladder | attach and climb |
+
+A press is never eaten: a second press inside `vault_cancel_time` takes a vault back into a jump, and
+a refused probe always falls through to the normal jump.
+
+Module layout:
+
+- `player/movement_tuning.gd` + `movement/default_tuning.tres`: every number, published in
+  [movement-tuning.md](movement-tuning.md). Designers edit the resource, not the code.
+- `player/parkour/obstacle_probe.gd`: measures the obstacle (height, depth, head clearance, landing
+  space) and classifies the move. `player/parkour/ledge_probe.gd`: the same for lips.
+- `player/parkour/parkour_traversal.gd`: the scripted moves and their watchdog.
+- `player/parkour/climb_surface.gd`: an `Area3D` that flags a wall, pipe run or ladder as climbable.
+  Drop one in front of the geometry, or set `meta("climb", ...)` on a collider.
+
+Extra signals over the original contract: `traversal_started(move)`, `traversal_finished(move,
+exit_speed)`, `ledge_grabbed(height)`, `thruster_fired(tier, charges_left)`, `sprint_changed(active,
+stamina)`, `stamina_changed(stamina, maximum)`, `slid(speed)`, `wall_jumped(count)`,
+`hard_landing(speed)`, `climbed(kind)`. `locomotion_state_changed` also reports `slide`, `hang`,
+`climb`, `ladder`, `dive`, `wall_slide` and `burst`. The AnimationTree hook gained optional
+`sliding`, `hanging`, `climbing` and `bursting` condition parameters (missing ones are skipped, so
+the existing animation trees are unaffected).
+
+`get_stamina_ratio()`, `thruster_charges`, `thruster_exhaust` and `last_landing_safe` are the reads
+combat, HUD and VFX need. `reset_movement_state()` clears every transient state (respawns, tests).
+
+Gyms and captures: `scenes/tests/movement_gym.tscn` (built by `tools/build_movement_gym.gd`) holds a
+station for every mechanic, with named `Marker3D` approach points for the tests and a 45 m sprint
+lane. `tools/movement_capture.tscn` renders station stills and scripted traversal reels:
+
+```sh
+godot --path game --resolution 1600x900 res://tools/movement_capture.tscn -- --out /tmp/gym [--only stills|reel]
+```
 
 ## Lighting presets
 
