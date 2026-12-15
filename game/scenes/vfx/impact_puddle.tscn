@@ -80,11 +80,11 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="QuadMesh" id="QuadMesh_v1pro"]
 size = Vector2(0.12, 0.28)
 
-[node name="impact_puddle" type="Node3D" unique_id=1910099002]
+[node name="impact_puddle" type="Node3D" unique_id=384183848]
 script = ExtResource("1_etr6t")
 duration = 0.7
 
-[node name="Streaks" type="GPUParticles3D" parent="." unique_id=540543698]
+[node name="Streaks" type="GPUParticles3D" parent="." unique_id=1228186474]
 material_override = SubResource("ShaderMaterial_hrg5b")
 cast_shadow = 0
 emitting = false
@@ -99,7 +99,7 @@ transform_align = 2
 process_material = SubResource("ParticleProcessMaterial_n4f44")
 draw_pass_1 = SubResource("QuadMesh_c0ttj")
 
-[node name="Mist" type="GPUParticles3D" parent="." unique_id=727869831]
+[node name="Mist" type="GPUParticles3D" parent="." unique_id=1264659539]
 material_override = SubResource("ShaderMaterial_gmdc3")
 cast_shadow = 0
 emitting = false

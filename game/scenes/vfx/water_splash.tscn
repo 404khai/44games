@@ -95,12 +95,12 @@ shader_parameter/softness = null
 size = Vector2(0.9, 0.9)
 orientation = 1
 
-[node name="WaterSplash" type="Node3D" unique_id=1799999491]
+[node name="WaterSplash" type="Node3D" unique_id=201054383]
 script = ExtResource("1_krykt")
 ring_reach = 2.2
 duration = 0.8
 
-[node name="Streaks" type="GPUParticles3D" parent="." unique_id=1821920061]
+[node name="Streaks" type="GPUParticles3D" parent="." unique_id=1490827243]
 material_override = SubResource("ShaderMaterial_rf6ef")
 cast_shadow = 0
 emitting = false
@@ -115,7 +115,7 @@ transform_align = 2
 process_material = SubResource("ParticleProcessMaterial_xpx1t")
 draw_pass_1 = SubResource("QuadMesh_1f4kj")
 
-[node name="Mist" type="GPUParticles3D" parent="." unique_id=41230587]
+[node name="Mist" type="GPUParticles3D" parent="." unique_id=272345717]
 material_override = SubResource("ShaderMaterial_0q2r7")
 cast_shadow = 0
 emitting = false
@@ -128,7 +128,7 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_ocxbq")
 draw_pass_1 = SubResource("QuadMesh_wvyex")
 
-[node name="Ring" type="MeshInstance3D" parent="." unique_id=677236055]
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=626022087]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 material_override = SubResource("ShaderMaterial_qs3xg")
 cast_shadow = 0
