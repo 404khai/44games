@@ -77,6 +77,9 @@ def cape_panel(side, s_sign):
     ys = [0.155, 0.395, 0.635, 0.875]
     for ch, yf in zip("UESC", ys):
         ink_text((W*0.60, H*yf), ch, big, (1.70, 1.02))
+    # second, huge UESC column down the FRONT edge of the cape (visible from the front view)
+    for ch, yf in zip("UESC", ys):
+        ink_text((W*0.945, H*yf), ch, get_font(560, bold=True), (1.55, 0.92))
 
     # Back glyph: chunky mirrored double-hook "psi" on the spine side
     cx, cy = W*0.150, H*0.575
@@ -115,6 +118,10 @@ def cape_panel(side, s_sign):
     t0158 = t0158.resize((int(300*1.5), 96), Image.LANCZOS)
     img.paste(t0158, (int(W*0.74-t0158.width/2), int(H*0.195)), t0158)
     d.rectangle([int(W*0.30), int(H*0.905), int(W*0.47), int(H*0.965)], fill=PALE_YELLOW)
+    # front-edge hem furniture: white glyph + yellow square cluster (reference front view)
+    feng(int(W*0.845), int(H*0.80), 300, 220, WHITE)
+    badge(int(W*0.80), int(H*0.62), 104)
+    d.rectangle([int(W*0.90), int(H*0.90), int(W*0.985), int(H*0.955)], fill=PALE_YELLOW)
     for dy in (0.75, 0.80, 0.85, 0.90, 0.95):
         d.rectangle([int(W*0.435), int(H*dy), int(W*0.465), int(H*(dy+0.025))], fill=WHITE)
 
@@ -133,8 +140,12 @@ def helmet():
     d = ImageDraw.Draw(img)
     crown = int(H*0.42)
     d.rectangle([0, 0, W, crown], fill=SILVER)
-    for xf in (0.12, 0.22, 0.34, 0.66, 0.78, 0.88):
-        d.line([(int(W*xf), 0), (int(W*xf), crown)], fill=CHARCOAL, width=5)
+    # vertical black / cobalt stripe banding over the dome (reference helmet)
+    for xf, wf, col in ((0.055, 0.020, CHARCOAL), (0.125, 0.016, COBALT), (0.175, 0.012, CHARCOAL),
+                        (0.235, 0.014, COBALT), (0.302, 0.010, CHARCOAL), (0.360, 0.018, COBALT),
+                        (0.640, 0.018, COBALT), (0.698, 0.010, CHARCOAL), (0.765, 0.014, COBALT),
+                        (0.825, 0.012, CHARCOAL), (0.875, 0.016, COBALT), (0.945, 0.020, CHARCOAL)):
+        d.rectangle([int(W*xf), 0, int(W*(xf+wf)), crown], fill=col)
     d.line([(0, crown), (W, crown)], fill=CHARCOAL, width=6)
     d.polygon([(int(W*0.15), crown), (int(W*0.23), int(H*0.30)),
                (int(W*0.77), int(H*0.30)), (int(W*0.85), crown),
@@ -297,7 +308,17 @@ def torso():
     d.rectangle([x0, y0, x1, y1], fill=DARK_NAVY)
     ctext(d, (x0+256, y0+300), "A", get_font(118, bold=True), SILVER)
 
-    d.rectangle(tb(1, 3), fill=COBALT)
+    # (1,3) shoulder-armour pixel glyph: 5x5 checker with a bold glyph core
+    x0, y0, x1, y1 = tb(1, 3)
+    d.rectangle([x0, y0, x1, y1], fill=DARK_NAVY)
+    cs = 74
+    px0 = x0 + (T - 5*cs)//2
+    py0 = y0 + (T - 5*cs)//2
+    pat = [[0,1,1,1,0],[1,0,1,0,1],[1,1,0,1,1],[1,0,1,0,1],[0,1,1,1,0]]
+    for r_, row_ in enumerate(pat):
+        for c_, bit in enumerate(row_):
+            if bit:
+                d.rectangle([px0+c_*cs, py0+r_*cs, px0+(c_+1)*cs, py0+(r_+1)*cs], fill=SILVER)
     d.rectangle(tb(2, 3), fill=DARK_NAVY)
     d.rectangle(tb(3, 3), fill=CHARCOAL)
     return img, None

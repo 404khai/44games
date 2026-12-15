@@ -136,7 +136,7 @@ for side, s in (("Left", 1.0), ("Right", -1.0)):
     ab(f"{side}Foot", (s*0.156,0.008,ANK_Z), (s*0.156,-0.075,0.050), f"{side}LowerLeg", True)
     ab(f"{side}Toes", (s*0.156,-0.075,0.050), (s*0.156,-0.158,0.050), f"{side}Foot", True)
 
-CAPE_HEM = 0.557
+CAPE_HEM = 0.512
 for tag, s in (("L", 1.0), ("R", -1.0)):
     inn = [(s*0.095,0.128,1.560), (s*0.120,0.150,1.300), (s*0.148,0.172,1.040),
            (s*0.176,0.194,0.790), (s*0.204,0.216,CAPE_HEM)]
@@ -254,7 +254,87 @@ for v in cur.data.vertices:
     elif zz >= 1.06: w = (zz-1.06)/0.18; vg_s.add([v.index], w, 'REPLACE'); vg_h.add([v.index], 1-w, 'REPLACE')
     else:            vg_h.add([v.index], 1.0, 'REPLACE')
 
+def uvsp(nm, mat, bone, r=1.0, loc=(0,0,0), scale=(1,1,1), useg=40, vseg=24, smooth=True, uvfn=None):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=useg, v_segments=vseg, radius=r)
+    if uvfn:
+        uvl = bm.loops.layers.uv.new("UVMap")
+        for v in bm.verts:
+            v.co = Vector((v.co.x*scale[0], v.co.y*scale[1], v.co.z*scale[2]))
+        for f in bm.faces:
+            fc = f.calc_center_median()
+            for lp in f.loops:
+                uvfn(lp, lp.vert.co, uvl, fc)
+    else:
+        for v in bm.verts:
+            v.co = Vector((v.co.x*scale[0], v.co.y*scale[1], v.co.z*scale[2]))
+    bmesh.ops.translate(bm, verts=bm.verts, vec=Vector(loc))
+    return finish(nm, bm, mat, bone, bevel=0.0, smooth=smooth)
+
+def helmet_uv(lp, co, uvl, fc):
+    p = Vector((co.x, co.y, co.z-1.812))
+    ang = math.atan2(p.x, -p.y)
+    u = (ang/(2*math.pi)) % 1.0
+    if u < 0.02 or u > 0.98:
+        u = 0.0 if fc.x >= 0 else 1.0
+    elif fc.y < 0 and fc.x < 0 and u < 0.2: u = 1.0
+    elif fc.y < 0 and fc.x > 0 and u > 0.8: u = 0.0
+    lp[uvl].uv = (u, max(0.01, min(0.99, (co.z-1.812)/0.105*0.5+0.5)))
+
+
 # ---------------------------------------------------------------------
+
+def box(nm, mat, bone, c, d, bev=0.003, rot=(0,0,0), tiles=None, solid=(3,3,4)):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    sx, sy, sz = d
+    bmesh.ops.transform(bm, matrix=Matrix.Diagonal((sx, sy, sz, 1.0)), verts=bm.verts)
+    uvl = bm.loops.layers.uv.new("UVMap")
+    u0s, v0s, u1s, v1s = tile_uv(*solid)
+    tiles = tiles or {}
+    for f in bm.faces:
+        n = f.normal
+        key = ('-Y' if n.y < -0.5 else '+Y' if n.y > 0.5 else '-X' if n.x < -0.5 else
+               '+X' if n.x > 0.5 else '+Z' if n.z > 0.5 else '-Z')
+        if key in tiles:
+            c_, r_, flip = tiles[key]
+            u0, v0, u1, v1 = tile_uv(c_, r_)
+            for lp in f.loops:
+                co = lp.vert.co
+                if key == '-Y': pu, pv = co.x/sx+0.5, co.z/sz+0.5
+                elif key == '+Y': pu, pv = -co.x/sx+0.5, co.z/sz+0.5
+                elif key == '-X': pu, pv = -co.y/sy+0.5, co.z/sz+0.5
+                elif key == '+X': pu, pv = co.y/sy+0.5, co.z/sz+0.5
+                elif key == '+Z': pu, pv = co.x/sx+0.5, co.y/sy+0.5
+                else: pu, pv = co.x/sx+0.5, -co.y/sy+0.5
+                if flip: pu = 1.0-pu
+                lp[uvl].uv = (u0+pu*(u1-u0), v0+pv*(v1-v0))
+        else:
+            for lp in f.loops:
+                lp[uvl].uv = (u0s+0.005, v1s-0.005)
+    rm = Euler(rot, 'XYZ').to_matrix().to_4x4()
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(c) @ rm, verts=bm.verts)
+    return finish(nm, bm, mat, bone, bevel=bev)
+
+box("Sentinel_Visor", M_BLACK, "Head", (0, -0.070, 1.784), (0.076, 0.014, 0.090), 0.002)
+bm = bmesh.new(); yp = -0.079; cz = 1.786
+def cyl(nm, mat, bone, c, r, d, rot=(0,0,0), segs=18, bev=0.0015, smooth=True):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=r, radius2=r,
+                          depth=d, matrix=Matrix.Translation(c) @ Euler(rot, 'XYZ').to_matrix().to_4x4())
+    return finish(nm, bm, mat, bone, bevel=bev, smooth=smooth)
+
+cyl("Sentinel_Respirator", M_BLACK, "Head", (0, -0.096, 1.694), 0.017, 0.062, (math.radians(46), 0, 0))
+cyl("Sentinel_RespiratorRing", M_JOINT_G, "Head", (0, -0.120, 1.670), 0.011, 0.008, (math.radians(46), 0, 0))
+box("Sentinel_ChinPlate", M_TORSO_T, "Head", (0, -0.060, 1.658), (0.092, 0.030, 0.030), 0.0025, tiles={'-Y': (1, 2, False)})
+
+# side head rig pods + lower bridge so the rear ABD stripe stays clear
+for tag, hs in (("L", 1.0), ("R", -1.0)):
+    box(f"Sentinel_HeadPod_{tag}", M_BLACK, "Head", (hs*0.058, 0.104, 1.800), (0.026, 0.054, 0.140), 0.0025)
+    box(f"Sentinel_HeadPodArm_{tag}", M_BLACK, "Head", (hs*0.066, 0.066, 1.788), (0.022, 0.046, 0.052), 0.002)
+    cyl(f"Sentinel_HeadPodLens_{tag}", M_JOINT_G, "Head", (hs*0.058, 0.116, 1.854), 0.009, 0.032, (0, math.radians(90), 0), 16)
+box("Sentinel_HeadBridge", M_BLACK, "Head", (0, 0.098, 1.734), (0.116, 0.038, 0.026), 0.002)
+
+
 # WRAPPED ARMOUR PLATES (sit into the cuirass, follow its curvature)
 # ---------------------------------------------------------------------
 def tile_uv(col_, row_, grid=4, pad=0.006):
@@ -312,6 +392,25 @@ wrap_plate("Sentinel_Strap_R", 1.545, 1.596, 0.270, 0.930, (3,0), "UpperChest", 
 wrap_plate("Sentinel_Strap_L", 1.545, 1.596, -0.930, -0.270, (3,0), "UpperChest", M_TORSO_T, thick=0.012)
 wrap_plate("Sentinel_Ribs_R", 1.240, 1.362, 0.255, 1.020, (2,2), "Chest", M_TORSO_T, thick=0.014)
 wrap_plate("Sentinel_Ribs_L", 1.240, 1.362, -1.020, -0.255, (2,2), "Chest", M_TORSO_T, thick=0.014)
+# shoulder pauldrons carrying the pixel glyph, seated on the yoke
+for side, s_ in (("Left", 1.0), ("Right", -1.0)):
+    box(f"Sentinel_Pauldron_{side}", M_TORSO_T, "UpperChest", (s_*0.170, 0.002, 1.586),
+        (0.104, 0.100, 0.040), 0.006, rot=(0, math.radians(-s_*10), 0),
+        tiles={'-Y': (1, 3, False), '+Z': (1, 3, False)}, solid=(3, 3, 4))
+# small code tiles and marker squares dotted over the chest, as in the reference
+box("Sentinel_CodeTile_R", M_TORSO_T, "UpperChest", (-0.168, -0.062, 1.404), (0.040, 0.016, 0.030), 0.002,
+    tiles={'-Y': (1, 0, False)})
+box("Sentinel_CodeTile_L", M_TORSO_T, "UpperChest", (0.168, -0.062, 1.404), (0.040, 0.016, 0.030), 0.002,
+    tiles={'-Y': (1, 0, True)})
+for i, (mx, mz) in enumerate(((-0.052, 1.522), (0.052, 1.522), (-0.150, 1.330), (0.150, 1.330), (0.0, 1.216))):
+    box(f"Sentinel_MarkerSquare_{i}", M_TORSO_T, "UpperChest" if mz > 1.43 else "Chest",
+        (mx, -0.062 - (0.02 if abs(mx) > 0.14 else 0.0), mz), (0.026, 0.014, 0.026), 0.0015,
+        tiles={'-Y': (2, 1, False)})
+# T-mark plates flanking the top of the chest
+for side, s_ in (("L", 1.0), ("R", -1.0)):
+    box(f"Sentinel_TMark_{side}", M_TORSO_T, "UpperChest", (s_*0.062, -0.104, 1.556),
+        (0.048, 0.016, 0.040), 0.002, tiles={'-Y': (3, 0, False)})
+
 # abdomen: three glossy black segmented bands
 for i, (za, zb) in enumerate(((1.150, 1.232), (1.062, 1.146))):
     wrap_plate(f"Sentinel_Abdomen_{i}", za, zb, -1.05, 1.05, (3,3), "Spine", M_BLACK2, thick=0.011, bevel=0.005)
@@ -335,33 +434,6 @@ print("cuirass + wrapped plates built")
 # ---------------------------------------------------------------------
 # HEAD: shorter neck, helmet seated as in the reference
 # ---------------------------------------------------------------------
-def uvsp(nm, mat, bone, r=1.0, loc=(0,0,0), scale=(1,1,1), useg=40, vseg=24, smooth=True, uvfn=None):
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=useg, v_segments=vseg, radius=r)
-    if uvfn:
-        uvl = bm.loops.layers.uv.new("UVMap")
-        for v in bm.verts:
-            v.co = Vector((v.co.x*scale[0], v.co.y*scale[1], v.co.z*scale[2]))
-        for f in bm.faces:
-            fc = f.calc_center_median()
-            for lp in f.loops:
-                uvfn(lp, lp.vert.co, uvl, fc)
-    else:
-        for v in bm.verts:
-            v.co = Vector((v.co.x*scale[0], v.co.y*scale[1], v.co.z*scale[2]))
-    bmesh.ops.translate(bm, verts=bm.verts, vec=Vector(loc))
-    return finish(nm, bm, mat, bone, bevel=0.0, smooth=smooth)
-
-def helmet_uv(lp, co, uvl, fc):
-    p = Vector((co.x, co.y, co.z-1.812))
-    ang = math.atan2(p.x, -p.y)
-    u = (ang/(2*math.pi)) % 1.0
-    if u < 0.02 or u > 0.98:
-        u = 0.0 if fc.x >= 0 else 1.0
-    elif fc.y < 0 and fc.x < 0 and u < 0.2: u = 1.0
-    elif fc.y < 0 and fc.x > 0 and u > 0.8: u = 0.0
-    lp[uvl].uv = (u, max(0.01, min(0.99, (co.z-1.812)/0.105*0.5+0.5)))
-
 bmh = bmesh.new()
 bmesh.ops.create_uvsphere(bmh, u_segments=48, v_segments=28, radius=1.0)
 for v in bmh.verts:
@@ -369,7 +441,7 @@ for v in bmh.verts:
     taper = 1.0 if z >= 0 else (0.80+0.20*(1.0+z))
     if y < -0.52 and -0.45 < z < 0.36:
         y = -0.52 + (y+0.52)*0.30
-    v.co = Vector((x*0.081*taper, y*0.097*taper, 1.782+z*0.112))
+    v.co = Vector((x*0.074*taper, y*0.090*taper, 1.780+z*0.126))
 uvl = bmh.loops.layers.uv.new("UVMap")
 for f in bmh.faces:
     fc = f.calc_center_median()
@@ -401,65 +473,15 @@ loft_circle("Sentinel_Neck", M_BLACK2, "Neck", 1.628, 1.724, 0.056, 0.050, segs=
 loft_circle("Sentinel_Gorget", M_NAVY, "UpperChest", 1.596, 1.664, 0.104, 0.070, segs=28, yscale=0.88)
 
 # front visor recess + glowing face glyph + respirator + chin plate
-def box(nm, mat, bone, c, d, bev=0.003, rot=(0,0,0), tiles=None, solid=(3,3,4)):
-    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
-    sx, sy, sz = d
-    bmesh.ops.transform(bm, matrix=Matrix.Diagonal((sx, sy, sz, 1.0)), verts=bm.verts)
-    uvl = bm.loops.layers.uv.new("UVMap")
-    u0s, v0s, u1s, v1s = tile_uv(*solid)
-    tiles = tiles or {}
-    for f in bm.faces:
-        n = f.normal
-        key = ('-Y' if n.y < -0.5 else '+Y' if n.y > 0.5 else '-X' if n.x < -0.5 else
-               '+X' if n.x > 0.5 else '+Z' if n.z > 0.5 else '-Z')
-        if key in tiles:
-            c_, r_, flip = tiles[key]
-            u0, v0, u1, v1 = tile_uv(c_, r_)
-            for lp in f.loops:
-                co = lp.vert.co
-                if key == '-Y': pu, pv = co.x/sx+0.5, co.z/sz+0.5
-                elif key == '+Y': pu, pv = -co.x/sx+0.5, co.z/sz+0.5
-                elif key == '-X': pu, pv = -co.y/sy+0.5, co.z/sz+0.5
-                elif key == '+X': pu, pv = co.y/sy+0.5, co.z/sz+0.5
-                elif key == '+Z': pu, pv = co.x/sx+0.5, co.y/sy+0.5
-                else: pu, pv = co.x/sx+0.5, -co.y/sy+0.5
-                if flip: pu = 1.0-pu
-                lp[uvl].uv = (u0+pu*(u1-u0), v0+pv*(v1-v0))
-        else:
-            for lp in f.loops:
-                lp[uvl].uv = (u0s+0.005, v1s-0.005)
-    rm = Euler(rot, 'XYZ').to_matrix().to_4x4()
-    bmesh.ops.transform(bm, matrix=Matrix.Translation(c) @ rm, verts=bm.verts)
-    return finish(nm, bm, mat, bone, bevel=bev)
-
-box("Sentinel_Visor", M_BLACK, "Head", (0, -0.076, 1.780), (0.088, 0.016, 0.104), 0.002)
-bm = bmesh.new(); yp = -0.086; cz = 1.780
 def bar(cx, czb, w, h, dep=0.0030):
     bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, yp, czb)) @ Matrix.Diagonal((w, dep, h, 1.0)))
-fw, fh, ft = 0.082, 0.096, 0.0034
+fw, fh, ft = 0.062, 0.074, 0.0030
 bar(0, cz+fh/2, fw+ft, ft); bar(0, cz-fh/2, fw+ft, ft)
 bar(-fw/2, cz, ft, fh); bar(+fw/2, cz, ft, fh)
-bar(0, cz-fh/2-0.014, ft*1.15, 0.028)
-bar(0, cz+0.002, 0.013, 0.080, 0.0040); bar(0, cz+0.026, 0.062, 0.0115, 0.0040)
-bar(0, cz+0.003, 0.046, 0.0115, 0.0040); bar(0, cz-0.021, 0.066, 0.0125, 0.0040)
+bar(0, cz-fh/2-0.012, ft*1.15, 0.024)
+bar(0, cz+0.002, 0.011, 0.062, 0.0038); bar(0, cz+0.020, 0.048, 0.0100, 0.0038)
+bar(0, cz+0.002, 0.036, 0.0100, 0.0038); bar(0, cz-0.017, 0.052, 0.0110, 0.0038)
 finish("Sentinel_FaceGlyph", bm, M_REDGLOW, "Head", bevel=0.0003)
-
-def cyl(nm, mat, bone, c, r, d, rot=(0,0,0), segs=18, bev=0.0015, smooth=True):
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=r, radius2=r,
-                          depth=d, matrix=Matrix.Translation(c) @ Euler(rot, 'XYZ').to_matrix().to_4x4())
-    return finish(nm, bm, mat, bone, bevel=bev, smooth=smooth)
-
-cyl("Sentinel_Respirator", M_BLACK, "Head", (0, -0.096, 1.694), 0.017, 0.062, (math.radians(46), 0, 0))
-cyl("Sentinel_RespiratorRing", M_JOINT_G, "Head", (0, -0.120, 1.670), 0.011, 0.008, (math.radians(46), 0, 0))
-box("Sentinel_ChinPlate", M_TORSO_T, "Head", (0, -0.060, 1.658), (0.092, 0.030, 0.030), 0.0025, tiles={'-Y': (1, 2, False)})
-
-# side head rig pods + lower bridge so the rear ABD stripe stays clear
-for tag, hs in (("L", 1.0), ("R", -1.0)):
-    box(f"Sentinel_HeadPod_{tag}", M_BLACK, "Head", (hs*0.058, 0.104, 1.800), (0.026, 0.054, 0.140), 0.0025)
-    box(f"Sentinel_HeadPodArm_{tag}", M_BLACK, "Head", (hs*0.066, 0.066, 1.788), (0.022, 0.046, 0.052), 0.002)
-    cyl(f"Sentinel_HeadPodLens_{tag}", M_JOINT_G, "Head", (hs*0.058, 0.116, 1.854), 0.009, 0.032, (0, math.radians(90), 0), 16)
-box("Sentinel_HeadBridge", M_BLACK, "Head", (0, 0.098, 1.734), (0.116, 0.038, 0.026), 0.002)
 
 # ---------------------------------------------------------------------
 # JOINTS THAT STAY CLOSED: a ball centred exactly on each pivot, plus
@@ -472,12 +494,12 @@ def joint_ball(nm, bone, pivot, r, mat=M_JOINT, scale=(1, 1, 1)):
 
 joint_ball("Joint_Shoulder_L", "LeftUpperArm", (0.212, 0, SH_Z), 0.040, M_BLACK2)
 joint_ball("Joint_Shoulder_R", "RightUpperArm", (-0.212, 0, SH_Z), 0.040, M_BLACK2)
-joint_ball("Joint_Elbow_L", "LeftLowerArm", (0.490, 0, SH_Z), 0.033, M_BLACK2)
-joint_ball("Joint_Elbow_R", "RightLowerArm", (-0.490, 0, SH_Z), 0.033, M_BLACK2)
+joint_ball("Joint_Elbow_L", "LeftLowerArm", (0.490, 0, SH_Z), 0.043, M_BLACK2)
+joint_ball("Joint_Elbow_R", "RightLowerArm", (-0.490, 0, SH_Z), 0.043, M_BLACK2)
 joint_ball("Joint_Wrist_L", "LeftHand", (0.760, 0, SH_Z), 0.030, M_JOINT)
 joint_ball("Joint_Wrist_R", "RightHand", (-0.760, 0, SH_Z), 0.030, M_JOINT)
 for side, s in (("Left", 1.0), ("Right", -1.0)):
-    joint_ball(f"Joint_Hip_{side}", f"{side}UpperLeg", (s*0.132, 0, HIP_Z-0.012), 0.044, M_JOINT)
+    joint_ball(f"Joint_Hip_{side}", f"{side}UpperLeg", (s*0.132, 0, HIP_Z-0.018), 0.036, M_JOINT)
     joint_ball(f"Joint_Knee_{side}", f"{side}LowerLeg", (s*0.146, 0, KNEE_Z), 0.038, M_BLACK2)
     joint_ball(f"Joint_Ankle_{side}", f"{side}Foot", (s*0.156, 0.008, ANK_Z), 0.033, M_JOINT)
 
@@ -604,14 +626,21 @@ for side, s in (("Left", 1.0), ("Right", -1.0)):
 # ---- ARMS ----
 for side, s in (("Left", 1.0), ("Right", -1.0)):
     ua, la, hd = f"{side}UpperArm", f"{side}LowerArm", f"{side}Hand"
-    capped_limb(f"UpperArm_{side}", ua, (s*0.212, 0, SH_Z), (s*0.490, 0, SH_Z), (0.048, 0.051), (0.046, 0.049),
+    capped_limb(f"UpperArm_{side}", ua, (s*0.212, 0, SH_Z), (s*0.490, 0, SH_Z), (0.048, 0.051), (0.044, 0.047),
                 M_BLACK, tile=(1, 0) if side == "Left" else (0, 0), bev=0.005, cap_end=True)
 
-    capped_limb(f"Forearm_{side}", la, (s*0.490, 0, SH_Z), (s*0.744, 0, SH_Z), (0.047, 0.049), (0.040, 0.042),
+    capped_limb(f"Forearm_{side}", la, (s*0.490, 0, SH_Z), (s*0.744, 0, SH_Z), (0.053, 0.055), (0.040, 0.042),
                 M_BLACK, tile=(3, 0) if side == "Left" else (2, 0), bev=0.005)
+    # forearm joint cup: sits outside the upper-arm cap so no seam can open
+    cyl(f"ElbowCup_{side}", M_BLACK, la, (s*0.496, 0, SH_Z), 0.0605, 0.052, (0, math.radians(90), 0), 32, 0.005)
     box(f"WristCuff_{side}", M_BLACK2, hd, (s*0.762, 0, SH_Z), (0.030, 0.078, 0.076), 0.006)
-    box(f"Hand_{side}", M_GLOVE, hd, (s*0.808, 0, SH_Z), (0.098, 0.086, 0.044), 0.010)
-    box(f"KnuckleBar_{side}", M_BLACK, hd, (s*0.850, 0, SH_Z+0.008), (0.026, 0.086, 0.030), 0.004)
+    # gloved palm: rounded palmar pad + back-of-hand shell + knuckle ridge
+    uvsp(f"Hand_{side}", M_GLOVE, hd, r=1.0, loc=(s*0.806, 0.0, SH_Z),
+         scale=(0.054, 0.050, 0.026), useg=24, vseg=14)
+    box(f"HandBack_{side}", M_BLACK2, hd, (s*0.806, 0, SH_Z+0.016), (0.084, 0.078, 0.016), 0.006)
+    for kf in (-0.030, -0.010, 0.011, 0.030):
+        uvsp(f"Knuckle_{side}_{kf:+.3f}", M_BLACK, hd, r=0.0128,
+             loc=(s*0.848, kf, SH_Z+0.004), scale=(1.0, 1.0, 0.9), useg=12, vseg=8)
     if side == "Left":
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.transform(bm, matrix=Matrix.Diagonal((0.078, 0.074, 0.012, 1.0)), verts=bm.verts)
@@ -625,16 +654,18 @@ for side, s in (("Left", 1.0), ("Right", -1.0)):
                     lp[uvl].uv = (u0+0.01, v0+0.01)
         bmesh.ops.translate(bm, verts=bm.verts, vec=Vector((0.808, 0, SH_Z+0.019)))
         finish("HandPlate_Left", bm, M_LIMB_T, hd, bevel=0.002)
-    for bn, r0 in ((f"{side}ThumbMetacarpal", 0.0126), (f"{side}ThumbProximal", 0.0114), (f"{side}ThumbDistal", 0.0102)):
+    for bn, r0 in ((f"{side}ThumbMetacarpal", 0.0134), (f"{side}ThumbProximal", 0.0122), (f"{side}ThumbDistal", 0.0108)):
         b = arm_data.bones[bn]
-        facet_limb(f"Finger_{bn}", bn, b.head_local, b.tail_local, (r0, r0*0.92), (r0*0.9, r0*0.84), M_GLOVE, bev=0.0)
+        capped_limb(f"Finger_{bn}", bn, b.head_local, b.tail_local, (r0, r0*0.96), (r0*0.92, r0*0.90),
+                    M_GLOVE, bev=0.0, cap_end=(bn.endswith("Distal")))
     for fn in ("Index", "Middle", "Ring", "Little"):
         for i, seg in enumerate(("Proximal", "Intermediate", "Distal")):
             bn = f"{side}{fn}{seg}"
             b = arm_data.bones[bn]
-            r0 = (0.0110 if fn != "Little" else 0.0094) - i*0.0012
+            r0 = (0.0136 if fn != "Little" else 0.0116) - i*0.0006
             m = M_YELLOW if (side == "Left" and fn in ("Ring", "Little") and i == 2) else M_GLOVE
-            facet_limb(f"Finger_{bn}", bn, b.head_local, b.tail_local, (r0, r0*0.92), (r0*0.9, r0*0.84), m, bev=0.0)
+            capped_limb(f"Finger_{bn}", bn, b.head_local, b.tail_local, (r0, r0*0.96), (r0*0.92, r0*0.90),
+                        m, bev=0.0, cap_end=(i == 2))
 
 # ---- LEGS ----
 for side, s in (("Left", 1.0), ("Right", -1.0)):
@@ -774,12 +805,12 @@ def cape_panel(tag, s_sign, mat):
             u = iu/nu
             if u <= 0.48:
                 tu = u/0.48
-                x = s_sign*(0.014 + tu*(0.250 + 0.215*flare))
+                x = s_sign*(0.014 + tu*(0.268 + 0.268*flare))
                 y = 0.132 + 0.120*flare - 0.040*(tu**1.6)
             else:
                 tu = (u-0.48)/0.52
-                xo = 0.265 + 0.215*flare
-                xf = 0.258 + 0.262*flare
+                xo = 0.284 + 0.268*flare
+                xf = 0.268 + 0.250*flare
                 x = s_sign*(xo*(1-tu) + xf*tu + 0.024*math.sin(tu*math.pi))
                 yr = 0.094 + 0.120*flare
                 if v > 0.90:
@@ -787,11 +818,15 @@ def cape_panel(tag, s_sign, mat):
                 elif v > 0.81:
                     yf = 0.044
                 else:
-                    yf = 0.044 - 0.086*((0.81-v)/0.81)**0.70
+                    yf = 0.044 - 0.052*((0.81-v)/0.81)**0.70
                 y = yr*(1-tu) + yf*tu
             if arch > 0:
-                x *= (1.0 - 0.40*(arch**1.2))
-                y = y*(1.0 - 0.58*arch) - 0.016*arch
+                x *= (1.0 - 0.34*(arch**1.2))
+                y = y*(1.0 - 0.52*arch) - 0.016*arch
+            # stiff shoulder-cap volume: the mantle stands out over the deltoids
+            capv = max(0.0, min(1.0, (v - 0.78) / 0.22))
+            x += s_sign * 0.062 * (capv ** 1.5)
+            y += 0.026 * (capv ** 1.5) * (1.0 if u > 0.45 else 0.4)
             fade = (1.0-v)**1.25
             fold = (0.034*math.sin(u*math.pi*2.6 + (0.4 if s_sign > 0 else 0.0)) +
                     0.013*math.sin(u*math.pi*6.4 + 0.7))*fade*math.sin(u*math.pi)
