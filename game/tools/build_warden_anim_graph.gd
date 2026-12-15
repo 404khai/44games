@@ -210,10 +210,10 @@ func _crouch_tree() -> AnimationNodeBlendTree:
 	tree.add_node("move", space, Vector2(150, 0))
 	tree.connect_node("output", 0, "move")
 	space.add_blend_point(_clip(StringName("%s_Crouch_Idle" % prefix)), Vector2.ZERO, -1, "idle")
-	for dir: StringName in CROUCH_DIRS:
+	for dir: StringName in EIGHT_WAY:
 		var clip_name := StringName("%s_Crouch_%s" % [prefix, dir])
 		if animations.has(clip_name):
-			space.add_blend_point(_clip(clip_name), CROUCH_DIRS[dir], -1, String(dir))
+			space.add_blend_point(_clip(clip_name), EIGHT_WAY[dir] * 1.0, -1, String(dir))
 	return tree
 
 

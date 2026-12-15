@@ -56,7 +56,8 @@ static func make_vegetation(host: Node3D, terrain: IslandTerrain) -> VegetationS
 ## Marsh water: the terrain shader paints the flats below the waterline, but without a surface the
 ## seabed fogs to the same value as the sky and the shoreline disappears. One flat teal plane gives
 ## the exterior the bright water the marsh references are built on, and the hard land/water edge the
-## composition needs. Matches the look the intro drop builds (scripts/cinematic/island_drop.gd).
+## composition needs. The opening cinematic builds this same world, so the fall and the walk see
+## one island.
 static func make_water(host: Node3D) -> MeshInstance3D:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(900.0, 900.0)

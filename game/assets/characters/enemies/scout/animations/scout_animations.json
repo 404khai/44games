@@ -22,8 +22,8 @@
   "arch": "scout",
   "name": "Scout_Walk_F",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "walk",
   "events": [
@@ -32,7 +32,7 @@
     "footstep"
    ],
    [
-    13,
+    12,
     "footstep"
    ]
   ]
@@ -41,17 +41,17 @@
   "arch": "scout",
   "name": "Scout_Walk_B",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    4,
+    3,
     "footstep"
    ],
    [
-    13,
+    10,
     "footstep"
    ]
   ]
@@ -60,17 +60,17 @@
   "arch": "scout",
   "name": "Scout_Walk_L",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 11,
+  "duration": 0.367,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    4,
+    2,
     "footstep"
    ],
    [
-    13,
+    8,
     "footstep"
    ]
   ]
@@ -79,17 +79,17 @@
   "arch": "scout",
   "name": "Scout_Walk_R",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 11,
+  "duration": 0.367,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    4,
+    2,
     "footstep"
    ],
    [
-    13,
+    8,
     "footstep"
    ]
   ]
@@ -98,17 +98,17 @@
   "arch": "scout",
   "name": "Scout_Walk_FL",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 9,
+  "duration": 0.3,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    4,
+    2,
     "footstep"
    ],
    [
-    13,
+    6,
     "footstep"
    ]
   ]
@@ -117,17 +117,17 @@
   "arch": "scout",
   "name": "Scout_Walk_FR",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 9,
+  "duration": 0.3,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    4,
+    2,
     "footstep"
    ],
    [
-    13,
+    6,
     "footstep"
    ]
   ]
@@ -136,17 +136,17 @@
   "arch": "scout",
   "name": "Scout_Walk_BL",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    4,
+    3,
     "footstep"
    ],
    [
-    13,
+    10,
     "footstep"
    ]
   ]
@@ -155,10 +155,48 @@
   "arch": "scout",
   "name": "Scout_Walk_BR",
   "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Jog_F",
+  "group": "locomotion",
+  "frames": 17,
+  "duration": 0.567,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Jog_B",
+  "group": "locomotion",
   "frames": 18,
   "duration": 0.6,
   "loop": true,
-  "tag": "walk",
+  "tag": "jog",
   "events": [
    [
     4,
@@ -172,48 +210,10 @@
  },
  {
   "arch": "scout",
-  "name": "Scout_Jog_F",
-  "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "jog",
-  "events": [
-   [
-    3,
-    "footstep"
-   ],
-   [
-    10,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "scout",
-  "name": "Scout_Jog_B",
-  "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "jog",
-  "events": [
-   [
-    3,
-    "footstep"
-   ],
-   [
-    10,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "scout",
   "name": "Scout_Jog_L",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -222,7 +222,7 @@
     "footstep"
    ],
    [
-    10,
+    11,
     "footstep"
    ]
   ]
@@ -231,8 +231,8 @@
   "arch": "scout",
   "name": "Scout_Jog_R",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -241,7 +241,7 @@
     "footstep"
    ],
    [
-    10,
+    11,
     "footstep"
    ]
   ]
@@ -250,8 +250,8 @@
   "arch": "scout",
   "name": "Scout_Jog_FL",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -260,7 +260,7 @@
     "footstep"
    ],
    [
-    10,
+    9,
     "footstep"
    ]
   ]
@@ -269,8 +269,8 @@
   "arch": "scout",
   "name": "Scout_Jog_FR",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -279,7 +279,7 @@
     "footstep"
    ],
    [
-    10,
+    9,
     "footstep"
    ]
   ]
@@ -288,17 +288,17 @@
   "arch": "scout",
   "name": "Scout_Jog_BL",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    3,
+    4,
     "footstep"
    ],
    [
-    10,
+    13,
     "footstep"
    ]
   ]
@@ -307,17 +307,17 @@
   "arch": "scout",
   "name": "Scout_Jog_BR",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    3,
+    4,
     "footstep"
    ],
    [
-    10,
+    13,
     "footstep"
    ]
   ]
@@ -326,17 +326,17 @@
   "arch": "scout",
   "name": "Scout_Run_F",
   "group": "locomotion",
-  "frames": 12,
-  "duration": 0.4,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    3,
+    4,
     "footstep"
    ],
    [
-    9,
+    12,
     "footstep"
    ]
   ]
@@ -345,17 +345,17 @@
   "arch": "scout",
   "name": "Scout_Run_B",
   "group": "locomotion",
-  "frames": 12,
-  "duration": 0.4,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    3,
+    4,
     "footstep"
    ],
    [
-    9,
+    13,
     "footstep"
    ]
   ]
@@ -364,8 +364,8 @@
   "arch": "scout",
   "name": "Scout_Run_L",
   "group": "locomotion",
-  "frames": 12,
-  "duration": 0.4,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -374,7 +374,7 @@
     "footstep"
    ],
    [
-    9,
+    11,
     "footstep"
    ]
   ]
@@ -383,8 +383,8 @@
   "arch": "scout",
   "name": "Scout_Run_R",
   "group": "locomotion",
-  "frames": 12,
-  "duration": 0.4,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -393,7 +393,7 @@
     "footstep"
    ],
    [
-    9,
+    11,
     "footstep"
    ]
   ]
@@ -440,17 +440,17 @@
   "arch": "scout",
   "name": "Scout_Run_BL",
   "group": "locomotion",
-  "frames": 12,
-  "duration": 0.4,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    3,
+    4,
     "footstep"
    ],
    [
-    9,
+    13,
     "footstep"
    ]
   ]
@@ -459,17 +459,17 @@
   "arch": "scout",
   "name": "Scout_Run_BR",
   "group": "locomotion",
-  "frames": 12,
-  "duration": 0.4,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    3,
+    4,
     "footstep"
    ],
    [
-    9,
+    13,
     "footstep"
    ]
   ]
@@ -493,17 +493,17 @@
   "arch": "scout",
   "name": "Scout_Crouch_F",
   "group": "locomotion",
-  "frames": 24,
-  "duration": 0.8,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    6,
+    3,
     "footstep"
    ],
    [
-    18,
+    11,
     "footstep"
    ]
   ]
@@ -512,17 +512,17 @@
   "arch": "scout",
   "name": "Scout_Crouch_B",
   "group": "locomotion",
-  "frames": 24,
-  "duration": 0.8,
+  "frames": 19,
+  "duration": 0.633,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    6,
+    4,
     "footstep"
    ],
    [
-    18,
+    14,
     "footstep"
    ]
   ]
@@ -531,17 +531,17 @@
   "arch": "scout",
   "name": "Scout_Crouch_L",
   "group": "locomotion",
-  "frames": 24,
-  "duration": 0.8,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    6,
+    3,
     "footstep"
    ],
    [
-    18,
+    11,
     "footstep"
    ]
   ]
@@ -550,17 +550,17 @@
   "arch": "scout",
   "name": "Scout_Crouch_R",
   "group": "locomotion",
-  "frames": 24,
-  "duration": 0.8,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    6,
+    3,
     "footstep"
    ],
    [
-    18,
+    11,
     "footstep"
    ]
   ]

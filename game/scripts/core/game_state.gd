@@ -89,9 +89,10 @@ func play_from_briefing() -> void:
 
 ## The cinematic hands off: the level takes the runner from here, at its own drop zone.
 func enter_level() -> void:
+	# The cinematic's spawn survives the handoff: the level stands the runner up exactly where they
+	# landed, not on a generic anchor.
 	spawn_at_drop = true
-	spawn_set = false
-	intro_progress = 3
+	intro_progress = 4
 	_change_scene(CAMPAIGN)
 
 

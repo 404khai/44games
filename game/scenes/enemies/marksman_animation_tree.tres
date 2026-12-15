@@ -10,13 +10,13 @@ animation = &"Marksman_Crouch_Idle"
 animation = &"Marksman_Crouch_F"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3xrim"]
-animation = &"Marksman_Crouch_B"
-
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_to5on"]
 animation = &"Marksman_Crouch_L"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_s4qdx"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_to5on"]
 animation = &"Marksman_Crouch_R"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_s4qdx"]
+animation = &"Marksman_Crouch_B"
 
 [sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_nestf"]
 x_label = "left / right"
@@ -28,14 +28,14 @@ blend_point_1/node = SubResource("AnimationNodeAnimation_iggup")
 blend_point_1/pos = Vector2(0, 1)
 blend_point_1/name = &"F"
 blend_point_2/node = SubResource("AnimationNodeAnimation_3xrim")
-blend_point_2/pos = Vector2(0, -1)
-blend_point_2/name = &"B"
+blend_point_2/pos = Vector2(1, 0)
+blend_point_2/name = &"L"
 blend_point_3/node = SubResource("AnimationNodeAnimation_to5on")
-blend_point_3/pos = Vector2(1, 0)
-blend_point_3/name = &"L"
+blend_point_3/pos = Vector2(-1, 0)
+blend_point_3/name = &"R"
 blend_point_4/node = SubResource("AnimationNodeAnimation_s4qdx")
-blend_point_4/pos = Vector2(-1, 0)
-blend_point_4/name = &"R"
+blend_point_4/pos = Vector2(0, -1)
+blend_point_4/name = &"B"
 
 [sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_o2xu3"]
 nodes/move/node = SubResource("AnimationNodeBlendSpace2D_nestf")

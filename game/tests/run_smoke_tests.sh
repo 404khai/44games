@@ -21,14 +21,18 @@ step() {
 	if [ $code -ne 0 ]; then
 		echo "   exit code $code"; status=1
 	fi
-	# Godot's own exit report names two engine-level artefacts when the process quits with the
-	# mixer open (the dummy audio driver keeps playbacks alive past shutdown): "N resources still
-	# in use at exit" and "N ObjectDB instances were leaked at exit". The audio suite proves a
-	# clean stop before quitting, so only those two exact lines are filtered; anything else fails.
-	if [ "$gate" = "gate" ] && grep -E "^(ERROR|WARNING|SCRIPT ERROR|USER ERROR|USER WARNING)" "$LOG_DIR/$name.log" \
-		| grep -v -E "resources still in use at exit|ObjectDB instances were leaked at exit" >/dev/null; then
-		grep -E -A2 "^(ERROR|WARNING|SCRIPT ERROR|USER ERROR|USER WARNING)" "$LOG_DIR/$name.log" \
-			| grep -v -E "resources still in use at exit|ObjectDB instances were leaked at exit" | head -40
+	# Godot's own exit report names engine-level artefacts when the process quits with the mixer
+	# open (the dummy audio driver keeps playbacks alive past shutdown): "N resources still in use
+	# at exit", "N ObjectDB instances were leaked at exit", and the RID companion the dummy
+	# renderer prints for the same leaked objects ("15 RID allocations of type ... were leaked at
+	# exit", first seen on 1644f62 and present ever since). The audio suite proves a clean stop
+	# before quitting, so only those exact lines are filtered; anything else fails. The logs are
+	# read with -a because a run can leave NUL padding after the last line, which made grep treat
+	# the whole file as binary and the gate fire on "Binary file matches".
+	if [ "$gate" = "gate" ] && grep -a -E "^(ERROR|WARNING|SCRIPT ERROR|USER ERROR|USER WARNING)" "$LOG_DIR/$name.log" \
+		| grep -v -E "resources still in use at exit|ObjectDB instances were leaked at exit|RID allocations of type .* were leaked at exit" >/dev/null; then
+		grep -a -E -A2 "^(ERROR|WARNING|SCRIPT ERROR|USER ERROR|USER WARNING)" "$LOG_DIR/$name.log" \
+			| grep -v -E "resources still in use at exit|ObjectDB instances were leaked at exit|RID allocations of type .* were leaked at exit" | head -40
 		status=1
 	fi
 }
@@ -46,6 +50,24 @@ step mission gate res://tests/mission_test.tscn
 step flow gate res://tests/flow_test.tscn
 step audio gate res://tests/audio_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+
+# The locomotion gate: every gait of every character, measured off the exported .glb - stride
+# against the speed the controller plays it at, foot contact time, how far a planted sole corner
+# slips while it is on the floor, and the crouch crown against the capsule. Pure stdlib, ~1 s.
+# Sentinel is the reference implementation of the standard and gates the build; the rest are
+# measured and printed (their remaining failures are listed in the locomotion pass report - gating
+# all seven today would land a permanently red build).
+echo "== locomotion"
+python3 ../art/scripts/validate_locomotion.py --character sentinel --md "$LOG_DIR/locomotion.md" \
+	>"$LOG_DIR/locomotion.log" 2>&1
+if [ $? -ne 0 ]; then
+	echo "   Sentinel locomotion thresholds exceeded"; status=1
+fi
+for c in neuromancer killshot scout gunner marksman id_officer; do
+	python3 ../art/scripts/validate_locomotion.py --character $c --no-fail \
+		>>"$LOG_DIR/locomotion.log" 2>&1
+done
+grep -aE "^[a-z]+ +[A-Z]|FAILURES|within the standard" "$LOG_DIR/locomotion.log" | head -140
 step tendril gate res://tests/tendril_smoke.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"

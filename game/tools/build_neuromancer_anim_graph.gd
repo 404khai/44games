@@ -212,10 +212,25 @@ func _locomotion_tree(idle_clip: StringName) -> AnimationNodeBlendTree:
 
 func _crouch_tree() -> AnimationNodeBlendTree:
 	var tree := AnimationNodeBlendTree.new()
-	var space := _direction_space("Crouch", FOUR_WAY)
+	var space := _direction_space("Crouch", EIGHT_WAY)
 	tree.add_node("move", space, Vector2(150, 0))
 	tree.connect_node("output", 0, "move")
 	space.add_blend_point(_clip(&"Neuromancer_Crouch_Idle"), Vector2.ZERO, -1, "idle")
+	return tree
+
+
+func _crouch_dagger_tree() -> AnimationNodeBlendTree:
+	var tree := AnimationNodeBlendTree.new()
+	var space := AnimationNodeBlendSpace2D.new()
+	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
+	tree.add_node("move", space, Vector2(150, 0))
+	tree.connect_node("output", 0, "move")
+	if animations.has(&"Neuromancer_Crouch_Dagger_Idle"):
+		space.add_blend_point(_clip(&"Neuromancer_Crouch_Dagger_Idle"), Vector2.ZERO, -1, "idle")
+	for dir: StringName in FOUR_WAY:
+		var name := StringName("Neuromancer_Crouch_Dagger_%s" % dir)
+		if animations.has(name):
+			space.add_blend_point(_clip(name), FOUR_WAY[dir] * 1.0, -1, String(dir))
 	return tree
 
 
@@ -334,6 +349,8 @@ func _build_tree() -> AnimationNodeStateMachine:
 	var sm := AnimationNodeStateMachine.new()
 	sm.add_node("locomotion", _locomotion_tree(&"Neuromancer_Idle"), Vector2(0, 0))
 	sm.add_node("crouch", _crouch_tree(), Vector2(0, 180))
+	if animations.has(&"Neuromancer_Crouch_Dagger_Idle"):
+		sm.add_node("crouch_dagger", _crouch_dagger_tree(), Vector2(0, 300))
 	sm.add_node("air", _air_space(), Vector2(0, 360))
 	sm.add_node("freefall", _freefall_tree(), Vector2(0, 540))
 	sm.add_node("deck", _clip(&"Neuromancer_Deck_Work"), Vector2(320, 0))

@@ -11,6 +11,8 @@ import math
 
 import numpy as np
 
+import locomotion_standard as L
+
 from sentinel_anim_rig import (
     DEG,
     FPS,
@@ -223,143 +225,119 @@ class Clip:
         return list(self.events)
 
 
-def dir_vector(angle_deg):
-    """0 = forward (-Y), 90 = left (+X)."""
-    a = angle_deg * DEG
-    return np.array([math.sin(a), -math.cos(a), 0.0])
+# Sentinel's published gait caps (docs/movement-tuning.md, `CharacterDefinition`): walk 2.0, run
+# 4.6, sprint 7.4, crouch 2.0 m/s, and the graph's jog point between walk and run at 3.1. Every cycle
+# below is authored to be played at exactly that ground speed at its own blend point, so the feet do
+# not skate; `locomotion_standard` derives the cadence from the leg's reach budget and the speed.
+SPEEDS = {"Walk": 2.0, "Jog": 3.1, "Run": 4.6, "Sprint": 7.4, "Crouch": 2.0}
 
+# Measured off Sentinel's own rest skeleton (Hips/LeftUpperLeg/LeftFoot in sentinel.blend): the hip
+# pivot the leg swings from, the ankle height, and the hip-to-ankle length. `locomotion_standard`
+# needs them to work out how far a step can reach before the boot leaves the floor.
+RIG = dict(hip=0.960, ankle=0.230, leg=0.730, hip_x=0.132)
 
-# Sentinel's leg is 0.73 m from hip joint to ankle with the boot raising the ankle to 0.23 m, so a
-# step can only reach about 0.42 m ahead of the hip. The cycle lengths below come from that limit:
-# stance travel s = speed * duty * cycle_time stays under ~0.83 m at every pace, which is what keeps
-# the feet planted instead of sliding, at the cost of a quick cadence.
-STYLES = {
-    "Walk": dict(frames=20, speed=2.0, duty=0.62, lift=0.075, lean=3.0, arm=0.11, bob=0.026,
-                 sway=0.014, elbow=0.05, shoulder=6.0, stride=1.0, hip_yaw=6.0, hip_roll=2.5,
-                 drop=0.085),
-    "Jog": dict(frames=16, speed=3.1, duty=0.46, lift=0.13, lean=6.5, arm=0.19, bob=0.034,
-                sway=0.010, elbow=0.14, shoulder=10.0, stride=1.0, hip_yaw=8.0, hip_roll=3.5,
-                drop=0.100),
-    "Run": dict(frames=14, speed=4.6, duty=0.36, lift=0.20, lean=11.0, arm=0.27, bob=0.042,
-                sway=0.008, elbow=0.22, shoulder=14.0, stride=1.0, hip_yaw=10.0, hip_roll=4.0,
-                drop=0.110),
-    "Sprint": dict(frames=11, speed=7.4, duty=0.29, lift=0.26, lean=17.0, arm=0.33, bob=0.050,
-                   sway=0.006, elbow=0.30, shoulder=18.0, stride=1.0, hip_yaw=12.0, hip_roll=4.5,
-                   drop=0.120),
-}
-
-DIRECTIONS = {
-    "F": 0.0, "B": 180.0, "L": 90.0, "R": -90.0,
-    "FL": 45.0, "FR": -45.0, "BL": 135.0, "BR": -135.0,
-}
+DIRECTIONS = L.DIRECTIONS
 
 
 class Locomotion:
-    """Parametric directional gait: one cycle, feet on a planted-stance / swing arc."""
+    """Sentinel's gait: the shared locomotion standard, dressed in his body and his cape.
 
-    def __init__(self, style="Walk", direction="F", crouch=False, combat=False):
+    The standard hands back contact-rolled feet, a pelvis that leads the stride and a thorax that
+    answers it; this class maps that onto the body state the rig consumes and gives him his own
+    personality (a long, quiet stride - see `PERSONALITY["Sentinel"]` in locomotion_standard)."""
+
+    def __init__(self, style="Walk", direction="F", crouch=False, combat=False, frames=None,
+                 speed=None, duty=None, armed=False):
         self.style = style
-        self.p = STYLES[style]
-        self.dir = DIRECTIONS[direction]
-        self.d = dir_vector(self.dir)
-        self.lateral = abs(math.sin(self.dir * DEG))
         self.crouch = crouch
         self.combat = combat
-        # feet must reach as far as the body travels during stance
-        T = self.p["frames"] / FPS
-        self.s = self.p["speed"] * self.p["duty"] * T
-        # strafes and backpedals keep the same stride as forward: the graph plays them at the
-        # same ground speed, so a shorter stride would slide the feet (reach budget allows it)
-        self.crouch_drop = 0.30 if crouch else 0.0
+        self.armed = armed
+        self.dir = DIRECTIONS[direction]
+        self.d = np.array([*L.dir_vector(self.dir), 0.0])
+        self.lateral = abs(math.sin(self.dir * DEG))
+        self.g = L.GaitSpec(
+            base="Crouch" if crouch else style, direction=direction,
+            speed=speed if speed is not None else SPEEDS["Crouch" if crouch else style],
+            frames=frames, duty=duty, side_x=0.132, personality="Sentinel",
+            name="Sentinel_%s_%s" % (style, direction), **RIG)
+        self.track = L.Track(self.g)
+        self.frames = self.g.frames
+        # the numbers the clip builders and the graph read
+        self.p = dict(L.GAITS[self.g.base])
+        self.p.update(frames=self.g.frames, speed=self.g.speed, duty=self.g.duty,
+                      lift=self.g.lift, arm=self.g.arm, bob=self.g.bob, lean=self.g.lean,
+                      stride=self.g.stride)
 
     def cycle_time(self):
-        return self.p["frames"] / FPS
+        return self.g.T
 
-    def foot_phase(self, t, side, offset=0.0):
-        foot_p = (t + offset + (0.5 if side == "R" else 0.0)) % 1.0
-        duty = self.p["duty"]
-        if foot_p < duty:
-            u = foot_p / duty
-            r = self.s * (0.5 - u)
-            lift = 0.0
-            if u < 0.18:
-                pitch = lerp(-9.0, 0.0, smooth(u / 0.18))
-            elif u < 0.70:
-                pitch = 0.0
-            else:
-                pitch = lerp(0.0, 34.0, smooth((u - 0.70) / 0.30))
-        else:
-            u = (foot_p - duty) / (1.0 - duty)
-            r = self.s * (-0.5 + smooth(u))
-            lift = self.p["lift"] * math.sin(math.pi * min(u * 1.05, 1.0)) ** 1.1
-            if u < 0.25:
-                pitch = lerp(34.0, 2.0, smooth(u / 0.25))
-            elif u < 0.75:
-                pitch = lerp(2.0, -10.0, smooth((u - 0.25) / 0.5))
-            else:
-                pitch = lerp(-10.0, -9.0, smooth((u - 0.75) / 0.25))
-        return r, lift, pitch
+    def contacts(self):
+        return self.g.contacts()
 
     def state(self, t):
-        p = self.p
-        st = S()
-        c = math.cos(2.0 * math.pi * t)
-        s2 = math.sin(2.0 * math.pi * t)
-        c2 = math.cos(4.0 * math.pi * t)
-        ground = ankle_height(0.0)
-        scale = 1.0 if not self.crouch else 0.62
-        # feet
+        g = self.g
+        smp = self.track.sample(t)
+        st = S(
+            hips_x=smp.hips_x, hips_y=smp.hips_y, hips_z=smp.hips_z,
+            hips_pitch=smp.hips_pitch, hips_roll=smp.hips_roll, hips_yaw=smp.hips_yaw,
+            spine_pitch=smp.spine_pitch, spine_roll=smp.spine_roll, spine_yaw=smp.spine_yaw,
+            chest_pitch=smp.chest_pitch, chest_roll=smp.chest_roll, chest_yaw=smp.chest_yaw,
+            neck_pitch=smp.neck_pitch, neck_yaw=smp.neck_yaw,
+            head_pitch=smp.head_pitch, head_yaw=smp.head_yaw,
+            shoulder_l=smp.shoulder_l, shoulder_r=smp.shoulder_r,
+        )
         for side in ("L", "R"):
-            r, lift, pitch = self.foot_phase(t, side)
-            base_x = (0.132 if side == "L" else -0.132) * (1.15 if self.crouch else 1.0)
-            x = base_x + self.d[0] * r
-            y = self.d[1] * r
-            if self.crouch:
-                x = base_x + self.d[0] * r * 0.8
-                y = self.d[1] * r * 0.8 + 0.06
-            set_feet(st, side, x, y, pitch=pitch, lift=lift,
-                     yaw=(4.0 + self.dir * 0.06) * (1.0 if side == "L" else -1.0))
-        # pelvis
-        st["hips_z"] = -p["drop"] - p["bob"] * c2 - self.crouch_drop
-        st["hips_x"] = p["sway"] * s2 + (self.d[0] * 0.05 * c)
-        st["hips_y"] = p["sway"] * c * self.d[1] * 0.5 + self.d[1] * 0.04
-        st["hips_yaw"] = -p["hip_yaw"] * c + self.dir * 0.10
-        st["hips_roll"] = -p["hip_roll"] * s2
-        st["hips_pitch"] = p["lean"] * 0.25
-        st["spine_pitch"] = p["lean"] * 0.7 + (12.0 if self.crouch else 0.0)
-        st["spine_yaw"] = p["hip_yaw"] * 0.55 * c + self.dir * 0.06
-        st["chest_pitch"] = p["lean"] * 0.25
-        st["chest_yaw"] = p["hip_yaw"] * 0.25 * c
-        st["spine_roll"] = -(p["hip_roll"] * 0.5 * s2) + (-self.d[0] * 6.0)
-        st["neck_pitch"] = -p["lean"] * 0.55 - (12.0 if self.crouch else 0.0)
-        st["head_pitch"] = -p["lean"] * 0.25
-        st["head_yaw"] = self.dir * 0.20
-        # arms swing opposite the legs
-        arm = p["arm"] * scale
-        elbow = p["elbow"]
-        for side, sign in (("L", 1.0), ("R", -1.0)):
-            swing = c * sign
-            if abs(self.dir) > 30.0:
-                swing *= 0.55
+            f = smp.foot[side]
+            set_feet(st, side, f.x, f.y, pitch=f.pitch, lift=f.z - ankle_height(f.pitch),
+                     yaw=f.yaw, toe=f.toe)
+        # free arms swing against the legs; with the sword up the grip owns the hands instead and
+        # the swing becomes a weapon pump, two frames behind the chest
+        arm = 0.0 if self.armed else 1.0
+        for side, swing, elbow in (("L", smp.arm_l, smp.elbow_l), ("R", smp.arm_r, smp.elbow_r)):
             wrist = np.array([
                 (0.235 if side == "L" else -0.235) + self.d[0] * 0.05,
                 swing * arm + 0.02,
-                0.99 + elbow + 0.012 * c2 - 0.02,
+                0.99 + elbow - 0.02,
             ])
             if self.crouch:
-                wrist[2] -= 0.28
-                wrist[1] -= 0.10
+                wrist[2] -= 0.30
+                wrist[1] -= 0.11
             fingers = np.array([0.15 if side == "L" else -0.15, 0.35 + swing * 0.2, -1.0])
             palm = np.array([-1.0 if side == "L" else 1.0, 0.0, 0.1])
             set_hand(st, side, wrist, fingers, palm, grip=0.28 + 0.25 * max(0.0, swing),
                      thumb=0.25)
-        st["shoulder_l"] = p["shoulder"] * 0.4 * c
-        st["shoulder_r"] = -p["shoulder"] * 0.4 * c
-        # air resistance: the cape is dragged against the movement direction
-        wind = -self.d * (p["speed"] * 0.55)
+        # air resistance: the cape is dragged against the movement direction, and snaps up as he
+        # accelerates. Sprinting blows it out and stiff, walking lets it hang.
+        wind = -self.d * (g.speed * 0.55)
         st["cape_windx"], st["cape_windy"], st["cape_windz"] = wind[0], wind[1], -wind[2] * 0.4
-        st["cape_windz"] += p["speed"] * 0.22
-        st["cape_stiff"] = clamp(p["speed"] / 12.0)
+        st["cape_windz"] += g.speed * 0.22
+        st["cape_stiff"] = clamp(g.speed / 12.0)
+        return st
+
+
+class ArmedLocomotion(Locomotion):
+    """The same gait with the sword in hand: the guard owns the hands, so only the step changes."""
+
+    def __init__(self, style="Walk", direction="F", frames=None):
+        Locomotion.__init__(self, style, direction, armed=True, frames=frames)
+
+    def state(self, t):
+        st = Locomotion.state(self, t)
+        g = guard_state()
+        for k in ("hlx", "hly", "hlz", "hlfx", "hlfy", "hlfz", "hlpx", "hlpy", "hlpz",
+                  "hlg", "hlt", "hrx", "hry", "hrz", "hrfx", "hrfy", "hrfz", "hrpx",
+                  "hrpy", "hrpz", "hrg", "hrt", "neck_pitch", "head_pitch", "head_yaw",
+                  "shoulder_l", "shoulder_r", "cape_stiff"):
+            st[k] = g[k]
+        # the guard rides the chest, so it takes the pelvis bob and the weapon pump with it
+        smp = self.track.sample(t)
+        drop = st["hips_z"] - smp.hips_z
+        for pre in ("hl", "hr"):
+            st[pre + "z"] += drop * 0.85 + smp.weapon_dz
+            st[pre + "y"] += smp.weapon_dy
+        st["spine_yaw"] = g["spine_yaw"] * 0.62 + smp.spine_yaw * 0.62
+        st["hips_yaw"] = g["hips_yaw"] * 0.30 + smp.hips_yaw * 0.72
+        st["chest_yaw"] = g["chest_yaw"] + smp.chest_yaw * 0.8
         return st
 
 
@@ -434,10 +412,9 @@ def locomotion_clips():
     for style in ("Walk", "Jog", "Run", "Sprint"):
         for d in ("F", "B", "L", "R", "FL", "FR", "BL", "BR"):
             loc = Locomotion(style, d)
-            frames = loc.p["frames"]
-            events = [(0, "footstep"), (frames // 2, "footstep")] if d in ("F", "B") else []
-            out.append(Clip("Sentinel_%s_%s" % (style, d), frames, loop=True, tag="locomotion",
-                            fn=loc.state, events=events))
+            out.append(Clip("Sentinel_%s_%s" % (style, d), loc.frames, loop=True,
+                            tag="locomotion", fn=loc.state,
+                            events=[(f, "footstep") for f, _ in loc.contacts()]))
     sh = sheathed_state()
 
     def idle(t):
@@ -473,72 +450,175 @@ def combat_locomotion_clips():
     out = []
     for style in ("Walk", "Jog", "Run"):
         for d in ("F", "B", "L", "R"):
-            loc = Locomotion(style, d, combat=True)
-
-            def fn(t, loc=loc):
-                st = loc.state(t)
-                g = guard_state()
-                for k in ("hlx", "hly", "hlz", "hlfx", "hlfy", "hlfz", "hlpx", "hlpy", "hlpz",
-                          "hlg", "hlt", "hrx", "hry", "hrz", "hrfx", "hrfy", "hrfz", "hrpx",
-                          "hrpy", "hrpz", "hrg", "hrt", "neck_pitch", "head_pitch", "head_yaw",
-                          "shoulder_l", "shoulder_r", "cape_stiff"):
-                    st[k] = g[k]
-                sway = st["hips_z"]
-                for pre in ("hl", "hr"):
-                    st[pre + "z"] += sway * 0.8
-                st["spine_yaw"] = g["spine_yaw"] * 0.7 + st["spine_yaw"] * 0.5
-                st["hips_yaw"] = g["hips_yaw"] * 0.55 + st["hips_yaw"] * 0.5
-                st["chest_yaw"] = g["chest_yaw"] + st["chest_yaw"] * 0.4
-                return st
-
-            out.append(Clip("Sentinel_Combat_%s_%s" % (style, d), loc.p["frames"], loop=True,
-                            tag="combat", fn=fn))
+            loc = ArmedLocomotion(style, d)
+            out.append(Clip("Sentinel_Combat_%s_%s" % (style, d), loc.frames, loop=True,
+                            tag="combat", fn=loc.state,
+                            events=[(f, "footstep") for f, _ in loc.contacts()]))
     return out
+
+
+def crouch_pose(armed=False, drop=None, lean=30.0):
+    """Sentinel kneeling down onto his steel: hips back and down, chest over the knees, head up.
+
+    A crouch is not a scaled idle. The pelvis drops 0.33 m and travels back, the spine folds 19 deg
+    forward, the knees splay so the thighs clear the chest plate, and the head pitches back up to
+    hold the sight line - that is what keeps 1.88 m of runner inside a 1.15 m capsule without him
+    looking like he is sitting on a chair."""
+    cs = L.crouch_stance(drop=drop if drop is not None else L.CROUCH_DROP * 1.05, lean=lean)
+    st = S(hips_x=cs["hips_x"], hips_y=cs["hips_y"], hips_z=cs["hips_z"],
+           hips_pitch=cs["hips_pitch"], hips_roll=cs["hips_roll"], hips_yaw=cs["hips_yaw"],
+           spine_pitch=cs["spine_pitch"], spine_roll=cs["spine_roll"], spine_yaw=cs["spine_yaw"],
+           chest_pitch=cs["chest_pitch"], chest_roll=cs["chest_roll"], chest_yaw=cs["chest_yaw"],
+           neck_pitch=cs["neck_pitch"], neck_yaw=cs["neck_yaw"],
+           head_pitch=cs["head_pitch"], head_yaw=cs["head_yaw"],
+           shoulder_l=cs["shoulder_l"], shoulder_r=cs["shoulder_r"], cape_stiff=0.10)
+    lx, ly, lp, lyaw = cs["lfoot"]
+    rx, ry, rp, ryaw = cs["rfoot"]
+    set_feet(st, "L", lx, ly, pitch=lp, yaw=lyaw)
+    set_feet(st, "R", rx, ry, pitch=rp, yaw=ryaw)
+    if armed:
+        g = guard_state()
+        for k in ("hlx", "hly", "hlz", "hlfx", "hlfy", "hlfz", "hlpx", "hlpy", "hlpz",
+                  "hlg", "hlt", "hrx", "hry", "hrz", "hrfx", "hrfy", "hrfz", "hrpx",
+                  "hrpy", "hrpz", "hrg", "hrt"):
+            st[k] = g[k]
+        for pre in ("hl", "hr"):
+            st[pre + "z"] -= 0.30
+            st[pre + "y"] += 0.05
+        st["hips_yaw"] = -9.0
+        st["spine_yaw"] = 11.0
+        st["chest_yaw"] = 5.0
+        st["head_yaw"] = -6.0
+    else:
+        # hands ready but low: forearms across the knees, fingertips forward
+        set_hand(st, "L", (0.235, -0.235, 0.62), (0.30, -1.0, -0.35), (-1.0, 0.0, 0.15),
+                 grip=0.42, thumb=0.35)
+        set_hand(st, "R", (-0.235, -0.195, 0.60), (-0.30, -1.0, -0.35), (1.0, 0.0, 0.15),
+                 grip=0.42, thumb=0.35)
+    return st
 
 
 def crouch_clips():
     out = []
-    base = S(hips_z=-0.34, hips_pitch=6.0, spine_pitch=20.0, chest_pitch=4.0, neck_pitch=-16.0,
-             head_pitch=-8.0)
-    set_feet(base, "L", 0.175, 0.03, yaw=9.0)
-    set_feet(base, "R", -0.175, -0.03, yaw=-9.0)
-    set_hand(base, "L", (0.24, -0.18, 0.80), (0.2, -0.7, -1.0), (-1.0, 0.0, 0.1), grip=0.4)
-    set_hand(base, "R", (-0.24, -0.22, 0.78), (-0.2, -0.7, -1.0), (1.0, 0.0, 0.1), grip=0.4)
-    base["cape_stiff"] = 0.1
+    base = crouch_pose()
 
     def idle(t):
         st = dict(base)
-        breathe = math.sin(2.0 * math.pi * t)
-        st["hips_z"] += 0.008 * breathe
-        st["spine_pitch"] += 1.2 * breathe
-        st["head_yaw"] = 5.0 * math.sin(2.0 * math.pi * (t * 0.5 + 0.1))
-        st["hlx"] += 0.006 * breathe
+        breath = math.sin(2.0 * math.pi * t * 2.0)
+        scan = math.sin(2.0 * math.pi * t)
+        st["hips_z"] += 0.006 * breath
+        st["spine_pitch"] += 1.0 * breath
+        st["hips_x"] += 0.008 * scan
+        st["head_yaw"] += 7.0 * scan
+        st["chest_yaw"] += 1.5 * scan
+        st["hlz"] += 0.004 * breath
+        st["hrz"] += 0.004 * breath
+        st["cape_windx"] = 0.05 * scan
+        st["cape_windy"] = 0.08
         return st
 
     out.append(Clip("Sentinel_Crouch_Idle", 96, loop=True, tag="locomotion", fn=idle))
-    for d, frames in (("F", 26), ("B", 30), ("L", 28), ("R", 28)):
-        loc = Locomotion("Walk", d, crouch=True)
-        loc.p = dict(loc.p)
-        loc.p["frames"] = frames
-        loc.p["speed"] = 2.0
-        loc.p["duty"] = 0.66
-        loc.p["lift"] = 0.05
-        loc.p["bob"] = 0.012
-        loc.p["arm"] = 0.05
-        T = frames / FPS
-        loc.s = 2.0 * 0.66 * T * (0.62 if abs(loc.dir) < 1 else 0.5)
+    for d in ("F", "B", "L", "R", "FL", "FR", "BL", "BR"):
+        loc = ArmedCrouch if False else None
+        loc = Locomotion("Crouch", d, crouch=True)
 
-        def fn(t, loc=loc):
+        def fn(t, loc=loc, base=base):
             st = loc.state(t)
-            st.update({k: v for k, v in base.items() if k.startswith(("hl", "hr"))})
-            st["spine_pitch"] = base["spine_pitch"] + 2.0
-            st["neck_pitch"] = base["neck_pitch"]
-            st["head_pitch"] = base["head_pitch"]
-            st["cape_stiff"] = 0.12
+            for k in ("hlx", "hly", "hlz", "hlfx", "hlfy", "hlfz", "hlpx", "hlpy", "hlpz",
+                      "hlg", "hlt", "hrx", "hry", "hrz", "hrfx", "hrfy", "hrfz", "hrpx",
+                      "hrpy", "hrpz", "hrg", "hrt"):
+                st[k] = base[k]
             return st
 
-        out.append(Clip("Sentinel_Crouch_%s" % d, frames, loop=True, tag="locomotion", fn=fn))
+        out.append(Clip("Sentinel_Crouch_%s" % d, loc.frames, loop=True, tag="locomotion",
+                        fn=fn, events=[(f, "footstep") for f, _ in loc.contacts()]))
+
+    # the crouch with the sword up: same fold, guard live, sword tracking the sight line
+    combat = crouch_pose(armed=True)
+
+    def combat_idle(t):
+        st = dict(combat)
+        breath = math.sin(2.0 * math.pi * t * 2.0)
+        drift = math.sin(2.0 * math.pi * (t + 0.12))
+        st["hips_z"] += 0.005 * breath
+        st["spine_pitch"] += 0.8 * breath
+        st["head_yaw"] += 2.5 * drift
+        st["chest_yaw"] += 1.0 * drift
+        for pre in ("hl", "hr"):
+            st[pre + "z"] += 0.006 * breath
+            st[pre + "y"] += 0.004 * drift
+        return st
+
+    out.append(Clip("Sentinel_Crouch_Combat_Idle", 84, loop=True, tag="combat", fn=combat_idle))
+    for d in ("F", "B", "L", "R"):
+        loc = ArmedCrouch(d)
+
+        def fn(t, loc=loc):
+            return loc.state(t)
+
+        out.append(Clip("Sentinel_Crouch_Combat_%s" % d, loc.frames, loop=True, tag="combat",
+                        fn=fn, events=[(f, "footstep") for f, _ in loc.contacts()]))
+
+    # crouched turns: the pivot foot rolls on the ball while the head turns first
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        k0 = crouch_pose(armed=True)
+        k1 = with_(k0, hips_yaw=-12.0 * sign, spine_yaw=10.0 * sign, head_yaw=24.0 * sign,
+                   hips_z=k0["hips_z"] - 0.02)
+        set_feet(k1, "L" if side == "L" else "R", 0.165 * sign, -0.175, pitch=6.0,
+                 yaw=18.0 * sign)
+        k2 = with_(k0, hips_yaw=-26.0 * sign, spine_yaw=16.0 * sign, head_yaw=34.0 * sign,
+                   hips_z=k0["hips_z"] - 0.035, hips_x=0.02 * sign)
+        set_feet(k2, "L" if side == "L" else "R", 0.165 * sign, -0.16, pitch=14.0,
+                 yaw=26.0 * sign)
+        set_feet(k2, "R" if side == "L" else "L", -0.15 * sign, 0.14, pitch=2.0, lift=0.045,
+                 yaw=-8.0 * sign)
+        k3 = with_(k0, hips_yaw=-5.0 * sign, head_yaw=8.0 * sign)
+        out.append(keys_clip("Sentinel_Crouch_Turn_%s" % side, 26,
+                             [(0.0, k0), (0.26, k1, "smooth"), (0.55, k2, "in"),
+                              (0.80, k3, "out"), (1.0, k0, "smooth")],
+                             tag="locomotion", cape={"wind": (0.0, 0.35 * sign, 0.0)}))
+
+    # down and up: the pelvis leads, the hands follow, and the last key matches the pose the graph
+    # resumes so the seam does not pop
+    stand = sheathed_state()
+    drop_k = with_(base, hips_z=-0.20, hips_y=0.045, spine_pitch=14.0, neck_pitch=-12.0)
+    set_feet(drop_k, "L", 0.155, -0.09, pitch=-2.0, yaw=8.0)
+    set_feet(drop_k, "R", -0.150, 0.07, pitch=6.0, yaw=-10.0)
+    out.append(keys_clip("Sentinel_Stand_To_Crouch", 18,
+                         [(0.0, stand), (0.42, drop_k, "in"), (0.75, base, "snap"),
+                          (1.0, base, "smooth")], tag="locomotion"))
+    rise = with_(base, hips_z=-0.17, spine_pitch=16.0, hips_pitch=5.0)
+    set_feet(rise, "L", 0.15, -0.07, pitch=-4.0, yaw=7.0)
+    set_feet(rise, "R", -0.15, 0.05, pitch=8.0, yaw=-9.0)
+    out.append(keys_clip("Sentinel_Crouch_To_Stand", 22,
+                         [(0.0, base), (0.30, rise, "out"), (0.72, with_(stand, hips_z=-0.06,
+                          spine_pitch=5.0), "smooth"), (1.0, stand, "smooth")],
+                         tag="locomotion"))
     return out
+
+
+class ArmedCrouch(Locomotion):
+    """Crouched gait with the sword up: the guard owns the hands, the step rides underneath."""
+
+    def __init__(self, direction="F", frames=None):
+        Locomotion.__init__(self, "Crouch", direction, crouch=True, armed=True, frames=frames)
+        self.base = crouch_pose(armed=True)
+
+    def state(self, t):
+        st = Locomotion.state(self, t)
+        for k in ("hlx", "hly", "hlz", "hlfx", "hlfy", "hlfz", "hlpx", "hlpy", "hlpz",
+                  "hlg", "hlt", "hrx", "hry", "hrz", "hrfx", "hrfy", "hrfz", "hrpx",
+                  "hrpy", "hrpz", "hrg", "hrt", "hips_yaw", "spine_yaw", "chest_yaw",
+                  "head_yaw", "neck_pitch", "head_pitch"):
+            st[k] = self.base[k]
+        smp = self.track.sample(t)
+        drop = st["hips_z"] - smp.hips_z
+        for pre in ("hl", "hr"):
+            st[pre + "z"] += drop * 0.9 + smp.weapon_dz
+        st["hips_yaw"] += smp.hips_yaw * 0.55
+        st["spine_yaw"] += smp.spine_yaw * 0.7
+        st["chest_yaw"] += smp.chest_yaw * 0.8
+        return st
 
 
 def turn_clips():
