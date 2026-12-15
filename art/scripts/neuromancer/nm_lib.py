@@ -43,11 +43,11 @@ PALETTE = {
     "NM_PlateL":   dict(hexc="#33503B", rough=0.38),   # raised / lit green
     "NM_Sage":     dict(hexc="#97A392", rough=0.42),   # pale green-grey glyph plates
     "NM_SageD":    dict(hexc="#6E7C6C", rough=0.46),
-    "NM_Grey":     dict(hexc="#B4BABC", rough=0.40),   # boot / instep cream-grey
-    "NM_GreyD":    dict(hexc="#8A9296", rough=0.44),
-    "NM_Lime":     dict(hexc="#C4C85E", rough=0.40),   # faction chartreuse: the pack
-    "NM_LimeL":    dict(hexc="#D6DA6E", rough=0.38),
-    "NM_LimeD":    dict(hexc="#9AA043", rough=0.46),   # olive-chartreuse shoulder pads
+    "NM_Grey":     dict(hexc="#AEB9BE", rough=0.40),   # boot / instep cream-grey
+    "NM_GreyD":    dict(hexc="#98A4AA", rough=0.44),
+    "NM_Lime":     dict(hexc="#CDD63C", rough=0.38),   # faction chartreuse: the pack
+    "NM_LimeL":    dict(hexc="#DFE456", rough=0.36),
+    "NM_LimeD":    dict(hexc="#A8B22E", rough=0.44),   # olive-chartreuse shoulder pads
     "NM_Khaki":    dict(hexc="#6B7A5C", rough=0.44),   # helmet crown
     "NM_Mesh":     dict(hexc="#1A2620", rough=0.70),   # under-suit weave
     "NM_MeshD":    dict(hexc="#101812", rough=0.78),

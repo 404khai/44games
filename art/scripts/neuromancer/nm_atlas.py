@@ -52,8 +52,8 @@ GREEN = (42, 58, 47)
 GREEN_D = (22, 32, 25)
 GREEN_L = (54, 78, 60)
 KHAKI = (107, 122, 92)
-LIME = (198, 201, 94)
-LIME_D = (156, 160, 68)
+LIME = (206, 214, 62)
+LIME_D = (168, 178, 46)
 GREY = (178, 184, 186)
 GREY_D = (140, 148, 150)
 RED = (255, 48, 40)
@@ -389,23 +389,27 @@ def character_atlas():
     def _lime_l(art, dr, w, h):
         dr.rectangle([0, 0, w, h], fill=LIME)
         dr.rectangle([0, 0, w * 0.02, h], fill=LIME_D)
-        left(dr, (w * 0.10, h * 0.12), "U", F(h * 0.34), (16, 20, 14))
-        left(dr, (w * 0.10, h * 0.58), "S", F(h * 0.34), (16, 20, 14))
-        left(dr, (w * 0.65, h * 0.15), "E", F(h * 0.20), (16, 20, 14))
-        left(dr, (w * 0.65, h * 0.64), "C", F(h * 0.20), (16, 20, 14))
-        dr.rectangle([w * 0.02, h * 0.47, w * 0.98, h * 0.495], fill=(16, 20, 14))
-        dr.rectangle([w * 0.545, h * 0.02, w * 0.565, h * 0.98], fill=(16, 20, 14))
+        left(dr, (w * 0.09, h * 0.14), "U", F(h * 0.32), (16, 20, 14))
+        left(dr, (w * 0.09, h * 0.60), "S", F(h * 0.32), (16, 20, 14))
+        left(dr, (w * 0.63, h * 0.17), "E", F(h * 0.19), (16, 20, 14))
+        left(dr, (w * 0.63, h * 0.66), "C", F(h * 0.19), (16, 20, 14))
+        dr.rectangle([0, h * 0.475, w, h * 0.505], fill=(16, 20, 14))
+        dr.rectangle([w * 0.55, 0, w * 0.575, h], fill=(16, 20, 14))
+        dr.rectangle([0, 0, w, h * 0.02], fill=(16, 20, 14))
+        dr.rectangle([0, h * 0.98, w, h], fill=(16, 20, 14))
     A.frame("lime_l", cell(1, 2), 1.35, _lime_l)
 
     def _lime_r(art, dr, w, h):
         dr.rectangle([0, 0, w, h], fill=LIME)
         dr.rectangle([w * 0.98, 0, w, h], fill=LIME_D)
-        left(dr, (w * 0.56, h * 0.12), "E", F(h * 0.34), (16, 20, 14))
-        left(dr, (w * 0.56, h * 0.58), "C", F(h * 0.34), (16, 20, 14))
-        left(dr, (w * 0.12, h * 0.15), "U", F(h * 0.20), (16, 20, 14))
-        left(dr, (w * 0.12, h * 0.64), "S", F(h * 0.20), (16, 20, 14))
-        dr.rectangle([w * 0.02, h * 0.47, w * 0.98, h * 0.495], fill=(16, 20, 14))
-        dr.rectangle([w * 0.435, h * 0.02, w * 0.455, h * 0.98], fill=(16, 20, 14))
+        left(dr, (w * 0.60, h * 0.14), "E", F(h * 0.32), (16, 20, 14))
+        left(dr, (w * 0.60, h * 0.60), "C", F(h * 0.32), (16, 20, 14))
+        left(dr, (w * 0.11, h * 0.17), "U", F(h * 0.19), (16, 20, 14))
+        left(dr, (w * 0.11, h * 0.66), "S", F(h * 0.19), (16, 20, 14))
+        dr.rectangle([0, h * 0.475, w, h * 0.505], fill=(16, 20, 14))
+        dr.rectangle([w * 0.425, 0, w * 0.450, h], fill=(16, 20, 14))
+        dr.rectangle([0, 0, w, h * 0.02], fill=(16, 20, 14))
+        dr.rectangle([0, h * 0.98, w, h], fill=(16, 20, 14))
     A.frame("lime_r", cell(2, 2), 1.35, _lime_r)
 
     # ------------------------------------------------- 3,2 C-1 / C-4 --------
@@ -425,26 +429,24 @@ def character_atlas():
 
     # ------------------------------------------------- 5,2 pack chevrons ----
     def _packchev(art, dr, w, h):
-        dr.rectangle([0, 0, w, h], fill=(12, 14, 11))
-        # three bold chevrons each side, pointing in at the centre module
-        cy0, cy1 = h * 0.06, h * 0.74
-        for i in range(3):
-            x0 = w * (0.04 + i * 0.115)
-            dr.polygon([(x0, cy0), (x0 + w * 0.075, cy0), (x0 + w * 0.155, (cy0 + cy1) / 2),
-                        (x0 + w * 0.075, cy1), (x0, cy1),
-                        (x0 + w * 0.080, (cy0 + cy1) / 2)], fill=LIME)
-            x1 = w * (0.96 - i * 0.115)
-            dr.polygon([(x1, cy0), (x1 - w * 0.075, cy0),
-                        (x1 - w * 0.155, (cy0 + cy1) / 2),
-                        (x1 - w * 0.075, cy1), (x1, cy1),
-                        (x1 - w * 0.080, (cy0 + cy1) / 2)], fill=LIME)
-        hazard(dr, [0, h * 0.78, w, h], HAZ, (12, 14, 11), h * 0.12)
+        # chartreuse field with black chevrons pointing in, black hazard below
+        dr.rectangle([0, 0, w, h], fill=LIME)
+        cy0, cy1 = h * 0.05, h * 0.70
+        for i in range(4):
+            x0 = w * (0.03 + i * 0.115)
+            dr.polygon([(x0, cy0), (x0 + w * 0.070, cy0), (x0 + w * 0.150, cy1),
+                        (x0 + w * 0.080, cy1)], fill=(14, 16, 12))
+        for i in range(1):
+            x1 = w * 0.985
+            dr.polygon([(x1, cy0), (x1 - w * 0.070, cy0), (x1 - w * 0.150, cy1),
+                        (x1 - w * 0.080, cy1)], fill=(14, 16, 12))
+        hazard(dr, [0, h * 0.76, w, h], (14, 16, 12), LIME, h * 0.12)
     A.frame("packchev", cell(5, 2), 1.25, _packchev)
+
     def _hazard(art, dr, w, h):
-        hazard(dr, [0, 0, w, h], HAZ, (12, 14, 11), h * 0.34)
+        hazard(dr, [0, 0, w, h], (14, 16, 12), HAZ, h * 0.34)
     A.frame("hazard", cell(6, 2), 2.4, _hazard)
 
-    # ------------------------------------------------- 7,2 257 ---------------
     def _n257(art, dr, w, h):
         dr.rectangle([0, 0, w, h], fill=LIME)
         left(dr, (w * 0.04, h * 0.08), "257", F(h * 0.66), (16, 20, 14))
@@ -561,6 +563,19 @@ def character_atlas():
             dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
         left(dr, (w * 0.08, h * 0.84), "UESC", F(h * 0.10, mono=True), (60, 76, 56))
     A.frame("lens", cell(4, 4), 1.0, _lens)
+
+    def _uescring(art, dr, w, h):
+        dr.rectangle([0, 0, w, h], fill=(104, 122, 100))
+        dr.rectangle([0, 0, w, h * 0.03], fill=(140, 156, 134))
+        cx, cy, r = w * 0.5, h * 0.42, h * 0.26
+        dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(16, 22, 18))
+        dr.ellipse([cx - r * 0.62, cy - r * 0.62, cx + r * 0.62, cy + r * 0.62],
+                   fill=(44, 66, 54))
+        dr.ellipse([cx - r * 0.22, cy - r * 0.22, cx + r * 0.22, cy + r * 0.22],
+                   fill=(150, 176, 154))
+        left(dr, (w * 0.08, h * 0.72), "UESC", F(h * 0.16), (30, 38, 30))
+        dr.rectangle([w * 0.08, h * 0.90, w * 0.44, h * 0.94], fill=(30, 38, 30))
+    A.frame("uescring", cell(6, 4), 1.0, _uescring)
 
     # ------------------------------------------------- 5,4 slash ------------
     def _slash(art, dr, w, h):

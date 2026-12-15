@@ -11,9 +11,9 @@
    "RightPauldron",
    "Tablet_Holster"
   ],
-  "height_m": 2.063,
+  "height_m": 2.129,
   "floor_m": 0,
-  "tris": 40508,
+  "tris": 41960,
   "materials": [
    "NM_Ink",
    "NM_Plate",
@@ -33,12 +33,12 @@
    "NM_GreyD",
    "NM_MeshD",
    "NM_RedCable",
+   "NM_SageD",
    "NM_Gold",
    "NM_Mesh",
    "NM_Hazard",
    "NM_LimeD",
-   "NM_RedGlow",
-   "NM_SageD"
+   "NM_RedGlow"
   ],
   "emissive": [
    "NM_Print",
