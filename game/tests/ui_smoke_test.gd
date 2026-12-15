@@ -367,7 +367,10 @@ func _runner_models() -> void:
 					"%s plays its own animation library (%s)" % [id, own])
 			var clips: Array[StringName] = []
 			_collect_animations(tree.tree_root, clips)
-			_check(clips.size() > 40, "%s state machine names its clips (%d)" % [id, clips.size()])
+			# A runner on the shared state machine names ninety-odd clips; one with his own graph
+			# names the twenty he actually plays. The floor is here to catch a graph that loaded
+			# empty or lost its blend points, not to insist on the shared machine's shape.
+			_check(clips.size() > 15, "%s animation graph names its clips (%d)" % [id, clips.size()])
 			if clip_player:
 				var missing: Array[String] = []
 				for clip in clips:
