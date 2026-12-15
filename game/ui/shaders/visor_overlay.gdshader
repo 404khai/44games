@@ -28,10 +28,10 @@ void fragment() {
 	float dust = fract(sin(dot(floor(SCREEN_UV * vec2(1920.0, 1080.0)) + vec2(TIME * 9.0, TIME * 3.0),
 			vec2(12.9898, 78.233))) * 43758.5453);
 	float chroma = smoothstep(0.72, 1.0, length(p));
-	vec3 col = tint.rgb * (edge * 0.55 + rim * 1.6);
+	vec3 col = tint.rgb * (edge * 0.45 + rim * 0.55);
 	col += vec3(0.9, 0.12, 0.55) * chroma * fringe_energy;
 	col += vec3(0.05, 0.9, 0.85) * chroma * fringe_energy * 0.55;
-	float alpha = inside * (edge * vignette + rim * 0.5);
+	float alpha = inside * (edge * vignette + rim * 0.2);
 	alpha += lines * scan_strength * inside * (0.2 + edge);
 	alpha += dust * grain * inside;
 	alpha *= strength * (1.0 - flicker + flicker * sin(TIME * 61.0));
