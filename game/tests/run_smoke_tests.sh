@@ -36,9 +36,11 @@ step import no-gate --import
 step editor gate --editor --quit
 step smoke gate res://tests/smoke_test.tscn
 step levels gate res://levels/tests/level_smoke.tscn
+step structures gate res://levels/tests/structures_smoke.tscn
 step audio gate res://tests/audio_test.tscn
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^checks:|^LEVEL SMOKE" "$LOG_DIR/levels.log"
+grep -E "^  FAIL|^checks:|^STRUCTURES SMOKE" "$LOG_DIR/structures.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"
 exit $status
