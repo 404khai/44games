@@ -63,8 +63,6 @@ enum ThrusterTier {
 @export var turn_sprint := 9.5
 @export var turn_air := 5.0
 @export var turn_aim := 22.0
-## Player may swing the camera up to this far off their velocity before facing follows it.
-@export var turn_lead_degrees := 65.0
 
 @export_group("Stamina")
 @export var stamina_max := 100.0
@@ -149,9 +147,6 @@ enum ThrusterTier {
 @export var vault_travel_speed := 5.6
 ## A jump press inside this window aborts a vault back into a normal jump, so a press is never eaten.
 @export var vault_cancel_time := 0.12
-## Gravity scale during the burn half of a dive: the dive is a leap, not a float.
-@export var dive_burn_time := 0.24
-@export var mantle_settle := 0.12
 @export var hurdle_exit_retain := 0.78
 @export var speed_vault_exit_retain := 0.95
 @export var crate_vault_exit_retain := 0.62
@@ -180,8 +175,8 @@ enum ThrusterTier {
 @export var ledge_shimmy_speed := 1.15
 @export var ledge_pull_up_time := 0.46
 @export var ledge_vault_up_time := 0.34
-## Time after leaving a surface during which a ledge can still be caught.
-@export var ledge_coyote := 0.16
+## Stamina one ledge grab costs, so chaining drops and regrabs cannot climb a facade for free.
+@export var ledge_grab_cost := 6.0
 ## Ignore ledges for this long after dropping off one.
 @export var ledge_cooldown := 0.4
 ## A hang ends on its own after this long (the arms give out).
@@ -201,7 +196,6 @@ enum ThrusterTier {
 @export_group("Ladders")
 @export var ladder_speed := 1.9
 @export var ladder_descend_speed := 2.6
-@export var ladder_attach_snap := 0.22
 @export var ladder_grab_reach := 0.55
 @export var ladder_top_mantle := 1.0
 @export_group("Wall slide and wall jump")
@@ -250,16 +244,10 @@ enum ThrusterTier {
 ## Camera dip on a hard landing, metres.
 @export var landing_dip := 0.26
 @export var landing_dip_sharpness := 9.0
-## Camera lag behind the body at sprint, in metres of shoulder sway.
-@export var sprint_camera_lag := 0.06
 ## Extra shoulder offset while sprinting, so the body rolls into frame.
 @export var sprint_shoulder_shift := 0.09
 
 @export_group("Buffers")
-## All actions share this buffer window; each move can shorten it.
-@export var input_buffer := 0.18
-## A traversal press remembered this long while the geometry is not yet in reach.
-@export var traversal_buffer := 0.22
 ## Guard rail: no traversal state may outlive this, so the controller can never wedge.
 @export var traversal_timeout := 2.6
 

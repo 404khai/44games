@@ -48,7 +48,6 @@ constants — bigger is snappier.
 | `backpedal_factor` | 0.68 | Speed share walking backwards |
 | `turn_speed_loss` | 0.35 | Share of the sprint's excess over run speed lost on a turn past 90° |
 | `turn_ground` / `turn_sprint` / `turn_air` / `turn_aim` | 14 / 9.5 / 5 / 22 | Facing smoothing per gait, 1/s |
-| `turn_lead_degrees` | 65 | How far the camera may lead the heading before facing follows |
 
 ## Stamina
 
@@ -61,6 +60,7 @@ constants — bigger is snappier.
 | `regen_delay` | 0.85 | Quiet time before regen starts |
 | `sprint_unlock` | 18 | Meter level that re-arms sprint after exhaustion |
 | `sprint_floor` | 12 | Meter level needed to start a sprint |
+| `exhaustion_penalty` | 0 | Speed share lost while winded (0 = only sprint is lost) |
 
 ## Jump and fall
 
@@ -99,15 +99,13 @@ constants — bigger is snappier.
 | `mantle_max_height` | 2.35 | Highest top the runner can pull onto |
 | `vault_reach` / `vault_reach_per_speed` | 0.85 / 0.1 | Probe reach past the capsule, plus per m/s |
 | `vault_landing_depth` | 0.62 | Standing room needed past the far edge |
-| `vault_max_depth` | 1.5 | Deeper than this is a wall, not a vault |
+| `vault_max_depth` | 1.5 | Deeper than this is a wall, not a vault (such a top becomes a mantle or a refusal) |
 | `vault_head_clearance` | 0.85 | Head room needed over the top |
 | `hurdle_speed` / `speed_vault_speed` / `crate_vault_speed` / `dive_speed` | 5.4 / 6.2 / 4.4 / 7.6 | Travel speed through the move |
 | `vault_travel_speed` | 5.6 | Horizontal speed through a mantle |
 | `mantle_climb_speed` / `dive_climb_speed` | 2.1 / 3.4 | Vertical speed up the face / through a window |
-| `mantle_settle` | 0.12 | Settle time at the end of a mantle |
 | `hurdle_exit_retain` / `speed_vault_exit_retain` / `crate_vault_exit_retain` / `dive_exit_retain` / `mantle_exit_retain` | 0.78 / 0.95 / 0.62 / 0.85 / 0.35 | Share of entry speed kept on the way out |
 | `vault_cancel_time` | 0.12 | A jump press inside this window takes the move back |
-| `dive_burn_time` | 0.24 | Ignition half of a dive |
 
 ## Dive window
 
@@ -116,7 +114,6 @@ constants — bigger is snappier.
 | `window_sill_min` / `window_sill_max` | 0.55 / 1.5 | Sill heights that read as a window |
 | `window_head_max` | 2.6 | Highest head of an opening the fan looks at |
 | `dive_capsule_height` | 1.0 | Capsule height while diving |
-| `dive_burn_time` | 0.24 | Ignition phase |
 
 ## Ledges
 
@@ -128,7 +125,7 @@ constants — bigger is snappier.
 | `ledge_hang_offset` | 0.42 | Gap between body and wall while hanging |
 | `ledge_shimmy_speed` | 1.15 | Sideways hang speed |
 | `ledge_pull_up_time` / `ledge_vault_up_time` | 0.46 / 0.34 | Durations of the two ways off a hang |
-| `ledge_coyote` | 0.16 | Forgiveness window after leaving a surface |
+| `ledge_grab_cost` | 6 | Stamina a grab costs, so regrab chains are finite |
 | `ledge_cooldown` | 0.4 | Ledges ignored for this long after dropping one |
 | `hang_max_time` | 14 | The arms give out |
 
@@ -142,7 +139,6 @@ constants — bigger is snappier.
 | `climb_max_surface_angle` | 18° | Overhang past this stops the climb |
 | `climb_detach_push` / `climb_detach_up` | 2.4 / 3.0 | Push-off when jumping away from a climb |
 | `ladder_speed` / `ladder_descend_speed` | 1.9 / 2.6 | Ladder up / down |
-| `ladder_attach_snap` | 0.22 | Attach snap time |
 | `ladder_grab_reach` | 0.55 | Extra attach reach for a ladder |
 | `ladder_top_mantle` | 1.0 | Distance below the top at which the ladder hands off to a mantle |
 
@@ -184,9 +180,7 @@ constants — bigger is snappier.
 | `bob_vertical` / `bob_lateral` | 0.035 / 0.022 | Bob amplitude at the reference speed |
 | `bob_frequency` / `bob_speed_reference` | 1.75 / 4.4 | Strides per second, and the speed the amplitude is scaled to |
 | `landing_dip` / `landing_dip_sharpness` | 0.26 / 9 | Camera dip on a hard landing |
-| `sprint_camera_lag` / `sprint_shoulder_shift` | 0.06 / 0.09 | Camera sway at sprint |
-| `input_buffer` | 0.18 | Shared action buffer window |
-| `traversal_buffer` | 0.22 | How long a traversal press is remembered |
+| `sprint_shoulder_shift` | 0.09 | Extra shoulder offset at sprint, so the body rolls into frame |
 | `traversal_timeout` | 2.6 | Hard cap on any scripted move (the anti-wedge watchdog) |
 
 ## Move matrix
@@ -197,8 +191,8 @@ top above the runner's feet; depth is how far the top runs away from the approac
 | Geometry | Move | State reported |
 |---|---|---|
 | top ≤ 1.05 m and depth ≤ 0.42 m (a railing) | `hurdle` | `vault` |
-| top ≤ 1.3 m, depth ≤ 0.55 m, approach ≥ 0.75 × run | `speed_vault` | `vault` |
-| top ≤ 1.45 m, otherwise (a crate) | `crate_vault` | `vault` |
+| top ≤ 1.3 m, depth ≤ 0.55 m, approach ≥ 0.6 × run | `speed_vault` | `vault` |
+| top ≤ 1.45 m, depth ≤ 1.5 m, otherwise (a crate) | `crate_vault` | `vault` |
 | top ≤ 2.35 m with standing room past the far edge | `mantle` | `mantle` |
 | free band with a 0.55–1.5 m sill and a wall above | `dive` | `dive` |
 | top 1.5–2.55 m above the feet while airborne | ledge grab | `hang` |

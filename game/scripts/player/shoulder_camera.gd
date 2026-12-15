@@ -105,14 +105,15 @@ func _process(delta: float) -> void:
 			add_look(-stick.x * scale, -stick.y * scale * (-1.0 if invert_y else 1.0))
 
 	var frame_t := 1.0 - exp(-framing_sharpness * delta)
-	_impact = maxf(_impact - delta * 2.6, 0.0)
+	_impact = maxf(_impact - delta * _dip_sharpness(), 0.0)
 	var dip := _impact * _dip_height() * sin(clampf(_impact, 0.0, 1.0) * PI)
 	_height = lerpf(_height, pivot_height - crouch_drop - dip, frame_t)
 	if target:
 		var goal := _target_origin() + Vector3.UP * _height
 		global_position = global_position.lerp(goal, 1.0 - exp(-follow_sharpness * delta))
 
-	_shoulder = lerpf(_shoulder, aim_shoulder_offset if aiming else shoulder_offset, frame_t)
+	var shift := (tuning.sprint_shoulder_shift if tuning else 0.0) if sprinting else 0.0
+	_shoulder = lerpf(_shoulder, aim_shoulder_offset if aiming else shoulder_offset + shift, frame_t)
 	_shoulder_arm.spring_length = _shoulder
 	_boom_arm.spring_length = lerpf(_boom_arm.spring_length, aim_distance if aiming else distance,
 			frame_t)
@@ -152,6 +153,10 @@ func impact(strength: float) -> void:
 
 func _dip_height() -> float:
 	return tuning.landing_dip if tuning else 0.2
+
+
+func _dip_sharpness() -> float:
+	return tuning.landing_dip_sharpness if tuning else 2.6
 
 
 func _kick_sharpness() -> float:

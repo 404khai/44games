@@ -21,6 +21,8 @@ var preset_index := 0
 @onready var _hud: RunnerHud = $UI/HUD
 @onready var _pause: CanvasLayer = $PauseMenu
 
+var _readout: Label
+
 
 func _ready() -> void:
 	player = PLAYER_SCENE.instantiate() as ThirdPersonCharacter
@@ -29,8 +31,46 @@ func _ready() -> void:
 	_respawn()
 	_hud.bind_player(player)
 	_hud.set_zone("DROP", title.to_upper())
+	_build_readout()
 	apply_preset(start_preset)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## The movement readout the shared HUD does not carry: gait, stamina and the thruster charge,
+## in the HUD's own type. Skin-agnostic so it survives a HUD redesign.
+func _build_readout() -> void:
+	_readout = Label.new()
+	_readout.name = "MotionReadout"
+	_readout.theme_type_variation = &"MicroAccent"
+	_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_readout.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_readout.position = Vector2(-170.0, -52.0)
+	_readout.custom_minimum_size = Vector2(340.0, 20.0)
+	$UI.add_child(_readout)
+
+
+func _process(_delta: float) -> void:
+	if _readout == null or player == null:
+		return
+	_readout.text = "%s  //  STAMINA %3.0f  //  THRUST %s%s" % [
+		_gait(), player.stamina,
+		"#" if player.thruster_charges > 0 else "-",
+		"  BURN" if player.thruster_exhaust > 0.0 else ""]
+
+
+func _gait() -> String:
+	if player.state == &"slide":
+		return "SLIDE"
+	if player.is_sprinting:
+		return "SPRINT"
+	if player.is_crouching:
+		return "CROUCH"
+	if player.get_horizontal_speed() > player.walk_speed + 0.2:
+		return "RUN"
+	if player.get_horizontal_speed() > 0.2:
+		return "WALK"
+	return "IDLE"
 
 
 func _unhandled_input(event: InputEvent) -> void:

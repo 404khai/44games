@@ -312,6 +312,24 @@ func _ledge_suite() -> void:
 		_check(false, "hang available for the give-out check")
 	await _physics(30)
 
+	# Stamina governs hangs: a grab costs a slice of the meter, and an empty meter refuses one, so
+	# dropping and regrabbing up a facade cannot climb it for free.
+	_teleport(Vector3(0, 1.9, -39.6), 0.0)
+	var stamina_before := player.stamina
+	player.velocity = Vector3(0, -1.0, -1.6)
+	await _physics(24)
+	_check(player.parkour.hanging() and player.stamina <= stamina_before - player.tuning.ledge_grab_cost,
+			"a grab costs stamina (%.1f -> %.1f)" % [stamina_before, player.stamina])
+	_tap(&"crouch")
+	await _physics(30)
+	_teleport(Vector3(0, 1.9, -39.6), 0.0)
+	player.stamina = 0.0
+	player.velocity = Vector3(0, -1.0, -1.6)
+	await _physics(24)
+	_check(not player.parkour.hanging() and player.parkour.last_refusal == &"exhausted",
+			"an empty meter refuses a grab (%s)" % [player.parkour.last_refusal])
+	player.stamina = player.stamina_max
+
 
 # --- Climbing ----------------------------------------------------------------------------------
 
@@ -662,18 +680,22 @@ func _hud_suite() -> void:
 	_check(hud != null, "gym wires a HUD")
 	if hud == null:
 		return
-	var speed_label := hud.get_node_or_null(^"Motion/Rows/SpeedRow/Speed") as Label
-	_check(speed_label != null, "HUD has a speed readout")
+	# The shared HUD paints the runner's speed on its state panel's system line (hud.gd _process).
 	_teleport(Vector3(0, 0.05, 3.0))
 	await _physics(10)
 	_press(&"move_forward")
 	_press(&"sprint")
 	for i in 60:
 		await get_tree().process_frame
+	var line: String = hud.get(&"_state_panel").system_line if hud.get(&"_state_panel") else ""
 	_release(&"sprint")
 	_release(&"move_forward")
-	var shown := speed_label.text.to_float() if speed_label else 0.0
-	_check(shown > 1.0, "HUD speed readout follows the runner (%.1f)" % shown)
+	var shown := 0.0
+	for part in line.split(" "):
+		if part.is_valid_float():
+			shown = part.to_float()
+			break
+	_check(shown > 1.0, "HUD speed readout follows the runner (%.1f m/s, %s)" % [shown, line])
 	await _physics(20)
 
 

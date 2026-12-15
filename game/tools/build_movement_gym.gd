@@ -181,8 +181,8 @@ func _station_ladder() -> void:
 ## 08: a pipe run up to a low roof, climbed free then pulled onto.
 func _station_pipe() -> void:
 	var g := _group("08_Pipe", geo)
-	_block(g, "PipeRoof", Vector3(6.0, 0.4, 4.0), Vector3(0, 3.0, -69.6), "concrete")
-	_block(g, "PipeRoofBand", Vector3(6.02, 0.16, 0.12), Vector3(0, 2.9, -67.6), "signal_cyan", false)
+	_block(g, "PipeRoof", Vector3(6.0, 0.4, 4.0), Vector3(0, 3.0, -70.9), "concrete")
+	_block(g, "PipeRoofBand", Vector3(6.02, 0.16, 0.12), Vector3(0, 2.9, -68.9), "signal_cyan", false)
 	var pipe := StaticBody3D.new()
 	pipe.name = "Pipe"
 	_add(g, pipe)

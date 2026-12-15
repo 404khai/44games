@@ -107,6 +107,10 @@ static func probe(space: PhysicsDirectSpaceState3D, origin: Vector3, forward: Ve
 	# 2. A window: a free band between a solid sill and a solid head, with open air beyond.
 	if _probe_window(space, origin, dir, radius, mask, exclude, tuning, out):
 		out.landing = _ground_beyond(space, origin, dir, hit_face, reach + 0.9, mask, exclude, out)
+		var crouch := crouch_height if crouch_height > 0.0 else tuning.crouch_height
+		if not _body_fits(space, out.landing, crouch, radius, mask, exclude):
+			out.kind = Kind.NONE
+			out.reason = "clips-landing"
 		return out
 
 	# 3. The top: how high, how deep, and is there room over it.
@@ -179,7 +183,7 @@ static func classify(p: ObstacleProbe, tuning: MovementTuning, speed: float) -> 
 		return Kind.SPEED_VAULT if p.depth <= 0.55 and speed >= tuning.run_speed * 0.6 \
 			else Kind.CRATE_VAULT
 	if p.height <= tuning.crate_vault_max_height:
-		return Kind.CRATE_VAULT
+		return Kind.CRATE_VAULT if p.depth <= tuning.vault_max_depth else Kind.NONE
 	if p.height <= tuning.mantle_max_height:
 		return Kind.MANTLE
 	if p.height >= tuning.ledge_min_height and p.height <= tuning.ledge_max_height:

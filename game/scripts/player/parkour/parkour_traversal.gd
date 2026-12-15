@@ -20,6 +20,8 @@ signal capsule_requested(height: float)
 signal refused_move(move: StringName, reason: StringName)
 ## A hang or a climb needs a drip of stamina; the controller owns the meter.
 signal stamina_spent(amount: float)
+## Share of the meter the controller has left (0..1), mirrored here so a move can be refused.
+var stamina_share := 1.0
 
 enum State { IDLE, TRANSIT, HANG, CLIMB, LADDER }
 
@@ -59,6 +61,9 @@ var _enter_speed := 0.0
 var _hang: LedgeProbe
 var _climb_normal := Vector3.ZERO
 var _climb_top := 0.0
+var _climb_start_y := 0.0
+## Why the last climb let go. Read by the gym and the tests.
+var last_detach: StringName = &""
 var _dive_burn := 0.0
 var _crouch_exit := false
 var _capsule_h := -1.0
@@ -135,6 +140,7 @@ func start_from_probe(probe: ObstacleProbe, forward: Vector3, momentum := 0.0) -
 	_forward = _forward.normalized()
 	_enter_speed = maxf(Vector2(body.velocity.x, body.velocity.z).length(), momentum)
 	_crouch_exit = probe.crouched_exit
+	_blocked = 0
 	elapsed = 0.0
 	var feet := body.global_position
 	match probe.kind:
@@ -183,6 +189,9 @@ func try_grab(ledge: LedgeProbe) -> bool:
 		return false
 	if state != State.IDLE:
 		return false
+	if stamina_share <= 0.001:
+		_refuse(&"grab", &"exhausted")
+		return false
 	last_ledge = ledge
 	_hang = ledge
 	hang_time = 0.0
@@ -192,20 +201,33 @@ func try_grab(ledge: LedgeProbe) -> bool:
 	body.velocity = Vector3.ZERO
 	body.global_position = ledge.hang
 	_state(State.HANG)
+	stamina_spent.emit(tuning.ledge_grab_cost)
 	move_started.emit(&"ledge_grab", _detail(null))
 	return true
 
 
-func try_climb(area: ClimbSurface, normal: Vector3) -> bool:
+func try_climb(area: ClimbSurface, normal: Vector3, face := Vector3.ZERO) -> bool:
 	if area == null or state != State.IDLE:
 		return false
 	climb_area = area
 	_climb_normal = Vector3(normal.x, 0.0, normal.z).normalized()
 	_forward = -_climb_normal
+	# Attach at the wall, not where the body happened to be standing: that is what makes the climb
+	# read as a climb and keeps the surface check inside its reach.
+	if face != Vector3.ZERO and area.kind != ClimbSurface.Kind.LADDER:
+		body.global_position = Vector3(face.x, body.global_position.y, face.z) \
+				+ _climb_normal * (radius + 0.06)
 	_climb_top = area.resolve_top(_space(), mask, _exclude())
+	if area.kind != ClimbSurface.Kind.LADDER \
+			and _climb_top - body.global_position.y < tuning.climb_start_min:
+		climb_area = null
+		_refuse(&"climb", &"too-low")
+		return false
+	_ladder_top = _climb_top
 	_enter_speed = 0.0
 	elapsed = 0.0
 	hang_time = 0.0
+	_climb_start_y = body.global_position.y
 	if area.kind == ClimbSurface.Kind.LADDER:
 		move = MOVE_LADDER
 		body.global_position = _ladder_attach_point(area)
@@ -230,8 +252,10 @@ func jump(wish := Vector3.ZERO) -> bool:
 				_path = PackedVector3Array([feet,
 						Vector3(feet.x, _hang.point.y + 0.08, feet.z), _hang.stand])
 				_path_index = 0
-				_move_speed = 2.6
-				_climb_speed = 2.3
+				var rise: float = maxf(_hang.point.y + 0.08 - feet.y, 0.1)
+				var duration := tuning.ledge_vault_up_time if vault_up else tuning.ledge_pull_up_time
+				_climb_speed = rise / maxf(duration, 0.05)
+				_move_speed = _climb_speed
 				_exit_retain = tuning.mantle_exit_retain
 				elapsed = 0.0
 				body.velocity = Vector3.ZERO
@@ -277,6 +301,7 @@ func abort(to_jump := false) -> void:
 	var ended := move
 	_state(State.IDLE)
 	move = &""
+	_blocked = 0
 	_path.clear()
 	body.velocity = Vector3.ZERO if not to_jump else Vector3.UP * 0.01
 	move_finished.emit(ended, 0.0, {"aborted": true})
@@ -289,7 +314,9 @@ func step(delta: float, wish: Vector3, toward := 0.0) -> bool:
 	if state == State.IDLE:
 		return false
 	elapsed += delta
-	if elapsed > tuning.traversal_timeout:
+	# Only scripted moves are on the clock. A hang ends when the arms give out and a climb ends at
+	# the top of its surface, so the timeout must not cut either short.
+	if state == State.TRANSIT and elapsed > tuning.traversal_timeout:
 		abort()
 		return false
 	match state:
@@ -366,13 +393,33 @@ func _step_climb(delta: float, wish: Vector3) -> void:
 	var up := -wish.z
 	var side := wish.x
 	if up < -0.4:
+		last_detach = &"released"
 		_detach_climb()
 		return
-	# The surface must still be there.
+	# The top comes first: a climb that reaches the end of its run mounts, it does not fall off.
+	if body.global_position.y >= _climb_top - 0.35:
+		_top_out()
+		return
+	if body.global_position.y - _climb_start_y > tuning.climb_max_height:
+		_top_out()
+		return
+	# The surface must still be there, still be near-vertical, and the body must not have drifted
+	# off the region it attached to.
 	var chest := body.global_position + Vector3.UP * (tuning.stand_height * 0.5)
 	var face := _space().intersect_ray(PhysicsRayQueryParameters3D.create(
-			chest, chest + _climb_normal * -1.0 * (radius + 0.5), mask, _exclude()))
+			chest, chest + _climb_normal * -1.0 * (radius + 0.75), mask, _exclude()))
 	if face.is_empty():
+		last_detach = &"no-surface"
+		_top_out()
+		return
+	if absf(face.normal.y) > sin(tuning.climb_max_surface_angle):
+		last_detach = &"overhang"
+		_detach_climb()
+		return
+	if climb_area != null \
+			and absf((body.global_position - climb_area.global_position).dot(
+					climb_area.global_basis.x)) > climb_area.lateral_tolerance:
+		last_detach = &"drift"
 		_detach_climb()
 		return
 	var motion := Vector3.UP * (maxf(up, 0.0) * tuning.climb_speed * delta) \
@@ -380,10 +427,6 @@ func _step_climb(delta: float, wish: Vector3) -> void:
 	if motion.length() > 0.0001:
 		body.move_and_collide(motion)
 	stamina_spent.emit(tuning.climb_drain * delta)
-	if up < 0.05:
-		return
-	if body.global_position.y >= _climb_top - 0.05:
-		_top_out()
 
 
 func _step_ladder(delta: float, wish: Vector3, _toward: float) -> void:
@@ -455,6 +498,7 @@ func _start_dive(probe: ObstacleProbe) -> bool:
 
 
 func _finish(ended: StringName, exit_speed: float) -> void:
+	_blocked = 0
 	if _capsule_h > 0.0:
 		capsule_requested.emit(_capsule_h)
 		_capsule_h = -1.0
@@ -532,7 +576,7 @@ func _ladder_attach_point(area: ClimbSurface) -> Vector3:
 	var out := area.face_normal()
 	var at := area.global_position + out * (radius + area.stand_off)
 	at.y = body.global_position.y
-	_ladder_top = area.climb_top()
+	_ladder_top = area.resolve_top(_space(), mask, _exclude())
 	return at
 
 
@@ -560,5 +604,6 @@ func _detail(probe: ObstacleProbe) -> Dictionary:
 		"depth": probe.depth if probe else 0.0,
 		"clearance": probe.clearance if probe else 0.0,
 		"entry_speed": _enter_speed,
+		"crouched": _crouch_exit,
 	}
 	return detail

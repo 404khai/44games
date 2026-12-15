@@ -202,6 +202,9 @@ func _apply_tuning() -> void:
 	vault_speed = tuning.speed_vault_speed
 	stamina_max = tuning.stamina_max
 	thruster_charges = tuning.thruster_charges
+	if is_instance_valid(camera_rig):
+		camera_rig.aim_fov = tuning.fov_aim
+		camera_rig.tuning = tuning
 	if parkour:
 		parkour.tuning = tuning
 		parkour.radius = capsule_radius
@@ -227,6 +230,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"jump"):
 		_jump_buffer = tuning.jump_buffer_time
 		_try_consume_jump_immediately()
+	elif event.is_action_released(&"jump"):
+		if velocity.y > 0.0 and not is_on_floor() and not parkour.busy():
+			velocity.y *= tuning.jump_cut
 	for action in COMBAT_ACTIONS:
 		if event.is_action_pressed(action):
 			action_triggered.emit(action)
@@ -269,6 +275,8 @@ func _simulate(delta: float, wish: Vector3, stick: Vector2) -> void:
 		if parkour.hanging():
 			parkour.shimmy(stick.x)
 		if parkour.step(delta, Vector3(stick.x, 0.0, stick.y), 0.0):
+			if parkour.climbing() and stamina <= 0.0:
+				parkour.abort()
 			return
 		is_vaulting = false
 
@@ -293,6 +301,8 @@ func _simulate(delta: float, wish: Vector3, stick: Vector2) -> void:
 func _tick_timers(delta: float) -> void:
 	_coyote = tuning.coyote_time if is_on_floor() else maxf(_coyote - delta, 0.0)
 	_air_time = 0.0 if is_on_floor() else _air_time + delta
+	if parkour:
+		parkour.stamina_share = stamina / maxf(stamina_max, 1.0)
 	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
 	_wall_lockout = maxf(_wall_lockout - delta, 0.0)
 	_burst_grace = maxf(_burst_grace - delta, 0.0)
@@ -518,6 +528,13 @@ func _ground_rate(target: Vector3, horizontal: Vector3) -> float:
 
 
 func _target_speed() -> float:
+	var speed := _gait_speed()
+	if _exhausted:
+		speed *= 1.0 - tuning.exhaustion_penalty
+	return speed
+
+
+func _gait_speed() -> float:
 	if is_crouching or is_sliding:
 		return crouch_speed
 	if is_aiming:
@@ -581,7 +598,7 @@ func _step_slide(delta: float, stick: Vector2) -> void:
 	# Keep momentum: only friction and the slope change the speed while sliding.
 	var speed := flat.length()
 	var downhill := slope.dot(_slide_dir)
-	if downhill > 0.1:
+	if downhill > sin(tuning.slide_min_slope):
 		speed += tuning.slide_slope_gain * downhill * delta
 	speed = maxf(speed - tuning.slide_friction * delta, 0.0)
 	# Steering: the stick can aim the slide, but only gently.
@@ -645,6 +662,11 @@ func _try_climb(wish: Vector3, strength: float) -> bool:
 	var chest := global_position + Vector3.UP * (stand_height * 0.45)
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
 			chest, chest + dir * (capsule_radius + 0.35), collision_mask, [get_rid()]))
+	if hit.is_empty():
+		# A ladder accepts a longer reach than a wall: you get on it from a step away.
+		hit = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+				chest, chest + dir * (capsule_radius + 0.35 + tuning.ladder_grab_reach),
+				collision_mask, [get_rid()]))
 	if hit.is_empty() or absf(hit.normal.y) > 0.5:
 		return false
 	var area := _climb_area_at(hit.position)
@@ -652,7 +674,7 @@ func _try_climb(wish: Vector3, strength: float) -> bool:
 		return false
 	if area.kind != ClimbSurface.Kind.LADDER and get_horizontal_speed() < 0.8:
 		return false
-	if not parkour.try_climb(area, hit.normal):
+	if not parkour.try_climb(area, hit.normal, hit.position):
 		return false
 	climbed.emit(area.kind_name())
 	return true
@@ -1008,6 +1030,10 @@ func _can_stand() -> bool:
 
 
 func _on_capsule_requested(height: float) -> void:
+	if height > crouch_height and not _can_stand():
+		# A dive or mantle that ends in a low space keeps the short capsule and a crouch.
+		height = crouch_height
+		is_crouching = true
 	_parkour_capsule = height
 	_current_height = height
 	_set_capsule_height(height)
@@ -1042,6 +1068,8 @@ func _on_move_finished(move: StringName, exit_speed: float, detail: Dictionary) 
 	elif move == &"ledge_grab" or move == &"pull_up" or move == &"ledge_vault":
 		_ledge_cooldown = tuning.ledge_cooldown
 	_was_on_floor = is_on_floor()
+	if bool(detail.get("crouched", false)) and not detail.has("aborted"):
+		is_crouching = true
 	last_exit_speed = exit_speed
 	traversal_finished.emit(move, exit_speed)
 	_update_state()
