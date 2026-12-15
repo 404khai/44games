@@ -60,7 +60,7 @@ func _ready() -> void:
 	camera.name = "CaptureCamera"
 	camera.fov = 74.0
 	camera.near = 0.05
-	camera.far = 900.0
+	camera.far = 12000.0
 	add_child(camera)
 	camera.make_current()
 	call_deferred(&"_run")
