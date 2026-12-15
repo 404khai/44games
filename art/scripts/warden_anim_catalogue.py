@@ -300,10 +300,10 @@ def gait_frames(p, style):
 def idle_clip(p):
     """Weapon-dependent breathing and a slow weight shift; the profile sets the tempo."""
     tag = p.key.lower()
-    breath_rate = int(round(p.breath_rate * 32.0))
 
     def fn(t):
-        br = math.sin(2.0 * math.pi * t * breath_rate)
+        # breath_rate is cycles per idle loop: 3 breaths for the scout, 1 for the marksman
+        br = math.sin(2.0 * math.pi * t * p.breath_rate)
         shift = math.sin(2.0 * math.pi * t)
         shift2 = math.cos(2.0 * math.pi * t)
         st = S(hips_z=-p.hips_drop + p.breath * 0.35 * br,

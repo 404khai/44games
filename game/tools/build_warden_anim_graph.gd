@@ -15,10 +15,11 @@ const PREFIX := {
 	"scout": "Scout", "gunner": "Gunner", "marksman": "Marksman", "id_officer": "Officer",
 }
 const ANIM_DIR := "res://assets/characters/enemies/%s/animations"
-## Blend-space speed = horizontal speed / archetype run speed (see combat/archetypes/*.tres).
-const SPEED_WALK := 0.28
-const SPEED_JOG := 0.42
-const SPEED_RUN := 0.62
+## Blend-space speed = horizontal speed / archetype run speed. The points come from each archetype
+## resource, so the walk point is exactly the speed the brain walks at (walk_speed / run_speed) and a
+## walking WARDEN plays the walk cycle instead of drifting up into the jog.
+var speed_walk := 0.28
+var speed_jog := 0.42
 
 const EIGHT_WAY := {
 	&"F": Vector2(0.0, 1.0),
@@ -52,6 +53,10 @@ func run(target_arch := "") -> int:
 func _build(name: String) -> bool:
 	arch = name
 	prefix = PREFIX[name]
+	var archetype: EnemyArchetype = load("res://combat/archetypes/%s.tres" % arch)
+	if archetype != null and archetype.run_speed > 0.0:
+		speed_walk = archetype.walk_speed / archetype.run_speed
+		speed_jog = ((archetype.walk_speed + archetype.run_speed) * 0.5) / archetype.run_speed
 	animations.clear()
 	if not _load_animations():
 		return false
@@ -186,7 +191,7 @@ func _locomotion_tree(idle_clip: StringName) -> AnimationNodeBlendTree:
 	tree.connect_node("output", 0, "speed")
 	speed.add_blend_point(_clip(idle_clip), 0.0, -1, "idle")
 	var layers := ["walk", "jog", "run"]
-	var heights := [SPEED_WALK, SPEED_JOG, 1.0]
+	var heights := [speed_walk, speed_jog, 1.0]
 	for i in layers.size():
 		var space := _direction_space(layers[i])
 		if space.get_blend_point_count() == 0:

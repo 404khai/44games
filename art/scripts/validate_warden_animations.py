@@ -29,7 +29,7 @@ from warden_anim_rig import MUZZLE_Z, apply_warden, weapon_matrix  # noqa: E402
 from sentinel_anim_rig import Poser  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
-GLB = "game/assets/characters/enemies/%s/%s.glb"
+GLB = "game/assets/characters/enemies/%s/animations/%s_animations.glb"
 
 # muzzle distance in weapon space per archetype's weapon (from art/scripts/enemies/en_weapons.py)
 MUZZLES = {
@@ -52,7 +52,9 @@ def check_clip(rig, profile, clip):
         t = (f / n) if clip.loop else (f / max(n - 1, 1))
         body = state_to_body(clip.state(t), profile)
         apply_warden(poser, rig, body)
-        worst_reach = max(worst_reach, body.reach_error["L"], body.reach_error["R"])
+        worst_reach = max(worst_reach, body.reach_error["R"])
+        if body.left_mode in ("support", "grip", "mag"):
+            worst_reach = max(worst_reach, body.reach_error["L"])
         worst_fit = max(worst_fit, body.fit_shift)
         for side in ("L", "R"):
             sole = rig.head("%sFoot" % ("Left" if side == "L" else "Right"))[2]
@@ -93,6 +95,8 @@ def main(argv):
             for clip in items:
                 r = check_clip(rig, profile, clip)
                 bad = []
+                if r["reach"] > 0.02:
+                    bad.append("hand off its slot %.3f" % r["reach"])
                 if r["fit"] > 0.03:
                     bad.append("weapon pulled in %.3f" % r["fit"])
                 if r["foot"] < -0.012:
