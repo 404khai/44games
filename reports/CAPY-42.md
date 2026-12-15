@@ -48,9 +48,10 @@ Nothing blocking. Two decisions that are not mine, written up rather than taken:
    has no melee, so a dry Killshot can only sneak past or die. That is a design call (ammo pickups vs
    a melee fallback vs enemy drops), not a bug fix.
 2. **The bomb chamber renders nearly unreadable** (see N3) — the indoor-lighting thread landed while
-   this swept; the capture in `renders/CAPY-42/11_chamber.png` was taken on the merged tree and shows
-   the room almost black with a blown-out ceiling practical. Needs the lighting owner's eye, and if it
-   is intended, it needs a light the player can actually find the cradle with.
+   this swept; the captures in `renders/CAPY-42/shots/` were taken on the merged tree and show every
+   sub-level room either near-black (the bomb chamber) or washed out by the ceiling strips and fog (the
+   vault, the pump hall). Needs the lighting owner's eye, and if it is intended, it needs a light the
+   player can actually find the cradle with.
 
 ## Cost
 
@@ -93,8 +94,8 @@ Severity is delivery weight: **high** = normal play is visibly wrong or a resour
 |---|---|---|
 | N1 | **Killshot runs dry with no recourse.** No ammo pickup or resupply exists in the level (`reserve_start` 72 light / rifle reserve), and `_melee()` gives a gunner nothing (no blade). A dry Killshot cannot fight at all | Design call (ammo pickups, enemy drops, a rifle-butt melee) — out of scope: "redesigning systems". Sentinel and Neuromancer are unaffected |
 | N2 | **Modelled but unreachable:** `assets/props/crate_small/crate_small.glb` (used nowhere), and three stray root-level duplicates nothing references: `assets/props/tablet.glb`, `assets/characters/neuromancer.glb`, `assets/weapons/dagger.glb` | Deleting assets is a packaging decision; listing them is the valuable part. All four are harmless dead weight (~1.5 MB) |
-| N3 | **The bomb chamber is almost unreadable** (`11_chamber.png`): near-black room, one blown-out ceiling practical, no legible cradle or hazard floor from the approach lane | Indoor lighting landed from another thread during this sweep; the look is theirs and Khai's. Flagged with a render instead of an edit |
-| N4 | **The world edge reads as a hard horizon line from the air** (`04_complex.png`): the island/water plane ends in a straight cut with no distance haze over it | Art direction (fog reach, terrain extent). The brief asks for a *foggy* island, so this may be a lighting-preset decision rather than a bug |
+| N3 | **Every sub-level interior reads badly on the shipped preset.** The bomb chamber (`renders/CAPY-42/shots/11_chamber.png`) is near-black with a blown-out ceiling practical and no legible cradle; the vault (`10_vault.png`) and the pump hall (`08_service.png`) are the other way round — floors, crates and pump skids fall into dark blue while the ceiling strips and the fog wash the top half of the frame white. The reader's `T2 // SEC-02` plate is the one thing that reads | Indoor lighting is another thread's live work and Khai's art direction; the interior preset (`env_interior_facility.tres`: ambient 0.2, volumetric density 0.02, glow HDR scale 1.4) is a lighting decision, not a bug fix. Evidence attached rather than edited — this is the biggest presentation risk left before delivery |
+| N4 | **The world edge reads as a hard horizon line from the air** (`renders/CAPY-42/shots/04_complex.png`): the island/water plane ends in a straight cut with no distance haze over it | Art direction (fog reach, terrain extent). The brief asks for a *foggy* island, so this may be a lighting-preset decision rather than a bug |
 | N5 | `pressure_spawner` sets a `target` property on the spawned warden that `EnemyAgent` does not have, so the extraction waves hunt on perception alone | Behaviour is acceptable (they do find the runner); the property is dead code, not a defect a player can see |
 | N6 | `drop_item` (drop the charge, G / D-pad up) is not in the rebind table and is missing from the input table in `docs/godot-project.md` | Documented gap; the control works |
 | N7 | `Game.intro_progress` is advertised as "a quit mid-sequence resumes at the beat it stopped on", but `Game.play()` resets it, so the opening always restarts | Behaviour is defensible (a replay is fine); the comment overstates it. Verified: quitting mid-cinematic returns to the menu, and the next drop starts cleanly at the bay |
@@ -181,8 +182,10 @@ its GLBs are missing (they are present), and the extraction waves are real warde
 1. **Killshot's ammo economy** (N1) — the only content-complete runner that can be rendered helpless.
    Cheapest honest fix: a small ammo pickup prop at the motor pool and boiler house plus a rifle-butt
    melee on the `melee` action for gunners.
-2. **Re-shoot the bomb chamber after the indoor-lighting land** (N3) and, if it stays dark, add one
-   dim practical at cradle height — the objective room is the one place a player must read geometry.
+2. **Interior readability** (N3): the three sub-level stills on merged main show the ceiling practicals
+   blowing out while floors and props go black. One pass on the interior preset — lift the ambient
+   energy and drop the emissive/glow HDR scale so the strips stop washing the frame — then re-shoot
+   `08_service`, `10_vault` and `11_chamber` and re-run the interior bench views.
 3. **Distance haze over the world edge** (N4): give the exterior preset enough fog length to hide the
    terrain cut from the air, then re-measure the exterior bench views.
 4. **Trim the shadow-caster set** on the interior spot rig and re-run the bench; 80 spots is where the
