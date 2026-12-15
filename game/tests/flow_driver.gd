@@ -155,7 +155,17 @@ func _level_step() -> bool:
 				hud.definition.id if hud and hud.definition else &"none",
 				HudSkin.for_runner(runner.id).id,
 				ResourceLoader.exists("res://ui/hud/skins/skin_%s.tres" % runner.id)])
-	_check(level.get_node_or_null(^"PauseMenu") != null, "the pause menu is in the level")
+	var pause := level.get_node_or_null(^"PauseMenu")
+	_check(pause != null, "the pause menu is in the level")
+	# Every screen of the run has a way out: the pause rows are built before it ever opens.
+	var rows: Array[String] = []
+	if pause:
+		for row in pause.find_children("*", "", true, false):
+			var text := String(row.get("text") if row.get("text") != null else "")
+			if rows.has(text) == false and text != "":
+				rows.append(text)
+	_check(rows.has("RESTART") and rows.has("MAIN MENU") and rows.has("QUIT"),
+			"pause offers restart, abort and quit (%s)" % [rows])
 	var rig := level.player.get_node_or_null(^"HackingRig")
 	_check(rig != null, "the netrunner carries the deck")
 	var combat := level.player.get_node_or_null(^"Combat")
