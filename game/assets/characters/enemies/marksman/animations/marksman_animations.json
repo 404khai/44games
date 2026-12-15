@@ -1,0 +1,902 @@
+[
+ {
+  "arch": "marksman",
+  "name": "Marksman_Idle",
+  "group": "locomotion",
+  "frames": 96,
+  "duration": 3.2,
+  "loop": true,
+  "tag": "marksman",
+  "events": [
+   [
+    0,
+    "settle"
+   ],
+   [
+    48,
+    "settle"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Walk_F",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    15,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Walk_B",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    15,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Walk_L",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    15,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Walk_R",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    15,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Walk_FL",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    15,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Walk_FR",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    15,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Walk_BL",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    15,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Walk_BR",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    15,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_F",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_B",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_L",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_R",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_FL",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_FR",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_BL",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_BR",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Run_F",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Run_B",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Run_L",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Run_R",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Run_FL",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Run_FR",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Run_BL",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Run_BR",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Crouch_Idle",
+  "group": "locomotion",
+  "frames": 84,
+  "duration": 2.8,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    0,
+    "settle"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Crouch_F",
+  "group": "locomotion",
+  "frames": 26,
+  "duration": 0.867,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    6,
+    "footstep"
+   ],
+   [
+    19,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Crouch_B",
+  "group": "locomotion",
+  "frames": 26,
+  "duration": 0.867,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    6,
+    "footstep"
+   ],
+   [
+    19,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Crouch_L",
+  "group": "locomotion",
+  "frames": 26,
+  "duration": 0.867,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    6,
+    "footstep"
+   ],
+   [
+    19,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Crouch_R",
+  "group": "locomotion",
+  "frames": 26,
+  "duration": 0.867,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    6,
+    "footstep"
+   ],
+   [
+    19,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Turn_L",
+  "group": "locomotion",
+  "frames": 30,
+  "duration": 0.967,
+  "loop": false,
+  "tag": "locomotion",
+  "events": [
+   [
+    12,
+    "footstep"
+   ],
+   [
+    20,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Turn_R",
+  "group": "locomotion",
+  "frames": 30,
+  "duration": 0.967,
+  "loop": false,
+  "tag": "locomotion",
+  "events": [
+   [
+    12,
+    "footstep"
+   ],
+   [
+    20,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Aim_Idle",
+  "group": "combat",
+  "frames": 72,
+  "duration": 2.4,
+  "loop": true,
+  "tag": "aim",
+  "events": []
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Fire",
+  "group": "combat",
+  "frames": 14,
+  "duration": 0.433,
+  "loop": false,
+  "tag": "fire",
+  "events": [
+   [
+    2,
+    "fire"
+   ],
+   [
+    3,
+    "recoil"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Fire_Burst",
+  "group": "combat",
+  "frames": 26,
+  "duration": 0.833,
+  "loop": false,
+  "tag": "fire",
+  "events": [
+   [
+    2,
+    "fire"
+   ],
+   [
+    9,
+    "fire"
+   ],
+   [
+    16,
+    "fire"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Reload",
+  "group": "combat",
+  "frames": 66,
+  "duration": 2.167,
+  "loop": false,
+  "tag": "reload",
+  "events": [
+   [
+    15,
+    "mag_out"
+   ],
+   [
+    34,
+    "mag_in"
+   ],
+   [
+    42,
+    "mag_seat"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Reload_Empty",
+  "group": "combat",
+  "frames": 84,
+  "duration": 2.767,
+  "loop": false,
+  "tag": "reload",
+  "events": [
+   [
+    16,
+    "mag_out"
+   ],
+   [
+    36,
+    "mag_in"
+   ],
+   [
+    43,
+    "mag_seat"
+   ],
+   [
+    58,
+    "bolt"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Raise",
+  "group": "combat",
+  "frames": 18,
+  "duration": 0.567,
+  "loop": false,
+  "tag": "weapon",
+  "events": [
+   [
+    10,
+    "shoulder"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Lower",
+  "group": "combat",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "weapon",
+  "events": []
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Melee_Butt",
+  "group": "combat",
+  "frames": 34,
+  "duration": 1.1,
+  "loop": false,
+  "tag": "melee",
+  "events": [
+   [
+    16,
+    "hit"
+   ],
+   [
+    17,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Hit_Front",
+  "group": "reactions",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    3,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Hit_Back",
+  "group": "reactions",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    4,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Stagger",
+  "group": "reactions",
+  "frames": 44,
+  "duration": 1.433,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    7,
+    "footstep"
+   ],
+   [
+    19,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Flinch_Aim",
+  "group": "reactions",
+  "frames": 24,
+  "duration": 0.767,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    3,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Knockdown",
+  "group": "reactions",
+  "frames": 50,
+  "duration": 1.633,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    18,
+    "impact"
+   ],
+   [
+    20,
+    "ground"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Get_Up",
+  "group": "reactions",
+  "frames": 54,
+  "duration": 1.767,
+  "loop": false,
+  "tag": "reaction",
+  "events": []
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Death_Collapse",
+  "group": "reactions",
+  "frames": 56,
+  "duration": 1.833,
+  "loop": false,
+  "tag": "death",
+  "events": [
+   [
+    6,
+    "impact"
+   ],
+   [
+    32,
+    "ground"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Death_Blown_Back",
+  "group": "reactions",
+  "frames": 60,
+  "duration": 1.967,
+  "loop": false,
+  "tag": "death",
+  "events": [
+   [
+    4,
+    "impact"
+   ],
+   [
+    36,
+    "ground"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Crouch_Settle",
+  "group": "behaviour",
+  "frames": 60,
+  "duration": 1.967,
+  "loop": false,
+  "tag": "behaviour",
+  "events": [
+   [
+    16,
+    "footstep"
+   ],
+   [
+    44,
+    "settle"
+   ]
+  ]
+ }
+]
