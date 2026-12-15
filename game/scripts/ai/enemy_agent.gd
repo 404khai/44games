@@ -105,6 +105,8 @@ func _build_model() -> void:
 	holder.name = "WeaponHolder"
 	add_child(holder)
 	holder.bind(model)
+	if model.has_method("configure_weapon_holder"):
+		model.configure_weapon_holder(holder)
 	if archetype.weapon and archetype.weapon.model_scene:
 		holder.equip(archetype.weapon.model_scene, archetype.weapon.model_scale)
 	hitboxes = HitboxRig.new()

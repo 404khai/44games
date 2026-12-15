@@ -403,6 +403,9 @@ func _handoff(skipped := false) -> void:
 	player.camera_rig.reset_physics_interpolation()
 	player.camera_rig.snap_to(spawn.basis.get_euler().y, deg_to_rad(-8.0))
 	player.camera_rig.global_position = spawn.origin + Vector3.UP * player.camera_rig.pivot_height
+	# The teleport above leaves the runner's interpolated transform up at the drop's start for one
+	# physics step, so hold the rig on the landed body instead of letting it chase that.
+	player.camera_rig.snap_follow()
 	player.camera_rig.camera.current = true
 	cam.current = false
 	wind.set_speed(0.0)

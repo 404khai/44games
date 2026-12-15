@@ -1,20 +1,27 @@
 [gd_scene format=3]
 
-[ext_resource type="Environment" path="res://environments/env_drop_storm.tres" id="1_ojltl"]
+[ext_resource type="Environment" path="res://environments/env_drop_storm.tres" id="1_a2w5q"]
+[ext_resource type="PackedScene" path="res://environments/post/grade_layer.tscn" id="2_hoa3l"]
+[ext_resource type="Script" path="res://scripts/lighting/grade_layer.gd" id="3_grbuh"]
 
-[node name="Preset_DropStorm" type="Node3D" unique_id=1186502613]
+[node name="Preset_DropStorm" type="Node3D" unique_id=603602915]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1687376740]
-environment = ExtResource("1_ojltl")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1306316008]
+environment = ExtResource("1_a2w5q")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1339226860]
-transform = Transform3D(-0.8660254, -0.120960966, 0.48514792, 0, 0.9702957, 0.2419219, -0.50000006, 0.2095105, -0.84030074, 0, 0, 0)
-light_color = Color(0.7254902, 0.827451, 0.8745098, 1)
-light_energy = 0.9
-light_volumetric_fog_energy = 2.4
-light_angular_distance = 1.5
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1896339103]
+transform = Transform3D(0.30901697, -0.24615154, 0.9186501, 0, 0.9659258, 0.25881904, -0.95105654, -0.07997948, 0.29848748, 0, 0, 0)
+light_color = Color(0.62352943, 0.8392157, 0.91764706, 1)
+light_energy = 1.45
+light_volumetric_fog_energy = 3.0
+light_angular_distance = 1.1
 shadow_enabled = true
 shadow_bias = 0.03
 shadow_normal_bias = 1.0
 directional_shadow_blend_splits = true
 directional_shadow_max_distance = 160.0
+
+[node name="Grade" type="CanvasLayer" parent="." unique_id=1177117994 instance=ExtResource("2_hoa3l")]
+layer = -1
+script = ExtResource("3_grbuh")
+preset = "drop_storm"

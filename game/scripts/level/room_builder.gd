@@ -63,7 +63,7 @@ func place(piece: String, xform: Transform3D, collide := true) -> void:
 		push_warning("kit piece not found: " + piece)
 		return
 	for s in mesh.get_surface_count():
-		var mat := mesh.surface_get_material(s)
+		var mat: Material = InteriorMaterials.for_kit(mesh.surface_get_material(s))
 		var st: SurfaceTool = _tools.get(mat)
 		if st == null:
 			st = SurfaceTool.new()
@@ -225,20 +225,25 @@ func world(cell: Vector2i, y: float) -> Vector3:
 
 # --- signage ------------------------------------------------------------------------------------
 
-## A practical light. Interiors are lit by these plus the emissive strips: one saturated hue per
-## room with white work lights, per the style guide's lighting rules.
+## A practical light: a fixture in the ceiling aimed down, which is what an interior practical is.
+## Omnis used to hang here at 2.6x the authored energy, which lit every bay evenly and left no shadow
+## anywhere -- the flat interior the lighting brief calls out. A downward spot with shadows gives the
+## room a floor pool, a wall terminator and something for the haze to shape.
 func light(at: Vector3, colour := Color("DCE6EA"), energy := 2.4, range := 11.0,
-		shadows := false) -> void:
-	var lamp := OmniLight3D.new()
+		shadows := true) -> void:
+	var lamp := SpotLight3D.new()
 	lamp.light_color = colour
-	# Room-scale practical: an omni at energy 2 barely lifts a 16 m bay, so the level's values are
-	# authored as "relative to a work light" and scaled here once.
-	lamp.light_energy = energy * 2.6
-	lamp.omni_range = range
-	lamp.omni_attenuation = 1.1
-	lamp.light_volumetric_fog_energy = 1.5
+	lamp.light_energy = energy
+	lamp.spot_range = range
+	lamp.spot_angle = 58.0
+	lamp.spot_angle_attenuation = 0.9
+	lamp.spot_attenuation = 1.25
+	lamp.light_volumetric_fog_energy = 2.0
 	lamp.shadow_enabled = shadows
-	lamp.transform = Transform3D(Basis.IDENTITY, grid_origin + at)
+	lamp.shadow_bias = 0.08
+	lamp.shadow_normal_bias = 2.5
+	lamp.rotation_degrees = Vector3(-90, 0, 0)
+	lamp.transform = Transform3D(lamp.transform.basis, grid_origin + at)
 	parent.add_child(lamp)
 
 
@@ -250,7 +255,7 @@ func spot(at: Vector3, colour := Color("DCE6EA"), energy := 4.0, range := 14.0,
 	lamp.spot_range = range
 	lamp.spot_angle = angle
 	lamp.spot_attenuation = 1.2
-	lamp.light_volumetric_fog_energy = 2.2
+	lamp.light_volumetric_fog_energy = 3.4
 	lamp.shadow_enabled = true
 	lamp.shadow_bias = 0.08
 	lamp.shadow_normal_bias = 2.5

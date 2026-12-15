@@ -5,10 +5,10 @@ from mathutils import Vector, Euler, Matrix
 from mathutils.bvhtree import BVHTree
 R = math.radians
 O = bpy.data.objects
-REPO = os.path.realpath(os.path.expanduser("~/.capy/work/ksg"))
-RENDERS = os.path.expanduser("~/.capy/artifacts/captain-andre/renders/CAPY-4/")
-WORK = os.path.expanduser("~/.capy/work/ks/")
-REF = "/Users/admin/Developer/44games/references/"
+REPO = os.path.realpath(os.environ.get("KS_REPO", os.getcwd()))
+RENDERS = os.path.expanduser(os.environ.get("KS_RENDERS", "~/.capy/artifacts/captain-andre/renders/CAPY-23/"))
+WORK = os.path.expanduser(os.environ.get("KS_WORK", "~/.capy/work/ks/"))
+REF = os.path.join(REPO, "references/")
 REF_ROBOT = os.path.expanduser("~/.capy/artifacts/captain-andre/handoffs/robot-reference/")
 os.makedirs(RENDERS, exist_ok=True); os.makedirs(WORK, exist_ok=True)
 

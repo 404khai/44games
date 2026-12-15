@@ -58,6 +58,13 @@ func _build() -> void:
 	_world_env.environment = DropSettings.environment_for_preset(preset_index)
 	viewport.add_child(_world_env)
 
+	# The stage renders into its own viewport, so the shared grade runs inside it too: the character
+	# select is graded with the same chain and the menu colour script as every level.
+	var grade := (load("res://environments/post/grade_layer.tscn") as PackedScene).instantiate()
+	grade.name = "Grade"
+	grade.set("preset", "menu")
+	viewport.add_child(grade)
+
 	_pivot = Node3D.new()
 	_pivot.name = "Turntable"
 	viewport.add_child(_pivot)
@@ -70,7 +77,7 @@ func _build() -> void:
 
 	_key = DirectionalLight3D.new()
 	_key.light_color = Color("#f2f4ef")
-	_key.light_energy = 2.0
+	_key.light_energy = 1.7
 	_key.shadow_enabled = true
 	_key.rotation_degrees = Vector3(-38, 38, 0)
 	_key.directional_shadow_max_distance = 14.0
@@ -78,28 +85,28 @@ func _build() -> void:
 
 	_rim = OmniLight3D.new()
 	_rim.light_color = DropUi.ACID
-	_rim.light_energy = 1.5
+	_rim.light_energy = 1.15
 	_rim.omni_range = 4.5
 	_rim.position = Vector3(-1.9, 2.1, -1.6)
 	viewport.add_child(_rim)
 
 	_bounce = OmniLight3D.new()
 	_bounce.light_color = DropUi.CYAN
-	_bounce.light_energy = 0.5
+	_bounce.light_energy = 0.32
 	_bounce.omni_range = 4.0
 	_bounce.position = Vector3(1.8, 0.8, 1.4)
 	viewport.add_child(_bounce)
 
 	_fill = OmniLight3D.new()
 	_fill.light_color = Color("#e8eef5")
-	_fill.light_energy = 1.15
+	_fill.light_energy = 0.75
 	_fill.omni_range = 4.6
 	_fill.position = Vector3(0.7, 1.45, 2.5)
 	viewport.add_child(_fill)
 
 	_spot = SpotLight3D.new()
 	_spot.light_color = Color("#f2f4ef")
-	_spot.light_energy = 2.8
+	_spot.light_energy = 2.1
 	_spot.spot_range = 8.0
 	_spot.spot_angle = 16.0
 	_spot.position = Vector3(0, 4.4, 0.6)

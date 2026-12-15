@@ -63,7 +63,7 @@ func _build() -> void:
 	material.albedo_color = color
 	material.emission_enabled = true
 	material.emission = color
-	material.emission_energy_multiplier = 4.0
+	material.emission_energy_multiplier = 2.6
 	material.no_depth_test = false
 
 	_beam = MeshInstance3D.new()

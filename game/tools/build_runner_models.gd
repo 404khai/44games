@@ -1,7 +1,7 @@
-## Builds the model scenes for the runners whose own animation sets are still landing.
+## Builds the model scene for the runner whose own animation set is still landing.
 ##
-## Killshot and Neuromancer are rigged on the shared SkeletonProfileHumanoid skeleton, so they run
-## on Sentinel's existing animation set: this tool copies that library, drops the tracks for bones
+## Killshot is rigged on the shared SkeletonProfileHumanoid skeleton, so it runs on Sentinel's
+## existing animation set: this tool copies that library, drops the tracks for bones
 ## the rig does not have (Sentinel's cape chains, which follow the cape and nothing else) and points
 ## the track paths at each runner's own skeleton. The state machine is shared as-is, so the
 ## animation interface (states, parameter paths, events) is the one the level, the controller and
@@ -19,9 +19,10 @@ const SOURCE_LIBRARY := "res://assets/characters/sentinel/animations/sentinel_an
 const SOURCE_TREE := "res://scenes/characters/sentinel_animation_tree.tres"
 const MODEL_SCRIPT := "res://scripts/characters/sentinel_model.gd"
 
+## Neuromancer is not here: his own set landed in scenes/characters/neuromancer.tscn, so the level
+## and the cinematic load that scene instead of a generated one.
 const RUNNERS := {
 	&"killshot": "res://assets/characters/killshot/killshot.glb",
-	&"neuromancer": "res://assets/characters/neuromancer/neuromancer.glb",
 }
 
 

@@ -9,6 +9,9 @@ extends Node3D
 ## Bone-local rotation that turns the weapon's Grip marker into the hand's hold.
 @export var hold_rotation_deg := Vector3.ZERO
 @export var hold_offset := Vector3.ZERO
+## Bone-local basis for a rig whose Grip is authored in a non-identity fist frame (the WARDEN cast:
+## see WardenModel.GRIP_BASIS). Applied instead of hold_rotation_deg when it is not identity.
+@export var hold_basis := Basis.IDENTITY
 
 var model_root: Node3D
 var socket: Node3D
@@ -57,9 +60,13 @@ func equip(scene: PackedScene, model_scale := 1.0) -> Node3D:
 		return null
 	current_model = scene.instantiate() as Node3D
 	current_scale = model_scale
-	current_model.scale = Vector3.ONE * model_scale
-	current_model.rotation = Vector3(
-		deg_to_rad(hold_rotation_deg.x), deg_to_rad(hold_rotation_deg.y), deg_to_rad(hold_rotation_deg.z))
+	if hold_basis.is_equal_approx(Basis.IDENTITY):
+		current_model.scale = Vector3.ONE * model_scale
+		current_model.rotation = Vector3(
+			deg_to_rad(hold_rotation_deg.x), deg_to_rad(hold_rotation_deg.y),
+			deg_to_rad(hold_rotation_deg.z))
+	else:
+		current_model.basis = hold_basis.scaled(Vector3.ONE * model_scale)
 	current_model.position = hold_offset
 	for node in current_model.find_children("*", "Node3D", true, false):
 		if node is MeshInstance3D:

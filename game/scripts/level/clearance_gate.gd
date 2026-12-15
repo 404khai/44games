@@ -56,7 +56,7 @@ func _set_reader(granted: bool) -> void:
 	mat.albedo_color = Color("C8FF1E") if granted else Color("FF2A3D")
 	mat.emission_enabled = true
 	mat.emission = mat.albedo_color
-	mat.emission_energy_multiplier = 4.0
+	mat.emission_energy_multiplier = 2.6
 	_reader.material_override = mat
 
 

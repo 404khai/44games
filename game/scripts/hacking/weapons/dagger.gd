@@ -275,3 +275,7 @@ func _anim(kind: StringName) -> void:
 			tree.set(param, true)
 	if tree.get("parameters/melee/variant") != null:
 		tree.set("parameters/melee/variant", {&"slash": 0, &"stab": 1, &"takedown": 2}.get(kind, 0))
+	# rigs whose melee chain is one state with four cuts take the cut by name instead
+	if tree.get("parameters/melee/variant/transition_request") != null:
+		tree.set("parameters/melee/variant/transition_request",
+				{&"slash": &"slash", &"stab": &"stab", &"takedown": &"backstab"}.get(kind, &"slash"))

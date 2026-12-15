@@ -1,20 +1,26 @@
 [gd_scene format=3]
 
-[ext_resource type="Environment" path="res://environments/env_exterior_haze.tres" id="1_f18ro"]
+[ext_resource type="Environment" path="res://environments/env_exterior_haze.tres" id="1_1i73h"]
+[ext_resource type="PackedScene" path="res://environments/post/grade_layer.tscn" id="2_h2fw7"]
+[ext_resource type="Script" path="res://scripts/lighting/grade_layer.gd" id="3_lfs1q"]
 
-[node name="Preset_ExteriorHaze" type="Node3D" unique_id=1248878559]
+[node name="Preset_ExteriorHaze" type="Node3D" unique_id=1866236453]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2002216148]
-environment = ExtResource("1_f18ro")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=997892182]
+environment = ExtResource("1_1i73h")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=648221609]
-transform = Transform3D(0.7880108, 0.34427354, -0.51040655, 0, 0.8290376, 0.5591929, 0.6156615, -0.44065002, 0.65329057, 0, 0, 0)
-light_color = Color(1, 0.9411765, 0.8627451, 1)
-light_energy = 2.8
-light_volumetric_fog_energy = 1.6
-light_angular_distance = 0.6
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=497011563]
+transform = Transform3D(-0.7986355, -0.27321833, 0.5362212, 0, 0.8910065, 0.4539905, -0.6018151, 0.3625729, -0.71158946, 0, 0, 0)
+light_color = Color(1, 0.90588236, 0.7607843, 1)
+light_energy = 2.55
+light_volumetric_fog_energy = 2.4
+light_angular_distance = 0.7
 shadow_enabled = true
 shadow_bias = 0.03
 shadow_normal_bias = 1.0
 directional_shadow_blend_splits = true
-directional_shadow_max_distance = 140.0
+directional_shadow_max_distance = 180.0
+
+[node name="Grade" type="CanvasLayer" parent="." unique_id=1521492652 instance=ExtResource("2_h2fw7")]
+layer = -1
+script = ExtResource("3_lfs1q")

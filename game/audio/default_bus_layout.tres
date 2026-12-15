@@ -1,4 +1,4 @@
-[gd_resource type="AudioBusLayout" format=3]
+[gd_resource type="AudioBusLayout" format=3 uid="uid://yh7k7idrx0s0"]
 
 [sub_resource type="AudioEffectLimiter" id="AudioEffectLimiter_73ea7"]
 ceiling_db = -1.0
@@ -57,7 +57,6 @@ cutoff_hz = 380.0
 resonance = 0.6
 
 [resource]
-bus/0/send = &"Master"
 bus/0/effect/0/effect = SubResource("AudioEffectLimiter_73ea7")
 bus/0/effect/0/enabled = true
 bus/1/name = &"music"

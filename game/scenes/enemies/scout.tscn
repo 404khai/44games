@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/warden_model.gd" id="1_model"]
+[ext_resource type="PackedScene" path="res://assets/characters/enemies/scout/scout.glb" id="2_mesh"]
+[ext_resource type="AnimationLibrary" path="res://assets/characters/enemies/scout/animations/scout_animation_library.tres" id="3_lib"]
+[ext_resource type="AnimationNodeStateMachine" path="res://scenes/enemies/scout_animation_tree.tres" id="4_tree"]
+
+[node name="Scout" type="Node3D"]
+script = ExtResource("1_model")
+arch = &"scout"
+
+[node name="Model" parent="." instance=ExtResource("2_mesh")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+"": ExtResource("3_lib")
+}
+
+[node name="AnimationTree" type="AnimationTree" parent="."]
+tree_root = ExtResource("4_tree")
+anim_player = NodePath("../AnimationPlayer")
+active = true
