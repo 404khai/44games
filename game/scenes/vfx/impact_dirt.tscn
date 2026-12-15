@@ -75,11 +75,11 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="BoxMesh" id="BoxMesh_13ux5"]
 size = Vector3(0.03, 0.02, 0.03)
 
-[node name="impact_dirt" type="Node3D" unique_id=1409912339]
+[node name="impact_dirt" type="Node3D" unique_id=1061476070]
 script = ExtResource("1_e2jva")
 duration = 0.8
 
-[node name="Dust" type="GPUParticles3D" parent="." unique_id=761737651]
+[node name="Dust" type="GPUParticles3D" parent="." unique_id=278619481]
 material_override = SubResource("ShaderMaterial_cg85j")
 cast_shadow = 0
 emitting = false
@@ -93,7 +93,7 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_v6sdd")
 draw_pass_1 = SubResource("QuadMesh_3lp2d")
 
-[node name="Chips" type="GPUParticles3D" parent="." unique_id=781911578]
+[node name="Chips" type="GPUParticles3D" parent="." unique_id=1278537013]
 material_override = SubResource("StandardMaterial3D_2wkyg")
 cast_shadow = 0
 emitting = false
