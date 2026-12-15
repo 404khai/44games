@@ -21,10 +21,10 @@ frames, and the hands are posed *onto* the kit rather than near it.
 | `art/scripts/neuromancer_attachments.py` | Prints the `BoneAttachment3D` child transforms for the scene, and measures how far the stow clips miss their mounts |
 | `art/scripts/render_neuromancer_animations.py` | EEVEE pose sheets **with the kit in hand**, at the lowest sample count that reads |
 | `art/blender/neuromancer_animations.blend` | Delivery file: the rig with every Action, fake-user tagged |
-| `game/assets/characters/neuromancer/animations/neuromancer_animations.glb` | Runtime animation set (skeleton + 98 clips, no mesh) |
+| `game/assets/characters/neuromancer/animations/neuromancer_animations.glb` | Runtime animation set (skeleton + 115 clips, no mesh) |
 | `game/assets/characters/neuromancer/animations/neuromancer_animations.json` | Manifest: clip name, group, frames, duration, loop flag, event track |
 | `game/assets/characters/neuromancer/animations/neuromancer_animation_library.tres` | Godot `AnimationLibrary`, remapped tracks + baked method tracks |
-| `game/scenes/characters/neuromancer_animation_tree.tres` | `AnimationNodeStateMachine` (46 states) |
+| `game/scenes/characters/neuromancer_animation_tree.tres` | `AnimationNodeStateMachine` (48 states) |
 | `game/scenes/characters/neuromancer.tscn` | Model scene: glb, AnimationPlayer/Tree, seven kit mounts |
 | `game/scripts/characters/neuromancer_model.gd` | The animation brain: state driving, kit swaps, trigger consumption, event signals |
 | `game/tools/build_neuromancer_anim_graph.gd` | Godot build: library + graph from the `.glb` + manifest |
@@ -44,6 +44,7 @@ frames, and the hands are posed *onto* the kit rather than near it.
 | Cyber sight | `Sight_Activate`, `Sight_Scan`, `Sight_Cast`, `Sight_Release`, `Sight_Lower` |
 | Cloak | `Cloak_Activate`, `Cloak_Move`, `Cloak_Break`, `Cloak_Stun` |
 | Dagger | `Dagger_Draw`, `Dagger_Idle`, `Dagger_{Walk,Jog}_{F,B,L,R}`, `Dagger_Slash`, `Dagger_Backhand`, `Dagger_Stab`, `Dagger_Block`, `Dagger_Block_Impact`, `Dagger_Backstab`, `Dagger_Stow_Hip`, `Dagger_Stow_Forearm` |
+| Tendril lash | `Tendril_React`, `Tendril_Fire`, `Tendril_Retract`, `Tendril_Idle` |
 | Reactions | `Hit_Front`, `Hit_Back`, `Stagger`, `Knockdown`, `Get_Up`, `Death_Front`, `Death_Back` |
 
 Every clip is **in place** (the root bone never translates), **30 fps**, **root motion off**, and
@@ -89,19 +90,24 @@ Python FK; the current set matches to 0.00000 m.
 
 ```sh
 scripts/setup-cloud-toolchain.sh                                       # once per machine
-blender --python art/scripts/build_neuromancer_animations.py -- --validate
+blender --python art/scripts/build_neuromancer_animations.py -- --validate \
+    --report game/assets/characters/neuromancer/animations/neuromancer_animations.json
 blender -b --factory-startup -P art/scripts/neuromancer_attachments.py  # attachment numbers
 game/tools/run_tool.sh build_neuromancer_anim_graph
 game/tests/run_smoke_tests.sh
 ```
 
-The Blender build writes one `.glb` with the armature and all 98 Actions, no mesh, 10.4 MB. Every
+`--report` is not optional when the clip set changes: the manifest is what the Godot graph build
+reads for each clip's loop flag and event track, so a build without it exports the clips but leaves
+the manifest (and therefore every new clip's loop mode and events) stale.
+
+The Blender build writes one `.glb` with the armature and all 102 Actions, no mesh, 10.9 MB. Every
 bone is keyed on every frame, which is what keeps the baked IK and device holds exact.
 
 ## 5. The graph
 
 ```
-AnimationNodeStateMachine (46 states)
+AnimationNodeStateMachine (49 states)
 ├── locomotion    BlendTree: speed (BlendSpace1D) -> walk/jog/run/sprint (BlendSpace2D, 8-way)
 ├── crouch        BlendTree: move (BlendSpace2D: crouch idle + F/B/L/R)
 ├── tablet        BlendTree: speed (idle / walk / run with the slab in the off hand)
@@ -110,14 +116,23 @@ AnimationNodeStateMachine (46 states)
 ├── deck          Deck_Work loop (the two-handed working pose)
 ├── sight         Sight_Scan loop
 ├── cloak         Cloak_Move loop
+├── tendril_fire  Tendril_Fire loop (the wires are out; the port is open)
+├── tendril_idle  Tendril_Idle loop (stowed: the device is home and the arm has settled)
 ├── melee         BlendTree: variant (AnimationNodeTransition, 4 cuts)
 └── one-shots     jump, land_soft, land_hard, vault, mantle, slide, hang, climb, thruster,
                   deck_deploy, deck_flinch, deck_stow, tablet_open, tablet_close,
                   sight_activate, sight_cast, sight_release, sight_lower,
                   cloak_activate, cloak_break, cloak_stun, dagger_draw, dagger_slash,
                   dagger_block_impact, dagger_stow_hip, dagger_stow_forearm,
-                  hit_front, hit_back, stagger, knockdown, get_up, death_front, death_back
+                  hit_front, hit_back, stagger, knockdown, get_up, death_front, death_back,
+                  tendril_react, tendril_retract
 ```
+
+The two tendril one-shots and the two tendril loops are what the lash drives: `Tendril_React` is the
+outreach that presents the open port, `Tendril_Fire` the live hold while the cables are out,
+`Tendril_Retract` the recoil as they reel in, and `Tendril_Idle` the stowed idle the arm settles
+into. The device itself (the port opening, the wires) is solved geometry, not clips: see
+[neuromancer-tendrils.md](neuromancer-tendrils.md).
 
 Blend spaces are driven with `blend_position`; directions are unit vectors where **+Y is forward and
 +X is his left** (`left_sign` is measured off the skeleton at runtime). Blend speeds are
@@ -142,7 +157,7 @@ parameters the hacking layer already writes (`docs/hacking-contracts.md` §5):
 | `parameters/conditions/melee` | bool | the dagger swing (consumed, then cleared) |
 | `parameters/conditions/block` | bool | raise the guard |
 | `parameters/conditions/dagger_draw`, `…/dagger_stow` | bool | blade out / away |
-| `parameters/conditions/cyber_sight`, `…/cyberdeck`, `…/tablet`, `…/cloak` | bool | enter that ability's stance |
+| `parameters/conditions/cyber_sight`, `…/cyberdeck`, `…/tablet`, `…/cloak`, `…/tendril` | bool | enter that ability's stance |
 | `parameters/melee/variant/transition_request` | String | the cut: `slash`, `stab`, `backstab`, `backhand` |
 
 `parameters/conditions/*` are real advance-condition parameters on the state machine's transitions,
@@ -191,6 +206,7 @@ both land in the same place.
 | `sight_on` / `sight_off` / `charge` / `discharge` | the sight clips | the optical mode's beats |
 | `shimmer` / `cloak_on` / `collapse` | the cloak clips | shell on, steady, broken |
 | `thruster` | `Thruster_Burst` | the burst flares |
+| `tendril_port` / `tendril_fire` / `tendril_retract` / `tendril_stow` | the tendril clips | the port opens / the cables leave / they reel in / the device is home |
 | `plant` | vault / mantle / climb | hand plant |
 
 `blade_hit`, `device_event` and `state_changed` are the model's signals; gameplay, VFX and AI listen
@@ -218,9 +234,9 @@ and the forearm mount is derived from the stow clip so the swap has nothing to p
 
 ## 8. Verification
 
-- `game/tests/run_smoke_tests.sh` runs `neuromancer_anim_suite.gd` from `smoke_test.gd`: all 98 clips
+- `game/tests/run_smoke_tests.sh` runs `neuromancer_anim_suite.gd` from `smoke_test.gd`: all 115 clips
   load with >20 bone tracks, lengths and loop modes match the manifest, every clip carries exactly
-  its event tracks, all 46 tree states are reached in order, the `BoneAttachment3D`s move the kit on
+  its event tracks, all 49 tree states are reached in order, the `BoneAttachment3D`s move the kit on
   the event frames, the trigger parameters exist and land in their states (and are cleared), and —
   the end-to-end check — **both hands sit within 10 cm of the deck's real grip markers** while the
   deck is at the chest station.

@@ -1,9 +1,9 @@
 {
- "generated_unix": 1797353887,
- "wall_seconds": 41.1,
+ "generated_unix": 1797358710,
+ "wall_seconds": 43.2,
  "summary": {
-  "events": 161,
-  "files": 272,
+  "events": 167,
+  "files": 282,
   "by_family": {
    "weapons.shot": 17,
    "weapons.foley": 38,
@@ -20,16 +20,17 @@
    "ambience.loop": 8,
    "ambience.oneshot": 18,
    "ui": 17,
-   "music": 3
+   "music": 3,
+   "tech": 10
   },
   "by_bus": {
-   "sfx": 227,
+   "sfx": 237,
    "ambience": 26,
    "ui": 16,
    "music": 3
   }
  },
- "disk_bytes": 27777032,
+ "disk_bytes": 28329216,
  "levels": {
   "weapon.pistol.fire#1": {
    "peak_dbfs": -1.9,
@@ -3838,6 +3839,146 @@
    "event": "music.combat",
    "variant": 0,
    "bytes": 1272045
+  },
+  "tech.tendril.whine": {
+   "peak_dbfs": -3.9,
+   "true_peak_dbtp": -3.7,
+   "rms_dbfs": -15.89,
+   "lufs_i": -15.07,
+   "lufs_s_max": -14.48,
+   "seconds": 0.68,
+   "channels": 1,
+   "family": "tech",
+   "file": "tech/tendril_whine.wav",
+   "event": "tech.tendril.whine",
+   "variant": 0,
+   "bytes": 60020
+  },
+  "tech.tendril.fire#1": {
+   "peak_dbfs": -3.9,
+   "true_peak_dbtp": -3.86,
+   "rms_dbfs": -25.42,
+   "lufs_i": -26.92,
+   "lufs_s_max": -24.43,
+   "seconds": 0.55,
+   "channels": 1,
+   "family": "tech",
+   "file": "tech/tendril_fire_01.wav",
+   "event": "tech.tendril.fire",
+   "variant": 0,
+   "bytes": 48554
+  },
+  "tech.tendril.fire#2": {
+   "peak_dbfs": -3.9,
+   "true_peak_dbtp": -3.85,
+   "rms_dbfs": -23.65,
+   "lufs_i": -24.99,
+   "lufs_s_max": -22.59,
+   "seconds": 0.55,
+   "channels": 1,
+   "family": "tech",
+   "file": "tech/tendril_fire_02.wav",
+   "event": "tech.tendril.fire",
+   "variant": 1,
+   "bytes": 48554
+  },
+  "tech.tendril.crackle#1": {
+   "peak_dbfs": -3.9,
+   "true_peak_dbtp": -3.89,
+   "rms_dbfs": -18.92,
+   "lufs_i": -19.93,
+   "lufs_s_max": -16.13,
+   "seconds": 0.78,
+   "channels": 1,
+   "family": "tech",
+   "file": "tech/tendril_crackle_01.wav",
+   "event": "tech.tendril.crackle",
+   "variant": 0,
+   "bytes": 68840
+  },
+  "tech.tendril.crackle#2": {
+   "peak_dbfs": -3.9,
+   "true_peak_dbtp": -3.88,
+   "rms_dbfs": -18.16,
+   "lufs_i": -18.94,
+   "lufs_s_max": -15.09,
+   "seconds": 0.78,
+   "channels": 1,
+   "family": "tech",
+   "file": "tech/tendril_crackle_02.wav",
+   "event": "tech.tendril.crackle",
+   "variant": 1,
+   "bytes": 68840
+  },
+  "tech.tendril.crackle#3": {
+   "peak_dbfs": -3.9,
+   "true_peak_dbtp": -3.89,
+   "rms_dbfs": -18.2,
+   "lufs_i": -19.19,
+   "lufs_s_max": -15.39,
+   "seconds": 0.78,
+   "channels": 1,
+   "family": "tech",
+   "file": "tech/tendril_crackle_03.wav",
+   "event": "tech.tendril.crackle",
+   "variant": 2,
+   "bytes": 68840
+  },
+  "tech.tendril.ground#1": {
+   "peak_dbfs": -3.9,
+   "true_peak_dbtp": -3.89,
+   "rms_dbfs": -24.85,
+   "lufs_i": -25.34,
+   "lufs_s_max": -25.34,
+   "seconds": 0.416,
+   "channels": 1,
+   "family": "tech",
+   "file": "tech/tendril_ground_01.wav",
+   "event": "tech.tendril.ground",
+   "variant": 0,
+   "bytes": 36700
+  },
+  "tech.tendril.ground#2": {
+   "peak_dbfs": -3.9,
+   "true_peak_dbtp": -3.89,
+   "rms_dbfs": -23.8,
+   "lufs_i": -24.21,
+   "lufs_s_max": -24.21,
+   "seconds": 0.42,
+   "channels": 1,
+   "family": "tech",
+   "file": "tech/tendril_ground_02.wav",
+   "event": "tech.tendril.ground",
+   "variant": 1,
+   "bytes": 37088
+  },
+  "tech.tendril.retract": {
+   "peak_dbfs": -3.9,
+   "true_peak_dbtp": -3.89,
+   "rms_dbfs": -14.94,
+   "lufs_i": -14.98,
+   "lufs_s_max": -14.43,
+   "seconds": 0.78,
+   "channels": 1,
+   "family": "tech",
+   "file": "tech/tendril_retract.wav",
+   "event": "tech.tendril.retract",
+   "variant": 0,
+   "bytes": 68840
+  },
+  "tech.tendril.dry": {
+   "peak_dbfs": -3.9,
+   "true_peak_dbtp": -3.88,
+   "rms_dbfs": -21.15,
+   "lufs_i": -22.49,
+   "lufs_s_max": -20.02,
+   "seconds": 0.52,
+   "channels": 1,
+   "family": "tech",
+   "file": "tech/tendril_dry.wav",
+   "event": "tech.tendril.dry",
+   "variant": 0,
+   "bytes": 45908
   }
  },
  "problems": []

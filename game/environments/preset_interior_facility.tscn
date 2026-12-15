@@ -4,12 +4,12 @@
 [ext_resource type="PackedScene" path="res://environments/post/grade_layer.tscn" id="2_pax04"]
 [ext_resource type="Script" path="res://scripts/lighting/grade_layer.gd" id="3_wbxgo"]
 
-[node name="Preset_InteriorFacility" type="Node3D" unique_id=477738733]
+[node name="Preset_InteriorFacility" type="Node3D" unique_id=2141008405]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1923057132]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1687149963]
 environment = ExtResource("1_tpmx6")
 
-[node name="Grade" type="CanvasLayer" parent="." unique_id=572017041 instance=ExtResource("2_pax04")]
+[node name="Grade" type="CanvasLayer" parent="." unique_id=2012889126 instance=ExtResource("2_pax04")]
 layer = -1
 script = ExtResource("3_wbxgo")
 preset = "interior_facility"

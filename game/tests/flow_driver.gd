@@ -87,8 +87,10 @@ func _select_step() -> bool:
 	var cards := scene.get_node_or_null(^"CardList")
 	_check(cards != null and cards.get_child_count() == Game.characters.size(),
 			"one card per runner (%d)" % (cards.get_child_count() if cards else -1))
-	var stage := scene.find_children("*", "Node3D", true, false)
-	_check(not stage.is_empty(), "the select stage hosts a real runner model")
+	var stage := scene.find_children("*", "CharacterStage", true, false)
+	var first := stage[0] as CharacterStage if not stage.is_empty() else null
+	_check(first != null and first.model != null and not first.using_placeholder(),
+			"the select stage hosts a real runner model")
 	Game.select_character(RUNNER)
 	_check(Game.selected.display_name == "NEUROMANCER", "the netrunner is the active runner")
 	return true
@@ -119,16 +121,29 @@ func _cinematic_step() -> bool:
 			"the runner in the bay is the one from the menu")
 	_check(intro.hud != null, "the cinematic drives the visor HUD")
 	intro.set_process(false)
-	intro.advance(maxf(intro.intake_seconds, 0.1) + 0.1)
-	_check(intro.beat == IntroCinematic.Beat.PAN, "the intake hands over to the pan")
-	intro.advance(intro.pan_seconds + 0.7)
-	_check(intro.beat == IntroCinematic.Beat.DROP, "the pan hands over to the freefall")
-	intro.skip()
-	_check(intro.beat == IntroCinematic.Beat.LANDED, "the skip lands the runner")
+	var guard := 0
+	while intro.beat == IntroCinematic.Beat.BAY and guard < 1200:
+		intro.advance(1.0 / 60.0)
+		guard += 1
+	# The bay intro ends with the player standing at the open ramp, in control.
+	_check(intro.beat == IntroCinematic.Beat.EDGE and intro.player.input_enabled,
+			"the bay intro hands control back at the ramp")
+	_check(intro.is_at_bay_edge(), "the runner is at the ramp edge when control returns")
+	intro.trigger_jump()
+	intro.advance(1.0 / 60.0)
+	_check(intro.beat == IntroCinematic.Beat.DIVE, "the player's jump starts the dive")
+	guard = 0
+	while not intro.handed_off and guard < 4000:
+		intro.advance(1.0 / 60.0)
+		guard += 1
+	_check(intro.handed_off and intro.player.input_enabled, "the landing hands the runner back")
 	# The cinematic holds the runner in control for `link_seconds`, then hands the run to the level.
 	intro.advance(intro.link_seconds + 0.1)
 	var campaign := await _scene(&"Campaign")
 	_check(campaign != null, "the landing hands off to the campaign level")
+	_check(campaign != null and campaign.player != null
+			and campaign.player.global_position.distance_to(Game.spawn_transform.origin) < 0.6,
+			"the level spawns the runner where the cinematic landed")
 	return campaign != null
 
 
@@ -155,7 +170,17 @@ func _level_step() -> bool:
 				hud.definition.id if hud and hud.definition else &"none",
 				HudSkin.for_runner(runner.id).id,
 				ResourceLoader.exists("res://ui/hud/skins/skin_%s.tres" % runner.id)])
-	_check(level.get_node_or_null(^"PauseMenu") != null, "the pause menu is in the level")
+	var pause := level.get_node_or_null(^"PauseMenu")
+	_check(pause != null, "the pause menu is in the level")
+	# Every screen of the run has a way out: the pause rows are built before it ever opens.
+	var rows: Array[String] = []
+	if pause:
+		for row in pause.find_children("*", "", true, false):
+			var text := String(row.get("text") if row.get("text") != null else "")
+			if rows.has(text) == false and text != "":
+				rows.append(text)
+	_check(rows.has("RESTART") and rows.has("MAIN MENU") and rows.has("QUIT"),
+			"pause offers restart, abort and quit (%s)" % [rows])
 	var rig := level.player.get_node_or_null(^"HackingRig")
 	_check(rig != null, "the netrunner carries the deck")
 	var combat := level.player.get_node_or_null(^"Combat")
@@ -170,6 +195,25 @@ func _level_step() -> bool:
 	_check(bridge.component() != null, "the mission health is the runner's real health")
 	_check(director.state.is_active(&"reach_facility"), "the first objective is live on landing")
 	_check(director.player == level.player, "the director drives this player")
+	# The kill floor before any checkpoint: a fall on the island returns the runner to the drop,
+	# and the shell message fires once, not on every frame below the floor.
+	var drop := level.spawn_point("drop")
+	level.player.global_position = Vector3(drop.x, level.kill_height - 6.0, drop.z)
+	level.player.reset_physics_interpolation()
+	await _physics(20)
+	_check(level.player.global_position.y > level.kill_height,
+			"a fall before the first checkpoint puts the runner back (y %.1f)" % level.player.global_position.y)
+	_check(level.player.global_position.distance_to(drop) < 6.0,
+			"the fall returns to the drop zone (%.1f m)" % level.player.global_position.distance_to(drop))
+	# One heal press, one kit.
+	director.belt.medkits = 2
+	var kits := director.belt.medkits
+	director.damage_player(director.bridge.max_health - 10.0)
+	await _physics(2)
+	level.player.action_triggered.emit(&"heal")
+	await _physics(2)
+	_check(director.belt.medkits == kits - 1,
+			"one heal press spends one kit (%d -> %d)" % [kits, director.belt.medkits])
 	return true
 
 
@@ -278,10 +322,13 @@ func _mission_step() -> bool:
 	if door:
 		_check(door.is_open, "the compromised reader drops the sector lock")
 	_check(director.report(&"sector_clearance"), "the clearance presents to the mission")
-	# 6. Three decks down to the charge: the descent counts and the chamber reports.
-	for key in ["sector_b", "industrial", "chamber"]:
+	# 6. Three decks down to the charge: the descent counts on the real landings (the third is the
+	# service deck at -32) and then the secure deck's chamber reports.
+	for key in ["sector_b", "industrial", "deep_service"]:
 		_teleport(player, level.spawn_point(key))
 		await _physics(8)
+	_teleport(player, level.spawn_point("chamber"))
+	await _physics(8)
 	_check(director.state.is_complete(&"descend_levels"), "three decks count for the descent")
 	_check(director.state.is_complete(&"bomb_chamber"), "the charge chamber reports")
 	_check(director.state.is_active(&"retrieve_bomb"), "the cradle unlocks for the lift")
@@ -413,6 +460,22 @@ func _second_run_step() -> bool:
 	var back := director.checkpoint_transform.origin
 	_check(director.player.global_position.distance_to(back) < 1.5,
 			"the respawn lands on the checkpoint")
+	# The pause menu's RESTART: back into the level at the continue point, save intact.
+	var was_active := director.state.is_active(&"reach_facility")
+	var was_chip := director.belt.has_item(BeltInventory.ITEM_CHIP)
+	director.restart()
+	var again := await _scene(&"Campaign")
+	if not _check(again != null, "restart re-enters the level"):
+		return false
+	level = again as CampaignLevel
+	director = level.mission()
+	await _physics(4)
+	_check(director.has_checkpoint(), "restart keeps the checkpoint on disk")
+	_check(director.checkpoint_tag == &"flow", "restart re-applies the continue point (%s)" % director.checkpoint_tag)
+	_check(director.state.is_active(&"reach_facility") == was_active,
+			"restart keeps the objective state the checkpoint held")
+	_check(director.belt.has_item(BeltInventory.ITEM_CHIP) == was_chip,
+			"restart keeps the belt the checkpoint held")
 	return true
 
 

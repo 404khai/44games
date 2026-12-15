@@ -1,6 +1,6 @@
 # DROP audio levels
 
-Measured with ffmpeg ebur128/astats on the committed files. 272 files, 27.78 MB, 10.4 min of audio.
+Measured with ffmpeg ebur128/astats on the committed files. 282 files, 28.33 MB, 10.5 min of audio.
 
 Peak columns are true peak (dBTP); `ceiling` is the family limit enforced by the build. One-shots are peak-normalised, so LUFS is reported rather than held to a window; loops are loudness-normalised to their target.
 
@@ -22,6 +22,7 @@ Peak columns are true peak (dBTP); `ceiling` is the family limit enforced by the
 | Ambience one-shots | 18 | 4.05 | -6.9 / -6.4 | -6.0 | -22.8 | -70.0 / -17.0 | -6.0 dBTP |
 | UI and cinematics | 17 | 1.80 | -4.9 / -4.1 | -4.0 | -19.1 | -70.0 / -13.9 | -4.0 dBTP |
 | Music beds | 3 | 3.61 | -8.5 / -2.1 | -1.0 | -18.7 | -16.2 / -16.1 | -16.0 LUFS |
+| Tech devices | 10 | 0.55 | -3.9 / -3.7 | -3.0 | -20.5 | -26.9 / -15.0 | -3.0 dBTP |
 
 Peak of the whole set: -1.40 dBTP (weapon.enemy_marksman.fire#2). Nothing reaches 0 dBFS, so nothing clips.
 
@@ -112,3 +113,6 @@ Variants of one event must be interchangeable. One-shots are peak-normalised, so
 | movement.land_vegetation | 3 | 0.00 dB | 1.27 dB | 1.60 LU |
 | ui.move | 2 | 0.00 dB | 0.00 dB | 0.00 LU |
 | ui.damage | 2 | 0.00 dB | 0.50 dB | 3.00 LU |
+| tech.tendril.fire | 2 | 0.00 dB | 1.77 dB | 1.90 LU |
+| tech.tendril.crackle | 3 | 0.00 dB | 0.76 dB | 1.00 LU |
+| tech.tendril.ground | 2 | 0.00 dB | 1.05 dB | 1.20 LU |

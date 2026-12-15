@@ -4,7 +4,7 @@ The soundtrack is synthesised, not sampled. Every sound in `game/assets/audio/` 
 scripts in `scripts/audio/`, so the whole game's audio rebuilds from source in half a minute, and
 the mixer, the event catalogue and the level targets all come from the same catalogue file.
 
-- **161 events, 272 files, 27.8 MB** on disk (budget: 29 MB).
+- **167 events, 282 files, 28.3 MB** on disk (budget: 29 MB).
 - It reads as one product with the art: restrained, physical, high contrast, no cartoon sounds.
   Impacts are material (metal rings, concrete dusts, water swallows), weapons are machinery with
   real weight, and the music is industrial rhythm rather than melody.

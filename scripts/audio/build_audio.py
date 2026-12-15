@@ -27,6 +27,7 @@ import dsp
 import gen_ambience
 import gen_impacts
 import gen_music
+import gen_tech
 import gen_ui
 import gen_weapons
 import loudness
@@ -46,6 +47,7 @@ GENERATORS = {
     "takedown": gen_impacts,
     "ambience": gen_ambience,
     "ui": gen_ui,
+    "tech": gen_tech,
     "music": gen_music,
 }
 

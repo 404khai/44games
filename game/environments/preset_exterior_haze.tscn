@@ -4,12 +4,12 @@
 [ext_resource type="PackedScene" path="res://environments/post/grade_layer.tscn" id="2_h2fw7"]
 [ext_resource type="Script" path="res://scripts/lighting/grade_layer.gd" id="3_lfs1q"]
 
-[node name="Preset_ExteriorHaze" type="Node3D" unique_id=1866236453]
+[node name="Preset_ExteriorHaze" type="Node3D" unique_id=1789700306]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=997892182]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1925694246]
 environment = ExtResource("1_1i73h")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=497011563]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=25453944]
 transform = Transform3D(-0.7986355, -0.27321833, 0.5362212, 0, 0.8910065, 0.4539905, -0.6018151, 0.3625729, -0.71158946, 0, 0, 0)
 light_color = Color(1, 0.90588236, 0.7607843, 1)
 light_energy = 2.55
@@ -21,6 +21,6 @@ shadow_normal_bias = 1.0
 directional_shadow_blend_splits = true
 directional_shadow_max_distance = 180.0
 
-[node name="Grade" type="CanvasLayer" parent="." unique_id=1521492652 instance=ExtResource("2_h2fw7")]
+[node name="Grade" type="CanvasLayer" parent="." unique_id=682032894 instance=ExtResource("2_h2fw7")]
 layer = -1
 script = ExtResource("3_lfs1q")

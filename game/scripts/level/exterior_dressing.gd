@@ -194,9 +194,11 @@ func _facility_approach() -> void:
 	var y := float(pad["height"])
 	# Two emplacements covering the ramp, angled at the approach. Both sit on the terrain they stand
 	# on rather than at pad height, so they never float over the slope.
-	for spot in [Vector2(cx - 30.0, cz - 12.0), Vector2(cx - 26.0, cz - 30.0)]:
+	# The compound now stands where these used to be, so the pair covering the ramp sit outside
+	# the wall on the approach, not inside the motor pool.
+	for spot in [Vector2(cx - 52.0, cz - 34.0), Vector2(cx - 44.0, cz - 48.0)]:
 		var g := _ground(spot.x, spot.y)
-		asm.prop("emplacement", g + Vector3(0, -0.35, 0), 0.35 if spot.x > cx - 28.0 else -0.2)
+		asm.prop("emplacement", g + Vector3(0, -0.35, 0), 0.35 if spot.x > cx - 48.0 else -0.2)
 	# Perimeter posts marching along the apron, each sunk to its own ground height.
 	for i in 8:
 		var p := _ground(cx - 40.0 + i * 4.5, cz - 40.0)
@@ -244,8 +246,8 @@ func _facility_graphics() -> void:
 	var origin := LevelParts.FACILITY_ORIGIN
 	var face_z := origin.z - 0.10
 	var y := origin.y
-	var acid := _glow(Color("C8FF1E"), 3.4)
-	var amber := _glow(Color("FFB25C"), 3.0)
+	var acid := _glow(Color("C8FF1E"), 2.4)
+	var amber := _glow(Color("FFB25C"), 2.2)
 	var cyan := _glow(Color("22E0D6"), 2.6)
 	var void_mat := StandardMaterial3D.new()
 	void_mat.albedo_color = Color("0A0B0D")
@@ -442,7 +444,7 @@ func _beacon(base: Vector3, height: float, colour: Color, head_scale := 1.0) -> 
 	core_mesh.size = Vector3(0.16, height * 0.78, 0.16)
 	core.mesh = core_mesh
 	core.position = base + Vector3(0, height * 0.55, 0)
-	core.material_override = _glow(colour, 3.2)
+	core.material_override = _glow(colour, 2.2)
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(core)
 
@@ -451,7 +453,7 @@ func _beacon(base: Vector3, height: float, colour: Color, head_scale := 1.0) -> 
 	head_mesh.size = Vector3(0.9, 0.22, 0.9) * head_scale
 	head.mesh = head_mesh
 	head.position = base + Vector3(0, height, 0)
-	head.material_override = _glow(colour, 4.0)
+	head.material_override = _glow(colour, 2.6)
 	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(head)
 

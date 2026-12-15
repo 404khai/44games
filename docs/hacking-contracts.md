@@ -33,7 +33,9 @@ hackable the brief asks for and is the reference for a level thread.
 | `tablet_ui.gd` | map / network / intel / log, usable while moving |
 | `cloak.gd` | near-invisibility, shared bandwidth, AI-readable visibility |
 | `weapons/dagger.gd` | light melee, backstab takedown, draw/stow |
-| `hacker_rig.gd` | owns the devices, routes input, holds the runner to the deck stance |
+| `tendril_lash.gd` | the signature attack: the travelling wire bundle, its shock, chain and counters |
+| `hacker_rig.gd` | owns the devices, routes input, holds the runner to the deck stance and the lash |
+| `characters/tendril_bundle.gd` | the wire device: port, strand solver, crackle (with the character layer) |
 | `hack_input.gd` | runtime input registration (no `project.godot` edit) |
 | `hack_debug_overlay.gd` | F3 debug draw of the whole network |
 | `hud/*` | bandwidth bar, quickhack list, target scan panel, network view, deck panel |
@@ -111,9 +113,17 @@ suspicion: float                     # optional, read by the dagger's backstab g
 alerted: bool                        # optional, read by the dagger's backstab gate
 ```
 
-Damage types the hacking layer sends: **`shock`** (quickhacks and the short circuit — by contract
-shock stuns, and enough of it destroys), **`blade`** (the dagger), `optical` (sensor blind's token
-damage), `viral` (contagion's payload).
+Damage types the hacking layer sends: **`shock`** (quickhacks, the short circuit and the tendril
+lash — by contract shock stuns, and enough of it destroys), **`blade`** (the dagger), `optical`
+(sensor blind's token damage), `viral` (contagion's payload).
+
+An actor may also refuse the lash's current outright, which is the readable "this target is
+shielded" counter:
+
+```gdscript
+is_shock_shielded() -> bool     # optional: true makes the wires flare and do nothing
+shock_shielded: bool            # or the same as a property
+```
 
 The layer never deletes or hides an enemy; it only applies damage, stun and blind. It also reads
 `centre`/`get_hack_target_position()` for aiming, and tolerates an enemy with no collider (the sight
@@ -196,6 +206,7 @@ controller thread can move any of these whenever it likes.
 | Action | Default | Meaning |
 |---|---|---|
 | `cyber_sight` | hold **X** | quickhack layer |
+| `tendril_lash` | tap **H** (pad dpad-right) | the tendril lash (the runner's signature attack) |
 | `cyberdeck` | hold **V** | deck network + hacks + CCTV feed |
 | `tablet` | hold **T** | tablet |
 | `hack_cloak` | tap **Z** | cloak on/off |

@@ -7,53 +7,113 @@ TAU = math.tau
 def osc(t, amp, phase=0.0): return amp*math.sin(TAU*t + phase)
 
 # ---------------------------------------------------------------- locomotion
-def loco(name, *, base, cadence, stride, knee, lean, bob, arm_amp, dir_deg=0.0, crouch=0.0, hips_drop=0.0, keys=9, extra=None):
-    """One in-place cycle. dir_deg: 0 = forward, 90 = to the robot's left, 180 = back."""
-    d = math.radians(dir_deg); fx, fz = math.cos(d), math.sin(d)
-    out = []
-    for k in range(keys):
-        t = k/(keys - 1) if k else 0.0
-        s = math.sin(TAU*t); s2 = math.sin(2*TAU*t)
-        # leg swing projected along the movement direction; abduction covers the sideways component
-        l_sw, r_sw = s, -s
-        l_k = max(0.0, -s)*knee + 8 + crouch*40
-        r_k = max(0.0, s)*knee + 8 + crouch*40
-        l_a = -l_sw*0.35*stride + (8 + crouch*30)
-        r_a = -r_sw*0.35*stride + (8 + crouch*30)
-        legs_ = legs(l_thigh=-l_sw*stride*fx, r_thigh=-r_sw*stride*fx,
-                     l_knee=l_k, r_knee=r_k, l_ankle=l_a, r_ankle=r_a,
-                     l_abd=l_sw*stride*fz*0.8 + crouch*6, r_abd=r_sw*stride*fz*0.8 + crouch*6)
-        torso = {"Spine": [(X, lean), (Z, osc(t, 3*fz))], "Chest": [(X, lean*0.4)], "Neck": [(X, -lean*0.6)],
-                 "Head": [(X, -lean*0.3), (Z, -osc(t, 2*fz))]}
-        arms = {}
-        if extra is None:
-            arms = {"LeftUpperArm": [(Y, -arm_amp*s*fx)] if False else []}
-        spec = merge(base, legs_, torso)
-        # arm counter-swing layered on top of the weapon stance
-        # a solved stance owns its arm bones; only euler-based arms take a counter-swing
-        for bone, amp in (("RightUpperArm", 1.0), ("LeftUpperArm", -1.0)):
+#
+# Killshot's gaits come from the project's one locomotion standard (`art/scripts/locomotion_standard.py`):
+# the contact is rolled over a pinned corner of the sole, the pelvis leads and the thorax answers it,
+# and the legs are solved with two-bone IK from an ankle target instead of being posed as euler FK.
+# That last part is the whole change: his first pass swung the thighs on a sine and skated; now the
+# boot is put where it has to be and the leg follows.
+exec(open(os.path.join(REPO, "art/scripts/locomotion_standard.py")).read())
+exec(open(os.path.join(REPO, "art/scripts/killshot/ks_anim_legs.py")).read())
+
+KS_SPEEDS = {"Walk": 1.8, "Jog": 3.0, "Run": 4.2, "Sprint": 6.6, "Crouch": 1.7}
+KS_RIG = dict(hip=1.031, ankle=0.192, leg=0.839, hip_x=0.114)
+KS_ANKLE_BASE = 0.23    # the standard measures sole heights over a 0.23 m sole stack
+
+TAU = math.tau
+def osc(t, amp, phase=0.0): return amp*math.sin(TAU*t + phase)
+
+
+def ks_gait(base="Walk", direction="F", crouch=False):
+    g = GaitSpec(base="Crouch" if crouch else base, direction=direction,
+                 speed=KS_SPEEDS["Crouch" if crouch else base], side_x=0.114,
+                 personality="Killshot", crouch=crouch, **KS_RIG)
+    return g, Track(g)
+
+
+def bake_loco(name, base_pose, base="Walk", direction="F", crouch=False, knee_out=0.20):
+    """One gait cycle, keyed on every frame so the IK survives into the Action.
+
+    The torso is layered on the solved carry stance first, then the legs are solved to the
+    standard's foot targets - so the rifle stays in the hands (it is solved in the stance) while
+    the feet plant on the floor."""
+    g, track = ks_gait(base, direction, crouch)
+    act = new_action(name)
+    for frame in range(1, g.frames + 1):
+        t = (frame - 1) / float(g.frames)
+        smp = track.sample(t)
+        spec = merge(base_pose)
+        torso = {
+            "Hips": [(Z, smp.hips_yaw), (Y, smp.hips_roll), (X, smp.hips_pitch)],
+            "Spine": [(X, smp.spine_pitch * 0.5), (Z, smp.spine_yaw * 0.55), (Y, smp.spine_roll)],
+            "Chest": [(X, smp.chest_pitch), (Z, smp.chest_yaw)],
+            "UpperChest": [(Z, smp.spine_yaw * 0.45), (X, smp.chest_pitch * 0.5)],
+            "Neck": [(X, smp.neck_pitch), (Z, smp.neck_yaw)],
+            "Head": [(X, smp.head_pitch), (Z, smp.head_yaw)],
+        }
+        for bone, rots in torso.items():
             cur = spec.get(bone)
             if isinstance(cur, list):
-                spec = merge(spec, {bone: cur + [(X, arm_amp*0.35*s*amp)]})
-        if extra: spec = merge(spec, extra(t))
-        hips = (osc(t, 0.012*fz), 0, -bob - bob*math.cos(2*TAU*t)*0.5 - hips_drop)
-        out.append((1 + t*(cadence-1), spec, hips))
-    return clip(name, out, loop=True)
+                spec = merge(spec, {bone: cur + rots})
+            elif cur is None:
+                spec = merge(spec, {bone: rots})
+        apply(spec, (smp.hips_x, smp.hips_y, smp.hips_z))
+        for side in ("L", "R"):
+            f = smp.foot[side]
+            ankle = (f.x, f.y, f.z - KS_ANKLE_BASE + KS_RIG["ankle"])
+            leg_ik(RIG, side, ankle, f.pitch, f.toe, knee_out)
+        key_all(frame)
+    polish(act, 'BEZIER')
+    act.use_frame_range = True
+    act.frame_start = 1; act.frame_end = g.frames
+    act["loop"] = True
+    return act, g
 
-for tag, cadence, stride, knee, lean, arm in (("Walk", 32, 16, 26, 2, 12), ("Jog", 26, 24, 38, 4, 18),
-                                              ("Run", 22, 32, 52, 7, 24), ("Sprint", 18, 40, 62, 12, 30)):
-    loco(f"KS_Loco_{tag}", base=RIFLE_LOW, cadence=cadence, stride=stride, knee=knee, lean=lean, bob=0.02 + stride*0.0004, arm_amp=arm)
-    loco(f"KS_Loco_{tag}_Pistol", base=PISTOL_LOW, cadence=cadence, stride=stride, knee=knee, lean=lean, bob=0.02 + stride*0.0004, arm_amp=arm)
+
+# Walk, jog, run and sprint, rifle and pistol carry. The stance is the constant; the legs are not.
+for _tag in ("Walk", "Jog", "Run", "Sprint"):
+    for _suffix, _pose in (("", RIFLE_LOW), ("_Pistol", PISTOL_LOW)):
+        _act, _g = bake_loco("KS_Loco_%s%s" % (_tag, _suffix), _pose, base=_tag)
+        print("  KS_Loco_%s%s: %d frames, %.2f m/s, stride %.2f m"
+              % (_tag, _suffix, _g.frames, _g.speed, _g.stride))
+
 # 8-way strafes, walk and run, rifle in hand
 DIRS = (("F", 0), ("FL", 45), ("L", 90), ("BL", 135), ("B", 180), ("BR", 225), ("R", 270), ("FR", 315))
 for dname, deg in DIRS:
-    loco(f"KS_Loco_Strafe_Walk_{dname}", base=RIFLE_LOW, cadence=30, stride=13, knee=22, lean=2, bob=0.015, arm_amp=8, dir_deg=deg)
-    loco(f"KS_Loco_Strafe_Run_{dname}", base=RIFLE_LOW, cadence=22, stride=22, knee=38, lean=5, bob=0.028, arm_amp=14, dir_deg=deg)
-# crouch
-loco("KS_Loco_Crouch_Idle", base=RIFLE_LOW, cadence=60, stride=2, knee=10, lean=6, bob=0.004, arm_amp=2, crouch=1.0, hips_drop=0.34, keys=5)
-loco("KS_Loco_Crouch_Walk", base=RIFLE_LOW, cadence=36, stride=12, knee=20, lean=8, bob=0.01, arm_amp=6, crouch=1.0, hips_drop=0.34, keys=7)
-for dname, deg in (("L", 90), ("R", 270), ("F", 0), ("B", 180)):
-    loco(f"KS_Loco_Crouch_Strafe_{dname}", base=RIFLE_LOW, cadence=36, stride=10, knee=16, lean=8, bob=0.01, arm_amp=4, crouch=1.0, hips_drop=0.34, dir_deg=deg, keys=7)
+    if dname in ("F", "FL", "B", "BL"):
+        continue
+    _act, _g = bake_loco("KS_Loco_Strafe_Walk_%s" % dname, RIFLE_LOW, base="Walk", direction=dname)
+    _act, _g = bake_loco("KS_Loco_Strafe_Run_%s" % dname, RIFLE_LOW, base="Run", direction=dname)
+
+# crouch: idle, forward, and the four cardinals
+# The crouch idle is the crouch cycle held still: it takes the same solved stance at t=0 so the
+# idle, the creep and the stand<->crouch transitions all share one pelvis height and one foot
+# stagger (a separately authored crouch idle used to sit 8 cm higher than the creep).
+_g, _track = ks_gait(base="Crouch", direction="F", crouch=True)
+_smp = _track.sample(0.0)
+_act = new_action("KS_Loco_Crouch_Idle")
+_spec = merge(RIFLE_LOW, {
+    "Hips": [(Z, _smp.hips_yaw), (Y, _smp.hips_roll), (X, _smp.hips_pitch)],
+    "Spine": [(X, _smp.spine_pitch * 0.5), (Z, _smp.spine_yaw * 0.55)],
+    "Chest": [(X, _smp.chest_pitch), (Z, _smp.chest_yaw)],
+    "Neck": [(X, _smp.neck_pitch)], "Head": [(X, _smp.head_pitch)]})
+apply(_spec, (_smp.hips_x, _smp.hips_y, _smp.hips_z))
+for _side in ("L", "R"):
+    _f = _smp.foot[_side]
+    leg_ik(RIG, _side, (_f.x, _f.y, _f.z - KS_ANKLE_BASE + KS_RIG["ankle"]), _f.pitch, _f.toe, 0.20)
+key_all(1)
+key_all(60)
+polish(_act, 'BEZIER')
+_act.use_frame_range = True
+_act.frame_start = 1; _act.frame_end = 60
+_act["loop"] = True
+print("  KS_Loco_Crouch_Idle: 60 frames, held crouch stance")
+_act, _g = bake_loco("KS_Loco_Crouch_Walk", RIFLE_LOW, base="Crouch", direction="F")
+for dname in ("F", "B", "L", "R"):
+    _act, _g = bake_loco("KS_Loco_Crouch_Strafe_%s" % dname, RIFLE_LOW, base="Crouch",
+                         direction=dname)
+
+
 # idle
 clip("KS_Loco_Idle", [(1, merge(RIFLE_LOW, legs()), (0, 0, -0.02)),
                       (30, merge(RIFLE_LOW, legs(l_thigh=-2, l_knee=6), {"Spine": [(X, 5)], "Head": [(Z, 4), (X, -2)]}), (0.004, 0, -0.035)),

@@ -456,6 +456,24 @@ func _update_stagger(delta: float) -> void:
 			animator.staggered = false
 
 
+## A shock stun: the body and the trigger stop for `seconds`, on the same clock as the posture
+## stagger, so a second hit never shortens the hold. This is what the tendril lash's stun lands on.
+func stun(seconds: float) -> void:
+	if dead or seconds <= 0.0:
+		return
+	staggered = true
+	_stagger_left = maxf(_stagger_left, seconds)
+	add_to_group(&"takedown_ready")
+	if animator:
+		animator.staggered = true
+	set_fire(false)
+
+
+## Seconds of stun left, for tests and for the HUD's readability of a hit.
+func stun_left() -> float:
+	return maxf(_stagger_left, 0.0) if staggered else 0.0
+
+
 func is_staggered() -> bool:
 	return staggered
 

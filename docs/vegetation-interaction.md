@@ -216,7 +216,7 @@ family discipline by `build_audio.py` and re-measured with ffmpeg by `measure_au
 The `contact` family is peak-normalised like the other one-shots, with a −52…−14 LUFS window so a twig
 snap and a bush push sit in the same set, and a 0.4 dB conforming margin because a twig snap is
 impulsive enough that ffmpeg's oversampled meter reads a quarter of a decibel above ours. The whole
-soundtrack is now **27.78 MB across 272 files**, worst true peak −1.40 dBTP, every file inside its
+soundtrack is now **28.33 MB across 282 files**, worst true peak −1.40 dBTP, every file inside its
 family ceiling as re-measured by ffmpeg (`docs/audio-levels.md`). The disk cap was raised from 26 MB to
 29 MB for the new surfaces (`DISK_BUDGET_BYTES` in `tests/audio_test.gd`).
 

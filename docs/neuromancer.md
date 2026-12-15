@@ -14,6 +14,7 @@ language of [style-guide.md](style-guide.md).
 | `game/assets/props/cyberdeck/cyberdeck.glb` | IBIT23 field deck, open/deploy state, hinged lid + fold-out flaps |
 | `game/assets/props/tablet/tablet.glb` | companion slab, hinged fold-out flaps |
 | `game/assets/weapons/dagger/dagger.glb` | close-combat dagger |
+| `game/assets/characters/neuromancer/tendrils/tendrils.glb` | right-forearm wire launcher: port, shutters and four strands (43 bones) |
 | `game/characters/neuromancer.tres` | `CharacterDefinition` so he appears in character select |
 
 ## Skeleton
@@ -63,10 +64,19 @@ with its `_glow` pass), so they stay lit in any engine state; dim them by swappi
 
 ```bash
 scripts/setup-cloud-toolchain.sh                      # Blender 5.3, Godot 4.7, Graft
-python3 art/scripts/neuromancer/nm_textures.py        # print + screen atlases
+python3 art/scripts/neuromancer/nm_textures.py        # print + screen atlases (nm_atlas.py draws them)
 blender -b --factory-startup -P art/scripts/neuromancer/build_neuromancer.py   # all four GLBs + blends
 python3 art/scripts/neuromancer/verify_glb.py         # independent contract check
-bash art/scripts/neuromancer/render_all.sh 30         # Cycles CPU stills, poses, lineup
+blender -b --factory-startup -P art/scripts/neuromancer/build_nm_tendrils.py   # the tendril rig
+bash art/scripts/neuromancer/nm_shots.sh 64           # every proof render + the sheet comparison
 ```
+
+`nm_atlas.py` is the print atlas: every mark on `references/neuromancer.jpeg` is a named
+panel drawn at the aspect of the quad it lands on, so lettering never stretches
+(`face`, `crown`, `sys`, `k15`, `uest`, `tplate`, `emblem`, `cross`, `micro_a/b`, `esc`,
+`uesc`, `rs_l/r`, `arrows`, `dplate`, `lime_l/r`, `c1`, `c4`, `packchev`, `hazard`,
+`n257`, `pside`, `n3/n4/n6`, `aio`, `qr_big`, `qr_plate`, `bootx`, `h1`, `farc`, `lamp`,
+`screen`, `port`, `scross`). `nm_iter.py` renders the sheet's stance for diffing against
+the reference; `nm_compare.py` builds the side-by-side.
 
 `build_neuromancer.py -- --only char|deck|tablet|dagger` builds one asset.
