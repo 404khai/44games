@@ -16,6 +16,7 @@ signal captured(view_name: String)
 
 @export var settle_frames := 12
 @export var bench_frames := 120
+@export var bench_warmup := 30
 
 var camera: Camera3D
 var _route_seconds := 0.0
@@ -35,6 +36,10 @@ func _ready() -> void:
 	_out_dir = _arg_value(args, "--out", "user://captures")
 	_frames = int(_arg_value(args, "--frames", "0"))
 	_bench = args.has("--bench")
+	if _bench:
+		var n := int(_arg_value(args, "--bench", "0"))
+		if n > 0:
+			bench_frames = n
 	_matrix = args.has("--matrix")
 	_record = args.has("--playthrough")
 	_route_seconds = float(_arg_value(args, "--seconds", "34"))
@@ -55,7 +60,7 @@ func _ready() -> void:
 	camera.name = "CaptureCamera"
 	camera.fov = 74.0
 	camera.near = 0.05
-	camera.far = 900.0
+	camera.far = 12000.0
 	add_child(camera)
 	camera.make_current()
 	call_deferred(&"_run")
@@ -162,22 +167,33 @@ func _find_terrain() -> Node:
 	return null
 
 
+## Frame cost of one view. Timings are wall clock, not `get_process_delta_time`: under Movie Maker
+## and `--fixed-fps` the engine clock is pinned, so the delta says nothing about cost. The first
+## `bench_warmup` frames are discarded (shader compiles, resource uploads, the fog volume filling)
+## and the steady-state median and p90 are what get reported.
 func _measure(name: String) -> void:
 	await RenderingServer.frame_post_draw
-	var frames := 0
-	var total_ms := 0.0
-	var worst_ms := 0.0
-	var start := Time.get_ticks_usec()
-	while frames < bench_frames:
+	var warmup := bench_warmup
+	while warmup > 0:
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		var dt := get_process_delta_time() * 1000.0
-		total_ms += dt
-		worst_ms = maxf(worst_ms, dt)
-		frames += 1
-	var wall_ms := float(Time.get_ticks_usec() - start) / 1000.0 / maxf(frames, 1)
-	print("[bench] %-22s avg %.2f ms (%.0f fps)  worst %.2f ms  wall %.2f ms  tris %d  draws %d" % [
-		name, total_ms / frames, 1000.0 / maxf(total_ms / frames, 0.001), worst_ms, wall_ms,
+		warmup -= 1
+	var samples: Array[float] = []
+	while samples.size() < bench_frames:
+		var t0 := Time.get_ticks_usec()
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		samples.append(float(Time.get_ticks_usec() - t0) / 1000.0)
+	samples.sort()
+	var n := samples.size()
+	var median := samples[n / 2]
+	var p90 := samples[mini(int(ceil(float(n) * 0.9)) - 1, n - 1)]
+	var mean := 0.0
+	for v in samples:
+		mean += v
+	mean /= float(n)
+	print("[bench] %-22s median %.1f ms (%.1f fps)  p90 %.1f ms  mean %.1f ms  n %d  tris %d  draws %d" % [
+		name, median, 1000.0 / maxf(median, 0.001), p90, mean, n,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 

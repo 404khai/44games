@@ -9,6 +9,7 @@ const INTRO_SCENE := "res://scenes/cinematic/intro_cinematic.tscn"
 var characters: Array[CharacterDefinition] = [
 	preload("res://characters/killshot.tres"),
 	preload("res://characters/sentinel.tres"),
+	preload("res://characters/neuromancer.tres"),
 ]
 var selected: CharacterDefinition = characters[0]
 

@@ -1,0 +1,70 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/neuromancer_model.gd" id="1_model"]
+[ext_resource type="PackedScene" path="res://assets/characters/neuromancer/neuromancer.glb" id="2_mesh"]
+[ext_resource type="PackedScene" path="res://assets/props/cyberdeck/cyberdeck.glb" id="3_deck"]
+[ext_resource type="PackedScene" path="res://assets/props/tablet/tablet.glb" id="4_tablet"]
+[ext_resource type="PackedScene" path="res://assets/weapons/dagger/dagger.glb" id="5_dagger"]
+[ext_resource type="AnimationLibrary" path="res://assets/characters/neuromancer/animations/neuromancer_animation_library.tres" id="6_lib"]
+[ext_resource type="AnimationNodeStateMachine" path="res://scenes/characters/neuromancer_animation_tree.tres" id="7_tree"]
+
+[node name="Neuromancer" type="Node3D"]
+script = ExtResource("1_model")
+
+[node name="Model" parent="." instance=ExtResource("2_mesh")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+"": ExtResource("6_lib")
+}
+
+[node name="AnimationTree" type="AnimationTree" parent="."]
+tree_root = ExtResource("7_tree")
+anim_player = NodePath("../AnimationPlayer")
+active = true
+
+[node name="DeckDock" type="BoneAttachment3D" parent="Model/NM_Rig/Skeleton3D"]
+bone_name = "Deck_Dock"
+
+[node name="Cyberdeck" parent="Model/NM_Rig/Skeleton3D/DeckDock" instance=ExtResource("3_deck")]
+transform = Transform3D(0, -0, -1, -1, 0, 0, 0, 1, 0, 0, 0.024, 0.005)
+
+[node name="DeckStation" type="BoneAttachment3D" parent="Model/NM_Rig/Skeleton3D"]
+bone_name = "Deck_Deploy"
+visible = false
+
+[node name="Cyberdeck" parent="Model/NM_Rig/Skeleton3D/DeckStation" instance=ExtResource("3_deck")]
+transform = Transform3D(-1, -0, 0, -0, -0.71934, -0.694658, 0, -0.694658, 0.71934, 0, 0.105, 0.075)
+
+[node name="TabletHip" type="BoneAttachment3D" parent="Model/NM_Rig/Skeleton3D"]
+bone_name = "Tablet_Holster"
+
+[node name="Tablet" parent="Model/NM_Rig/Skeleton3D/TabletHip" instance=ExtResource("4_tablet")]
+transform = Transform3D(0, 0.177153, -0.984183, 0, 0.984183, 0.177153, 1, 0, 0, -0.004, -0.012, 0)
+
+[node name="TabletHand" type="BoneAttachment3D" parent="Model/NM_Rig/Skeleton3D"]
+bone_name = "LeftHand"
+visible = false
+
+[node name="Tablet" parent="Model/NM_Rig/Skeleton3D/TabletHand" instance=ExtResource("4_tablet")]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, 1, 0, -0.022, 0.024)
+
+[node name="DaggerHand" type="BoneAttachment3D" parent="Model/NM_Rig/Skeleton3D"]
+bone_name = "RightHand"
+visible = false
+
+[node name="Dagger" parent="Model/NM_Rig/Skeleton3D/DaggerHand" instance=ExtResource("5_dagger")]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, 0, 0.055, 0.02)
+
+[node name="DaggerHip" type="BoneAttachment3D" parent="Model/NM_Rig/Skeleton3D"]
+bone_name = "Hips"
+
+[node name="Dagger" parent="Model/NM_Rig/Skeleton3D/DaggerHip" instance=ExtResource("5_dagger")]
+transform = Transform3D(0.999963, -0.008501, -0.001041, 0.008565, 0.992546, 0.121568, 0, -0.121572, 0.992583, -0.204, -0.002, -0.03)
+
+[node name="DaggerForearm" type="BoneAttachment3D" parent="Model/NM_Rig/Skeleton3D"]
+bone_name = "Deck_Dock"
+visible = false
+
+[node name="Dagger" parent="Model/NM_Rig/Skeleton3D/DaggerForearm" instance=ExtResource("5_dagger")]
+transform = Transform3D(-0.359862, 0.899999, 0.245971, -0.080443, 0.232722, -0.969211, -0.929531, -0.368568, -0.011349, 0.068411, -0.072531, 0.025753)

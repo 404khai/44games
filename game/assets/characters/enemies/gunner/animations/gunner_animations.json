@@ -1,0 +1,925 @@
+[
+ {
+  "arch": "gunner",
+  "name": "Gunner_Idle",
+  "group": "locomotion",
+  "frames": 96,
+  "duration": 3.2,
+  "loop": true,
+  "tag": "gunner",
+  "events": [
+   [
+    0,
+    "settle"
+   ],
+   [
+    48,
+    "settle"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Walk_F",
+  "group": "locomotion",
+  "frames": 22,
+  "duration": 0.733,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    16,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Walk_B",
+  "group": "locomotion",
+  "frames": 22,
+  "duration": 0.733,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    16,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Walk_L",
+  "group": "locomotion",
+  "frames": 22,
+  "duration": 0.733,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    16,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Walk_R",
+  "group": "locomotion",
+  "frames": 22,
+  "duration": 0.733,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    16,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Walk_FL",
+  "group": "locomotion",
+  "frames": 22,
+  "duration": 0.733,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    16,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Walk_FR",
+  "group": "locomotion",
+  "frames": 22,
+  "duration": 0.733,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    16,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Walk_BL",
+  "group": "locomotion",
+  "frames": 22,
+  "duration": 0.733,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    16,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Walk_BR",
+  "group": "locomotion",
+  "frames": 22,
+  "duration": 0.733,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    16,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Jog_F",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Jog_B",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Jog_L",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Jog_R",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Jog_FL",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Jog_FR",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Jog_BL",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Jog_BR",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Run_F",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Run_B",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Run_L",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Run_R",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Run_FL",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Run_FR",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Run_BL",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Run_BR",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Crouch_Idle",
+  "group": "locomotion",
+  "frames": 84,
+  "duration": 2.8,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    0,
+    "settle"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Crouch_F",
+  "group": "locomotion",
+  "frames": 28,
+  "duration": 0.933,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    7,
+    "footstep"
+   ],
+   [
+    21,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Crouch_B",
+  "group": "locomotion",
+  "frames": 28,
+  "duration": 0.933,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    7,
+    "footstep"
+   ],
+   [
+    21,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Crouch_L",
+  "group": "locomotion",
+  "frames": 28,
+  "duration": 0.933,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    7,
+    "footstep"
+   ],
+   [
+    21,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Crouch_R",
+  "group": "locomotion",
+  "frames": 28,
+  "duration": 0.933,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    7,
+    "footstep"
+   ],
+   [
+    21,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Turn_L",
+  "group": "locomotion",
+  "frames": 34,
+  "duration": 1.1,
+  "loop": false,
+  "tag": "locomotion",
+  "events": [
+   [
+    14,
+    "footstep"
+   ],
+   [
+    23,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Turn_R",
+  "group": "locomotion",
+  "frames": 34,
+  "duration": 1.1,
+  "loop": false,
+  "tag": "locomotion",
+  "events": [
+   [
+    14,
+    "footstep"
+   ],
+   [
+    23,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Aim_Idle",
+  "group": "combat",
+  "frames": 72,
+  "duration": 2.4,
+  "loop": true,
+  "tag": "aim",
+  "events": []
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Fire",
+  "group": "combat",
+  "frames": 14,
+  "duration": 0.433,
+  "loop": false,
+  "tag": "fire",
+  "events": [
+   [
+    2,
+    "fire"
+   ],
+   [
+    3,
+    "recoil"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Fire_Burst",
+  "group": "combat",
+  "frames": 26,
+  "duration": 0.833,
+  "loop": false,
+  "tag": "fire",
+  "events": [
+   [
+    2,
+    "fire"
+   ],
+   [
+    9,
+    "fire"
+   ],
+   [
+    16,
+    "fire"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Reload",
+  "group": "combat",
+  "frames": 66,
+  "duration": 2.167,
+  "loop": false,
+  "tag": "reload",
+  "events": [
+   [
+    15,
+    "mag_out"
+   ],
+   [
+    34,
+    "mag_in"
+   ],
+   [
+    42,
+    "mag_seat"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Reload_Empty",
+  "group": "combat",
+  "frames": 84,
+  "duration": 2.767,
+  "loop": false,
+  "tag": "reload",
+  "events": [
+   [
+    16,
+    "mag_out"
+   ],
+   [
+    36,
+    "mag_in"
+   ],
+   [
+    43,
+    "mag_seat"
+   ],
+   [
+    58,
+    "bolt"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Raise",
+  "group": "combat",
+  "frames": 18,
+  "duration": 0.567,
+  "loop": false,
+  "tag": "weapon",
+  "events": [
+   [
+    10,
+    "shoulder"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Lower",
+  "group": "combat",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "weapon",
+  "events": []
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Melee_Butt",
+  "group": "combat",
+  "frames": 34,
+  "duration": 1.1,
+  "loop": false,
+  "tag": "melee",
+  "events": [
+   [
+    16,
+    "hit"
+   ],
+   [
+    17,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Suppress_Braced",
+  "group": "combat",
+  "frames": 60,
+  "duration": 2.0,
+  "loop": true,
+  "tag": "suppress",
+  "events": [
+   [
+    0,
+    "brace"
+   ],
+   [
+    30,
+    "brace"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Hit_Front",
+  "group": "reactions",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    3,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Hit_Back",
+  "group": "reactions",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    4,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Stagger",
+  "group": "reactions",
+  "frames": 44,
+  "duration": 1.433,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    7,
+    "footstep"
+   ],
+   [
+    19,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Flinch_Aim",
+  "group": "reactions",
+  "frames": 24,
+  "duration": 0.767,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    3,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Knockdown",
+  "group": "reactions",
+  "frames": 50,
+  "duration": 1.633,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    18,
+    "impact"
+   ],
+   [
+    20,
+    "ground"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Get_Up",
+  "group": "reactions",
+  "frames": 54,
+  "duration": 1.767,
+  "loop": false,
+  "tag": "reaction",
+  "events": []
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Death_Collapse",
+  "group": "reactions",
+  "frames": 56,
+  "duration": 1.833,
+  "loop": false,
+  "tag": "death",
+  "events": [
+   [
+    6,
+    "impact"
+   ],
+   [
+    32,
+    "ground"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Death_Blown_Back",
+  "group": "reactions",
+  "frames": 60,
+  "duration": 1.967,
+  "loop": false,
+  "tag": "death",
+  "events": [
+   [
+    4,
+    "impact"
+   ],
+   [
+    36,
+    "ground"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Brace_Advance",
+  "group": "behaviour",
+  "frames": 26,
+  "duration": 0.867,
+  "loop": true,
+  "tag": "behaviour",
+  "events": [
+   [
+    6,
+    "footstep"
+   ],
+   [
+    19,
+    "footstep"
+   ],
+   [
+    7,
+    "brace"
+   ]
+  ]
+ }
+]

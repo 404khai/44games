@@ -87,7 +87,22 @@ The palette bars at 1:54 in the breakdown (`style-refs/palette-accent-bars.jpg`)
 
 ## 3. Lighting and fog
 
-Marathon's lighting is real-world physically based. Bloom and fog are pushed further for cinematic effect, and saturated practical lights set against neutral architecture do the "graphic" work. The islands sit in marine haze: bright cyan-grey fog, umbrella-pine silhouettes, colour-blocked monoliths that fade with distance. Interiors are dark voids lit by neon strips and hard down-lights cutting through haze.
+Marathon's lighting is real-world physically based, and its frames are **dark, saturated and
+directional**: deep teal-black shadow, one strong key with rim separation, practicals that glow in
+their own colour, colour that saturates hard in the midtones, and atmosphere that goes *dark* with
+distance instead of white. Everything below exists to hold that read.
+
+Three rules govern the whole chain:
+
+1. **The preset is the contract.** A level instances one of the four presets in `game/environments/`
+   and takes it whole. It does not re-tune fog, exposure or grade for its own convenience — if a level
+   needs a different look, the preset is wrong and gets fixed (see §3.6).
+2. **One sky, one grade.** The sky is a shader (`environments/sky/marathon_sky.gdshader`) parameterised
+   per preset; the grade is one post chain (`environments/post/grade.gdshader`) driven by one table
+   (`scripts/lighting/colour_script.gd`). No scene carries its own skybox or its own colour pass.
+3. **Nothing clips to white except the sun.** A practical must bloom *with its colour still in it*.
+   §3.5 states the numbers, and `tests/lighting_smoke.tscn` fails the build when a frame or a value
+   drifts.
 
 ### 3.1 Project settings (`game/project.godot`)
 
@@ -95,33 +110,154 @@ Marathon's lighting is real-world physically based. Bloom and fog are pushed fur
 |---|---|---|
 | `rendering/renderer/rendering_method` | `forward_plus` | volumetric fog, SSAO/SSIL, decals |
 | `anti_aliasing/quality/msaa_3d` | `2` (4×) | crisp hard edges; TAA smears graphic edges |
-| `anti_aliasing/quality/use_debanding` | `true` | smooth fog gradients |
-| `lights_and_shadows/directional_shadow/size` | `4096` (Forward+ default, made explicit) | crisp sun shadows on large planes |
+| `anti_aliasing/quality/use_debanding` | `true` | smooth fog and sky gradients |
+| `lights_and_shadows/directional_shadow/size` | `4096` | crisp sun shadows on large planes |
 | `.../soft_shadow_filter_quality` | `3` (high) | |
 | `environment/volumetric_fog/volume_size` / `volume_depth` | `128` / `128` | stable shafts |
 | `textures/default_filters/anisotropic_filtering_level` | `4` (16×) | decals and ground at glancing angles |
 | `physics/3d/physics_engine` | Jolt | |
 | `physics/common/physics_interpolation` | `true` | smooth third-person camera |
 
-### 3.2 Presets
+### 3.2 The four presets
 
-Every preset uses **AgX** tonemapping (`tonemap_mode = 4`) with `tonemap_agx_contrast = 1.35`. AgX keeps saturated signal colours from clipping to white; the extra contrast restores Marathon's punch. Glow uses **screen** blend, threshold `0.95`, levels 2–5 = `0.6 / 0.8 / 0.5 / 0.25`, bloom `0.02`, so only emissives and the sun bloom. SSAO: radius `1.4`, intensity `1.8`, power `1.6`.
+Authored by `tools/build_environments.gd` (`tools/run_tool.sh build_environments`), which writes
+`environments/env_*.tres` and `environments/preset_*.tscn`. Every preset uses **AgX**
+(`tonemap_mode = 4`, `tonemap_agx_contrast = 1.35`) as its filmic tonemap; the creative grade runs
+after it in the post chain (§3.4), so `adjustment_enabled` is **false** everywhere — colour is never
+applied twice.
 
-| Preset (`environments/preset_*.tscn`) | Exposure | Background / ambient | Depth fog | Volumetric fog | Sun | Grade |
+| Preset | Exposure | Ambient | Key | Depth fog | Volumetric fog | Colour script |
 |---|---|---|---|---|---|---|
-| **exterior_haze**: island by day | 0.92 | procedural sky: top `#4F7690`, horizon `#A9C4D3`, ground `#26343D`; ambient sky ×0.6 | exp `0.0035`, colour `#9FB9C9`, aerial 0.35, sky affect 0.55, height fog 1.5 m @ 0.06 | density `0.018`, albedo `#D3E0E8`, anisotropy 0.45, length 96 m, GI inject 0.6 | `#FFF0DC` ×2.8, pitch −34°, fog energy 1.6, 4 splits, 140 m | contrast 1.08, saturation 1.12 |
-| **drop_storm**: airship drop, freefall | 1.15 | sky top `#142630`, horizon `#3E5C66`, ground `#0B1114`; ambient ×0.6 | exp `0.012`, `#4D6B74`, aerial 0.6, height fog 4 m @ 0.12 | density `0.045`, albedo `#9FB3BA`, anisotropy 0.3, length 80 m | cool rim `#B9D3DF` ×0.9, pitch −14° (low, from behind) | contrast 1.12, saturation 1.05, glow 0.8 |
-| **interior_facility** | 1.2 | colour `#050607`; ambient colour `#3A4249` ×0.25 | off | density `0.035`, albedo `#E1E8EC`, anisotropy 0.6, length 48 m, no ambient inject | none: practical lights only; SSIL on (0.8, 4 m) for colour bleed | contrast 1.1, saturation 1.1, glow 0.8 |
-| **menu**: character select stage | 1.0 | colour `#0A0B0D`; ambient `#20242A` ×0.6 | off | density `0.03`, length 24 m | key `#F2F4EF` ×1.6; acid rim omni ×3 | contrast 1.05 |
+| **exterior_haze**: island by day | 1.02 | sky ×0.44 | `#FFE7C2` ×2.55 at −27° / 143°, 4 splits, 180 m, haze energy 2.4 | colour `#29535E` (luma 0.30), exp `0.0028`, sun scatter 0.14, height 2 m @ 0.05, sky affect **0** | density `0.0055`, albedo `#2E5A62`, anisotropy 0.50, length 120 m, GI inject 0.15, sky affect **0** | shadow marine teal-navy · midtone sea cyan · highlight warm haze |
+| **drop_storm**: night storm, airship and freefall | 1.04 | sky ×0.62 | `#9FD6EA` ×1.45 at −15° / 72°, 4 splits, 160 m, haze energy 3.0 | colour `#1B3A44` (luma 0.21), exp `0.009`, sun scatter 0.16, height 6 m @ 0.10, sky affect **0** | density `0.026`, albedo `#1E353D`, anisotropy 0.42, length 90 m, sky affect **0** | shadow storm navy-black · midtone cold steel teal · highlight cyan-white |
+| **interior_facility**: dark voids, hard practicals | 1.00 | colour `#101A22` ×0.20 | none (practicals only) | off | density `0.020`, albedo `#35464D`, anisotropy 0.72, length 60 m, GI inject 0.30, SSIL 0.7 @ 4 m | shadow graphite-violet · midtone cobalt-teal · highlight tinted cyan-white |
+| **menu**: character stage | 0.94 | colour `#161D26` ×0.30 | `#F4F6F2` ×1.7 at −32° / 34°, 30 m, haze energy 1.0 | off | density `0.014`, albedo `#2A3444`, length 20 m | shadow void navy · midtone graphite · highlight bone + acid rim |
+
+Two things in that table are load-bearing and were the whole bug in the old look:
+
+- **`fog_sky_affect` and `volumetric_fog_sky_affect` are 0.** At 0.45–0.55 the sky was replaced by the
+  fog colour, which turned every exterior frame into a flat milk panel (a black sky still measured
+  0.256 mean luminance). The presets author their sky; fog is for geometry.
+- **Fog colour and albedo are darker than the surfaces they cover** (luma 0.21–0.30 against terrain at
+  0.3–0.5), so distance sinks into teal instead of whitening.
 
 Lighting rules:
-- **One hard key.** Exterior has a single sun with sharp shadows. Fill comes from sky ambient, never from extra directional lights.
-- **Practicals carry the colour.** Interiors are lit by emissive strips (`emission_energy_multiplier` 3–5, so HDR > 1 blooms) and coloured omnis (energy 1–2, range 4–6 m). Keep it to one saturated hue per room plus white work lights.
-- **Light shafts are a feature.** Put openings (roof slits, broken panels, doorways) where the sun or a spotlight can cut through volumetric fog. Set `light_volumetric_fog_energy` 2–4 on those lights.
-- **Fog sells scale.** Landmarks 40–90 m away should drop to 30–60% contrast. Never let fog swallow the playable ground near the player (keep height fog under 2 m by day).
-- **No SDFGI by default.** It stays off for M-series laptop performance. Use it per level only if a bake-free GI pass is clearly worth the cost.
+- **One hard key.** Exterior has a single shadowed sun with four cascades. Fill is sky ambient, never
+  extra directional lights.
+- **Practicals carry the colour, and they point somewhere.** An interior "practical" is a spot aimed
+  down with shadows on (`RoomBuilder.light()`), so every room has a pool on the floor and a terminator
+  on its walls. Omnis are for washes only, at low energy.
+- **Light shafts are a feature.** Openings get `spot()`s with `light_volumetric_fog_energy` 3.4 and the
+  interior preset's 0.72 anisotropy, so the beam reads as a solid cone through the haze.
+- **Interiors get darker paint, not brighter lights.** `InteriorMaterials.for_kit()` scales the
+  facility kit's albedo to 0.62 (structure kits: 0.72) and clamps its emissives to 1.9. Rooms are lit
+  by fewer, sharper fixtures over darker surfaces.
+- **No SDFGI by default** (M-series laptop performance). SSIL on for interiors only.
 
----
+### 3.3 The sky
+
+One shader, `environments/sky/marathon_sky.gdshader`, parameterised per preset, is the sky for every
+level and showcase. It is not a skybox: a preset states where the bodies are and what colour the air
+is.
+
+- **The banded planet** hangs low over the horizon at a real angular size (6.6°–7.4° radius), with a
+  band set at three scales, limb darkening, a **terminator driven by the preset's own key light** (so
+  the planet's phase always matches the sun or moon), a thin atmosphere arc on the lit limb only, and a
+  veil of the sky's own haze in front of it. Moon: its own disc, phase and maria.
+- **The ring / debris band** is an ellipse in the planet's own plane, with striations and a division,
+  drawn behind the limb and cut by the disc.
+- **Night** adds a star field (steep magnitude curve, so a few bright points over many faint ones) and a
+  galactic dust band. `exterior_haze` has `star_brightness = 0`; `drop_storm` has 1.6 stars and 0.55
+  dust.
+- **The sun disc** is drawn by the shader at the key's direction with the key's colour, so bloom picks
+  up the disc and the atmosphere does the halo.
+
+### 3.4 The post chain
+
+`environments/post/grade.gdshader` runs on a full-screen `ColorRect` in a `CanvasLayer` at layer −1
+(below the HUD, so the world is graded and the interface is not), instanced by every preset and by the
+character stage's own viewport. Order:
+
+1. **Exposure** — a linear multiply on the display-encoded frame.
+2. **ASC lift / gamma / gain** — per channel, from the colour script.
+3. **Black toe** — `[black_point, 1]` remapped to `[0, 1]`. This is what guarantees the black floor:
+   the milky bottom of the AgX curve is cut away and cannot come back.
+4. **Contrast** around mid grey, then **saturation** around the pixel's own luminance.
+5. **The colour script** — three luma zones (`shadow_zone`, `highlight_zone`), each pulling the frame
+   toward the hue that owns it.
+6. **Filmic knee** above 0.75: `1.0` maps to about 0.87, so a practical's core rolls off in its own
+   colour instead of clipping to white.
+7. **Chromatic aberration** — per-channel offsets that scale with `radius^ca_power`, so the centre of
+   the frame is clean and only the edges split.
+8. **Vignette** and **grain** (weighted into the shadows, low amplitude).
+
+Every number lives in `scripts/lighting/colour_script.gd`, which also states the colour script in
+words. Change a value there; the presets and the character stage both follow.
+
+| Preset | Black point | Saturation | Contrast | Knee | Aberration | Vignette | Grain |
+|---|---|---|---|---|---|---|---|
+| exterior_haze | 0.034 | 1.24 | 1.14 | 0.60 | 0.0016 | 0.34 | 0.014 |
+| drop_storm | 0.004 | 1.16 | 1.12 | 0.75 | 0.0012 | 0.44 | 0.020 |
+| interior_facility | 0.012 | 1.18 | 1.14 | 0.90 | 0.0018 | 0.46 | 0.018 |
+| menu | 0.000 | 1.14 | 1.10 | 0.85 | 0.0020 | 0.52 | 0.016 |
+
+**Bloom** is the environment's glow pass, not the shader: `glow_hdr_threshold` 1.05 (only emissives
+above white bloom, never lit architecture), `glow_hdr_luminance_cap` 6–7 (a practical's core cannot
+reach white), screen blend, levels 2–5 weighted 0.35 / 0.6 / 0.45 / 0.16.
+
+### 3.5 Measured targets (the numbers "not blown out" means)
+
+`tools/lighting_suite.gd` renders the fixed proof set and prints, per frame: mean luminance, median,
+p1/p95/p99, peak, the white-clipped fraction and the mean luminance of the darkest 2% (Rec.709 luma on
+the display-encoded frame). `tools/measure_frames.gd` measures any set of PNGs the same way, which is how
+the targets below were calibrated: **against the Marathon stills in `docs/style-refs/`**, not against
+taste.
+
+| Still | mean | peak | white-clipped | darkest 2% |
+|---|---|---|---|---|
+| `marsh-runners-haze.jpg` | 0.345 | 0.941 | 0.00% | 0.000 |
+| `marsh-exterior-teal-fog.jpg` | 0.346 | 0.828 | 0.00% | 0.035 |
+| `exterior-seal-band-haze.jpg` | 0.394 | 0.929 | 0.00% | 0.039 |
+| `interior-violet-practicals.jpg` | 0.144 | 0.937 | 0.00% | 0.009 |
+| `interior-dark-signage.jpg` | 0.206 | 0.980 | 0.01% | 0.035 |
+| `waterline-cyan-signal.jpg` | 0.253 | 0.988 | 0.03% | 0.000 |
+| `lobby-runner-select.jpg` | 0.129 | 0.937 | 0.01% | 0.027 |
+
+What that says: the references run 0.13–0.39 mean, **a peak of 0.83–0.99** (there is always something
+bright in the frame — a practical, a specular, the sun's haze) and **essentially zero white clipping**
+(≤ 0.03%). The targets follow:
+
+| Measure | Target |
+|---|---|
+| White-clipped fraction (all three channels ≥ 0.98) | **≤ 0.05%** — a saturated signal colour has one channel at maximum by definition and is not clipping |
+| Peak luminance | **0.80–0.99**: a frame needs its bright accent, and it must not reach 1.0 |
+| Darkest 2%, exterior day | **≤ 0.05** (the stills sit at 0.000–0.039) |
+| Darkest 2%, interior or night | **≤ 0.03** |
+| Mean luminance, exterior day | 0.28–0.38 |
+| Mean luminance, night | 0.10–0.22 |
+| Mean luminance, interior | 0.12–0.22 |
+| Sky-only frames | exempt from the darkest-2% row: a clear sky has no shadow, and §3.3's star field sets its own floor |
+| Bloom | only pixels above 1.05 bloom; no lit wall does |
+
+**Emissive and light caps** (`tools/audit_lighting.gd`, enforced by `tests/lighting_smoke.tscn`):
+
+| Kind | Cap |
+|---|---|
+| Emissive surface (walls, strips, screens, deck displays) | `emission_energy_multiplier` ≤ 2.2 |
+| Emissive signal (lamp cores, strobes, markers, hazard) | ≤ 3.0 |
+| Interior kit emissive (after `InteriorMaterials`) | ≤ 1.9 |
+| A light's `light_energy` | ≤ 6.0 |
+| Additive VFX (muzzle flash, tracer, arc ribbon, explosion) | ≤ 9.0 — these are *meant* to reach white at the core (§7) |
+
+### 3.6 Changing the look
+
+- Preset numbers: edit `tools/build_environments.gd`, run `tools/run_tool.sh build_environments`,
+  and mirror the table above.
+- Grade: edit `scripts/lighting/colour_script.gd`; there is no other copy.
+- Caps: edit `tools/audit_lighting.gd` and the matching row here, then run the lighting smoke.
+- Proof: `godot --path game --resolution 1600x900 res://tools/lighting_suite.tscn -- out=<dir>
+  tag=<name>` writes the seven-scene set plus the sky sheet and a `stats.json`. Compare before/after
+  pairs against `docs/style-refs/`; the numbers in §3.5 are what the review checks.
 
 ## 4. Material language
 
@@ -236,10 +372,15 @@ Shared rules: particles are **geometric** (squares, lines, `+`, arcs), never org
 
 | Element | Size |
 |---|---|
-| Vault | 0.3–1.0 m obstacle → vault |
-| Mantle | 1.0–1.7 m → mantle |
-| No climb | > 1.7 m |
-| Jump gap | ≤ 2.5 m at run, ≤ 3.5 m at sprint (jump apex ≈ 1.2 m) |
+| Hurdle | 0.3–1.05 m thin obstacle (a railing) → hurdle |
+| Speed vault | ≤ 1.3 m thin obstacle, taken at ≥ 0.6 × run speed |
+| Crate vault | ≤ 1.45 m and ≤ 1.5 m deep (a crate) |
+| Window dive | opening with a 0.55–1.5 m sill and ≥ 2.3 m head; the body needs 1.0 m of capsule |
+| Mantle | ≤ 2.35 m to a standable top |
+| Ledge | 1.5–2.55 m above the feet → grab, hang, shimmy, pull up |
+| Climb | flagged surfaces only (`ClimbSurface`), ≤ 3.4 m per attach |
+| Jump gap | ≤ 3.3 m at run, ≤ 5.2 m at sprint (jump apex ≈ 1.27 m) |
+| Burst gap | ≤ 8.0 m (thruster burst adds ≈ 6.9 m of height and ≈ 3.2 m of travel) |
 | Door | 2.6 m wide × 3.0 m high |
 | Corridor | ≥ 3 m wide, ceiling ≥ 4 m (the camera needs room) |
 | Cover | low 1.0 m, high 1.6 m |

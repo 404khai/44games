@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://levels/structures/facility_tower_level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://environments/preset_interior_facility.tscn" id="2_preset"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="4_pause"]
+
+[node name="FacilityTower" type="Node3D"]
+script = ExtResource("1_level")
+start_preset = 0
+
+[node name="Lighting" parent="." instance=ExtResource("2_preset")]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="UI" instance=ExtResource("3_hud")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+process_mode = 3
+layer = 10

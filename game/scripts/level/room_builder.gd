@@ -63,7 +63,7 @@ func place(piece: String, xform: Transform3D, collide := true) -> void:
 		push_warning("kit piece not found: " + piece)
 		return
 	for s in mesh.get_surface_count():
-		var mat := mesh.surface_get_material(s)
+		var mat: Material = InteriorMaterials.for_kit(mesh.surface_get_material(s))
 		var st: SurfaceTool = _tools.get(mat)
 		if st == null:
 			st = SurfaceTool.new()
@@ -77,6 +77,26 @@ func place(piece: String, xform: Transform3D, collide := true) -> void:
 			var centre: Vector3 = entry[1]
 			var shape := _box_shape(size)
 			_colliders.append([shape, xform * Transform3D(Basis.IDENTITY, centre)])
+
+
+func _trimesh_shape(xform: Transform3D) -> ConcavePolygonShape3D:
+	var mesh: Mesh = FacilityKit.meshes().get("stair_flight")
+	var faces := PackedVector3Array()
+	if mesh:
+		for surf in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(surf)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var indices = arrays[Mesh.ARRAY_INDEX]
+			if indices == null or (indices as PackedInt32Array).is_empty():
+				for v in verts:
+					faces.append(xform * v)
+			else:
+				for i in indices:
+					faces.append(xform * verts[i])
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	return shape
 
 
 func _box_shape(size: Vector3) -> BoxShape3D:
@@ -174,18 +194,20 @@ func doorway(cell: Vector2i, side: int, y: float, closed := false) -> void:
 		place("door_leaf", Transform3D(xf.basis, xf.origin + offset))
 
 
-## One stair flight of 16 x 0.25 m steps running along +Z from the given cell.
+## One stair flight of 16 x 0.25 m steps, placed by cell centre.
 func stair_flight(cell: Vector2i, y: float, yaw := 0.0) -> void:
-	var xf := Transform3D(Basis(Vector3.UP, yaw), grid_origin + Vector3((cell.x + 0.5) * M, y, (cell.y + 0.5) * M))
+	stair_at(Vector3((cell.x + 0.5) * M, y, (cell.y + 0.5) * M), yaw)
+
+
+## A flight at an explicit world position. The exported module sits with its run centred between
+## local z = -4.4 and z = +2.0, so the mesh is shifted to start at the placement point and climb
+## toward local -Z. Collision is the exact stair mesh: a box approximation kept leaving treads
+## unsupported, and the player has to be able to walk every stair in the facility.
+func stair_at(pos: Vector3, yaw := 0.0) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, yaw), grid_origin + pos) * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -0.4))
 	place("stair_flight", xf, false)
-	# Ramp collider: the flight rises 4 m over 6.4 m, so a tilted slab is the cleanest walkable shape.
-	var length := FacilityKit.STAIR_STEPS * FacilityKit.STAIR_RUN
-	var height := FacilityKit.STAIR_STEPS * FacilityKit.STAIR_RISE
-	var slope := atan2(height, length)
-	var centre_local := Vector3(0, height * 0.5 - 0.1, length * 0.5)
-	var ramp := _box_shape(Vector3(FacilityKit.STAIR_WIDTH, 0.25, sqrt(length * length + height * height)))
-	var local := Transform3D(Basis(Vector3.RIGHT, slope), centre_local + Vector3(0, length * sin(slope) * 0.5, 0))
-	_colliders.append([ramp, xf * local])
+	var shape := _trimesh_shape(xf)
+	_colliders.append([shape, Transform3D(Basis.IDENTITY, Vector3.ZERO)])
 
 
 func prop(piece: String, at: Vector3, yaw := 0.0, collide := true) -> void:
@@ -203,20 +225,25 @@ func world(cell: Vector2i, y: float) -> Vector3:
 
 # --- signage ------------------------------------------------------------------------------------
 
-## A practical light. Interiors are lit by these plus the emissive strips: one saturated hue per
-## room with white work lights, per the style guide's lighting rules.
+## A practical light: a fixture in the ceiling aimed down, which is what an interior practical is.
+## Omnis used to hang here at 2.6x the authored energy, which lit every bay evenly and left no shadow
+## anywhere -- the flat interior the lighting brief calls out. A downward spot with shadows gives the
+## room a floor pool, a wall terminator and something for the haze to shape.
 func light(at: Vector3, colour := Color("DCE6EA"), energy := 2.4, range := 11.0,
-		shadows := false) -> void:
-	var lamp := OmniLight3D.new()
+		shadows := true) -> void:
+	var lamp := SpotLight3D.new()
 	lamp.light_color = colour
-	# Room-scale practical: an omni at energy 2 barely lifts a 16 m bay, so the level's values are
-	# authored as "relative to a work light" and scaled here once.
-	lamp.light_energy = energy * 2.6
-	lamp.omni_range = range
-	lamp.omni_attenuation = 1.1
-	lamp.light_volumetric_fog_energy = 1.5
+	lamp.light_energy = energy
+	lamp.spot_range = range
+	lamp.spot_angle = 58.0
+	lamp.spot_angle_attenuation = 0.9
+	lamp.spot_attenuation = 1.25
+	lamp.light_volumetric_fog_energy = 2.0
 	lamp.shadow_enabled = shadows
-	lamp.transform = Transform3D(Basis.IDENTITY, grid_origin + at)
+	lamp.shadow_bias = 0.08
+	lamp.shadow_normal_bias = 2.5
+	lamp.rotation_degrees = Vector3(-90, 0, 0)
+	lamp.transform = Transform3D(lamp.transform.basis, grid_origin + at)
 	parent.add_child(lamp)
 
 
@@ -228,7 +255,7 @@ func spot(at: Vector3, colour := Color("DCE6EA"), energy := 4.0, range := 14.0,
 	lamp.spot_range = range
 	lamp.spot_angle = angle
 	lamp.spot_attenuation = 1.2
-	lamp.light_volumetric_fog_energy = 2.2
+	lamp.light_volumetric_fog_energy = 3.4
 	lamp.shadow_enabled = true
 	lamp.shadow_bias = 0.08
 	lamp.shadow_normal_bias = 2.5
@@ -288,11 +315,3 @@ func commit() -> void:
 		body.add_child(cs)
 	_colliders.clear()
 
-
-## Triangle count of the geometry staged so far, for the perf report.
-func triangle_count() -> int:
-	var total := 0
-	for mat in _tools:
-		var st: SurfaceTool = _tools[mat]
-		total += 0
-	return total

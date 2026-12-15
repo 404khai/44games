@@ -18,9 +18,13 @@ func build(with_terrain: IslandTerrain, builder: RoomBuilder) -> Dictionary:
 	asm = builder
 	asm.grid_origin = Vector3.ZERO
 	_drop_zone()
+	_landmarks()
 	_wayfinding()
+	_sightline_landmarks()
 	_marsh_crossing()
 	_facility_approach()
+	_facility_graphics()
+	_ground_detail()
 	_extraction()
 	_facility_growth()
 	asm.commit()
@@ -32,6 +36,69 @@ func _ground(x: float, z: float) -> Vector3:
 
 
 # --- drop landing zone ---------------------------------------------------------------------------
+
+## Tall silhouette landmarks: basalt spires that bracket the route so the traverse reads from any
+## viewpoint, plus the warm sodium wash on the facility facade that marks the goal. The spires are
+## near-black basalt against the pale haze: the style guide's rule that distant landmarks carry the
+## silhouette, not the mid greys the terrain bands already use.
+func _landmarks() -> void:
+	var spires := [
+		[Vector2(-104.0, -150.0), 5.2, 0.5], [Vector2(-88.0, -128.0), 3.4, 2.1],
+		[Vector2(-124.0, -196.0), 4.2, 1.7],
+		[Vector2(-59.0, -54.0), 4.6, 1.2], [Vector2(-40.0, -30.0), 2.9, 3.7],
+		[Vector2(-96.0, -60.0), 3.6, 0.3],
+		[Vector2(96.0, 96.0), 5.8, 0.9], [Vector2(112.0, 84.0), 3.8, 2.6],
+		[Vector2(146.0, 96.0), 4.4, 2.2],
+	]
+	var rock := _load_mesh("res://assets/environment/vegetation/rock_a.glb", "rock_a")
+	var rock2 := _load_mesh("res://assets/environment/vegetation/rock_b.glb", "rock_b")
+	var i := 0
+	for s in spires:
+		var p: Vector3 = _ground(s[0].x, s[0].y)
+		var mesh := rock if i % 2 == 0 else rock2
+		if mesh == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.position = p + Vector3(0, -0.6, 0)
+		mi.rotation.y = s[2]
+		mi.scale = Vector3(s[1] * 0.7, s[1], s[1] * 0.7)
+		mi.material_override = _basalt(0.9 + 0.06 * float(i % 3))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(mi)
+		i += 1
+
+
+## Wet basalt: the darkest value in the exterior palette, so a spire holds its shape at 90 m while
+## the terrain bands stay mid-key. Per-spire value variation keeps the group from reading as clones.
+func _basalt(value: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.030, 0.036, 0.046) * value
+	mat.roughness = 0.68
+	mat.metallic = 0.0
+	mat.specular = 0.5
+	return mat
+
+
+## Emissive pylons on the drop sightline: from the landing pad the player has to read the route
+## through the haze before anything else is in view, so the ridge crest carries a lit mast and the
+## second ridge answers it. Style guide §8.3: every vista needs one landmark in signal colour.
+func _sightline_landmarks() -> void:
+	# Heights are chosen against the drop viewpoint: the ground falls away from the pad, so a mast
+	# only breaks the skyline from 130 m out at 26 m tall. The near mast is the exception: it stands
+	# on the plateau edge and reads against the ridge instead.
+	var pylons := [
+		[Vector2(-86.0, -150.0), 10.0, Color("C8FF1E")],
+		[Vector2(-88.0, -64.0), 24.0, Color("C8FF1E")],
+		[Vector2(-46.0, -28.0), 30.0, Color("22E0D6")],
+		[Vector2(24.0, 8.0), 26.0, Color("C8FF1E")],
+	]
+	for p in pylons:
+		var base: Vector3 = _ground(p[0].x, p[0].y)
+		# The head is oversized on purpose: a 0.9 m lamp at 100 m through this haze is a couple of
+		# pixels, so the sightline markers carry a 3 m emissive plate instead.
+		_beacon(base, float(p[1]), p[2], 3.0)
+
 
 func _drop_zone() -> void:
 	var c := Vector2(-96.0, -208.0)
@@ -142,7 +209,142 @@ func _facility_approach() -> void:
 	asm.prop("spur_rusted", Vector3(cx - 18.0, y, cz - 34.0), 0.2)
 	asm.prop("terminal_console", Vector3(cx + 0.0, y, cz - 22.0), PI)
 	asm.sign("L96 // GATE 02", Vector3(cx - 22.0, y + 3.4, cz - 26.0), PI, 96, Color("FF6A1A"))
+	_facade_wash(Vector3(cx, y, cz), Vector3(cx - 22.0, y + 0.2, cz - 26.0))
 	hooks["approach"] = Vector3(cx - 22.0, y + 0.2, cz - 26.0)
+
+
+## Two warm sodium uplights on the blast-door face: the only warm light in a cold, fog-lit
+## exterior, so the goal reads as a lit object down the last stretch of the approach.
+func _facade_wash(wall: Vector3, player_side: Vector3) -> void:
+	for side in [-1.0, 1.0]:
+		var lamp := SpotLight3D.new()
+		lamp.position = wall + Vector3(side * 9.0, 1.2, 0.0)
+		lamp.rotation = Vector3(deg_to_rad(-32.0), 0.0, 0.0)
+		lamp.light_color = Color("FFA45C")
+		lamp.light_energy = 4.5
+		lamp.spot_range = 30.0
+		lamp.spot_angle = 46.0
+		lamp.spot_angle_attenuation = 0.9
+		lamp.shadow_enabled = false
+		add_child(lamp)
+	var glow := _glow(Color("FFA45C"), 2.4)
+	var strip := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.5, 0.12, 12.0)
+	strip.mesh = box
+	strip.position = wall + Vector3(0.0, 3.6, 0.0)
+	strip.material_override = glow
+	add_child(strip)
+
+
+## Painted graphics on the facility's approach face: stencilled unit numbers, a hazard band across
+## the blast door apron, lit windows that read at 200 m, and exposed services along the base. The
+## building has to say "Wardens ordnance facility" from the ridge, not just be a pale slab.
+func _facility_graphics() -> void:
+	var origin := LevelParts.FACILITY_ORIGIN
+	var face_z := origin.z - 0.10
+	var y := origin.y
+	var acid := _glow(Color("C8FF1E"), 3.4)
+	var amber := _glow(Color("FFB25C"), 3.0)
+	var cyan := _glow(Color("22E0D6"), 2.6)
+	var void_mat := StandardMaterial3D.new()
+	void_mat.albedo_color = Color("0A0B0D")
+	void_mat.roughness = 0.5
+	# Lit windows: a regular grid of inset strips, alternating warm and cool, so the facade has a
+	# texture of light instead of a flat colour when the sun is behind it.
+	for row in 2:
+		for i in 8:
+			var x := origin.x + 6.4 + float(i) * 3.3
+			var wy := y + 2.7 + float(row) * 3.2
+			_panel(Vector3(x, wy, face_z), Vector3(1.15, 0.42, 0.12),
+					cyan if (i + row) % 4 == 0 else amber)
+	# Hazard band across the apron at the door: the one black-and-yellow stripe in the exterior.
+	for i in 7:
+		var x := origin.x + 8.0 + float(i) * 1.4
+		_panel(Vector3(x, y + 0.42, face_z - 0.05), Vector3(1.1, 0.5, 0.14),
+				acid if i % 2 == 0 else void_mat)
+	# Stencilled unit marks, big enough to read down the last 100 m of the approach.
+	asm.sign("L96", Vector3(origin.x + 30.0, y + 8.4, face_z - 0.25), PI, 160, Color("E6E8E3"))
+	asm.sign("ORDNANCE // 02", Vector3(origin.x + 30.0, y + 6.1, face_z - 0.25), PI, 64,
+			Color("FF6A1A"))
+	asm.sign("WARDENS", Vector3(origin.x + 12.0, y + 9.6, face_z - 0.25), PI, 72, Color("E6E8E3"), true)
+	# Exposed services at the base: pipes and cable trays running the length of the wall.
+	for i in 5:
+		asm.prop("pipe_bundle_4m", Vector3(origin.x + 4.0 + float(i) * 4.0, y + 0.55, face_z - 0.5), 0.0)
+	asm.prop("rack_industrial", Vector3(origin.x + 26.0, y, face_z - 1.2), 0.0)
+	asm.prop("terminal_console", Vector3(origin.x + 33.0, y, face_z - 1.0), PI)
+
+
+## The traverse's ground dressing: fence lines along the apron, cable runs between the wayfinding
+## marks, fuel drums, debris and floor decals. Every 40 m of route should have something to read.
+func _ground_detail() -> void:
+	# Fence: posts and a single rail, marching off the pad edge along the approach.
+	for i in 9:
+		var p := _ground(-40.0 + float(i) * 5.0, -52.0)
+		asm.prop("column_4m", p + Vector3(0, -0.5, 0), 0.0)
+		if i < 8:
+			asm.prop("beam_4m", p + Vector3(2.5, 2.1, 0), 0.0)
+	# Cable runs: long dark trays snaking between the wayfinding marks on the ridge and the marsh.
+	var cables := [
+		[Vector3(-78.0, 0.0, -142.0), Vector3(-56.0, 0.0, -92.0)],
+		[Vector3(-66.0, 0.0, -40.0), Vector3(-30.0, 0.0, 16.0)],
+		[Vector3(30.0, 0.0, 50.0), Vector3(86.0, 0.0, 56.0)],
+	]
+	for c in cables:
+		var a: Vector3 = _ground(c[0].x, c[0].z)
+		var b: Vector3 = _ground(c[1].x, c[1].z)
+		var mid := (a + b) * 0.5
+		var length := a.distance_to(b)
+		var yaw := atan2(b.x - a.x, b.z - a.z)
+		var tray := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.34, 0.16, length)
+		tray.mesh = box
+		tray.position = mid + Vector3(0, 0.18, 0)
+		tray.rotation.y = yaw
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color("14171A")
+		mat.roughness = 0.62
+		tray.material_override = mat
+		tray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(tray)
+	# Fuel drums and debris clusters beside the route.
+	var clusters := [Vector2(-72.0, -120.0), Vector2(-36.0, -6.0), Vector2(64.0, 52.0),
+			Vector2(150.0, 44.0)]
+	for c in clusters:
+		var base: Vector3 = _ground(c.x, c.y)
+		for k in 3:
+			var a := float(k) * 2.1
+			asm.prop("barrel", base + Vector3(cos(a) * 1.1, 0.0, sin(a) * 1.1), a)
+		asm.prop("cover_low", base + Vector3(2.6, 0.0, 0.6), 0.4)
+		asm.prop("spur_rusted", base + Vector3(-3.0, 0.0, 1.2), 1.1)
+	# Chevron decals on the apron: wayfinding graphics on the ground the player walks over.
+	for i in 4:
+		var p := Vector3(118.0 - 6.0 + float(i) * 4.0, 18.05, 108.0 - float(i) * 6.0)
+		_floor_decal(p, "res://materials/textures/decal_hazard.png", Vector3(3.2, 1.6, 3.2))
+
+
+func _panel(centre: Vector3, size: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mi.mesh = box
+	mi.position = centre
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func _floor_decal(at: Vector3, texture_path: String, size: Vector3) -> void:
+	if not ResourceLoader.exists(texture_path):
+		return
+	var decal := Decal.new()
+	decal.texture_albedo = load(texture_path)
+	decal.size = size
+	decal.position = at
+	decal.upper_fade = 0.05
+	decal.lower_fade = 0.05
+	add_child(decal)
 
 
 func _extraction() -> void:
@@ -222,7 +424,7 @@ func _load_mesh(path: String, node_name: String) -> Mesh:
 # --- emissive helpers ----------------------------------------------------------------------------
 
 ## A beacon mast: stacked slabs with a glowing core, readable through fog from a long way out.
-func _beacon(base: Vector3, height: float, colour: Color) -> void:
+func _beacon(base: Vector3, height: float, colour: Color, head_scale := 1.0) -> void:
 	var mast := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.34, height, 0.34)
@@ -246,7 +448,7 @@ func _beacon(base: Vector3, height: float, colour: Color) -> void:
 
 	var head := MeshInstance3D.new()
 	var head_mesh := BoxMesh.new()
-	head_mesh.size = Vector3(0.9, 0.22, 0.9)
+	head_mesh.size = Vector3(0.9, 0.22, 0.9) * head_scale
 	head.mesh = head_mesh
 	head.position = base + Vector3(0, height, 0)
 	head.material_override = _glow(colour, 4.0)
@@ -256,8 +458,11 @@ func _beacon(base: Vector3, height: float, colour: Color) -> void:
 	var light := OmniLight3D.new()
 	light.position = base + Vector3(0, height, 0)
 	light.light_color = colour
-	light.light_energy = 1.6
-	light.omni_range = 12.0
+	# A beacon marks the route with its plate and its bloom, not with a ball of lit fog: the omni is
+	# a soft floor bounce and is told not to light the volumetric pass at all.
+	light.light_energy = 0.6
+	light.omni_range = 7.0
+	light.light_volumetric_fog_energy = 0.0
 	add_child(light)
 
 

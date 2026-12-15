@@ -1,0 +1,94 @@
+# DROP interface layer
+
+The shell, the HUD framework and the runner stages. Everything here follows
+[docs/style-guide.md](../../docs/style-guide.md) §6 and takes its palette, type and chamfer geometry
+from `scripts/ui/drop_ui.gd` — screens never hard-code a colour or a corner radius.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `scripts/ui/drop_ui.gd` | Palette, type, chamfer/bar factories, chips, marker shapes, backdrop. |
+| `scripts/ui/drop_settings.gd` | Persisted settings (`user://drop_settings.cfg`): graphics preset, audio buses, accessibility, key binds, chosen runner. |
+| `scripts/ui/drop_ui_boot.gd` | Autoload (`DropUI`) that loads settings before the first scene and re-applies the runner pick. |
+| `scripts/ui/hud.gd` | The shared HUD scene (`scenes/ui/hud.tscn`, class `RunnerHud`). |
+| `scripts/ui/hud_vitals.gd`, `hud_compass.gd`, `hud_belt.gd`, `hud_subtitles.gd`, `hud_cyber.gd` | HUD components. |
+| `scripts/ui/hud_skin.gd` + `ui/hud/skins/*.tres` | Per-runner HUD skins. |
+| `scripts/ui/character_stage.gd` | The 3D runner stage (turntable, lighting preset, auto-framing). |
+| `scripts/ui/settings_panel.gd` | Settings UI, reused by the settings screen and the pause overlay. |
+| `scenes/ui/*.tscn` | Main menu, character select, briefing, settings, loadout, results, pause, HUD. |
+
+## Driving the HUD
+
+Gameplay **emits signals; the HUD binds**. `RunnerHud.bind(source)` connects every signal the source
+has and ignores the rest, so a mission can land its own set incrementally:
+
+```gdscript
+@onready var _hud: RunnerHud = $UI/HUD
+
+func _ready() -> void:
+	_hud.bind(self)          # this node emits the signals below
+	_hud.bind_player(player) # optional: runner skin + movement readout
+
+signal vitals_changed(health: float, armour: int, armour_max: int)      # health 0..1
+signal shield_changed(shield: float)
+signal ammo_changed(rounds: int, magazine: int, reserve: int, weapon_name: String)
+signal weapon_changed(weapon_name: String, kind: StringName)            # &"gun" / &"blade" / &"deck"
+signal objective_set(id: String, text: String, state: StringName, meta: String)
+signal objective_state_changed(id: String, state: StringName)          # active / complete / failed / optional
+signal objectives_cleared
+signal interact_changed(prompt: String, hold_seconds: float)           # "" hides the prompt
+signal interact_progress(progress: float)                              # 0..1 hold progress
+signal carry_changed(label: String, active: bool)                      # the carry banner
+signal extraction_changed(progress: float, active: bool)
+signal belt_changed(items: Array)                                      # {kind, count}
+signal callout(text: String, tone: StringName)                         # neutral/danger/objective/system/intel
+signal markers_changed(waypoints: Array, threats: Array)               # {position, kind, label}
+signal zone_changed(code: String, sub: String)
+signal hud_state_changed(state: StringName)                            # contained / unleashed / trance
+signal mission_time_changed(seconds: float)
+signal bandwidth_changed(used: int, capacity: int)                     # Neuromancer
+signal tool_state_changed(slot: int, ready: bool)                       # 0 sight, 1 deck, 2 tablet
+signal cloak_changed(exposure: float, cloaked: bool, marked: bool)     # Neuromancer's cloak state
+signal quickhacks_changed(hacks: Array)                                # {id, name, cost, state, icon}
+signal trace_changed(value: float, state: StringName)                  # clear / tracing / traced
+signal target_changed(target: Dictionary)                              # {name, archetype, affiliation, range, abilities, logged, resist}
+signal prompts_changed(prompts: Array)                                 # {key, label}
+signal network_changed(data: Dictionary)                               # {network, cameras, cameras_max, recording, uplink}
+signal hit_registered(kind: StringName)                                # &"hit" / &"kill"
+signal damage_taken(direction: float, amount: float)
+```
+
+For world markers, `track_marker(node, kind, label)` is simpler than computing bearings: the HUD does
+the compass maths from the player camera every frame. Neuromancer's lock-on uses `lock_target(node,
+radius)`.
+
+HUD → gameplay: `interact_prompt_clicked`, `waypoint_reached(id)`.
+
+## Runner skins
+
+`ui/hud/skins/skin_<id>.tres` sets the optic accent, the frame construction (`optics_box` for
+Killshot, `arched_lens` for Sentinel) and the resource mode. A skin with `resource_mode = bandwidth`
+shows the cyber overlay: top network furniture, a segmented bandwidth bar with the trace state,
+numbered quickhacks, the scan-target panel, keycap prompts and the lock-on wireframe.
+
+## Screens and routing
+
+`scripts/ui/screen_nav.gd` holds the routes. `Game` (the autoload) owns the runner and the mission
+entry, so the character select pick reaches the mission and the intro cinematic through
+`Game.selected`; it is also persisted in the settings profile for the next boot.
+
+## Captures
+
+`ui/capture/ui_capture.tscn` renders every screen and HUD state to 1920x1080 PNG:
+
+```sh
+godot --path game --resolution 1920x1080 res://ui/capture/ui_capture.tscn -- out=/abs/dir
+godot --path game --resolution 1920x1080 res://ui/capture/ui_capture.tscn -- out=/abs/dir record=switch length=40
+```
+
+## Tests
+
+`godot --headless --path game res://tests/ui_smoke_test.tscn` — opens every screen, switches all
+three runners, saves settings, rebinds keys and drives the HUD through its signals. It runs as the
+`ui` step of `tests/run_smoke_tests.sh`.

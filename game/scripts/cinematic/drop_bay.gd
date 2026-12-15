@@ -63,7 +63,9 @@ func update_lights(t: float, power: float) -> void:
 		var pulse := 0.65 + 0.35 * sin(t * 5.4)
 		var mat := jumpmaster_light.material_override as StandardMaterial3D
 		if mat:
-			mat.emission_energy_multiplier = (4.0 if jumpmaster_clear else 1.3) * (0.75 + 0.25 * pulse)
+			# A jump light, not a hole in the frame: 2.6 still blooms the acid through AgX with
+			# its colour intact (style guide §3.5).
+			mat.emission_energy_multiplier = (2.6 if jumpmaster_clear else 1.3) * (0.75 + 0.25 * pulse)
 			mat.emission = ACID if jumpmaster_clear else Color("#4A5023")
 
 

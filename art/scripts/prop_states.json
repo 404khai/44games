@@ -1,0 +1,63 @@
+{
+ "cyberdeck": {
+  "root": "Cyberdeck (empty, origin at the base's bottom centre)",
+  "pivots": {
+   "Hinge_Lid": "child of Cyberdeck, at the base's rear top edge; rotate about local X",
+   "Hinge_FoldQR": "child of Hinge_Lid, at the lid's left edge; swing in the lid plane (local Z); 0 = folded out flat, 176 deg = stowed",
+   "Hinge_FoldSys": "child of Hinge_Lid, at the lid's left edge; swing in the lid plane (local Z); 0 = folded out flat, 176 deg = stowed",
+   "Deck_Ant_*": "children of Cyberdeck at the rear spine; whips modelled extended"
+  },
+  "states": {
+   "closed": {
+    "Hinge_Lid": "0 deg",
+    "Hinge_FoldQR": "0 deg",
+    "Hinge_FoldSys": "0 deg",
+    "screens": "lit materials stay emissive; hide or dim in engine for off",
+    "note": "shut clamshell, clamps into the character's Deck_Dock cradle"
+   },
+   "open": {
+    "Hinge_Lid": "-108 deg X",
+    "Hinge_FoldQR": "0 deg (flat)",
+    "Hinge_FoldSys": "0 deg (flat)",
+    "screens": "lit"
+   },
+   "deploy": {
+    "Hinge_Lid": "-114 deg X",
+    "Hinge_FoldQR": "0 deg (flat)",
+    "Hinge_FoldSys": "0 deg (flat)",
+    "screens": "lit, antennae extended",
+    "note": "the state exported in cyberdeck.glb; sits at the character's Deck_Deploy socket"
+   }
+  },
+  "markers": {
+   "Grip": "master attach point",
+   "Grip_L": "left ribbed grip bar",
+   "Grip_R": "right ribbed grip bar",
+   "Deploy": "socket that seats on Deck_Dock"
+  }
+ },
+ "tablet": {
+  "root": "Tablet (empty, origin at the slab's centre)",
+  "pivots": {
+   "Hinge_FoldQR": "left edge, swing in the lid plane (local Z); 0 = folded out flat, 176 deg = stowed",
+   "Hinge_FoldSys": "left edge, swing in the lid plane (local Z); 0 = folded out flat, 176 deg = stowed"
+  },
+  "states": {
+   "stowed": "0 deg (rides the hip holster)",
+   "open": "0 deg (flat) (flaps out)"
+  },
+  "markers": {
+   "Grip": "hand attach point",
+   "Holster": "socket that seats in Tablet_Holster"
+  }
+ },
+ "dagger": {
+  "root": "Dagger (empty, origin at the guard)",
+  "markers": {
+   "Grip": "hilt centre, for BoneAttachment3D on the hand",
+   "Tip": "blade point, for trails",
+   "Sheath": "seats in the hip scabbard"
+  }
+ },
+ "deck": {}
+}

@@ -7,28 +7,17 @@ const ENV_EXTERIOR := "res://environments/env_exterior_haze.tres"
 const ENV_INTERIOR := "res://environments/env_interior_facility.tres"
 const FACILITY_ORIGIN := Vector3(100.0, 18.0, 122.0)
 
-## Level tuning of the exterior haze preset. The preset's volumetric fog (density 0.018 over a 96 m
-## range with 0.6 GI injection) whites out everything past ~50 m on this island, which loses the
-## ridge silhouettes the traverse depends on and costs 30% of the frame. These values keep the
-## preset's colour and height structure but put the haze back at the style guide's target
-## (30-60% contrast at 40-90 m). Measured numbers are in the CAPY-9 report.
-const EXTERIOR_FOG := {
-	"volumetric_fog_density": 0.0075,
-	"volumetric_fog_gi_inject": 0.3,
-	"volumetric_fog_ambient_inject": 0.06,
-	"volumetric_fog_length": 120.0,
-	"fog_density": 0.0022,
-	"fog_light_color": Color("9FB9C9"),
-}
+## The lighting preset is the contract: a level takes the preset whole and does not re-tune its fog,
+## exposure or grade. Both tables that used to live here (an exterior haze override and an interior
+## one) existed because the presets themselves were milky -- the exterior one pushed the fog albedo
+## toward teal and the interior one cut the density by two thirds. The presets now ship those values
+## (style guide §3), so the override tables are empty and `tune_environment` stays as the hook a level
+## would use if it ever needed one for a genuinely different space.
+const EXTERIOR_FOG := {}
 
 
-## Interior tuning of the facility preset: the preset's fog (density 0.035 over 48 m) turns the
-## rooms into flat grey soup. These values keep the hard practicals and the dark voids readable.
-const INTERIOR_FOG := {
-	"volumetric_fog_density": 0.011,
-	"volumetric_fog_length": 90.0,
-	"volumetric_fog_ambient_inject": 0.02,
-}
+## Interior overrides: none. See EXTERIOR_FOG.
+const INTERIOR_FOG := {}
 
 
 ## Applies the level's fog tuning to whichever environment the lighting preset brought in.
@@ -64,6 +53,49 @@ static func make_vegetation(host: Node3D, terrain: IslandTerrain) -> VegetationS
 	return veg
 
 
+## Marsh water: the terrain shader paints the flats below the waterline, but without a surface the
+## seabed fogs to the same value as the sky and the shoreline disappears. One flat teal plane gives
+## the exterior the bright water the marsh references are built on, and the hard land/water edge the
+## composition needs. Matches the look the intro drop builds (scripts/cinematic/island_drop.gd).
+static func make_water(host: Node3D) -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(900.0, 900.0)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://levels/island/water.gdshader")
+	var water := MeshInstance3D.new()
+	water.name = "Marsh"
+	water.mesh = plane
+	water.position = Vector3(0.0, IslandTerrain.SEA_LEVEL, 0.0)
+	water.material_override = mat
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	host.add_child(water)
+	return water
+
+
+## Sky and scale: the gas giant, its moon and ring, and the megastructures on the horizon. Kept
+## behind a helper so the interior scene never pays for it.
+static func make_sky(host: Node3D) -> ExteriorSky:
+	var sky := ExteriorSky.new()
+	sky.name = "Sky"
+	host.add_child(sky)
+	sky.build()
+	return sky
+
+
+## One hard key, warmed and pushed: the sun is the rim on every silhouette in the exterior, and the
+## preset's 2.8 energy is a daylight value, not a dramatic one.
+static func tune_sun(host: Node3D) -> void:
+	for node in host.find_children("*", "DirectionalLight3D", true, false):
+		var sun := node as DirectionalLight3D
+		if sun == null:
+			continue
+		sun.light_energy *= 1.35
+		sun.light_color = Color("FFE7C2")
+		sun.light_volumetric_fog_energy = 2.9
+		return
+
+
 static func make_exterior(host: Node3D, terrain: IslandTerrain) -> Dictionary:
 	var dressing := ExteriorDressing.new()
 	dressing.name = "ExteriorDressing"
@@ -71,6 +103,10 @@ static func make_exterior(host: Node3D, terrain: IslandTerrain) -> Dictionary:
 	var builder := RoomBuilder.new(dressing)
 	dressing.asm = builder
 	var hooks := dressing.build(terrain, builder)
+	make_water(host)
+	# No `make_sky` / `tune_sun` here: the sky, the key and the grade belong to the preset (style guide
+	# §3). `ExteriorSky` and `tune_sun` stay in the class for a level that needs a one-off, but the island
+	# reads the same shader sky as every other level, so the world has exactly one planet.
 	return hooks
 
 

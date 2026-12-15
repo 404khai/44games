@@ -1,0 +1,925 @@
+[
+ {
+  "arch": "scout",
+  "name": "Scout_Idle",
+  "group": "locomotion",
+  "frames": 96,
+  "duration": 3.2,
+  "loop": true,
+  "tag": "scout",
+  "events": [
+   [
+    0,
+    "settle"
+   ],
+   [
+    48,
+    "settle"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Walk_F",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Walk_B",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Walk_L",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Walk_R",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Walk_FL",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Walk_FR",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Walk_BL",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Walk_BR",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Jog_F",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Jog_B",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Jog_L",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Jog_R",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Jog_FL",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Jog_FR",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Jog_BL",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Jog_BR",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Run_F",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Run_B",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Run_L",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Run_R",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Run_FL",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Run_FR",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Run_BL",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Run_BR",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Crouch_Idle",
+  "group": "locomotion",
+  "frames": 84,
+  "duration": 2.8,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    0,
+    "settle"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Crouch_F",
+  "group": "locomotion",
+  "frames": 24,
+  "duration": 0.8,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    6,
+    "footstep"
+   ],
+   [
+    18,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Crouch_B",
+  "group": "locomotion",
+  "frames": 24,
+  "duration": 0.8,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    6,
+    "footstep"
+   ],
+   [
+    18,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Crouch_L",
+  "group": "locomotion",
+  "frames": 24,
+  "duration": 0.8,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    6,
+    "footstep"
+   ],
+   [
+    18,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Crouch_R",
+  "group": "locomotion",
+  "frames": 24,
+  "duration": 0.8,
+  "loop": true,
+  "tag": "crouch",
+  "events": [
+   [
+    6,
+    "footstep"
+   ],
+   [
+    18,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Turn_L",
+  "group": "locomotion",
+  "frames": 26,
+  "duration": 0.833,
+  "loop": false,
+  "tag": "locomotion",
+  "events": [
+   [
+    10,
+    "footstep"
+   ],
+   [
+    17,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Turn_R",
+  "group": "locomotion",
+  "frames": 26,
+  "duration": 0.833,
+  "loop": false,
+  "tag": "locomotion",
+  "events": [
+   [
+    10,
+    "footstep"
+   ],
+   [
+    17,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Aim_Idle",
+  "group": "combat",
+  "frames": 72,
+  "duration": 2.4,
+  "loop": true,
+  "tag": "aim",
+  "events": []
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Fire",
+  "group": "combat",
+  "frames": 14,
+  "duration": 0.433,
+  "loop": false,
+  "tag": "fire",
+  "events": [
+   [
+    2,
+    "fire"
+   ],
+   [
+    3,
+    "recoil"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Fire_Burst",
+  "group": "combat",
+  "frames": 26,
+  "duration": 0.833,
+  "loop": false,
+  "tag": "fire",
+  "events": [
+   [
+    2,
+    "fire"
+   ],
+   [
+    9,
+    "fire"
+   ],
+   [
+    16,
+    "fire"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Reload",
+  "group": "combat",
+  "frames": 66,
+  "duration": 2.167,
+  "loop": false,
+  "tag": "reload",
+  "events": [
+   [
+    15,
+    "mag_out"
+   ],
+   [
+    34,
+    "mag_in"
+   ],
+   [
+    42,
+    "mag_seat"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Reload_Empty",
+  "group": "combat",
+  "frames": 84,
+  "duration": 2.767,
+  "loop": false,
+  "tag": "reload",
+  "events": [
+   [
+    16,
+    "mag_out"
+   ],
+   [
+    36,
+    "mag_in"
+   ],
+   [
+    43,
+    "mag_seat"
+   ],
+   [
+    58,
+    "bolt"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Raise",
+  "group": "combat",
+  "frames": 18,
+  "duration": 0.567,
+  "loop": false,
+  "tag": "weapon",
+  "events": [
+   [
+    10,
+    "shoulder"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Lower",
+  "group": "combat",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "weapon",
+  "events": []
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Melee_Butt",
+  "group": "combat",
+  "frames": 34,
+  "duration": 1.1,
+  "loop": false,
+  "tag": "melee",
+  "events": [
+   [
+    16,
+    "hit"
+   ],
+   [
+    17,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Hit_Front",
+  "group": "reactions",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    3,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Hit_Back",
+  "group": "reactions",
+  "frames": 20,
+  "duration": 0.633,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    4,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Stagger",
+  "group": "reactions",
+  "frames": 44,
+  "duration": 1.433,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    7,
+    "footstep"
+   ],
+   [
+    19,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Flinch_Aim",
+  "group": "reactions",
+  "frames": 24,
+  "duration": 0.767,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    3,
+    "impact"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Knockdown",
+  "group": "reactions",
+  "frames": 50,
+  "duration": 1.633,
+  "loop": false,
+  "tag": "reaction",
+  "events": [
+   [
+    18,
+    "impact"
+   ],
+   [
+    20,
+    "ground"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Get_Up",
+  "group": "reactions",
+  "frames": 54,
+  "duration": 1.767,
+  "loop": false,
+  "tag": "reaction",
+  "events": []
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Death_Collapse",
+  "group": "reactions",
+  "frames": 56,
+  "duration": 1.833,
+  "loop": false,
+  "tag": "death",
+  "events": [
+   [
+    6,
+    "impact"
+   ],
+   [
+    32,
+    "ground"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Death_Blown_Back",
+  "group": "reactions",
+  "frames": 60,
+  "duration": 1.967,
+  "loop": false,
+  "tag": "death",
+  "events": [
+   [
+    4,
+    "impact"
+   ],
+   [
+    36,
+    "ground"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Sprint_Flank",
+  "group": "behaviour",
+  "frames": 13,
+  "duration": 0.433,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "scout",
+  "name": "Scout_Vault",
+  "group": "behaviour",
+  "frames": 38,
+  "duration": 1.233,
+  "loop": false,
+  "tag": "behaviour",
+  "events": [
+   [
+    17,
+    "hand"
+   ],
+   [
+    26,
+    "vault"
+   ],
+   [
+    33,
+    "land"
+   ]
+  ]
+ }
+]

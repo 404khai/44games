@@ -1,19 +1,26 @@
 [gd_scene format=3]
 
-[ext_resource type="Environment" path="res://environments/env_menu.tres" id="1_x3so2"]
+[ext_resource type="Environment" path="res://environments/env_menu.tres" id="1_7q8s5"]
+[ext_resource type="PackedScene" path="res://environments/post/grade_layer.tscn" id="2_m6nja"]
+[ext_resource type="Script" path="res://scripts/lighting/grade_layer.gd" id="3_kilq0"]
 
-[node name="Preset_Menu" type="Node3D" unique_id=1171302022]
+[node name="Preset_Menu" type="Node3D" unique_id=1848575633]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1590763043]
-environment = ExtResource("1_x3so2")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=296430884]
+environment = ExtResource("1_7q8s5")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1591276878]
-transform = Transform3D(0.8480481, -0.24878204, 0.46789092, 0, 0.88294756, 0.46947157, -0.52991927, -0.39813447, 0.748782, 0, 0, 0)
-light_color = Color(0.9490196, 0.95686275, 0.9372549, 1)
-light_energy = 1.6
-light_angular_distance = 0.5
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=539191813]
+transform = Transform3D(0.8290376, -0.29632708, 0.47422248, 0, 0.8480481, 0.52991927, -0.5591929, -0.439323, 0.7030638, 0, 0, 0)
+light_color = Color(0.95686275, 0.9647059, 0.9490196, 1)
+light_energy = 1.7
+light_angular_distance = 0.6
 shadow_enabled = true
 shadow_bias = 0.03
 shadow_normal_bias = 1.0
 directional_shadow_blend_splits = true
 directional_shadow_max_distance = 30.0
+
+[node name="Grade" type="CanvasLayer" parent="." unique_id=1315304957 instance=ExtResource("2_m6nja")]
+layer = -1
+script = ExtResource("3_kilq0")
+preset = "menu"
