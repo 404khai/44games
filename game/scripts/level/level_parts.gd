@@ -110,7 +110,9 @@ static func make_exterior(host: Node3D, terrain: IslandTerrain) -> Dictionary:
 	return hooks
 
 
-## Builds every interior level. Returns the anchor hooks the director uses.
+## Builds the whole works: the four-storey block, the walled compound around it and the two
+## sub-levels under it. Each area commits its own merged meshes, so an area can be measured (and
+## culled) without the rest, and the hooks from all three are merged into one dictionary.
 static func make_facility(host: Node3D) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Facility"
@@ -120,7 +122,27 @@ static func make_facility(host: Node3D) -> Dictionary:
 	var layout := FacilityLayout.new(builder)
 	var hooks := layout.build()
 	builder.commit()
+	hooks.merge(_area(root, "Compound", CompoundLayout.new(_builder_for(root, "Compound"))), true)
+	hooks.merge(_area(root, "SubLevels", DeepLevels.new(_builder_for(root, "SubLevels"))), true)
 	hooks["origin"] = FACILITY_ORIGIN
+	return hooks
+
+
+## A named sub-tree of the works, ready for its own builder.
+static func _builder_for(root: Node3D, area_name: String) -> RoomBuilder:
+	var area := Node3D.new()
+	area.name = area_name
+	root.add_child(area)
+	var builder := RoomBuilder.new(area)
+	builder.grid_origin = FACILITY_ORIGIN
+	return builder
+
+
+## One area of the works: its own builder, its own merged geometry and its own anchor hooks.
+static func _area(_root: Node3D, _area_name: String, layout: RefCounted) -> Dictionary:
+	var builder: RoomBuilder = layout.asm
+	var hooks: Dictionary = layout.build()
+	builder.commit()
 	return hooks
 
 

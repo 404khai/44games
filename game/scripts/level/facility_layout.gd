@@ -125,11 +125,19 @@ func _build_shell() -> void:
 		_wall_x(0, 0, 9, y, skin, [3] if level == "L0" else [])
 		for i in range(9):
 			asm.wall_at(Vector2i(i, 7), RoomBuilder.Side.SOUTH, y, skin)
-		_wall_z(0, 0, 8, y, skin)
+		# The two links to the annexes: the motor pool door on the west face, the boiler-house
+		# door on the east face, both on the ground floor.
+		_wall_z(0, 0, 8, y, skin, [2] if level == "L0" else [])
 		for j in range(8):
+			if level == "L0" and j == 2:
+				continue
 			asm.wall_at(Vector2i(8, j), RoomBuilder.Side.EAST, y, skin)
 	# The main entrance: blast door frame plus its open leaf, signage and hazard striping.
 	asm.doorway(Vector2i(3, 0), RoomBuilder.Side.NORTH, _y("L0"), false)
+	asm.doorway(Vector2i(0, 2), RoomBuilder.Side.WEST, _y("L0"))
+	asm.doorway(Vector2i(8, 2), RoomBuilder.Side.EAST, _y("L0"))
+	hooks["west_link_door"] = asm.grid_origin + Vector3(0.0, _y("L0") + 1.0, 10.0)
+	hooks["east_link_door"] = asm.grid_origin + Vector3(36.0, _y("L0") + 1.0, 10.0)
 	hooks["entrance"] = asm.grid_origin + Vector3(14.0, _y("L0") + 0.1, 1.2)
 	# Parapet over the north face: a four-metre orange band on the approach side, the one signal
 	# colour in the exterior vista and the piece that still reads at 90 m through the haze (§8.3).
@@ -426,8 +434,9 @@ func _build_l3() -> void:
 	var y := _y("L3")
 	_floor_except(L3_CHAMBER, y, [Rect2i(7, 2, 2, 2)])
 	_ceiling_except(L3_CHAMBER, y + 8.0, [])
-	_wall_z(7, 0, 8, y, "wall_4x4_concrete", [3])
-	_door_z(7, 3, y)
+	_wall_z(7, 0, 8, y, "wall_4x4_concrete", [3, 5, 6, 7])
+	for j in [3, 5, 6, 7]:
+		_door_z(7, j, y)
 	# Two-storey chamber: a ring of catwalk above, a cradle in the middle, hazard everywhere.
 	for side in [0, 1]:
 		for i in 4:

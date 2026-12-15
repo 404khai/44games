@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/level/facility_capture.gd" id="1_capture"]
+[ext_resource type="PackedScene" path="res://scenes/levels/campaign.tscn" id="2_campaign"]
+
+[node name="FacilityCapture" type="Node3D"]
+script = ExtResource("1_capture")
+
+[node name="Campaign" parent="." instance=ExtResource("2_campaign")]
+spawn_enemies = false
+start_area = "gate"
