@@ -248,7 +248,11 @@ func _mission_step() -> bool:
 	rig.deck.session_landed.connect(func(_node: HackableNode, tripped: bool) -> void:
 		landed["hacked"] = true
 		landed["tripped"] = tripped)
-	_teleport(player, reader.global_position + Vector3(0.0, 0.0, 1.6))
+	# Stand where the level lands the runner at the gate and look at the reader: the deck needs a
+	# line, so the test walks in on the corridor floor rather than onto the reader's own origin.
+	_teleport(player, level.spawn_point(&"gate_door"))
+	var to_reader := reader.anchor_position() - player.global_position
+	player.rotation.y = atan2(-to_reader.x, -to_reader.z)
 	await _physics(3)
 	rig.deck.deploy()
 	for i in 60:
