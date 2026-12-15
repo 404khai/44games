@@ -151,6 +151,16 @@ static func outline_chip(text: String, line := ACID, text_color := ACID) -> Pane
 	return holder
 
 
+## Multiplier applied to every canvas-drawn string by the HUD drawers, so the accessibility type
+## scale reaches text that is not a Label. Kept in sync by RunnerHud.apply_scale().
+static var type_scale := 1.0
+
+
+## A canvas-drawn font size, scaled by the accessibility type setting.
+static func fs(size: int) -> int:
+	return maxi(int(round(float(size) * type_scale)), 6)
+
+
 # --- Marker shapes (accessibility: shape in addition to colour) -----------------
 
 ## Draws one HUD marker. `kind` picks both the shape and the semantic the style guide assigns:
@@ -158,6 +168,13 @@ static func outline_chip(text: String, line := ACID, text_color := ACID) -> Pane
 ## ally = circle, waypoint = ring. Shapes stay readable without colour.
 static func draw_marker(ci: CanvasItem, at: Vector2, kind: StringName, color: Color,
 		radius := 6.0, filled := true, width := 2.0) -> void:
+	# Colour-only mode: everything collapses to a dot, which is the mode the switch turns off.
+	if not DropSettings.colourblind_markers:
+		if filled:
+			ci.draw_circle(at, radius * 0.75, color)
+		else:
+			ci.draw_arc(at, radius * 0.8, 0.0, TAU, 24, color, width, true)
+		return
 	match kind:
 		&"objective":
 			var dart := PackedVector2Array([

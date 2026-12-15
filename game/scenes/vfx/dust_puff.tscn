@@ -43,11 +43,11 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="QuadMesh" id="QuadMesh_ubunv"]
 size = Vector2(0.12, 0.34)
 
-[node name="DustPuff" type="Node3D" unique_id=2121344486]
+[node name="DustPuff" type="Node3D" unique_id=742186260]
 script = ExtResource("1_40hx0")
 duration = 0.85
 
-[node name="Dust" type="GPUParticles3D" parent="." unique_id=1947720739]
+[node name="Dust" type="GPUParticles3D" parent="." unique_id=1151185826]
 material_override = SubResource("ShaderMaterial_eqlcp")
 cast_shadow = 0
 emitting = false

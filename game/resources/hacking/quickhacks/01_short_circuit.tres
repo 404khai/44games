@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="QuickhackDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hacking/quickhack_definition.gd" id="1_qh"]
+
+[resource]
+script = ExtResource("1_qh")
+id = &"short_circuit"
+hack_name = "SHORT CIRCUIT"
+code = "QH-01"
+index = 1
+icon = ">"
+description = "Arc the target's own servos. Shock damage, hard stagger."
+bandwidth = 18.0
+cast_seconds = 0.6
+trace = 0.15
+cooldown = 4.0
+reach = 16.0
+damage = 65.0
+stun = 3.5
+blind = 0.0
+duration = 1.2
+spread_radius = 0.0
+spread_damage = 0.0
+spread_stun = 0.0
+colour = Color(1, 0.117647, 0.619608, 1)
+damage_type = &"shock"

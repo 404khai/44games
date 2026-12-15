@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="QuickhackDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hacking/quickhack_definition.gd" id="1_qh"]
+
+[resource]
+script = ExtResource("1_qh")
+id = &"sensor_blind"
+hack_name = "SENSOR BLIND"
+code = "QH-03"
+index = 3
+icon = "o"
+description = "Burn their optics. The target loses the runner for six seconds."
+bandwidth = 12.0
+cast_seconds = 0.45
+trace = 0.1
+cooldown = 7.0
+reach = 24.0
+damage = 4.0
+stun = 0.0
+blind = 6.0
+duration = 2.0
+spread_radius = 0.0
+spread_damage = 0.0
+spread_stun = 0.0
+colour = Color(0.133333, 0.878431, 0.839216, 1)
+damage_type = &"optical"

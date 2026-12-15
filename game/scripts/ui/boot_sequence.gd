@@ -30,8 +30,9 @@ func play() -> void:
 		var from: float = entry.from
 		control.modulate.a = 0.0
 		# A container owns its children's positions; sliding them there fights layout and stacks
-		# every row in one spot, so container children only fade.
-		var slidable := control.get_parent() is not Container
+		# every row in one spot, so container children only fade. Centre/right/bottom anchored
+		# controls are positioned by their anchors too: sliding those moved the crosshair off screen.
+		var slidable := control.get_parent() is not Container and _is_top_left_anchored(control)
 		control.set_meta(&"boot_offset", from if slidable else 0.0)
 		if slidable:
 			control.position.y += from
@@ -53,6 +54,11 @@ func play() -> void:
 			tween.tween_callback(func() -> void: label.text = full.substr(0, i + 1))
 			tween.tween_interval(1.0 / float(entry.cps))
 		_tweens.append(tween)
+
+
+func _is_top_left_anchored(control: Control) -> bool:
+	var preset := control.anchors_preset
+	return preset == Control.PRESET_TOP_LEFT or preset == Control.PRESET_TOP_WIDE
 
 
 func playing() -> bool:

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="QuickhackDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hacking/quickhack_definition.gd" id="1_qh"]
+
+[resource]
+script = ExtResource("1_qh")
+id = &"contagion"
+hack_name = "CONTAGION"
+code = "QH-05"
+index = 5
+icon = "@"
+description = "A worm in the squad net. It spreads to everyone standing close."
+bandwidth = 26.0
+cast_seconds = 1.0
+trace = 0.3
+cooldown = 11.0
+reach = 18.0
+damage = 40.0
+stun = 1.5
+blind = 0.0
+duration = 1.4
+spread_radius = 6.0
+spread_damage = 25.0
+spread_stun = 1.5
+colour = Color(0.478431, 0.172549, 1, 1)
+damage_type = &"viral"

@@ -35,7 +35,7 @@ DECK_W, DECK_D, BASE_T = 0.330, 0.255, 0.042
 FACE_W, FACE_D, FACE_T = 0.330, 0.232, 0.024
 TAB_W, TAB_D, TAB_T = 0.318, 0.232, 0.026
 OPEN_ANGLE = -108.0
-FOLD_OUT = -104.0
+FOLD_TUCK = 176.0     # flaps fold flat onto the lid; open lies in the plane
 
 
 def hard_reset():
@@ -65,6 +65,16 @@ def assemble(objs, prefix, parent, xform=None):
     """Merge prop parts per material, bake transforms, then parent to `parent`."""
     objs = [o for o in objs if o.name in bpy.data.objects]
     bpy.context.view_layer.update()
+    # bake each part's own location/rotation into its mesh: the helper objects set
+    # rotation_euler after creation and the evaluated merge drops it otherwise
+    for o in objs:
+        M = (Matrix.Translation(o.location) @ o.rotation_euler.to_matrix().to_4x4()
+             @ Matrix.Diagonal(Vector(o.scale)).to_4x4())
+        if M != Matrix.Identity(4):
+            o.data.transform(M)
+            o.location = (0.0, 0.0, 0.0)
+            o.rotation_euler = (0.0, 0.0, 0.0)
+            o.scale = (1.0, 1.0, 1.0)
     NM.L.bake_modifiers(objs)
     groups = {}
     for o in objs:
@@ -132,9 +142,9 @@ def face_group(o, w, d, t):
     add(box("Face_IbitBar", SHELL2, "prop", (0.030, -0.106, -0.001), (0.176, 0.036, 0.006),
             bevel=0.002))
     add(P.face("Face_IbitPrint", "ibit", 0.030, -0.106, 0.168, 0.030, 0.0035))
-    add(box("Face_TempHouse", INK, "prop", (0.128, -0.098, -0.001), (0.052, 0.040, 0.006),
+    add(box("Face_TempHouse", INK, "prop", (0.126, -0.098, -0.001), (0.064, 0.040, 0.006),
             bevel=0.002))
-    add(P.face("Face_TempPrint", "temp", 0.128, -0.098, 0.046, 0.034, 0.0035))
+    add(P.face("Face_TempPrint", "temp", 0.126, -0.098, 0.058, 0.034, 0.0035))
     # amber clock module, top left
     add(box("Face_Clock", INK, "prop", (-0.100, 0.092, -0.001), (0.086, 0.036, 0.006),
             bevel=0.002))
@@ -152,49 +162,53 @@ def face_group(o, w, d, t):
         x = -0.086 + i * 0.009
         add(NM.ribbon("Face_Ribbon_%d" % i, mat, "prop",
                       [(x, 0.022, 0.002), (x + 0.002, -0.004, 0.002),
-                       (x + 0.020, -0.026, 0.002), (x + 0.044, -0.034, 0.002)], 0.0055, 0.0016))
+                       (x + 0.020, -0.026, 0.002), (x + 0.040, -0.032, 0.002)], 0.0055, 0.0016))
+    add(box("Face_RibbonPlug", SHELL2, "prop", (-0.020, -0.036, 0.001), (0.070, 0.016, 0.008),
+            bevel=0.0015))
     # honeycomb gold mesh vent, lower left
     add(box("Face_MeshFrame", SHELL2, "prop", (-0.104, -0.042, -0.001), (0.086, 0.076, 0.006),
             bevel=0.002))
-    add(NM.hex_grille("Face_Mesh", GOLD, "prop", (-0.104, -0.042, 0.0032), 0.078, 0.068,
-                      cell=0.0088, thick=0.0032, axis='Z'))
+    add(box("Face_MeshBack", GOLD, "prop", (-0.104, -0.042, 0.0012), (0.076, 0.066, 0.003),
+            bevel=0.001))
+    add(NM.hex_grille("Face_Mesh", GOLD, "prop", (-0.104, -0.042, 0.0034), 0.078, 0.068,
+                      cell=0.0052, thick=0.0012, axis='Z'))
     # hazard chevrons along the top edge, red status LED, sigma strip
     add(box("Face_HazBar", INK, "prop", (0.020, 0.112, -0.0008), (0.240, 0.018, 0.005),
             bevel=0.001))
     add(P.face("Face_HazPrint", "haz", 0.020, 0.112, 0.232, 0.014, 0.0028))
-    add(box("Face_LED", "NM_RedGlow", "prop", (0.150, 0.112, 0.001), (0.014, 0.010, 0.004),
-            bevel=0.001))
-    add(box("Face_Sigma", "NM_Rib_Red", "prop", (0.157, 0.040, 0.0008), (0.010, 0.052, 0.003),
+    add(box("Face_LED", "NM_RedGlow", "prop", (0.152, 0.112, 0.001), (0.012, 0.008, 0.004),
+            bevel=0.0008))
+    add(box("Face_Sigma", SHELL2, "prop", (0.157, 0.040, 0.0008), (0.010, 0.052, 0.003),
             bevel=0.0008))
     add(P.face("Face_Stencil", "stencil", 0.024, -0.118, 0.150, 0.010, 0.0025))
     # ribbed grip handle on the right edge
-    add(NM.ribbed_bar("Face_Handle", RUBBER, "prop", (w / 2 + 0.012, -0.004, -t / 2),
-                      0.011, 0.140, ribs=9, rot=(R(90), 0, 0)))
-    add(box("Face_HandleSeat", SHELL2, "prop", (w / 2 - 0.002, -0.004, -t / 2),
-            (0.012, 0.150, t * 0.86), bevel=0.002))
-    for sx in (-1, 1):
-        add(box("Face_HandleArm_%d" % sx, SHELL2, "prop",
-                (w / 2 + 0.004, sx * 0.070, -t / 2), (0.022, 0.020, 0.014), bevel=0.002))
+    add(box("Face_HandleSeat", SHELL2, "prop", (w / 2 - 0.006, -0.004, -t / 2),
+            (0.012, 0.158, t * 0.92), bevel=0.002))
+    for i in range(9):
+        add(box("Face_HandleRib_%d" % i, RUBBER, "prop",
+                (w / 2 - 0.001, -0.004 + (i - 4) * 0.0155, -t / 2),
+                (0.010, 0.011, t * 0.80), bevel=0.0015))
     return o
 
 
 # --------------------------------------------------------------- deck --------
 def build_deck(state="open"):
     open_ang = {"closed": 0.0, "open": OPEN_ANGLE, "deploy": OPEN_ANGLE - 6}[state]
-    fold_ang = {"closed": 0.0, "open": FOLD_OUT, "deploy": FOLD_OUT + 10}[state]
+    fold_ang = {"closed": FOLD_TUCK, "open": 0.0, "deploy": 0.0}[state]
     extend = {"closed": 0.0, "open": 0.6, "deploy": 1.0}[state]
 
     root = empty("Cyberdeck", (0, 0, 0), size=0.06)
     hinge = empty("Hinge_Lid", (0.0, DECK_D / 2 - 0.010, BASE_T), (R(open_ang), 0, 0), root)
-    fold_qr = empty("Hinge_FoldQR", (-FACE_W / 2 + 0.004, 0.046, 0.0), (0, R(fold_ang), 0), hinge)
-    fold_sys = empty("Hinge_FoldSys", (-FACE_W / 2 + 0.004, -0.036, 0.0), (0, R(fold_ang), 0),
+    fold_qr = empty("Hinge_FoldQR", (-FACE_W / 2 + 0.004, 0.062, 0.0), (0, 0, R(fold_ang)),
+                    hinge)
+    fold_sys = empty("Hinge_FoldSys", (-FACE_W / 2 + 0.004, -0.024, 0.0), (0, 0, R(fold_ang)),
                      hinge)
 
     base = assemble(_deck_base(root), "Deck_Base", root)
     roll = Matrix.Translation(Vector((0, -FACE_D / 2, 0))) @ Matrix.Rotation(math.pi, 4, 'X')
     face = assemble(face_group([], FACE_W, FACE_D, FACE_T), "Deck_Face", hinge, xform=roll)
     flaps = _flaps(fold_qr, fold_sys, roll=True)
-    ants = _antennae(root, extend)
+    ants = _antennae(hinge, extend)
     marks = [empty("Grip", (0.0, -0.020, BASE_T + 0.004), parent=root),
              empty("Grip_L", (-DECK_W / 2 + 0.014, 0.0, BASE_T * 0.5), parent=root),
              empty("Grip_R", (DECK_W / 2 - 0.014, 0.0, BASE_T * 0.5), parent=root),
@@ -216,8 +230,12 @@ def _deck_base(root):
                      (sx * (w / 2 - 0.003), 0, t / 2), (0.010, d - 0.070, t - 0.006),
                      bevel=0.002))
     # hinge barrel across the back
-    o.append(cyl("Base_HingeBarrel", METAL, "prop", 0.010, w - 0.070, (0, d / 2 - 0.008, t + 0.002),
-                 rot=(0, R(90), 0), seg=20))
+    o.append(loft("Base_HingeBarrel", METAL, "prop", [
+        (-(w - 0.070) / 2, 0.018, 0.018, d / 2 - 0.010, t + 0.001),
+        (-(w - 0.070) / 2 + 0.008, 0.024, 0.024, d / 2 - 0.010, t + 0.001),
+        ((w - 0.070) / 2 - 0.008, 0.024, 0.024, d / 2 - 0.010, t + 0.001),
+        ((w - 0.070) / 2, 0.018, 0.018, d / 2 - 0.010, t + 0.001)], axis='X', bevel=0.002,
+        seg=2))
     o.append(box("Base_HingeSeat", SHELL2, "prop", (0, d / 2 - 0.014, t - 0.004),
                  (w - 0.060, 0.026, 0.012), bevel=0.003))
     # keyboard well + amber key legends
@@ -318,17 +336,17 @@ def _flap_xform(roll):
     return Matrix.Rotation(math.pi, 4, 'X') if roll else None
 
 
-def _antennae(root, extend):
-    """Twin telescoping whips rising from the rear of the base, behind the lid."""
+def _antennae(hinge, extend):
+    """Twin telescoping whips rooted on the lid's top edge, raked back."""
     out = []
     for sgn, side in ((-1, "A"), (1, "B")):
-        origin = Vector((sgn * 0.128, DECK_D / 2 + 0.010, BASE_T + 0.006))
-        d = Vector((sgn * 0.20, 0.52, 0.83)).normalized()
+        origin = Vector((sgn * 0.124, -FACE_D / 2 - 0.006, -0.004))
+        d = Vector((sgn * 0.16, -1.0, 0.0)).normalized()
         out.append(box("Ant_%s_Seat" % side, SHELL2, "prop", tuple(origin),
-                       (0.012, 0.012, 0.010), bevel=0.0015))
+                       (0.014, 0.014, 0.012), bevel=0.0015))
         pos = origin.copy()
         radii = (0.0022, 0.0017, 0.0013)
-        lens = (0.042, 0.038, 0.034)
+        lens = (0.040, 0.036, 0.032)
         for i in range(3):
             seg = cyl("Ant_%s_%d" % (side, i + 1), METAL, "prop", radii[i], lens[i],
                       tuple(pos + d * (lens[i] / 2)), seg=10, bevel=0.0004)
@@ -337,34 +355,49 @@ def _antennae(root, extend):
             pos = pos + d * (lens[i] * (0.40 + 0.60 * extend))
         out.append(ball("Ant_%s_Tip" % side, "NM_RedGlow", "prop", 0.0026,
                         tuple(pos + d * 0.004), seg=10))
-    return assemble(out, "Deck_Ant", root)
+    return assemble(out, "Deck_Ant", hinge)
 
 
 # -------------------------------------------------------------- tablet --------
 def build_tablet(state="open"):
     root = empty("Tablet", (0, 0, 0), size=0.05)
-    fold_ang = FOLD_OUT if state != "closed" else 0.0
-    hinge_qr = empty("Hinge_FoldQR", (-TAB_W / 2 + 0.004, 0.050, 0.0), (0, R(fold_ang), 0), root)
-    hinge_sys = empty("Hinge_FoldSys", (-TAB_W / 2 + 0.004, -0.036, 0.0), (0, R(fold_ang), 0), root)
+    fold_ang = 0.0 if state != "closed" else FOLD_TUCK
+    hinge_qr = empty("Hinge_FoldQR", (-TAB_W / 2 + 0.004, 0.062, 0.0), (0, 0, R(fold_ang)), root)
+    hinge_sys = empty("Hinge_FoldSys", (-TAB_W / 2 + 0.004, -0.024, 0.0), (0, 0, R(fold_ang)),
+                      root)
     body = assemble(face_group([], TAB_W, TAB_D, TAB_T), "Tab_Body", root)
     o = []
     # thick ribbed spine along the lower edge, with the coiled cable and gold trim
     o.append(box("Spine_Block", SHELL2, "prop", (0.0, -TAB_D / 2 + 0.014, -TAB_T / 2),
                  (TAB_W - 0.050, 0.044, TAB_T + 0.012), bevel=0.005))
-    o.append(NM.ribbed_bar("Spine_Bar", METAL, "prop", (0.0, -TAB_D / 2 + 0.014, -TAB_T - 0.004),
-                           0.012, TAB_W - 0.060, ribs=22, rot=(0, R(90), 0)))
+    for i in range(12):
+        o.append(box("Spine_Rib_%d" % i, METAL, "prop",
+                     (-(TAB_W - 0.090) / 2 + i * (TAB_W - 0.090) / 11,
+                      -TAB_D / 2 + 0.014, -TAB_T - 0.004),
+                     (0.014, 0.016, 0.010), bevel=0.0015))
     o.append(box("Spine_GoldSeat", INK, "prop", (0.060, -TAB_D / 2 + 0.040, 0.001),
                  (0.150, 0.020, 0.005), bevel=0.0015))
     o.append(pq("Spine_Gold", "gold", (0.060, -TAB_D / 2 + 0.040, 0.0038), (0.144, 0.016)))
     o.append(pq("Spine_Haz", "haz", (0.140, -TAB_D / 2 - 0.0012, -TAB_T * 0.5), (0.040, 0.010),
                 'front'))
     o.append(NM.helix_cable("Spine_Coil", "NM_Rib_Cyan", "prop",
-                            (-0.030, -TAB_D / 2 + 0.014, 0.008),
-                            0.014, 0.0030, 5.0, 0.086, rot=(0, R(90), 0), layers=2, seg=16))
+                            (-0.040, -TAB_D / 2 + 0.012, 0.004),
+                            0.0105, 0.0020, 9.0, 0.092, rot=(0, R(90), 0), layers=1, seg=16))
     o.append(NM.helix_cable("Spine_Coil2", "NM_Rib_Amber", "prop",
-                            (-0.030, -TAB_D / 2 + 0.014, 0.008),
-                            0.0145, 0.0024, 5.0, 0.086, rot=(0, R(90), 0), layers=1, seg=16,
+                            (-0.040, -TAB_D / 2 + 0.012, 0.004),
+                            0.0122, 0.0016, 9.0, 0.092, rot=(0, R(90), 0), layers=1, seg=16,
                             arc=0.98))
+    for sgn, side in ((-1, "A"), (1, "B")):
+        origin = Vector((TAB_W / 2 - 0.020 - (1 if sgn > 0 else 0) * 0.0, TAB_D / 2 - 0.010,
+                         TAB_T * 0.5))
+        origin.x = TAB_W / 2 - 0.016 - (0.012 if sgn < 0 else 0.0)
+        d = Vector((0.0, 0.10, 1.0)).normalized()
+        o.append(box("Tab_AntSeat_%s" % side, SHELL2, "prop", tuple(origin),
+                     (0.010, 0.010, 0.008), bevel=0.0012))
+        seg = cyl("Tab_Ant_%s" % side, METAL, "prop", 0.0016, 0.088,
+                  tuple(origin + d * 0.046), seg=10, bevel=0.0003)
+        seg.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+        o.append(seg)
     o.append(box("Tab_DockRail", SHELL2, "prop", (0.0, 0.040, -TAB_T - 0.002),
                  (TAB_W * 0.5, 0.012, 0.005), bevel=0.0015))
     body += assemble(o, "Tab_Extra", root)
