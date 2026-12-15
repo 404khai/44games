@@ -21,6 +21,7 @@ var pistol: Node3D
 var rifle: Node3D
 var mag: Node3D
 var mag_rest := Transform3D.IDENTITY
+var mag_out := Vector3.DOWN
 var reload_clip := ""
 var weapon_kind := ""
 
@@ -36,7 +37,10 @@ func _init() -> void:
 	tree = model.get_node("AnimationTree")
 	tree.active = false
 	await process_frame
+	var only := OS.get_cmdline_user_args()
 	var states := _states()
+	if only.size() > 0:
+		states = states.filter(func(st): return only.has(st.group))
 	print("states: ", states.size())
 	for st in states:
 		await _record(st)
@@ -111,6 +115,11 @@ func _equip(kind: String) -> void:
 		reload_clip = "KS_Rifle_Reload"
 	if mag:
 		mag_rest = mag.transform
+		var well := src.find_child("Magazine_Socket", true, false) as Node3D
+		if well:
+			var out := mag_rest.origin - well.transform.origin
+			if out.length() > 0.001:
+				mag_out = out.normalized()
 	await process_frame
 
 ## Magazine follows the reload: it leaves the magazine socket while the support hand
@@ -124,7 +133,7 @@ func _mag_follow(clip: String, t: float) -> void:
 	var out := 0.0
 	if clip == reload_clip:
 		out = _window(p, 0.08, 0.30, 0.62, 0.80)
-	var drop := Vector3(0.0, -0.19, 0.035) * out
+	var drop := mag_out * 0.19 * out
 	mag.transform = Transform3D(mag_rest.basis.rotated(Vector3.RIGHT, 0.35 * out), mag_rest.origin + drop)
 
 func _window(p: float, a: float, b: float, c: float, d: float) -> float:
@@ -176,8 +185,10 @@ func _frame_cam(st: Dictionary, t: float) -> void:
 	if st.close:
 		var l := (model.get_node("Killshot_Rig/Skeleton3D/LeftHand") as Node3D).global_position
 		var r := (model.get_node("Killshot_Rig/Skeleton3D/RightHand") as Node3D).global_position
-		var mid := (l + r) * 0.5
-		var side := Vector3(0.62, 0.22, 0.72)
+		var mid := (l + r) * 0.5 + Vector3(0.0, 0.06, 0.0)
+		var side := Vector3(0.78, 0.36, 0.70).normalized() * 1.7
+		cam.fov = 44.0
 		cam.look_at_from_position(mid + side, mid, Vector3.UP)
 	else:
+		cam.fov = 38.0
 		cam.look_at_from_position(Vector3(2.05, 1.5, 2.45), Vector3(0.0, 1.0, 0.0), Vector3.UP)

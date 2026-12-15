@@ -5,13 +5,14 @@ class_name KillshotWeaponRig
 extends Node3D
 
 const RELOAD_CLIPS := {"pistol": "KS_Pistol_Reload", "rifle": "KS_Rifle_Reload"}
-const DROP := {"pistol": Vector3(0.0, -0.19, 0.035), "rifle": Vector3(0.0, -0.16, 0.05)}
+const DROP := {"pistol": 0.19, "rifle": 0.16}
 const TILT := {"pistol": 0.35, "rifle": 0.28}
 
 var kind := ""
 var weapon: Node3D
 var magazine: Node3D
 var _mag_rest := Transform3D.IDENTITY
+var _mag_out := Vector3.DOWN
 var _player: AnimationPlayer
 var _socket: Node3D
 
@@ -54,6 +55,12 @@ func equip(weapon_scene: PackedScene, weapon_kind: String, player: AnimationPlay
 		break
 	if magazine:
 		_mag_rest = magazine.transform
+		# the magazine leaves along its own well: socket -> magazine at rest
+		var well := weapon.find_child("Magazine_Socket", true, false) as Node3D
+		if well:
+			var out := _mag_rest.origin - well.transform.origin
+			if out.length() > 0.001:
+				_mag_out = out.normalized()
 
 func stow() -> void:
 	if weapon:
@@ -80,4 +87,4 @@ func _process(_delta: float) -> void:
 	var tilt := TILT.get(kind, 0.3) * out
 	magazine.transform = Transform3D(
 		_mag_rest.basis.rotated(Vector3.RIGHT, tilt),
-		_mag_rest.origin + DROP.get(kind, Vector3.DOWN * 0.15) * out)
+		_mag_rest.origin + _mag_out * float(DROP.get(kind, 0.16)) * out)
