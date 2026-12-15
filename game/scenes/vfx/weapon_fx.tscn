@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/fx/weapon_fx.gd" id="1_iqqs1"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_soft.gdshader" id="2_gw407"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_heat_haze.gdshader" id="3_vk6p1"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wo7gh"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_gw407")
+shader_parameter/tint = Color(0.6039216, 0.627451, 0.6431373, 1)
+shader_parameter/intensity = 0.85
+shader_parameter/edge_softness = 0.75
+shader_parameter/inner_line = null
+shader_parameter/fade_power = null
+shader_parameter/near_fade = 0.5
+
+[sub_resource type="Gradient" id="Gradient_2skt8"]
+offsets = PackedFloat32Array(0, 0.2, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_naphe"]
+gradient = SubResource("Gradient_2skt8")
+width = 128
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_vfdts"]
+emission_shape = 1
+emission_sphere_radius = 0.015
+angle_max = 360.0
+direction = Vector3(0, 1, 0)
+spread = 28.0
+initial_velocity_min = 0.25
+initial_velocity_max = 0.7
+gravity = Vector3(0, 0.55, 0)
+damping_min = 0.4
+damping_max = 0.9
+scale_min = 0.5
+scale_max = 1.1
+color_ramp = SubResource("GradientTexture1D_naphe")
+turbulence_noise_strength = 0.0
+turbulence_noise_scale = 2.0
+turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_g6elr"]
+size = Vector2(0.07, 0.07)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_erf4l"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("3_vk6p1")
+shader_parameter/strength = 0.007
+shader_parameter/speed = 7.0
+shader_parameter/density = 0.0
+shader_parameter/alpha = 0.7
+
+[sub_resource type="QuadMesh" id="QuadMesh_yg27h"]
+size = Vector2(0.3, 0.55)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0wbdp"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("3_vk6p1")
+shader_parameter/strength = 0.007
+shader_parameter/speed = 8.5
+shader_parameter/density = 0.0
+shader_parameter/alpha = 0.7
+
+[sub_resource type="QuadMesh" id="QuadMesh_yhyb3"]
+size = Vector2(0.3, 0.55)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_77h2p"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("3_vk6p1")
+shader_parameter/strength = 0.007
+shader_parameter/speed = 10.0
+shader_parameter/density = 0.0
+shader_parameter/alpha = 0.7
+
+[sub_resource type="QuadMesh" id="QuadMesh_ih30h"]
+size = Vector2(0.3, 0.55)
+
+[node name="WeaponFX" type="Node3D" unique_id=636347112]
+script = ExtResource("1_iqqs1")
+
+[node name="Smoke" type="GPUParticles3D" parent="." unique_id=1762539861]
+material_override = SubResource("ShaderMaterial_wo7gh")
+cast_shadow = 0
+emitting = false
+amount = 18
+lifetime = 1.1
+explosiveness = 1.0
+randomness = 0.6
+visibility_aabb = AABB(-8, -8, -8, 16, 16, 16)
+draw_order = 3
+process_material = SubResource("ParticleProcessMaterial_vfdts")
+draw_pass_1 = SubResource("QuadMesh_g6elr")
+
+[node name="Haze" type="Node3D" parent="." unique_id=58232773]
+visible = false
+
+[node name="Haze0" type="MeshInstance3D" parent="Haze" unique_id=636303008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+material_override = SubResource("ShaderMaterial_erf4l")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_yg27h")
+
+[node name="Haze1" type="MeshInstance3D" parent="Haze" unique_id=314012731]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+material_override = SubResource("ShaderMaterial_0wbdp")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_yhyb3")
+
+[node name="Haze2" type="MeshInstance3D" parent="Haze" unique_id=1766218205]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0)
+material_override = SubResource("ShaderMaterial_77h2p")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_ih30h")

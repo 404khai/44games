@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/screen_fx.gd" id="1_f5138"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/screen_damage.gdshader" id="2_vnc8i"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/screen_ads.gdshader" id="3_7sq0e"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/screen_timeslow.gdshader" id="4_xlq5b"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/screen_glitch.gdshader" id="5_r7o06"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/screen_low_health.gdshader" id="6_tsl7k"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/screen_extract.gdshader" id="7_covvq"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sgeuy"]
+resource_local_to_scene = true
+shader = ExtResource("2_vnc8i")
+shader_parameter/tint = null
+shader_parameter/amount = null
+shader_parameter/flash = null
+shader_parameter/dir = null
+shader_parameter/scanlines = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qwk37"]
+resource_local_to_scene = true
+shader = ExtResource("3_7sq0e")
+shader_parameter/amount = null
+shader_parameter/tint = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_xh53n"]
+resource_local_to_scene = true
+shader = ExtResource("4_xlq5b")
+shader_parameter/strength = null
+shader_parameter/chroma = null
+shader_parameter/vignette = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_va8mm"]
+resource_local_to_scene = true
+shader = ExtResource("5_r7o06")
+shader_parameter/strength = null
+shader_parameter/block = null
+shader_parameter/chroma = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jpau3"]
+resource_local_to_scene = true
+shader = ExtResource("6_tsl7k")
+shader_parameter/tint = null
+shader_parameter/severity = null
+shader_parameter/pulse_speed = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_s86xk"]
+resource_local_to_scene = true
+shader = ExtResource("7_covvq")
+shader_parameter/tint = null
+shader_parameter/amount = null
+shader_parameter/progress = null
+shader_parameter/pulse_speed = null
+
+[node name="ScreenFX" type="CanvasLayer" unique_id=1445234916]
+layer = 5
+script = ExtResource("1_f5138")
+
+[node name="Damage" type="ColorRect" parent="." unique_id=1533373193]
+visible = false
+material = SubResource("ShaderMaterial_sgeuy")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="CopyAds" type="BackBufferCopy" parent="." unique_id=884161926]
+copy_mode = 0
+rect = Rect2(0, 0, 1920, 1080)
+
+[node name="Ads" type="ColorRect" parent="." unique_id=1230627118]
+visible = false
+material = SubResource("ShaderMaterial_qwk37")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="CopySlow" type="BackBufferCopy" parent="." unique_id=1654794683]
+copy_mode = 0
+rect = Rect2(0, 0, 1920, 1080)
+
+[node name="Timeslow" type="ColorRect" parent="." unique_id=583942067]
+visible = false
+material = SubResource("ShaderMaterial_xh53n")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="CopyGlitch" type="BackBufferCopy" parent="." unique_id=77495040]
+copy_mode = 0
+rect = Rect2(0, 0, 1920, 1080)
+
+[node name="Glitch" type="ColorRect" parent="." unique_id=1000527394]
+visible = false
+material = SubResource("ShaderMaterial_va8mm")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="LowHealth" type="ColorRect" parent="." unique_id=672253396]
+visible = false
+material = SubResource("ShaderMaterial_jpau3")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Extract" type="ColorRect" parent="." unique_id=236154235]
+visible = false
+material = SubResource("ShaderMaterial_s86xk")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
