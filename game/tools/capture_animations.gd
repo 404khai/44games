@@ -3,7 +3,8 @@
 ##   godot --path game --resolution 1280x720 res://tools/capture_animations.tscn -- out=/tmp/anim [reel=locomotion] [stride=2] [png=0]
 ## png=0 skips the tool's own PNG writes, for when the Movie Maker is capturing instead:
 ##   godot --path game --resolution 1280x720 --write-movie out.avi --fixed-fps 30 \
-##         res://tools/capture_animations.tscn -- out=/tmp/anim reel=locomotion png=0
+##         res://tools/capture_animations.tscn -- out=/tmp/anim reel=locomotion png=0 hud=0
+## hud=0 hides the lab's state list and status line, so a reel reads as animation, not as a bench.
 ## stride 2 keeps real-time motion and halves the frames: mux it at 15 fps instead of 30
 ## Writes PNG frames to <out>/<reel>/ then:
 ##   ffmpeg -framerate 30 -i f%04d.png -c:v libx264 -pix_fmt yuv420p reel.mp4   (15 for stride 2)
@@ -68,6 +69,10 @@ func _ready() -> void:
 	lab = LAB.instantiate()
 	add_child(lab)
 	await get_tree().process_frame
+	if String(opts.get("hud", "1")) == "0":
+		var ui := lab.get_node_or_null(^"UI") as CanvasLayer
+		if ui:
+			ui.visible = false
 	model = lab.model
 	var only := String(opts.get("reel", ""))
 	for reel: String in REELS:
