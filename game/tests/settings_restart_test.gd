@@ -20,7 +20,7 @@ const EXPECTED := {
 	"msaa_index": 0,
 	"quality_index": 1,
 	"volumetric_fog": false,
-	"bloom": false,
+	"glow": false,
 	"particle_index": 2,
 	"motion_blur": true,
 	"hud_scale_index": 3,
@@ -71,7 +71,7 @@ func _write() -> void:
 	DropSettings.msaa_index = 0
 	DropSettings.quality_index = 1
 	DropSettings.volumetric_fog = false
-	DropSettings.bloom = false
+	DropSettings.glow = false
 	DropSettings.particle_index = 2
 	DropSettings.motion_blur = true
 	DropSettings.hud_scale_index = 3
@@ -132,7 +132,7 @@ func _value(key: String) -> Variant:
 		"msaa_index": return DropSettings.msaa_index
 		"quality_index": return DropSettings.quality_index
 		"volumetric_fog": return DropSettings.volumetric_fog
-		"bloom": return DropSettings.bloom
+		"glow": return DropSettings.glow
 		"particle_index": return DropSettings.particle_index
 		"motion_blur": return DropSettings.motion_blur
 		"hud_scale_index": return DropSettings.hud_scale_index

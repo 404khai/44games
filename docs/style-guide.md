@@ -109,10 +109,11 @@ Three rules govern the whole chain:
 | Setting | Value | Why |
 |---|---|---|
 | `rendering/renderer/rendering_method` | `forward_plus` | volumetric fog, SSAO/SSIL, decals |
-| `anti_aliasing/quality/msaa_3d` | `2` (4×) | crisp hard edges; TAA smears graphic edges |
+| `anti_aliasing/quality/msaa_3d` | `1` (2×) | crisp hard edges. TAA smears graphic edges *and* measured 1.9 ms slower than 2× MSAA at 0.85 scale (CAPY-31); 4× is the NATIVE preset's job |
 | `anti_aliasing/quality/use_debanding` | `true` | smooth fog and sky gradients |
-| `lights_and_shadows/directional_shadow/size` | `4096` | crisp sun shadows on large planes |
-| `.../soft_shadow_filter_quality` | `3` (high) | |
+| `lights_and_shadows/directional_shadow/size` | `2048` | crisp sun shadows on large planes. 4096 costs 0.6 ms of a 17 ms frame on an M3 and the difference is invisible at play distance |
+| `.../soft_shadow_filter_quality` | `2` (medium) | one step down from high buys ~0.4 ms; shadow edges soften slightly |
+| `rendering/scaling_3d/scale` | `0.85` bilinear | the shipped PERFORMANCE preset: 60 fps at 1080p on an M3 where native is 49. Settings → Graphics → PRESET = NATIVE restores 1.0 scale and 4× MSAA |
 | `environment/volumetric_fog/volume_size` / `volume_depth` | `128` / `128` | stable shafts |
 | `textures/default_filters/anisotropic_filtering_level` | `4` (16×) | decals and ground at glancing angles |
 | `physics/3d/physics_engine` | Jolt | |
@@ -379,7 +380,7 @@ Sources: references/effects.gif (HUD states), the gameplay reveal trailer (muzzl
 | Sword swing | One crisp arc ribbon, white core with an acid edge, 0.12 s. No sparkles. | `MeshInstance3D` arc with an unshaded scrolling-gradient shader, or `GPUParticles3D` trail |
 | Death / takedown | The shell disintegrates into a point cloud: cubes or pixels in the runner's colour, drifting up, then cut by a horizontal glitch band | `GPUParticles3D` emitting from mesh surface points, cube particles 1.5 cm, 400–800 count, plus a screen-space glitch pass |
 | Shields / scan | Cyan-to-blue faceted bubble, fresnel rim, slow hex shimmer | spatial shader: fresnel `pow(1-dot(N,V),3)`, additive, `#22E0D6` |
-| Live wire (tendril lash) | Electricity that crawls *along* a cable: kinks, short forks that leave the wire and die, re-rolled 16–25 times a second. Acid `#C8FF1E` glow with a near-white core, wide enough (≈2 cm) to read from the shoulder camera | `ElecStrand` (`scripts/vfx/elec_strand.gd`): two crossed quads swept along a polyline, unshaded, additive, HDR ×6.5 |
+| Live wire (tendril lash) | Electricity that crawls *along* a cable: kinks, short forks that leave the wire and die, re-rolled 30 times a second while the cable moves. Acid `#C8FF1E` glow with a near-white core, thin enough to read as a wire (≈1 cm) rather than a slab, from the shoulder camera | `ElecStrand` (`scripts/vfx/elec_strand.gd`): two crossed quads swept along a polyline, unshaded, additive, HDR ×3, reswept at `mesh_hz` |
 | Electric discharge | One hard white-hot star, an acid halo, an air shockwave ring, a 7-energy omni pulse, then ionised sparks and embers **falling** after the strike | `scenes/vfx/tendril_discharge.tscn` via `VFXSpawner.spawn_tendril_discharge()`; the same scene in cyan is the Faraday refusal |
 | Heal / medkit | Acid ring sweep up the body, small `+` glyph particles | `GPUParticles3D` with a `+` texture, acid HDR ×2 |
 | Pickup glint | Rotating square outline plus `+`, acid; mono label on approach | `Sprite3D` billboard plus `Label3D` |

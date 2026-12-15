@@ -484,7 +484,7 @@ func _every_setting() -> void:
 	DropSettings.msaa_index = 1
 	DropSettings.quality_index = 0
 	DropSettings.volumetric_fog = false
-	DropSettings.bloom = false
+	DropSettings.glow = false
 	DropSettings.particle_index = 1
 	DropSettings.motion_blur = true
 	DropSettings.hud_scale_index = 3
@@ -520,7 +520,7 @@ func _every_setting() -> void:
 		["msaa", DropSettings.msaa_index == 1],
 		["quality", DropSettings.quality_index == 0],
 		["volumetric fog", DropSettings.volumetric_fog == false],
-		["bloom", DropSettings.bloom == false],
+		["bloom / glow", DropSettings.glow == false],
 		["particles", DropSettings.particle_index == 1],
 		["motion blur", DropSettings.motion_blur == true],
 		["hud scale", DropSettings.hud_scale_index == 3],

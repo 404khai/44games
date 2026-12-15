@@ -200,13 +200,21 @@ func _build_graphics() -> void:
 			_apply_and_save(), 220.0, 92.0))
 
 	_section("RENDERING", "what the frame costs")
+	_section("RENDERING", "performance holds 60 fps at 1080p, native keeps the sharpness")
+	var preset_names: Array = []
+	for preset: Dictionary in DropSettings.RENDER_PRESETS:
+		preset_names.append(preset.name)
+	var preset_row := DropUi.option_row("PRESET", preset_names, DropSettings.render_preset,
+		_set_render_preset, 220.0, 150.0)
+	preset_row.name = "RenderPreset"
+	_content.add_child(preset_row)
 	_content.add_child(_slider_row("RENDER SCALE", DropSettings.render_scale, 0.5, 1.0, 0.05, "%", _set_render_scale))
 	_content.add_child(DropUi.option_row("MSAA", ["OFF", "2x", "4x"], DropSettings.msaa_index, _set_msaa, 220.0, 92.0))
 	_content.add_child(DropUi.option_row("QUALITY", ["LOW", "MEDIUM", "HIGH"], DropSettings.quality_index, _set_quality, 220.0, 104.0))
 
 	_section("EXPENSIVE EFFECTS", "turn off to hold frame rate on a small machine")
 	_content.add_child(DropUi.toggle_row("VOLUMETRIC FOG", DropSettings.volumetric_fog, _set_fog, 220.0))
-	_content.add_child(DropUi.toggle_row("BLOOM / GLOW", DropSettings.bloom, _set_bloom, 220.0))
+	_content.add_child(DropUi.toggle_row("BLOOM / GLOW", DropSettings.glow, _set_bloom, 220.0))
 	_content.add_child(DropUi.option_row("PARTICLES", DropSettings.PARTICLE_LEVEL_NAMES, DropSettings.particle_index, _set_particles, 220.0, 92.0))
 	_content.add_child(DropUi.toggle_row("MOTION BLUR", DropSettings.motion_blur, _set_motion_blur, 220.0))
 
@@ -223,6 +231,11 @@ func _set_preset(index: int) -> void:
 	DropSettings.graphics_preset = index
 	_stage.set_preset(index)
 	_refresh_preview()
+	_show_tab(0)
+
+
+func _set_render_preset(index: int) -> void:
+	DropSettings.set_render_preset(index)
 	_show_tab(0)
 
 
@@ -248,7 +261,7 @@ func _set_fog(value: bool) -> void:
 
 
 func _set_bloom(value: bool) -> void:
-	DropSettings.bloom = value
+	DropSettings.glow = value
 	_stage.set_preset(DropSettings.graphics_preset)
 	_apply_and_save()
 

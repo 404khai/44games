@@ -24,6 +24,7 @@ const DIRECTION_LAYERS := {
 	&"sprint": &"parameters/locomotion/sprint/blend_position",
 }
 const CROUCH_BLEND_PATH := &"parameters/crouch/move/blend_position"
+const CROUCH_COMBAT_BLEND_PATH := &"parameters/crouch_combat/move/blend_position"
 const COMBAT_SPEED_PATH := &"parameters/combat_move/speed/blend_position"
 const COMBAT_DIRECTION_LAYERS := {
 	&"walk": &"parameters/combat_move/walk/blend_position",
@@ -76,14 +77,36 @@ var _tree_named: Dictionary = {}
 @onready var model_root: Node3D = $Model
 # the attachments hang off the skeleton inside the instanced model
 @onready var hand_attachment: BoneAttachment3D = find_child("SwordHand", true, false) as BoneAttachment3D
+var _crouch_combat_ready := false
 @onready var hip_attachment: BoneAttachment3D = find_child("SwordHip", true, false) as BoneAttachment3D
 @onready var sword_hand: Node3D = hand_attachment.get_node_or_null("Sword") if hand_attachment else null
 @onready var sword_hip: Node3D = hip_attachment.get_node_or_null("Sword") if hip_attachment else null
 
 
+## The runner's exported library can lag the shared state machine (Killshot's is built from Sentinel's
+## set). A clip the machine names but the library lacks leaves that blend point with nothing to play, so
+## the nearest authored clip stands in until the export carries the real one: delete a line when it does.
+const CLIP_ALIASES := {
+	&"Sentinel_Crouch_FL": &"Sentinel_Crouch_F",
+	&"Sentinel_Crouch_FR": &"Sentinel_Crouch_F",
+	&"Sentinel_Crouch_BL": &"Sentinel_Crouch_B",
+	&"Sentinel_Crouch_BR": &"Sentinel_Crouch_B",
+	&"Sentinel_Crouch_Turn_L": &"Sentinel_Crouch_L",
+	&"Sentinel_Crouch_Turn_R": &"Sentinel_Crouch_R",
+	&"Sentinel_Stand_To_Crouch": &"Sentinel_Crouch_Idle",
+	&"Sentinel_Crouch_To_Stand": &"Sentinel_Crouch_Idle",
+	&"Sentinel_Crouch_Combat_Idle": &"Sentinel_Crouch_Idle",
+	&"Sentinel_Crouch_Combat_F": &"Sentinel_Crouch_F",
+	&"Sentinel_Crouch_Combat_B": &"Sentinel_Crouch_B",
+	&"Sentinel_Crouch_Combat_L": &"Sentinel_Crouch_L",
+	&"Sentinel_Crouch_Combat_R": &"Sentinel_Crouch_R",
+}
+
+
 func _ready() -> void:
 	_tree = $AnimationTree as AnimationTree
 	_player = $AnimationPlayer as AnimationPlayer
+	_fill_missing_clips()
 	_playback = _tree.get(&"parameters/playback") as AnimationNodeStateMachinePlayback
 	skeleton = model_root.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skeleton == null:
@@ -91,6 +114,7 @@ func _ready() -> void:
 			skeleton = child as Skeleton3D
 			break
 	_measure_left_axis()
+	_crouch_combat_ready = _tree.get(&"parameters/crouch_combat/move/blend_position") != null
 	_tree.active = true
 	_tree.animation_finished.connect(_on_animation_finished)
 	controller = _find_controller()
@@ -104,6 +128,48 @@ func _ready() -> void:
 	if not _sword_in_hand:
 		_apply_sword_visibility()
 	_travel(&"locomotion")
+
+
+func _fill_missing_clips() -> void:
+	if _player == null or _tree == null or _tree.tree_root == null:
+		return
+	var library := _player.get_animation_library(&"")
+	if library == null:
+		return
+	var wanted: Array[StringName] = []
+	_collect_clips(_tree.tree_root, wanted)
+	for clip in wanted:
+		if library.has_animation(clip):
+			continue
+		var stand_in: StringName = CLIP_ALIASES.get(clip, &"")
+		if stand_in == &"" or not library.has_animation(stand_in):
+			continue
+		library.add_animation(clip, library.get_animation(stand_in).duplicate())
+
+
+## Every clip the state machine can ask for, through blend spaces and nested trees.
+func _collect_clips(node: AnimationNode, out: Array[StringName]) -> void:
+	if node == null:
+		return
+	if node is AnimationNodeAnimation:
+		out.append((node as AnimationNodeAnimation).animation)
+	elif node is AnimationNodeStateMachine:
+		var machine := node as AnimationNodeStateMachine
+		for name in machine.get_node_list():
+			_collect_clips(machine.get_node(name), out)
+	elif node is AnimationNodeBlendSpace1D:
+		var space := node as AnimationNodeBlendSpace1D
+		for i in space.get_blend_point_count():
+			_collect_clips(space.get_blend_point_node(i), out)
+	elif node is AnimationNodeBlendSpace2D:
+		var space := node as AnimationNodeBlendSpace2D
+		for i in space.get_blend_point_count():
+			_collect_clips(space.get_blend_point_node(i), out)
+	elif node is AnimationNodeBlendTree:
+		var tree := node as AnimationNodeBlendTree
+		for name in tree.get_node_list():
+			if name != &"output":
+				_collect_clips(tree.get_node(name), out)
 
 
 func _find_controller() -> ThirdPersonCharacter:
@@ -157,7 +223,9 @@ func _physics_process(_delta: float) -> void:
 		return
 	_update_direction(c)
 	if c.is_crouching:
-		_travel(&"crouch")
+		# crouched with the sword up has its own blend space: the guard owns the hands, so it cannot
+		# be the walk crouch with a sword pasted on top
+		_travel(&"crouch_combat" if (combat and _crouch_combat_ready) else &"crouch")
 		return
 	_travel(&"combat_move" if combat else &"locomotion")
 
@@ -175,6 +243,7 @@ func _update_direction(c: ThirdPersonCharacter) -> void:
 		dir = Vector2.ZERO
 	if c.is_crouching:
 		_set_param(CROUCH_BLEND_PATH, dir)
+		_set_param(CROUCH_COMBAT_BLEND_PATH, dir)
 	elif combat:
 		_set_param(COMBAT_SPEED_PATH, clampf(c.get_horizontal_speed() / maxf(c.sprint_speed, 0.1), 0.0, 1.0))
 		for layer: StringName in COMBAT_DIRECTION_LAYERS:

@@ -83,25 +83,28 @@ The asset is not animated: it is **solved**. Every frame the ability pushes the 
 4. **Stowed.** With the device home, every strand bone is scaled to nothing at the muzzle: the wires
    disappear inside the drum, which is also where the port's shutter lids close.
 
-`tip_of(strand)` reports the world position of a strand's last bone, so tests and captures read the
-wire's real end rather than the ability's bookkeeping.
+`tip_of(strand)` reports the end of the solved path — the last resample point, not the last bone's
+head, which sits a tenth of the wire's length short — so tests and captures read the wire's real end.
 
 ## 4. The attack
 
-`TendrilLash` (on `HackerRig.tendril`, key **G**, `tendril_lash`) is a heavy cyber ability:
+`TendrilLash` (on `HackerRig.tendril`, key **H** / pad **dpad-right**, `tendril_lash`) is a heavy
+cyber ability. `HackInput` picks the key honestly: **G** is already `drop_item` and **L1** is
+`interact`, and the runtime map refuses to steal a game binding.
 
 | Rule | Value |
 |---|---|
-| Bandwidth | 26 from the cyber sight's pool (spent on the trigger, refused if the pool is short) |
+| Bandwidth | 26 from the cyber sight's pool (spent on the trigger, refused if the pool is short; a Faraday refusal hands it straight back) |
 | Cooldown | 7.5 s, started on a landing; a refused link and a grounded wire cost 60%/50% of it |
 | Telegraph | 0.55 s wind-up: the port opens, the charge ring pulses, arcs crawl over the muzzle, the arm goes into `Tendril_React` |
 | Cable | travels at 19 m/s from the muzzle, swept every physics step — a real cable, not a hitscan |
 | Reach | 9 m; past it the wire falls short and grounds |
 | Latch | first valid contact: an enemy collider hit, or an enemy centre within 0.45 m of the swept segment |
-| Shock | 58 damage of `DamageInfo.Kind.SHOCK` + 115 posture (a WARDEN's balance breaks outright), 1.9 s stun, 0.05 s hitstop, 0.85 camera kick |
-| Chain | up to 2 enemies within 2.8 m with line of sight, at 45% damage and 50% stun |
+| Shock | 58 damage of `DamageInfo.Kind.SHOCK` + 115 posture (a WARDEN's balance breaks outright), 1.9 s stun (`EnemyAgent.stun()`, on the same clock as the posture stagger), 0.05 s hitstop, 0.85 camera kick |
+| Chain | up to 2 enemies within 2.8 m with line of sight, at 45% damage and 50% stun; a cage on that line stops the wrap too |
 | Risk | while the device is out the runner is clamped to 1.5 m/s and any damage interrupts the wind-up |
-| Counter | a `FaradayZone` between the muzzle and the cable refuses the link; a target with `is_shock_shielded()` shrugs it off. Both flare cold cyan and cost the cooldown |
+| Counter | a `FaradayZone` between the muzzle and the cable refuses the link; a target with `is_shock_shielded()` shrugs it off. Both flare cold cyan, clear the telegraph, cost the cooldown and no bandwidth |
+| Hands | the lash waits while the cyberdeck or a camera feed is out; a raised sight does not block it |
 
 Aim: the cable leaves along the camera's forward line, bent onto an enemy inside a 9° assist cone (so
 the attack is usable with a pad) but it still has to *travel* and touch — the assist picks the line,
@@ -111,9 +114,11 @@ Hit resolution order matters and is tested: **Faraday → physics contact → en
 A wire that crosses a shielded boundary stops on it instead of reaching anything behind it.
 
 Damage goes through the combat system: `HealthComponent.apply_damage(DamageInfo)` with
-`Kind.SHOCK`, which `DamageRules` scores on its own table (head 1.4, torso 1.0, limb 0.8). Actors
-that only implement the hacking contract (`apply_damage(amount, type, source, at)`) get the same
-shock through `QuickhackEffects`, and `stun()` is called when the actor has it.
+`Kind.SHOCK`, which `DamageRules` scores on its own table (head 1.4, torso 1.0, limb 0.8). The zone
+is read off where the wires actually landed — a link that wraps an ankle is a limb, one that catches
+the head takes the head multiplier — so all three rows are reachable. Actors that only implement the
+hacking contract (`apply_damage(amount, type, source, at)`) get the same shock through the
+duck-typed damage methods, and `stun()` is called when the actor has it.
 
 ## 5. Effects and sound
 
@@ -121,8 +126,8 @@ VFX, in the style guide's geometric-additive language (§7):
 
 | Beat | What plays |
 |---|---|
-| Wind-up | `ElecStrand` telegraph arcs over the muzzle, port charge ring pulses to 7× emission |
-| Flight and hold | One `ElecStrand` per wire, re-rolled at 16–25 Hz, wide and HDR so the attack reads from the shoulder camera |
+| Wind-up | `ElecStrand` telegraph arcs over the muzzle, port charge ring pulses to 7× emission, the drum whine (`tech.tendril.whine`) spins up on `State.WINDUP` |
+| Flight and hold | One `ElecStrand` per wire, path tracked every frame and reswept at `mesh_hz` (30 Hz), thin and 3× HDR so the attack reads from the shoulder camera |
 | Contact | `VFXSpawner.spawn_impact(ARMOR)` + `spawn_tendril_discharge()`: white-hot star, acid halo, air shockwave ring, 7-energy omni pulse in his accent, ionised sparks and falling embers after the strike |
 | Chain | a smaller discharge and a short arc from the contact point to each chained body |
 | Refusal | the same discharge in cyan, no body impact, a dead servo |
@@ -140,10 +145,15 @@ pulse + crackle field, 2 variants), `tech.tendril.crackle` (dense pop field + lo
 
 ## 6. Verification
 
-`game/tests/tendril_smoke.gd` (in `run_smoke_tests.sh`) drives the lab and asserts 48 checks:
+`game/tests/tendril_smoke.gd` (in `run_smoke_tests.sh`) drives the lab and asserts 70 checks:
 
 - the asset loads, binds to the skeleton, mounts on the right forearm (0.29 m from the hand), and is
   sealed and collapsed at rest;
+- the control is real: `tendril_lash` exists, no other action owns its key or its pad button, the
+  HUD keycap names it, and a press on the action fires the lash through the rig (the path that shipped
+  broken once — the ability had been bound to `drop_item`'s G);
+- the ability drives the arm itself: it resolves the model under the rig's `model_root` container and
+  walks `tendril_react → tendril_fire → tendril_retract → tendril_idle`, then lets go on its own;
 - the lash winds up before the cables leave, a second trigger during the wind-up is refused, and the
   port visibly opens on the react;
 - the cable latches onto the near WARDEN, damages it through `HealthComponent` (210 → 152), breaks its
@@ -151,9 +161,12 @@ pulse + crackle field, 2 variants), `tech.tendril.crackle` (dense pop field + lo
 - the current chains to the neighbour inside the chain radius at 45% (26 vs 58 damage);
 - the cooldown gate refuses a second shot as `COOLING`, and a dry bandwidth pool refuses it as
   `NO_BANDWIDTH`;
-- the Faraday cage refuses the link (`FARADAY`) and the caged WARDEN takes no damage;
-- a wire aimed at a WARDEN behind cover grounds on the block instead, and one aimed past the reach
-  falls short — neither takes damage;
+- the Faraday cage refuses the link (`FARADAY`), the caged WARDEN takes no damage, the refusal costs
+  no bandwidth, and a cage on the chain line stops the current wrapping a neighbour;
+- a wire aimed at a WARDEN behind cover grounds on the block instead, and one shot down a clear line
+  past the reach grounds short of nothing — neither takes damage;
+- a grounded wire and a refused link both hand the arm back instead of leaving it in the live hold;
+- the `COOLING` HUD ring tracks the cooldown, and the shock's stun lands on a real `EnemyAgent`;
 - the animation states, the `parameters/conditions/tendril` trigger, the held live-hold state and the
   one-shot retract all behave, and the device settles home afterwards.
 

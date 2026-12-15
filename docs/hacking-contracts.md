@@ -206,7 +206,7 @@ controller thread can move any of these whenever it likes.
 | Action | Default | Meaning |
 |---|---|---|
 | `cyber_sight` | hold **X** | quickhack layer |
-| `tendril_lash` | tap **G** | the tendril lash (the runner's signature attack) |
+| `tendril_lash` | tap **H** (pad dpad-right) | the tendril lash (the runner's signature attack) |
 | `cyberdeck` | hold **V** | deck network + hacks + CCTV feed |
 | `tablet` | hold **T** | tablet |
 | `hack_cloak` | tap **Z** | cloak on/off |

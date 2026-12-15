@@ -22,8 +22,8 @@
   "arch": "gunner",
   "name": "Gunner_Walk_F",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 21,
+  "duration": 0.7,
   "loop": true,
   "tag": "walk",
   "events": [
@@ -32,7 +32,7 @@
     "footstep"
    ],
    [
-    16,
+    15,
     "footstep"
    ]
   ]
@@ -41,17 +41,17 @@
   "arch": "gunner",
   "name": "Gunner_Walk_B",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    4,
     "footstep"
    ],
    [
-    16,
+    13,
     "footstep"
    ]
   ]
@@ -60,17 +60,17 @@
   "arch": "gunner",
   "name": "Gunner_Walk_L",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    3,
     "footstep"
    ],
    [
-    16,
+    11,
     "footstep"
    ]
   ]
@@ -79,17 +79,17 @@
   "arch": "gunner",
   "name": "Gunner_Walk_R",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 15,
+  "duration": 0.5,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    3,
     "footstep"
    ],
    [
-    16,
+    11,
     "footstep"
    ]
   ]
@@ -98,17 +98,17 @@
   "arch": "gunner",
   "name": "Gunner_Walk_FL",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    3,
     "footstep"
    ],
    [
-    16,
+    9,
     "footstep"
    ]
   ]
@@ -117,17 +117,17 @@
   "arch": "gunner",
   "name": "Gunner_Walk_FR",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    3,
     "footstep"
    ],
    [
-    16,
+    9,
     "footstep"
    ]
   ]
@@ -136,17 +136,17 @@
   "arch": "gunner",
   "name": "Gunner_Walk_BL",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    5,
+    4,
     "footstep"
    ],
    [
-    16,
+    13,
     "footstep"
    ]
   ]
@@ -155,10 +155,29 @@
   "arch": "gunner",
   "name": "Gunner_Walk_BR",
   "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "gunner",
+  "name": "Gunner_Jog_F",
+  "group": "locomotion",
   "frames": 22,
   "duration": 0.733,
   "loop": true,
-  "tag": "walk",
+  "tag": "jog",
   "events": [
    [
     5,
@@ -172,38 +191,19 @@
  },
  {
   "arch": "gunner",
-  "name": "Gunner_Jog_F",
-  "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
-  "loop": true,
-  "tag": "jog",
-  "events": [
-   [
-    4,
-    "footstep"
-   ],
-   [
-    13,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "gunner",
   "name": "Gunner_Jog_B",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 24,
+  "duration": 0.8,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    4,
+    6,
     "footstep"
    ],
    [
-    13,
+    18,
     "footstep"
    ]
   ]
@@ -212,17 +212,17 @@
   "arch": "gunner",
   "name": "Gunner_Jog_L",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    4,
+    5,
     "footstep"
    ],
    [
-    13,
+    15,
     "footstep"
    ]
   ]
@@ -231,17 +231,17 @@
   "arch": "gunner",
   "name": "Gunner_Jog_R",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    4,
+    5,
     "footstep"
    ],
    [
-    13,
+    15,
     "footstep"
    ]
   ]
@@ -250,8 +250,8 @@
   "arch": "gunner",
   "name": "Gunner_Jog_FL",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -260,7 +260,7 @@
     "footstep"
    ],
    [
-    13,
+    12,
     "footstep"
    ]
   ]
@@ -269,8 +269,8 @@
   "arch": "gunner",
   "name": "Gunner_Jog_FR",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -279,7 +279,7 @@
     "footstep"
    ],
    [
-    13,
+    12,
     "footstep"
    ]
   ]
@@ -288,17 +288,17 @@
   "arch": "gunner",
   "name": "Gunner_Jog_BL",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 24,
+  "duration": 0.8,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    4,
+    6,
     "footstep"
    ],
    [
-    13,
+    18,
     "footstep"
    ]
   ]
@@ -307,17 +307,17 @@
   "arch": "gunner",
   "name": "Gunner_Jog_BR",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 24,
+  "duration": 0.8,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    4,
+    6,
     "footstep"
    ],
    [
-    13,
+    18,
     "footstep"
    ]
   ]
@@ -326,17 +326,17 @@
   "arch": "gunner",
   "name": "Gunner_Run_F",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 23,
+  "duration": 0.767,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    4,
+    5,
     "footstep"
    ],
    [
-    12,
+    17,
     "footstep"
    ]
   ]
@@ -345,17 +345,17 @@
   "arch": "gunner",
   "name": "Gunner_Run_B",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 26,
+  "duration": 0.867,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    4,
+    6,
     "footstep"
    ],
    [
-    12,
+    19,
     "footstep"
    ]
   ]
@@ -364,17 +364,17 @@
   "arch": "gunner",
   "name": "Gunner_Run_L",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 21,
+  "duration": 0.7,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    4,
+    5,
     "footstep"
    ],
    [
-    12,
+    15,
     "footstep"
    ]
   ]
@@ -383,17 +383,17 @@
   "arch": "gunner",
   "name": "Gunner_Run_R",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 21,
+  "duration": 0.7,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    4,
+    5,
     "footstep"
    ],
    [
-    12,
+    15,
     "footstep"
    ]
   ]
@@ -402,8 +402,8 @@
   "arch": "gunner",
   "name": "Gunner_Run_FL",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 17,
+  "duration": 0.567,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -421,8 +421,8 @@
   "arch": "gunner",
   "name": "Gunner_Run_FR",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 17,
+  "duration": 0.567,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -440,17 +440,17 @@
   "arch": "gunner",
   "name": "Gunner_Run_BL",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 26,
+  "duration": 0.867,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    4,
+    6,
     "footstep"
    ],
    [
-    12,
+    19,
     "footstep"
    ]
   ]
@@ -459,17 +459,17 @@
   "arch": "gunner",
   "name": "Gunner_Run_BR",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 26,
+  "duration": 0.867,
   "loop": true,
   "tag": "sprint",
   "events": [
    [
-    4,
+    6,
     "footstep"
    ],
    [
-    12,
+    19,
     "footstep"
    ]
   ]
@@ -493,17 +493,17 @@
   "arch": "gunner",
   "name": "Gunner_Crouch_F",
   "group": "locomotion",
-  "frames": 28,
-  "duration": 0.933,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    7,
+    4,
     "footstep"
    ],
    [
-    21,
+    13,
     "footstep"
    ]
   ]
@@ -512,17 +512,17 @@
   "arch": "gunner",
   "name": "Gunner_Crouch_B",
   "group": "locomotion",
-  "frames": 28,
-  "duration": 0.933,
+  "frames": 22,
+  "duration": 0.733,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    7,
+    5,
     "footstep"
    ],
    [
-    21,
+    16,
     "footstep"
    ]
   ]
@@ -531,17 +531,17 @@
   "arch": "gunner",
   "name": "Gunner_Crouch_L",
   "group": "locomotion",
-  "frames": 28,
-  "duration": 0.933,
+  "frames": 19,
+  "duration": 0.633,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    7,
+    4,
     "footstep"
    ],
    [
-    21,
+    14,
     "footstep"
    ]
   ]
@@ -550,17 +550,17 @@
   "arch": "gunner",
   "name": "Gunner_Crouch_R",
   "group": "locomotion",
-  "frames": 28,
-  "duration": 0.933,
+  "frames": 19,
+  "duration": 0.633,
   "loop": true,
   "tag": "crouch",
   "events": [
    [
-    7,
+    4,
     "footstep"
    ],
    [
-    21,
+    14,
     "footstep"
    ]
   ]

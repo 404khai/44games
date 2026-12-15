@@ -8,6 +8,7 @@ extends Node
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	DropSettings.ensure_loaded()
+	# apply_display covers the window, the frame cap, the render scale, MSAA and the particle budget.
 	DropSettings.apply_display()
 	# The persisted runner pick is applied by the shell (main menu), not globally: levels and the
 	# shared test suites must spawn whatever Game is set to without a user settings file changing
