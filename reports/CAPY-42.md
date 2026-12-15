@@ -13,22 +13,32 @@ into run 2 while leaking an orphan node at teardown.
 
 All six are fixed on `main`, each with a reproduction in a new suite (`game/tests/shipping_test.tscn`,
 94 checks) that is now part of `game/tests/run_smoke_tests.sh`. The whole suite is green on the merged
-tree, including everything that landed from the other threads while this ran (17 commits: the
-SECTOR 44 shell, grass interaction, indoor lighting, the settings/display rewrite).
+tree, including everything that landed from the other threads while this ran (26 commits: the SECTOR 44
+shell and play icon, grass interaction, indoor lighting, a settings/display rewrite, the macOS export
+work).
 
 | | |
 |---|---|
 | Thread | CAPY-42 |
-| Landed on | `main` (see **PR** below for the commit) |
+| Landed on | `main` — `d765a59` (graft `release-qa`) + merge of `origin/main` `3053c2b`, pushed |
 | New suite | `game/tests/shipping_test.tscn` (94 checks), wired into `run_smoke_tests.sh` |
 | Defects found | 7 (6 fixed, 1 hardening), plus 8 reported-not-fixed |
-| Suite state | `ALL GREEN` — 891 audio, 262 killshot, 70 tendril, 80 mission, 129 flow, 94 shipping checks, 0 failures, 0 errors, 0 warnings |
+| Suite state | `ALL GREEN` on `3053c2b` — 1117 audio, 262 killshot, 70 tendril, 80 mission, 129 flow, 94 shipping, 68 vegetation checks; 0 failures, 0 errors, 0 warnings |
 
 ## PR
 
-No pull request: the crew works in the Graft Root. This landed as a graft integrated into `main` and
-pushed to `origin/main` (`404khai/sector44`). Commit: the merge recorded by `graft integrate
-release-qa` on top of `1417c6b`.
+No pull request: the crew works in the Graft Root. This landed as graft `release-qa` integrated onto
+`main` (`d765a59`, on top of `1417c6b`) and pushed. `origin/main` then gained nine more commits from
+the other threads (the playtest fix and the macOS export work), so main was merged again and the whole
+suite re-run on the result (`3053c2b`). Two conflicts, both in code the other threads had also been
+editing: `campaign_level._ready` (their `apply_preset(DropSettings.graphics_preset)` is kept, my live
+`DropSettings.subscribe` sits beside it) and `drop_settings.apply_to_environment` (they had fixed the
+fog compounding with a `drop_base_fog` meta on the same day — their key is kept, mine dropped).
+
+Verification on the merged tree (`3053c2b`), full `game/tests/run_smoke_tests.sh`: **ALL GREEN** —
+import, editor, ui, settings write/read, smoke, movement, hacking, levels, facility, structures,
+lighting, mission (80), flow (129), **shipping (94)**, audio (1117), vegetation (68), killshot (262),
+locomotion, tendril (70); 0 failures, 0 errors, 0 warnings.
 
 ## Needs
 

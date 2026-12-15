@@ -138,7 +138,7 @@ func _settings_reach_the_level() -> void:
 			% DropSettings.render_scale)
 	# The authored fog is remembered, so applying settings again cannot thicken the level every visit.
 	if env:
-		var authored := float(env.get_meta(&"authored_fog_density", -1.0))
+		var authored := float(env.get_meta(&"drop_base_fog", -1.0))
 		DropSettings.apply_to_environment(env)
 		var once := float(env.volumetric_fog_density)
 		DropSettings.apply_to_environment(env)
