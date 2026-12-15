@@ -1,0 +1,60 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://environments/preset_exterior_haze.tscn" id="1_preset"]
+[ext_resource type="Script" path="res://levels/island/island_exterior.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/level/level_capture.gd" id="3_capture"]
+
+[node name="IslandExterior" type="Node3D"]
+script = ExtResource("2_script")
+
+[node name="Lighting" parent="." instance=ExtResource("1_preset")]
+
+[node name="Capture" type="Node3D" parent="."]
+script = ExtResource("3_capture")
+views = Array[Dictionary]([{
+"eye": Vector3(-96, 0, -196),
+"eye_height": 2.4,
+"fov": 74.0,
+"ground": true,
+"name": "drop_zone",
+"target": Vector3(-70, 0, -120),
+"target_height": 6.0
+}, {
+"eye": Vector3(-60, 0, -96),
+"eye_height": 1.9,
+"fov": 74.0,
+"ground": true,
+"name": "ridge_pass",
+"target": Vector3(-30, 0, 20),
+"target_height": 8.0
+}, {
+"eye": Vector3(-6, 0, 24),
+"eye_height": 2.0,
+"fov": 74.0,
+"ground": true,
+"name": "marsh_crossing",
+"target": Vector3(60, 0, 44),
+"target_height": 3.0
+}, {
+"eye": Vector3(88, 0, 56),
+"eye_height": 2.0,
+"fov": 74.0,
+"ground": true,
+"name": "facility_approach",
+"target": Vector3(118, 0, 120),
+"target_height": 6.0
+}, {
+"eye": Vector3(150, 0, 30),
+"eye_height": 2.2,
+"fov": 74.0,
+"ground": true,
+"name": "extraction_shore",
+"target": Vector3(120, 0, 100),
+"target_height": 4.0
+}, {
+"eye": Vector3(-190, 78, -300),
+"fov": 68.0,
+"ground": false,
+"name": "aerial_island",
+"target": Vector3(30, 16, 60)
+}])
