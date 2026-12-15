@@ -42,12 +42,14 @@ const ONE_SHOTS: Array[StringName] = [
 	&"sight_activate", &"sight_cast", &"sight_release", &"sight_lower",
 	&"cloak_activate", &"cloak_break", &"cloak_stun",
 	&"dagger_draw", &"dagger_block_impact", &"dagger_stow_hip", &"dagger_stow_forearm",
+	&"tendril_react", &"tendril_retract",
 	&"hit_front", &"hit_back", &"stagger", &"knockdown", &"get_up", &"death_front",
 	&"death_back",
 ]
 ## States that hold rather than finish: a looping clip never emits `animation_finished`, so they are
 ## travelled to like a base state and left by whatever turns them off, never `_busy`.
-const LOOPING_STATES: Array[StringName] = [&"slide", &"hang", &"dagger_block"]
+const LOOPING_STATES: Array[StringName] = [&"slide", &"hang", &"dagger_block", &"tendril_fire",
+		&"tendril_idle"]
 ## Blade reactions authored around a drawn dagger: playing them unarmed snaps the hand into a grip
 ## around nothing, so they are refused until the blade is out.
 const ARMED_ONLY: Array[StringName] = [&"hit_front", &"hit_back", &"stagger", &"knockdown"]
@@ -74,6 +76,9 @@ const TRIGGERS := {
 	&"parameters/conditions/cloak": &"cloak",
 }
 
+## How long the stowed idle holds before the arm gives the device back on its own: one loop of
+## `Tendril_Idle`, so a runner who never fires again still walks normally.
+@export var tendril_idle_seconds := 3.2
 @export var freefall := false
 @export var ledge_hanging := false
 @export var autodrive := true
@@ -92,6 +97,11 @@ var dagger_drawn := false
 var _crouch_dagger_ready := false
 ## Held guard: the blade is up and waiting, which is a state rather than a swing.
 var blocking := false
+## The wire launcher is live: the arm is out and the port is open.
+var tendriled := false
+## The settle after a shot: the arm is home and the port is sealing.
+var tendril_stowed := false
+var _tendril_idle_left := 0.0
 var freefall_speed := 0.0
 var _combo_step := 0
 var _variant_index := 0
@@ -113,6 +123,12 @@ var _tree_named := {}
 @onready var dagger_hand: Node3D = find_child("DaggerHand", true, false) as Node3D
 @onready var dagger_hip: Node3D = find_child("DaggerHip", true, false) as Node3D
 @onready var dagger_forearm: Node3D = find_child("DaggerForearm", true, false) as Node3D
+
+const TENDRIL_GLB := "res://assets/characters/neuromancer/tendrils/tendrils.glb"
+const TENDRIL_BUILD := "res://assets/characters/neuromancer/tendrils/tendrils_build.json"
+## The right-forearm wire launcher, built at runtime on its own bone attachment. It is part of his
+## kit, not of the level, so every instance of the runner carries one.
+var tendril: TendrilBundle
 
 
 func _ready() -> void:
@@ -137,6 +153,7 @@ func _ready() -> void:
 		controller.thruster_fired.connect(_on_thruster)
 		controller.climbed.connect(func(_kind: StringName) -> void: play(&"climb"))
 	_apply_devices()
+	_build_tendril()
 	if _playback != null:
 		_playback.start("locomotion", true)
 
@@ -163,6 +180,7 @@ func _physics_process(_delta: float) -> void:
 	if skeleton == null or not autodrive:
 		return
 	_consume_triggers()
+	_update_tendril_idle(_delta)
 	if freefall:
 		if controller != null and "velocity" in controller:
 			freefall_speed = -float(controller.get("velocity").y)
@@ -206,6 +224,12 @@ func _physics_process(_delta: float) -> void:
 	if dagger_drawn:
 		_travel(&"dagger_move")
 		return
+	if tendriled:
+		_travel(&"tendril_fire")
+		return
+	if tendril_stowed and _is_still():
+		_travel(&"tendril_idle")
+		return
 	if c != null and c.is_crouching:
 		# crouched with the dagger live has its own guard pose, so it gets its own blend space
 		_travel(&"crouch_dagger" if (_crouch_dagger_ready and dagger_drawn) else &"crouch")
@@ -237,6 +261,8 @@ func _consume_triggers() -> void:
 				set_tablet(true)
 			&"cloak":
 				set_cloak(true)
+			&"tendril":
+				tendril_react()
 
 
 func _update_direction(c: ThirdPersonCharacter) -> void:
@@ -370,6 +396,10 @@ func _base_state() -> StringName:
 		return &"dagger_block"
 	if dagger_drawn:
 		return &"dagger_move"
+	if tendriled:
+		return &"tendril_fire"
+	if tendril_stowed and _is_still():
+		return &"tendril_idle"
 	if controller and controller.is_crouching:
 		return &"crouch"
 	return &"locomotion"
@@ -530,6 +560,114 @@ func hack_traced() -> void:
 		play(&"deck_flinch")
 
 
+# --- the tendril lash ------------------------------------------------------------
+# The right-forearm launcher's animation half: the wind-up outreach, the live hold while the wires
+# are out, the recoil on the retract and the stowed idle. `TendrilLash` drives these; the rig may
+# also write `parameters/conditions/tendril`, which lands in the same place.
+
+## Builds the port on `RightLowerArm` from the numbers the Blender build reports.
+func _build_tendril() -> void:
+	if skeleton == null or not ResourceLoader.exists(TENDRIL_GLB):
+		return
+	var bone := skeleton.find_bone("RightLowerArm")
+	if bone < 0:
+		return
+	var mount := BoneAttachment3D.new()
+	mount.name = "TendrilPort"
+	mount.bone_name = "RightLowerArm"
+	mount.transform = _tendril_attach()
+	skeleton.add_child(mount)
+	# The device is its own component: it loads the exported rig itself, so the asset is a plain
+	# glTF and the driver stays a script rather than a scene the exporter would have to know about.
+	tendril = TendrilBundle.new()
+	tendril.name = "TendrilBundle"
+	mount.add_child(tendril)
+
+
+func _tendril_attach() -> Transform3D:
+	var identity := Transform3D.IDENTITY
+	if not ResourceLoader.exists(TENDRIL_BUILD):
+		return identity
+	var file := FileAccess.open(TENDRIL_BUILD, FileAccess.READ)
+	if file == null:
+		return identity
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	if not data is Dictionary:
+		return identity
+	var numbers: Array = data.get("attach", {}).get("transform", [])
+	if numbers.size() < 16:
+		return identity
+	# The build prints a row-major 4x4; Transform3D takes the basis by columns.
+	return Transform3D(
+			Basis(Vector3(numbers[0], numbers[4], numbers[8]),
+					Vector3(numbers[1], numbers[5], numbers[9]),
+					Vector3(numbers[2], numbers[6], numbers[10])),
+			Vector3(numbers[3], numbers[7], numbers[11]))
+
+
+## The wind-up: the arm comes out and the port opens.
+func tendril_react() -> bool:
+	tendriled = true
+	tendril_stowed = false
+	_tendril_idle_left = 0.0
+	return play(&"tendril_react")
+
+
+## The wires are out: hold the outreach on a loop rather than a one-shot, which would wedge the
+## brain (a looping clip never emits `animation_finished`).
+func tendril_fire() -> bool:
+	if not tendriled:
+		return false
+	return play(&"tendril_fire")
+
+
+## The recoil as the cables reel in. The device settles into the stowed idle when it finishes.
+func tendril_retract() -> bool:
+	tendriled = false
+	tendril_stowed = true
+	_tendril_idle_left = tendril_idle_seconds
+	return play(&"tendril_retract")
+
+
+## Stowed idle: the port sealed and the arm relaxed. A loop, so it is travelled to like a base
+## state and held until `end_tendril()`.
+func tendril_idle() -> void:
+	tendriled = false
+	tendril_stowed = true
+	play(&"tendril_idle")
+
+
+## The device is put away: the next frame's base state takes the arm back.
+func end_tendril() -> void:
+	tendriled = false
+	tendril_stowed = false
+	_tendril_idle_left = 0.0
+
+
+## The stowed idle is a pose for a runner who is standing: the moment he moves, his legs are the
+## locomotion state's business and the device simply stays stowed until the hold runs out.
+func _is_still() -> bool:
+	if controller == null or not "velocity" in controller:
+		return true
+	var velocity: Vector3 = controller.get("velocity")
+	return Vector2(velocity.x, velocity.z).length() < 0.4
+
+
+## The stowed idle is a hold, not a stance: it runs one loop and then puts the device away.
+func _update_tendril_idle(delta: float) -> void:
+	if _tendril_idle_left <= 0.0:
+		return
+	_tendril_idle_left -= delta
+	if _tendril_idle_left <= 0.0:
+		end_tendril()
+
+
+## Hides the port entirely (the animation lab and the character stage can want a bare arm).
+func show_tendril_visible(value: bool) -> void:
+	if tendril:
+		tendril.visible = value
+
+
 # --- animation events -----------------------------------------------------------
 
 
@@ -592,6 +730,11 @@ func active_dagger() -> Node3D:
 	if dagger_forearm and dagger_forearm.visible:
 		return dagger_forearm
 	return dagger_hip
+
+
+## The live port, for the ability and for captures.
+func tendril_bundle() -> TendrilBundle:
+	return tendril
 
 
 func is_busy() -> bool:

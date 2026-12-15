@@ -14,6 +14,7 @@ language of [style-guide.md](style-guide.md).
 | `game/assets/props/cyberdeck/cyberdeck.glb` | IBIT23 field deck, open/deploy state, hinged lid + fold-out flaps |
 | `game/assets/props/tablet/tablet.glb` | companion slab, hinged fold-out flaps |
 | `game/assets/weapons/dagger/dagger.glb` | close-combat dagger |
+| `game/assets/characters/neuromancer/tendrils/tendrils.glb` | right-forearm wire launcher: port, shutters and four strands (43 bones) |
 | `game/characters/neuromancer.tres` | `CharacterDefinition` so he appears in character select |
 
 ## Skeleton
@@ -66,6 +67,7 @@ scripts/setup-cloud-toolchain.sh                      # Blender 5.3, Godot 4.7, 
 python3 art/scripts/neuromancer/nm_textures.py        # print + screen atlases
 blender -b --factory-startup -P art/scripts/neuromancer/build_neuromancer.py   # all four GLBs + blends
 python3 art/scripts/neuromancer/verify_glb.py         # independent contract check
+blender -b --factory-startup -P art/scripts/neuromancer/build_nm_tendrils.py   # the tendril rig
 bash art/scripts/neuromancer/render_all.sh 30         # Cycles CPU stills, poses, lineup
 ```
 

@@ -26,6 +26,11 @@ var _only: PackedStringArray = []
 var _bench := false
 var _matrix := false
 var _frames := 0
+var _hide: PackedStringArray = []
+## Skips the per-frame GPU sync so the loop pipelines like a normal game frame.
+var _nosync := false
+## Overrides volumetric fog reach, for measuring what the volume costs.
+var _fog_length := 0.0
 
 
 func _ready() -> void:
@@ -40,6 +45,10 @@ func _ready() -> void:
 		var n := int(_arg_value(args, "--bench", "0"))
 		if n > 0:
 			bench_frames = n
+	_nosync = args.has("--nosync")
+	_fog_length = float(_arg_value(args, "--fog-length", "0"))
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
 	_matrix = args.has("--matrix")
 	_record = args.has("--playthrough")
 	_route_seconds = float(_arg_value(args, "--seconds", "34"))
@@ -52,6 +61,9 @@ func _ready() -> void:
 			if env:
 				env.fog_enabled = false
 				env.volumetric_fog_enabled = false
+	for i in args.size():
+		if args[i] == "--hide" and i + 1 < args.size():
+			_hide.append(args[i + 1])
 	for a in args:
 		if a.begins_with("--view="):
 			_only.append(a.trim_prefix("--view="))
@@ -74,6 +86,18 @@ func _arg_value(args: PackedStringArray, key: String, fallback: String) -> Strin
 
 
 func _run() -> void:
+	if _fog_length > 0.0:
+		for node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+			var environment: Environment = (node as WorldEnvironment).environment
+			if environment:
+				environment.volumetric_fog_length = _fog_length
+	for hidden in _hide:
+		for node in get_tree().root.find_children(hidden, "", true, false):
+			if "visible" in node:
+				node.set("visible", false)
+	var window_size := DisplayServer.window_get_size()
+	print("[capture] window %dx%d  renderer %s" % [window_size.x, window_size.y,
+			RenderingServer.get_video_adapter_name()])
 	if _record:
 		await _play_route()
 		return
@@ -176,26 +200,39 @@ func _measure(name: String) -> void:
 	var warmup := bench_warmup
 	while warmup > 0:
 		await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		if not _nosync:
+			await RenderingServer.frame_post_draw
 		warmup -= 1
 	var samples: Array[float] = []
 	while samples.size() < bench_frames:
 		var t0 := Time.get_ticks_usec()
 		await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		if not _nosync:
+			await RenderingServer.frame_post_draw
 		samples.append(float(Time.get_ticks_usec() - t0) / 1000.0)
 	samples.sort()
 	var n := samples.size()
 	var median := samples[n / 2]
 	var p90 := samples[mini(int(ceil(float(n) * 0.9)) - 1, n - 1)]
+	var p95 := samples[mini(int(ceil(float(n) * 0.95)) - 1, n - 1)]
+	var worst := samples[n - 1]
 	var mean := 0.0
 	for v in samples:
 		mean += v
 	mean /= float(n)
-	print("[bench] %-22s median %.1f ms (%.1f fps)  p90 %.1f ms  mean %.1f ms  n %d  tris %d  draws %d" % [
-		name, median, 1000.0 / maxf(median, 0.001), p90, mean, n,
-		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
-		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	var prims := RenderingServer.get_rendering_info(
+			RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var draws := RenderingServer.get_rendering_info(
+			RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var vmem := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)
+	var cpu := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var phys := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+	print("[bench] %-22s median %.1f ms (%.1f fps)  p90 %.1f  p95 %.1f  worst %.1f  mean %.1f  n %d  tris %d  draws %d  vmem %.0f MB" % [
+		name, median, 1000.0 / maxf(median, 0.001), p90, p95, worst, mean, n, prims, draws,
+		vmem / 1048576.0])
+	print("[bench-json] {\"view\":\"%s\",\"fps\":%.1f,\"mean\":%.3f,\"median\":%.3f,\"p90\":%.3f,\"p95\":%.3f,\"worst\":%.3f,\"primitives\":%d,\"draws\":%d,\"vmem_mb\":%.1f,\"cpu_ms\":%.3f,\"physics_ms\":%.3f}" % [
+		name, 1000.0 / maxf(median, 0.001), mean, median, p90, p95, worst, prims, draws,
+		vmem / 1048576.0, cpu, phys])
 
 
 ## Measures the same frame with single features disabled, so the cost of each one is on record.

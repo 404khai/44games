@@ -43,7 +43,17 @@ func _ready() -> void:
 
 ## True when the session asked to boot straight into the level (CLI demo mode).
 func demo_requested() -> bool:
-	return cli.has("demo") or cli.has("level") or cli.has("skip_intro")
+	return cli.has("demo") or cli.has("level")
+
+
+## Set by a restart so the next level build re-enters at the saved continue point.
+var resume_checkpoint := false
+
+
+func take_resume_checkpoint() -> bool:
+	var value := resume_checkpoint
+	resume_checkpoint = false
+	return value
 
 
 ## Boots the level with no menu and no cinematic, as the runner the command line asked for.

@@ -218,7 +218,7 @@ func _pod(parent: Node3D, hull: Material, dark: Material, orange: Material) -> v
 	disc.height = 0.06
 	disc.radial_segments = 16
 	core.mesh = disc
-	core.material_override = _glow(Color("#FFB066"), 3.4)
+	core.material_override = _glow(Color("#FFB066"), 2.6)
 	core.rotation.x = deg_to_rad(90.0)
 	core.position = Vector3(0, 0, 1.68)
 	parent.add_child(core)

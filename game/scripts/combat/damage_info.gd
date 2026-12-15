@@ -3,7 +3,7 @@ class_name DamageInfo
 extends RefCounted
 
 enum Zone { NONE, HEAD, TORSO, LIMB }
-enum Kind { BALLISTIC, BLADE, EXPLOSIVE, FALL }
+enum Kind { BALLISTIC, BLADE, EXPLOSIVE, FALL, SHOCK }
 
 var amount := 0.0
 var zone: Zone = Zone.NONE

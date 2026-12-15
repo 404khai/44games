@@ -37,6 +37,9 @@ var elapsed := 0.0
 var medkits_used := 0
 var blocked_actions := 0
 var checkpoint_tag: StringName = &""
+## Where the level puts the runner back before any checkpoint exists (a fall on the drop zone).
+var fallback_transform := Transform3D()
+var has_fallback := false
 var checkpoint_transform := Transform3D.IDENTITY
 var cleared_encounters: Array[StringName] = []
 var finished := false
@@ -517,10 +520,19 @@ func _holds_requirements(definition: ObjectiveDefinition) -> bool:
 func _respawn() -> void:
 	if player == null:
 		return
+	# A fall before the first checkpoint still has to put the runner back on the level: the level
+	# hands its own start anchor over for exactly that, and the message only fires when we moved.
+	var where := String(checkpoint_tag)
 	if checkpoint_tag != &"":
 		_move_player(checkpoint_transform)
+	elif has_fallback:
+		_move_player(fallback_transform)
+		where = "drop zone"
+	else:
+		where = ""
 	bridge.revive()
-	post_message("SHELL RECOMPILED // %s" % String(checkpoint_tag).to_upper(), &"alarm")
+	if where != "":
+		post_message("SHELL RECOMPILED // %s" % where.to_upper(), &"alarm")
 	_refresh_markers()
 
 
@@ -636,9 +648,11 @@ func debug_complete_all() -> void:
 			state.force(one.id, MissionState.State.COMPLETE)
 
 
+## Restart from the last checkpoint: the save stays on disk and the reloaded level applies it, so
+## the continue point survives a restart instead of being spent by it.
 func restart() -> void:
-	MissionSave.clear_checkpoint()
 	get_tree().paused = false
+	Game.resume_checkpoint = has_checkpoint()
 	get_tree().reload_current_scene()
 
 
