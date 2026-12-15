@@ -127,7 +127,7 @@ func _spawn_actors() -> void:
 	Game.select_character(&"killshot")
 	player = PLAYER_SCENE.instantiate() as ThirdPersonCharacter
 	add_child(player)
-	player.global_position = Vector3(0.0, 0.1, 6.4)
+	player.global_position = Vector3(0.0, 0.1, 2.6)
 	# The controller faces -Z at yaw 0: down the hall at the far WARDEN.
 	player.camera_rig.snap_to(0.0, deg_to_rad(-6.0))
 	player.model_root.rotation.y = 0.0
@@ -140,7 +140,7 @@ func _spawn_actors() -> void:
 	# The lab rigs the drop roll so the stage is repeatable: a live SCOUT drops four times in ten.
 	var lab_scout := SCOUT.duplicate() as EnemyArchetype
 	lab_scout.ammo_drop_chance = 1.0
-	far_target = _enemy(lab_scout, Vector3(0.4, 0.05, -5.4), 0.0)
+	far_target = _enemy(lab_scout, Vector3(0.4, 0.05, -6.2), 0.0)
 	near_target = _enemy(SCOUT, Vector3(-3.4, 0.05, 1.4), 0.7)
 	# The near WARDEN is alert: inside this range an unaware one is a takedown, and the stage is
 	# about the butt-stroke, not the takedown.
@@ -151,7 +151,7 @@ func _spawn_actors() -> void:
 	placed_mag.count = 30
 	placed_mag.source = &"placed"
 	add_child(placed_mag)
-	placed_mag.global_position = Vector3(3.1, 0.25, 3.0)
+	placed_mag.global_position = Vector3(3.4, 0.25, 1.6)
 
 
 func _enemy(archetype: EnemyArchetype, at: Vector3, yaw: float) -> EnemyAgent:
@@ -228,7 +228,7 @@ func _run_demo() -> void:
 
 	# A gunshot kill at range: the WARDEN falls and sheds a magazine.
 	_stage("03 // GUNSHOT KILL", "WARDEN DOWN  -  MAGAZINE ON THE FLOOR")
-	player.global_position = Vector3(0.0, 0.1, 6.4)
+	player.global_position = Vector3(0.0, 0.1, 2.6)
 	player.reset_physics_interpolation()
 	await _shoot_down(far_target)
 	var drop := _latest_drop()
@@ -253,7 +253,13 @@ func _run_demo() -> void:
 	await _wait(1.6)
 
 	# Dry, close, and out of rounds: the butt-stroke is the answer.
-	_stage("05 // DRY  -  BUTT-STROKE", "MAGAZINE EMPTY  -  RESERVE EMPTY  -  NO ROUND SPENT")
+	# The whole economy on the F3 panel while the pouch is still full.
+	_stage("05 // F3  -  AMMO ECONOMY", "LOADED + POUCH / CAP  -  DROPS, PLACED MAGAZINES, DROP TABLE")
+	panel.open()
+	await _wait(2.4)
+	panel.close()
+
+	_stage("06 // DRY  -  BUTT-STROKE", "MAGAZINE EMPTY  -  RESERVE EMPTY  -  NO ROUND SPENT")
 	for instance in combat.inventory.weapons:
 		instance.mag_ammo = 0
 	combat.inventory.reserve.clear()
@@ -280,10 +286,7 @@ func _run_demo() -> void:
 			near_target.get_health().health, posture_before, near_target.get_health().posture])
 	await _wait(1.8)
 
-	# The whole economy on the F3 panel.
-	_stage("06 // F3  -  AMMO ECONOMY", "LOADED + POUCH / CAP  -  DROPS AND PLACED MAGAZINES")
-	panel.open()
-	await _wait(2.6)
+	await _wait(1.4)
 	get_tree().quit()
 
 
