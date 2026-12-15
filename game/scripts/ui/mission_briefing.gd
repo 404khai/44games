@@ -191,12 +191,22 @@ func _build_footer() -> void:
 	add_child(swap)
 
 	var deploy := Button.new()
+	deploy.name = "Deploy"
 	deploy.text = "BEGIN DEPLOYMENT  ▶"
 	deploy.add_theme_font_size_override(&"font_size", 24)
 	deploy.custom_minimum_size = Vector2(420, 58)
 	deploy.position = Vector2(1372, 992)
 	deploy.pressed.connect(_begin)
 	add_child(deploy)
+
+	var quit := Button.new()
+	quit.name = "Quit"
+	quit.text = "QUIT"
+	quit.add_theme_font_size_override(&"font_size", 22)
+	quit.custom_minimum_size = Vector2(180, 58)
+	quit.position = Vector2(660, 992)
+	quit.pressed.connect(get_tree().quit)
+	add_child(quit)
 
 
 func _apply() -> void:
@@ -211,12 +221,13 @@ func _apply() -> void:
 	_preset_label.text = "PRESET  %s  //  %s" % [preset.code, preset.name]
 
 
+## Deployment: the chosen runner carries through the opening sequence into the level.
 func _begin() -> void:
 	if Game.selected:
 		DropSettings.runner_id = String(Game.selected.id)
 		DropSettings.save()
 	ScreenNav.return_path = ScreenNav.BRIEFING
-	ScreenNav.go(ScreenNav.MISSION)
+	Game.play_from_briefing()
 
 
 func _unhandled_input(event: InputEvent) -> void:

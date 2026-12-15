@@ -56,6 +56,7 @@ func _build() -> void:
 
 	var rows := [
 		{"label": "RESUME", "caption": "ESC", "action": &"resume"},
+		{"label": "RESTART", "caption": "CHECKPOINT", "action": &"restart"},
 		{"label": "LOADOUT", "caption": "BELT", "action": &"loadout"},
 		{"label": "SETTINGS", "caption": "SYS", "action": &"settings"},
 		{"label": "MAIN MENU", "caption": "ABORT", "action": &"menu"},
@@ -194,6 +195,8 @@ func _on_row(action: StringName) -> void:
 	match action:
 		&"resume":
 			close()
+		&"restart":
+			_restart()
 		&"loadout":
 			_open_loadout()
 		&"settings":
@@ -203,6 +206,19 @@ func _on_row(action: StringName) -> void:
 			ScreenNav.go(ScreenNav.MAIN_MENU)
 		&"quit":
 			get_tree().quit()
+
+
+## Restart from the last checkpoint: the mission director owns the respawn point and the objective
+## state, so the reload keeps both instead of starting the level from the top.
+func _restart() -> void:
+	var director := MissionDirector.find(self)
+	close()
+	if director:
+		director.restart()
+		return
+	var tree := get_tree()
+	tree.paused = false
+	tree.reload_current_scene()
 
 
 func _unhandled_input(event: InputEvent) -> void:

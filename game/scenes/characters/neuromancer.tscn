@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/sentinel_model.gd" id="1_hfqna"]
+[ext_resource type="PackedScene" path="res://assets/characters/neuromancer/neuromancer.glb" id="2_jvm0l"]
+[ext_resource type="AnimationLibrary" path="res://assets/characters/neuromancer/neuromancer_animation_library.tres" id="3_akmoa"]
+[ext_resource type="AnimationNodeStateMachine" path="res://scenes/characters/sentinel_animation_tree.tres" id="4_7qcfl"]
+
+[node name="Neuromancer" type="Node3D" unique_id=979566622]
+script = ExtResource("1_hfqna")
+
+[node name="Model" type="Node3D" parent="." unique_id=96242244 instance=ExtResource("2_jvm0l")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1863844200]
+libraries/ = ExtResource("3_akmoa")
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=576164015]
+tree_root = ExtResource("4_7qcfl")
+anim_player = NodePath("../AnimationPlayer")
+parameters/air/blend_position = 0.0
+parameters/combat_move/speed/blend_position = 0.0
+parameters/combat_move/speed/walk/blend_position = Vector2(0, 0)
+parameters/combat_move/speed/jog/blend_position = Vector2(0, 0)
+parameters/combat_move/speed/run/blend_position = Vector2(0, 0)
+parameters/combat_move/walk/blend_position = Vector2(0, 0)
+parameters/combat_move/jog/blend_position = Vector2(0, 0)
+parameters/combat_move/run/blend_position = Vector2(0, 0)
+parameters/crouch/move/blend_position = Vector2(0, 0)
+parameters/freefall/blend_position = 0.0
+parameters/locomotion/speed/blend_position = 0.0
+parameters/locomotion/speed/walk/blend_position = Vector2(0, 0)
+parameters/locomotion/speed/jog/blend_position = Vector2(0, 0)
+parameters/locomotion/speed/run/blend_position = Vector2(0, 0)
+parameters/locomotion/speed/sprint/blend_position = Vector2(0, 0)
+parameters/locomotion/walk/blend_position = Vector2(0, 0)
+parameters/locomotion/jog/blend_position = Vector2(0, 0)
+parameters/locomotion/run/blend_position = Vector2(0, 0)
+parameters/locomotion/sprint/blend_position = Vector2(0, 0)

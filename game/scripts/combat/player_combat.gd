@@ -14,9 +14,12 @@ signal id_chip_collected(chip_id: StringName)
 signal ammo_changed(mag: int, reserve: int)
 signal takedown_performed(target: Node)
 
+## Guns for the gunner, the blade for the sword, and no guns at all for the netrunner: his kit is
+## the cyberdeck, the short dagger and the cloak, which live on his HackerRig.
 const LOADOUTS := {
 	&"killshot": ["res://combat/weapons/pistol.tres", "res://combat/weapons/rifle.tres"],
 	&"sentinel": ["res://combat/weapons/sword.tres"],
+	&"neuromancer": [],
 }
 
 @export var max_health := 100.0

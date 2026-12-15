@@ -15,6 +15,7 @@ enum Beat { INTAKE, PAN, DROP, LANDED }
 const MODELS := {
 	&"killshot": "res://scenes/cinematic/runner_killshot.tscn",
 	&"sentinel": "res://scenes/cinematic/runner_sentinel.tscn",
+	&"neuromancer": "res://scenes/cinematic/runner_neuromancer.tscn",
 }
 const PRESETS := [
 	{"name": "Drop Storm", "scene": "res://environments/preset_drop_storm.tscn"},
@@ -34,8 +35,12 @@ const FLARE_HEIGHT := 26.0
 @export_group("Setup")
 @export var preset_index := 0
 @export var forced_runner: StringName = &""
-## Showcase scenes replay from the top even when the game has already played the intro.
-@export var replay := true
+## Showcase scenes replay from the top even when the game has already played the intro. The game
+## flow leaves it false so a quit mid-sequence resumes at the beat it stopped on.
+@export var replay := false
+## How long the runner stands in control on the drop zone before the level takes over. The loop's
+## handoff is cinematic -> level; the showcase holds here instead of leaving.
+@export var link_seconds := 1.4
 ## Showcase: hold a slow orbit on the runner after touchdown instead of leaving the scene.
 @export var hold_after_landing := false
 
@@ -70,6 +75,8 @@ var _pose_origin: Array = []
 var _pose_blend := 1.0
 var _handoff_fade := 0.0
 var _finished_emitted := false
+var _departed := false
+var _link_left := 0.0
 var _preset: Node3D
 var _env: Environment
 
@@ -116,6 +123,8 @@ func skip() -> void:
 
 ## Steps the sequence by one frame. Exposed so tests and capture tools can drive it headlessly.
 func advance(delta: float) -> void:
+	if not is_inside_tree():
+		return
 	clock += delta
 	beat_time += delta
 	if hold_after_landing and beat == Beat.LANDED:
@@ -130,6 +139,8 @@ func advance(delta: float) -> void:
 			_step_drop(delta)
 		Beat.LANDED:
 			_step_landed(delta)
+	if _departed:
+		return
 	_update_ambience(delta)
 
 
@@ -352,6 +363,11 @@ func _step_drop(delta: float) -> void:
 
 
 func _step_landed(delta: float) -> void:
+	if not hold_after_landing and not _departed:
+		_link_left -= delta
+		if _link_left <= 0.0:
+			_depart()
+			return
 	# Cosmetics only: the player owns the runner from the landing frame on.
 	if _handoff_fade >= 1.0 or pose == null:
 		return
@@ -391,16 +407,26 @@ func _handoff(skipped := false) -> void:
 	cam.current = false
 	wind.set_speed(0.0)
 	Game.set_spawn(spawn)
+	_link_left = link_seconds
 	hud.set_glass(0.0)
 	hud.set_phase(&"landed")
 	hud.bind_player(player)
-	hud.set_prompt("SIGNAL  LOCKED  //  MOVE OUT")
+	hud.set_prompt("SIGNAL  LOCKED  //  LINKING TO GROUND TEAM")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not skipped:
 		_update_pose(RunnerPoses.land_absorb(), 1.0)
 	else:
 		_update_pose(RunnerPoses.stand_up(), 1.0)
 	beat_changed.emit(int(Beat.LANDED))
+
+
+## The drop is done: the campaign level owns the run from here, with the same runner and the
+## mission live from the landing frame.
+func _depart() -> void:
+	if _departed:
+		return
+	_departed = true
+	Game.enter_level()
 
 
 # --- Camera -----------------------------------------------------------------
@@ -594,6 +620,8 @@ func _update_drop_pose(remaining: float) -> void:
 # --- Ambience ---------------------------------------------------------------
 
 func _update_ambience(delta: float) -> void:
+	if not is_inside_tree():
+		return
 	if bay:
 		bay.update_lights(clock, 1.0 if beat != Beat.DROP else 0.35)
 	if beat == Beat.DROP and beat_time > leap_hold:

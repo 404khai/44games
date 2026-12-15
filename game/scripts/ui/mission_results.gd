@@ -25,7 +25,7 @@ func _build() -> void:
 	kicker.position = Vector2(DropUi.MENU_MARGIN, 84)
 	add_child(kicker)
 
-	var heading := DropUi.display("EXTRACTION COMPLETE", 84, DropUi.BONE)
+	var heading := DropUi.display(String(_result.get("outcome", "extraction complete")).to_upper(), 84, DropUi.BONE)
 	heading.position = Vector2(DropUi.MENU_MARGIN - 4, 112)
 	add_child(heading)
 
@@ -77,13 +77,31 @@ func _build() -> void:
 	menu.pressed.connect(ScreenNav.go.bind(ScreenNav.MAIN_MENU))
 	add_child(menu)
 
+	var briefing := Button.new()
+	briefing.text = "REVIEW BRIEFING"
+	briefing.add_theme_font_size_override(&"font_size", 22)
+	briefing.custom_minimum_size = Vector2(280, 58)
+	briefing.position = Vector2(1080, 1002)
+	briefing.pressed.connect(ScreenNav.go.bind(ScreenNav.BRIEFING))
+	add_child(briefing)
+
 	var redeploy := Button.new()
-	redeploy.text = "REVIEW BRIEFING  ▶"
+	redeploy.name = "Redeploy"
+	redeploy.text = "REDEPLOY  ▶"
 	redeploy.add_theme_font_size_override(&"font_size", 22)
-	redeploy.custom_minimum_size = Vector2(340, 58)
-	redeploy.position = Vector2(1460, 1002)
-	redeploy.pressed.connect(ScreenNav.go.bind(ScreenNav.BRIEFING))
+	redeploy.custom_minimum_size = Vector2(300, 58)
+	redeploy.position = Vector2(1380, 1002)
+	redeploy.pressed.connect(Game.play)
 	add_child(redeploy)
+
+	var quit := Button.new()
+	quit.name = "Quit"
+	quit.text = "QUIT"
+	quit.add_theme_font_size_override(&"font_size", 22)
+	quit.custom_minimum_size = Vector2(160, 58)
+	quit.position = Vector2(880, 1002)
+	quit.pressed.connect(get_tree().quit)
+	add_child(quit)
 
 	_build_timeline()
 	if Game.selected:

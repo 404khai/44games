@@ -206,3 +206,108 @@ archetypes, the runner and a debug read-out. Keys: `1`–`4` spawn an archetype,
 WARDEN's stealth state, `F4` puts test damage into every plate, `F5` god mode, `F6` standard/hard
 encounter mix, `F7` restart, `H` heal, `T` force a takedown. Command-line `demo=firing|stealth|
 takedown|brawl` scripts the same states for `tools/capture.tscn` recordings.
+
+## The playable loop (game flow)
+
+One path, no dead ends: **main menu → character select → mission briefing → opening cinematic →
+campaign level → mission → extraction → results → main menu**, with pause, restart and quit reachable
+from every screen.
+
+| Screen / stage | Scene | Who drives the move |
+|---|---|---|
+| Main menu | `scenes/ui/main_menu.tscn` | PLAY → briefing; character select; settings; quit |
+| Character select | `scenes/ui/character_select.tscn` | confirm writes `Game.selected` and `DropSettings.runner_id` |
+| Briefing | `scenes/ui/mission_briefing.tscn` | `Game.play_from_briefing()` → the cinematic |
+| Opening cinematic | `scenes/cinematic/intro_cinematic.tscn` | landing holds `link_seconds`, then `Game.enter_level()` |
+| Campaign level | `scenes/levels/campaign.tscn` | `CampaignLevel` assembles the world and the mission |
+| Results | `scenes/ui/mission_results.tscn` | reads `ScreenNav.last_result` (the run's own stats) |
+| Pause | `scenes/ui/pause_menu.tscn` | ESC: resume, restart from checkpoint, loadout, settings, main menu, quit |
+
+`scripts/core/game_state.gd` (autoload `Game`) owns the route and the run state: the chosen runner,
+how far the cinematic has run, and whether the level should drop the runner at its own drop zone.
+`ScreenNav` still owns the UI-to-UI hops and the last result payload.
+
+### The campaign level
+
+`scripts/levels/campaign_level.gd` builds the level from the level kit at runtime — terrain, exterior
+dressing, the four-deck facility and the planting are `LevelParts`, exactly the geometry the level
+threads authored — and then hangs the mission on the kit's own anchor hooks (`hooks["entrance"]`,
+`hooks["carrier"]`, `hooks["gate_door"]`, `hooks["bomb"]`, `hooks["extraction"]`, ...), so nothing can
+drift from the geometry:
+
+- `MissionLayer` (`scenes/mission/mission_layer.tscn`) supplies the director, the mission HUD, the
+  debug panel and the completion screen; the level wires the director to the runner HUD.
+- objective markers, report/progress triggers, checkpoint zones, med kit and data shard pickups, the
+  ID carrier (a real `EnemyAgent` on the `id_officer` archetype, with the chip pickup on his body),
+  the sector door with its T2 reader, the charge cradle and the extraction pad.
+- four fights (marsh approach, atrium, SEC-02 corridor, boiler deck) using the real Warden archetype
+  GLBs, each tracked by an `EncounterTracker` so a checkpoint remembers what is already dead, and a
+  pressure spawner that answers the extraction pad's wave beats.
+- a `HackNetwork` with three hackables (SEC-02 reader, atrium camera, L1 light grid). The reader's
+  definition is fixed at 1.2 s and zero risk so the deck always opens the sector the same way; the
+  netrunner carries his `HackerRig` (deck, dagger, cloak), the other runners do not.
+
+The mission's health is the runner's own: `CombatBridge.bind_component()` takes the player's
+`HealthComponent`, so the HUD, med kits, death and respawn all speak about one body.
+
+### Runner wiring
+
+| Runner | Model scene | Kit | HUD skin |
+|---|---|---|---|
+| Killshot | `scenes/characters/killshot.tscn` | pistol + rifle | `ui/hud/skins/skin_killshot.tres` |
+| Sentinel | `scenes/characters/sentinel.tscn` | longsword | `ui/hud/skins/skin_sentinel.tres` |
+| Neuromancer | `scenes/characters/neuromancer.tscn` | cyberdeck + dagger + cloak (no guns) | `ui/hud/skins/skin_neuromancer.tres` |
+
+Sentinel runs his own animation set. Killshot's and Neuromancer's sets are still landing, so
+`tools/build_runner_models.gd` builds their model scenes on the shared humanoid rig from Sentinel's
+existing library: every clip is copied, the tracks for bones the rig does not have (Sentinel's cape
+chains) are dropped, and the track paths are rewritten onto that runner's skeleton
+(`Model/Killshot_Rig/Skeleton3D`, `Model/NM_Rig/Skeleton3D`). The state machine, the parameter paths
+and the events are the same interface the controller, the combat layer and the level already speak,
+so when a runner's own set lands you point its `CharacterDefinition.model_scene` at that scene and
+delete the generated one. Rebuild with `tools/run_tool.sh build_runner_models`.
+
+### Debug entry (CLI demo mode)
+
+Flags go after `--`. The debug entry skips the menu and the cinematic and drops straight into the
+campaign level as the runner you name, which is how to test play without the two-minute opening.
+
+```sh
+# land in the level as the netrunner, no menu, no cinematic
+godot --path game -- demo=1 runner=neuromancer
+
+# stand in the boiler deck with the charge objective live, debug panel on
+godot --path game -- demo=1 runner=killshot area=boiler objective=retrieve_bomb debug=1
+
+# restore the saved checkpoint instead of the drop zone
+godot --path game -- demo=1 checkpoint=1
+
+# a real window at 720p for a look at the frame
+godot --path game --resolution 1280x720 -- demo=1 runner=sentinel
+```
+
+| flag | meaning |
+|---|---|
+| `demo=1` (also `level=1`, `skip_intro=1`) | skip the menu and the cinematic, boot into the level |
+| `runner=<killshot\|sentinel\|neuromancer>` | the runner the level spawns |
+| `area=<drop\|entry\|l0\|sector_b\|boiler\|extraction>` | where to stand on load |
+| `objective=<id>` | force that objective (and its dependencies) live |
+| `debug=1` | mission debug panel and the force hooks |
+| `checkpoint=1` | continue from the checkpoint on disk instead of the drop zone |
+
+`skip_intro=1` on its own keeps the menu: it only makes the briefing's deployment go straight to the
+level, which is useful while iterating on the level rather than the shell.
+
+### Checks
+
+`tests/flow_test.tscn` drives the whole loop headless — menu, select, briefing, cinematic (skip),
+landing, the first objective, a fight, a takedown, the chip, a deck hack, the descent, the charge,
+the extraction hold, the results payload, all three runners' wiring, and a second run with a
+checkpoint and a death — asserting state at every step. It lives in
+`tests/run_smoke_tests.sh`, so `game/tests/run_smoke_tests.sh` covers it with the rest of the suite.
+
+`tools/flow_capture.tscn` records the same beats as frames for review:
+
+```sh
+godot --path game --resolution 1280x720 res://tools/flow_capture.tscn -- out=/tmp/flow [frames=18]
+```

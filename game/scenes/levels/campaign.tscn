@@ -1,0 +1,28 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/campaign_level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://environments/preset_exterior_haze.tscn" id="2_lighting"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="PackedScene" path="res://scenes/mission/mission_layer.tscn" id="5_mission"]
+
+[node name="Campaign" type="Node3D"]
+script = ExtResource("1_level")
+
+[node name="Lighting" parent="." instance=ExtResource("2_lighting")]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" parent="UI" instance=ExtResource("3_hud")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+process_mode = 3
+layer = 12
+
+[node name="MissionLayer" parent="." instance=ExtResource("5_mission")]
