@@ -162,12 +162,24 @@ func _slice_route_checks() -> void:
 	await _vault(level, player, origin + Vector3(14.0, 0.15, 24.9), 1.6, &"mantle")
 	# 0.9 m barrel cluster: a vault, not a mantle.
 	await _vault(level, player, origin + Vector3(20.0, 0.15, 18.9), 0.9, &"vault")
-	# Stair flight probe: the ramp collider under a flight must be standable at its top.
-	var stair_top := origin + Vector3(28.4 + 5.0, 0.2, 6.4)
-	_teleport(player, stair_top)
-	await _physics(30)
-	_check(player.is_on_floor() and player.global_position.y > -1.0,
-			"stair flight is standable (y %.2f)" % player.global_position.y)
+	# Stair flights: stand the real controller on the middle of a flight. If the ramp collider does
+	# not follow the treads the player falls through it, which a ray probe can mask.
+	var mid := origin + Vector3(35.6 - 3.2, -4.0 + 4.0 * (3.2 / 6.4) + 0.6, 2.0)
+	_teleport(player, mid)
+	await _physics(40)
+	var on_stair := player.is_on_floor() and absf(player.global_position.y - (mid.y - 0.6)) < 0.5
+	_check(on_stair, "stair flight carries the player (y %.2f, floor %s)" % [
+			player.global_position.y, player.is_on_floor()])
+	# The L3 chamber must be reachable through the stairwell door.
+	var door_ray = _ray_between(origin + Vector3(29.0, -24.0 + 1.4, 14.0),
+			origin + Vector3(24.0, -24.0 + 1.4, 14.0))
+	_check(door_ray == null, "bomb chamber stairwell door is open (%s)" % str(door_ray))
+	# The shaft pressure lock must release once the bomb is taken.
+	director.complete(&"sector_gate")
+	director.complete(&"bomb")
+	await _physics(40)
+	if shaft_lock:
+		_check(shaft_lock.opened, "bomb retrieval releases the shaft pressure lock")
 
 	level.queue_free()
 	await get_tree().process_frame
@@ -194,6 +206,18 @@ func _vault(level: Node3D, player: ThirdPersonCharacter, from: Vector3, height: 
 			"vault %.1f m over the placed crate (%s)" % [height, heights])
 	if not states.is_empty():
 		_check(states[0] == expect_state, "reads as %s (%s)" % [expect_state, states[0]])
+
+
+func _ray_down(from: Vector3, length: float) -> Variant:
+	var space := get_viewport().world_3d.direct_space_state
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * length, 1))
+	return hit["position"] if not hit.is_empty() else null
+
+
+func _ray_between(from: Vector3, to: Vector3) -> Variant:
+	var space := get_viewport().world_3d.direct_space_state
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+	return hit["position"] if not hit.is_empty() else null
 
 
 func _ray_blocked_between(gate: ClearanceGate) -> bool:

@@ -147,14 +147,15 @@ func _build_stairwell(cell: Vector2i, from_level: String, to_level: String, gate
 	var z_lane_b := z0 + 6.0
 	var x_west := cell.x * 4.0 + 1.2
 	var x_east := cell.x * 4.0 + 7.6
-	# Flight A: enters on the west at the upper level, drops 4 m towards the east.
-	asm.place_at("stair_flight", Vector3(x_east, y_top - 4.0, z_lane_a), -PI * 0.5)
+	# Flight A: enters on the west at the upper level, drops 4 m towards the east. The module rises
+	# toward its local -Z, so the yaw that makes it climb toward -X (+PI/2) puts the low end east.
+	asm.stair_at(Vector3(x_east, y_top - 4.0, z_lane_a), PI * 0.5)
 	# Mid landing against the east wall.
 	asm.place_at("catwalk_4m", Vector3(x_east - 0.2, y_top - 4.05, z0 + 4.0), PI * 0.5)
 	# Flight B: returns west, dropping the last 4 m to the level floor.
-	asm.place_at("stair_flight", Vector3(x_west, y_top - 8.0, z_lane_b), PI * 0.5)
-	# Level landing: the pad the doorway opens onto.
-	asm.place_at("catwalk_4m", Vector3(x_west - 0.2, y_top + 0.02, z0 + 4.0), PI * 0.5)
+	asm.stair_at(Vector3(x_west, y_top - 8.0, z_lane_b), -PI * 0.5)
+	# Level landing: the pad the doorway opens onto, on the same line as the door at z0 + 6.
+	asm.place_at("catwalk_4m", Vector3(x_west - 0.2, y_top + 0.02, z0 + 6.0), PI * 0.5)
 	# Rails around the open well.
 	for zz in [z_lane_a - 1.6, z_lane_b + 1.6]:
 		asm.place_at("rail_4m", Vector3(cell.x * 4.0 + 4.0, y_top + 0.02, zz), 0.0)
@@ -237,6 +238,7 @@ func _build_l0() -> void:
 	_door_x(4, 3, y)
 	# Core wall along x = 28.
 	_wall_z(7, 0, 8, y, "wall_4x4_concrete", [1, 4])
+	_door_z(7, 1, y)
 	_door_z(7, 4, y)
 	hooks["shaft_door"] = asm.grid_origin + Vector3(28.0, y + 1.0, 18.0)
 	# Entry hall dressing: reception desk, cover crates, a catwalk gallery over the north side.
@@ -415,7 +417,8 @@ func _build_l3() -> void:
 	var y := _y("L3")
 	_floor_except(L3_CHAMBER, y, [Rect2i(7, 2, 2, 2)])
 	_ceiling_except(L3_CHAMBER, y + 8.0, [])
-	_wall_z(7, 0, 8, y, "wall_4x4_concrete", [])
+	_wall_z(7, 0, 8, y, "wall_4x4_concrete", [3])
+	_door_z(7, 3, y)
 	# Two-storey chamber: a ring of catwalk above, a cradle in the middle, hazard everywhere.
 	for side in [0, 1]:
 		for i in 4:
