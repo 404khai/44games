@@ -209,6 +209,7 @@ func interrupt() -> void:
 		_begin_retract()
 		return
 	_clear_telegraph()
+	_model(&"retract")
 	_set_phase(Phase.RETRACT)
 	_timer = retract_seconds * 0.5
 	if bundle:
@@ -404,7 +405,6 @@ func _begin_retract() -> void:
 	_clear_telegraph()
 	_set_phase(Phase.RETRACT)
 	_model(&"retract")
-	_model(&"retract")
 
 
 # --- contact ----------------------------------------------------------------------------------
@@ -554,6 +554,7 @@ func _ground(point: Vector3) -> void:
 	grounded.emit(point)
 	_spawn(VFX.Surface.CONCRETE, point)
 	_play(&"tech.tendril.ground", point)
+	_model(&"retract")
 	_set_phase(Phase.RETRACT)
 	_timer = retract_seconds * 0.4
 
@@ -573,6 +574,7 @@ func _refuse_at(zone: Node, point: Vector3, reason: int) -> void:
 	# The refusal is loud: a cold cyan flare on the shell and a dead servo.
 	_discharge(point, (_origin() - point).normalized(), null, false, VFX.CYAN)
 	_play(&"tech.tendril.dry", point)
+	_model(&"retract")
 	_set_phase(Phase.RETRACT)
 	_timer = retract_seconds * 0.4
 

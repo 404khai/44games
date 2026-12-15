@@ -30,7 +30,8 @@ var kinks := 4
 var forks := 1
 ## Re-roll the kinks this many times a second (0 = rebuild the moment the path changes).
 var crackle_hz := 18.0
-## How often the ribbon is reswept at most, whatever the path is doing.
+## How often the ribbon is reswept at most, whatever the path is doing. The slower of this and
+## `crackle_hz` wins, so a lazy arc stays lazy.
 var mesh_hz := 30.0
 ## Fade of the whole strand (alpha on both materials), for retracts and afterimages.
 var fade := 1.0
@@ -85,7 +86,7 @@ func set_path(points: PackedVector3Array) -> void:
 	_points = points
 	_dirty = true
 	if crackle_hz <= 0.0 or _mesh_wait <= 0.0:
-		_mesh_wait = 1.0 / maxf(mesh_hz, 1.0)
+		_mesh_wait = _interval()
 		rebuild()
 
 
@@ -102,9 +103,15 @@ func _process(delta: float) -> void:
 	_mesh_wait = maxf(_mesh_wait - delta, 0.0)
 	if not _dirty or _mesh_wait > 0.0:
 		return
-	_mesh_wait = 1.0 / maxf(mesh_hz, 1.0)
+	_mesh_wait = _interval()
 	_dirty = false
 	rebuild()
+
+
+## Seconds between resweeps: the slower of the two clocks.
+func _interval() -> float:
+	var rate := mesh_hz if crackle_hz <= 0.0 else minf(crackle_hz, mesh_hz)
+	return 1.0 / maxf(rate, 1.0)
 
 
 ## Re-rolls the kinks along the current path. Cheap enough to run a few times a frame's worth of

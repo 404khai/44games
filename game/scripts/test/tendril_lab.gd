@@ -226,10 +226,16 @@ func _spawn_player() -> void:
 
 ## Called by the capture tool: point the runner at a station and fire, so the frames show the beat.
 func attack(target: StringName) -> bool:
+	var at: Vector3 = STATIONS.get(target, Vector3.ZERO)
+	return attack_point(at + Vector3.UP * 1.2)
+
+
+## Fire down an arbitrary line, for the cases with no body to aim at (a wire falling short of the
+## reach lands on nothing at all).
+func attack_point(at: Vector3) -> bool:
 	if player == null or tendril == null:
 		return false
-	var at: Vector3 = STATIONS.get(target, Vector3.ZERO)
 	var eye := player.global_position + Vector3.UP * 1.6
-	var dir := at + Vector3.UP * 1.2 - eye
+	var dir := at - eye
 	player.camera_rig.snap_to(atan2(-dir.x, -dir.z), atan2(dir.y, Vector2(dir.x, dir.z).length()))
 	return tendril.trigger()

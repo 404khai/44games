@@ -224,11 +224,11 @@ func _physics_process(_delta: float) -> void:
 	if tendriled:
 		_travel(&"tendril_fire")
 		return
-	if tendril_stowed and _is_still():
-		_travel(&"tendril_idle")
-		return
 	if c != null and c.is_crouching:
 		_travel(&"crouch")
+		return
+	if tendril_stowed and _is_still():
+		_travel(&"tendril_idle")
 		return
 	_travel(&"locomotion")
 
