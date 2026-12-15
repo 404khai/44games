@@ -4,7 +4,7 @@ The soundtrack is synthesised, not sampled. Every sound in `game/assets/audio/` 
 scripts in `scripts/audio/`, so the whole game's audio rebuilds from source in half a minute, and
 the mixer, the event catalogue and the level targets all come from the same catalogue file.
 
-- **133 events, 201 files, 24.5 MB** on disk (budget: 26 MB).
+- **139 events, 211 files, 25.1 MB** on disk (budget: 26 MB).
 - It reads as one product with the art: restrained, physical, high contrast, no cartoon sounds.
   Impacts are material (metal rings, concrete dusts, water swallows), weapons are machinery with
   real weight, and the music is industrial rhythm rather than melody.
@@ -49,6 +49,7 @@ scripts/audio/
   gen_ambience.py        island and facility beds, ambience one-shots
   gen_ui.py              menu, HUD, clearance, mission stings
   gen_music.py           the three pieces, arranged on one grid
+  gen_tech.py            the tech devices: the tendril lash's whine, launch, discharge and winch
   build_audio.py         orchestration: synthesise -> conform -> write -> manifest
   measure_audio.py       independent ffmpeg verification of the committed files
   make_contact_sheet.py  waveform and spectral evidence sheets

@@ -1376,6 +1376,91 @@ def dagger_clips():
     return out
 
 
+# --- the tendril lash ---------------------------------------------------------
+
+
+def tendril_clips():
+    """The right-forearm wire launcher: the outreach that opens the port, the live hold while the
+    wires are out, the recoil when they reel in, and the stowed idle the arm settles into.
+
+    The port itself is modelled geometry on the arm (`art/scripts/neuromancer/nm_tendrils.py`): the
+    open happens on the device, so what the clips own is the arm that presents it — wrist turned so
+    the muzzle points where he is looking, elbow level, weight on the back foot."""
+    out = []
+    stowed = with_(stand(), hips_yaw=4.0, spine_yaw=-3.0, shoulder_r=2.0)
+    set_hand(stowed, "R", (-0.286, -0.052, 1.058), (0.10, -0.34, -1.0), (1.0, 0.05, 0.18),
+             grip=0.22, thumb=0.22)
+
+    # outreach: hand forward, palm down, so the port's face points down the line of the arm
+    reach = with_(stand(), hips_z=-0.072, hips_y=-0.030, hips_pitch=1.0, hips_yaw=-15.0,
+                  spine_pitch=6.0, spine_yaw=13.0, chest_pitch=2.0, chest_yaw=7.0,
+                  neck_pitch=-6.0, neck_yaw=-4.0, head_pitch=-2.0, head_yaw=-3.0,
+                  shoulder_r=-12.0)
+    set_feet(reach, "L", 0.184, -0.132, yaw=23.0)
+    set_feet(reach, "R", -0.166, 0.088, yaw=-15.0)
+    set_hand(reach, "R", (-0.246, -0.452, 1.196), (0.02, -1.0, -0.14), (0.12, 0.16, -1.0),
+             grip=0.14, thumb=0.18)
+    set_hand(reach, "L", (0.214, -0.196, 1.118), (0.46, -0.62, -0.62), (-1.0, 0.0, 0.18),
+             grip=0.5, thumb=0.38)
+
+    # the coil before the shot: elbow drawn back, shoulder loaded
+    coil = with_(reach, hips_y=0.026, hips_z=-0.098, hips_pitch=-3.0, spine_pitch=-1.0,
+                 chest_pitch=-4.0, neck_pitch=3.0, head_pitch=3.0, shoulder_r=-18.0)
+    set_hand(coil, "R", (-0.232, -0.286, 1.312), (0.14, -0.92, 0.34), (0.10, 0.10, -1.0),
+             grip=0.16, thumb=0.2)
+    out.append(keys_clip("Neuromancer_Tendril_React", 20,
+                         [(0.0, stowed), (0.42, coil, "in"), (0.62, coil, "smooth"),
+                          (1.0, reach, "out")],
+                         tag="tendril", events=[(6, "tendril_port"), (19, "tendril_fire")]))
+
+    def live(t):
+        st = dict(reach)
+        tremor = math.sin(2.0 * math.pi * t * 3.0)
+        breathe = math.sin(2.0 * math.pi * t)
+        st["hips_z"] += 0.004 * breathe
+        st["spine_pitch"] += 0.8 * breathe
+        st["hrz"] += 0.006 * tremor
+        st["hry"] += 0.008 * breathe
+        st["hrx"] += 0.004 * math.sin(2.0 * math.pi * t * 2.0 + 1.1)
+        st["head_pitch"] += 0.7 * tremor
+        st["head_yaw"] += 0.9 * breathe
+        st["shoulder_r"] += 0.8 * tremor
+        return st
+
+    out.append(Clip("Neuromancer_Tendril_Fire", 60, loop=True, tag="tendril", fn=live))
+
+    # recoil: the current throws the arm back before the wires are home
+    recoil = with_(reach, hips_y=0.062, hips_z=-0.126, hips_pitch=-7.0, spine_pitch=-11.0,
+                   chest_pitch=-6.0, neck_pitch=9.0, head_pitch=9.0, head_yaw=-5.0,
+                   shoulder_r=-6.0)
+    set_feet(recoil, "L", 0.196, -0.086, pitch=-9.0, yaw=26.0)
+    set_feet(recoil, "R", -0.178, 0.116, pitch=5.0, yaw=-18.0)
+    set_hand(recoil, "R", (-0.318, -0.212, 1.294), (-0.34, -0.60, 0.62), (1.0, 0.0, 0.25),
+             grip=0.18, thumb=0.22)
+    set_hand(recoil, "L", (0.238, -0.128, 1.196), (0.42, -0.50, -0.72), (-1.0, 0.0, 0.2),
+             grip=0.45, thumb=0.35)
+    out.append(keys_clip("Neuromancer_Tendril_Retract", 24,
+                         [(0.0, reach), (0.18, recoil, "snap"), (0.42, recoil, "smooth"),
+                          (1.0, stowed, "smooth")],
+                         tag="tendril", events=[(2, "tendril_retract"), (21, "tendril_stow")]))
+
+    def stow_idle(t):
+        st = dict(stowed)
+        breathe = math.sin(2.0 * math.pi * t)
+        shift = math.sin(2.0 * math.pi * t + 0.7)
+        st["hips_z"] += 0.005 * breathe
+        st["spine_pitch"] += 1.0 * breathe
+        st["chest_pitch"] += 0.5 * breathe
+        st["neck_pitch"] += -0.6 * breathe
+        st["head_yaw"] += 1.4 * shift
+        st["hrz"] += 0.005 * breathe
+        st["hlz"] += 0.004 * shift
+        return st
+
+    out.append(Clip("Neuromancer_Tendril_Idle", 96, loop=True, tag="tendril", fn=stow_idle))
+    return out
+
+
 # --- reactions ----------------------------------------------------------------
 
 
@@ -1554,6 +1639,7 @@ def all_clips():
         "traversal": traversal_clips(),
         "devices": deck_clips() + tablet_clips(),
         "hacks": sight_clips() + cloak_clips(),
+        "tendril": tendril_clips(),
         "combat": dagger_clips(),
         "reactions": reaction_clips(),
     }

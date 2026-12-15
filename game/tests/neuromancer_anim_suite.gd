@@ -66,6 +66,7 @@ func run(check: Callable) -> void:
 			&"parameters/conditions/dagger_draw", &"parameters/conditions/dagger_stow",
 			&"parameters/conditions/cyber_sight", &"parameters/conditions/cyberdeck",
 			&"parameters/conditions/tablet", &"parameters/conditions/cloak",
+			&"parameters/conditions/tendril",
 			&"parameters/melee/variant/transition_request"]:
 		check.call(tree_node.get(path_param) != null, "tree exposes %s" % path_param)
 
@@ -164,6 +165,46 @@ func run(check: Callable) -> void:
 	model.lower_guard()
 	for i in 4:
 		await tree.physics_frame
+
+	# --- the tendril lash: clips, events and the device on the right forearm ---
+	for clip: StringName in [&"Neuromancer_Tendril_React", &"Neuromancer_Tendril_Fire",
+			&"Neuromancer_Tendril_Retract", &"Neuromancer_Tendril_Idle"]:
+		check.call(lib.get_animation(clip) != null, "tendril clip %s exists" % clip)
+	for event: StringName in [&"tendril_port", &"tendril_fire", &"tendril_retract",
+			&"tendril_stow"]:
+		var found := false
+		for entry: Dictionary in manifest:
+			for pair: Array in entry.get("events", []):
+				if StringName(pair[1]) == event:
+					found = true
+		check.call(found, "a tendril clip carries the %s event" % event)
+	model.decked = false
+	model.lower_guard()
+	model.dagger_drawn = false
+	check.call(model.tendril_react(), "the react clip plays on demand")
+	check.call(model.is_busy(), "the react is a one-shot, so the arm is committed")
+	# the react ends in the live hold on its own: the device is armed, so that is the base state
+	for i in 90:
+		await tree.process_frame
+		await tree.physics_frame
+		if not model.is_busy():
+			break
+	# the base state is travelled to on the frame the clip finishes, so give the transition a beat
+	for i in 3:
+		await tree.process_frame
+		await tree.physics_frame
+	# The react hands control back, and the base state then decides where the arm goes: the live
+	# hold while the device is armed, locomotion otherwise. Both are correct here; what must never
+	# happen is the one-shot wedging the model.
+	check.call(not model.is_busy(), "the react hands control back (got %s)"
+			% model.current_state())
+	check.call(model.tendril_fire() and not model.is_busy(),
+			"the live hold is a held state, not a busy one-shot")
+	check.call(model.tendril_retract(), "the retract plays as the wires reel in")
+	check.call(model.is_busy(), "the retract is a one-shot that hands control back")
+	model.end_tendril()
+	var port := model.get("tendril") as TendrilBundle
+	check.call(port != null and port.available(), "the port asset mounts on the runner")
 
 	model.queue_free()
 	await tree.process_frame

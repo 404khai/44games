@@ -263,7 +263,7 @@ func _build_facility() -> void:
 				_material(HAZARD if i % 2 == 0 else Color("#0A0B0D"), 0.5))
 	_part(root, Vector3(1.4, 20, 1.4), Vector3(19, 24, 12), concrete)
 	_part(root, Vector3(6.0, 8.0, 0.6), Vector3(19, 21, 12), _material(ORANGE, 0.45))
-	var beacon := _part(root, Vector3(1.4, 1.4, 1.4), Vector3(19, 34.6, 12), _glow(ACID, 8.0))
+	var beacon := _part(root, Vector3(1.4, 1.4, 1.4), Vector3(19, 34.6, 12), _glow(ACID, 2.6))  # the drop beacon: bright, but its colour has to survive AgX
 	var landing_light := OmniLight3D.new()
 	landing_light.position = Vector3(19, 33.0, 12)
 	landing_light.light_color = ACID
@@ -331,7 +331,7 @@ func _build_landmarks() -> void:
 	needle.position = Vector3(-120.0, 0.0, 180.0)
 	add_child(needle)
 	_part(needle, Vector3(1.6, 74, 1.6), Vector3(0, 33, 0), _material(HULL_WHITE, 0.7))
-	_part(needle, Vector3(4.2, 1.6, 4.2), Vector3(0, 66, 0), _glow(ORANGE, 3.0))
+	_part(needle, Vector3(4.2, 1.6, 4.2), Vector3(0, 66, 0), _glow(ORANGE, 2.4))
 
 
 func _part(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:

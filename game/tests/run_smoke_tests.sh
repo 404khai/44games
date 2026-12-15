@@ -46,6 +46,7 @@ step mission gate res://tests/mission_test.tscn
 step flow gate res://tests/flow_test.tscn
 step audio gate res://tests/audio_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+step tendril gate res://tests/tendril_smoke.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^movement checks:|^MOVEMENT" "$LOG_DIR/movement.log"
@@ -57,5 +58,6 @@ grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 grep -E "^  FAIL|^checks:|^FLOW TESTS" "$LOG_DIR/flow.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
 grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
+grep -E "^  FAIL|^checks:|^TENDRIL SMOKE" "$LOG_DIR/tendril.log"
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"
 exit $status

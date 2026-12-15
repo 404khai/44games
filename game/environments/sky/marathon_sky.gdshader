@@ -200,9 +200,11 @@ void sky() {
 		float coverage = clamp(planet_radius, 0.0, 1.0);
 		vec3 normal = normalize(tangent * plane.x + bitangent * plane.y
 				+ centre * sqrt(max(1.0 - coverage * coverage, 0.0)));
-		// Bands run along the planet's own latitude: tilt the pole away from the view axis.
+		// Bands run along the planet's own latitude, so its pole has to lie in the disc's plane and only
+		// lean out of it by the tilt: a pole near the view axis gets contours concentric with the disc,
+		// which reads as a soap bubble, not a gas giant.
 		float tilt = radians(planet_band_tilt_deg);
-		vec3 pole = normalize(centre * cos(tilt) + tangent * sin(tilt));
+		vec3 pole = normalize(bitangent * cos(tilt) + centre * sin(tilt));
 		float latitude = dot(normal, pole);
 		float longitude = atan(dot(normal, cross(pole, bitangent)), dot(normal, cross(pole, tangent)));
 		float turbulence = fbm(vec2(latitude * 6.0, longitude * 1.6), 3) - 0.5;
@@ -258,7 +260,8 @@ void sky() {
 		float lambert = dot(normal, LIGHT0_DIRECTION);
 		float lit = smoothstep(-moon_terminator_softness, moon_terminator_softness + 0.1, lambert);
 		float disc = 1.0 - smoothstep(0.94, 1.0, moon_radius);
-		sky = mix(sky, surface * lit, disc);
+		// A moon on the far side of the key is a dark limb, never a hole punched in the sky.
+		sky = mix(sky, surface * (0.10 + 0.90 * lit), disc);
 	}
 
 	// --- the sun ----------------------------------------------------------------------------------
