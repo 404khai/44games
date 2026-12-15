@@ -219,18 +219,20 @@ def clearance_panel():
 
 
 def weapon_panel(code, name, accent, hazard_band=True):
+    """Painted white munition panel with ink stencils (reads at 20 m, like the rifle reference)."""
     W, H = 512, 128
-    img = Image.new("RGB", (W, H), (28, 30, 33))
+    img = Image.new("RGB", (W, H), PLATE)
     d = ImageDraw.Draw(img)
-    lfit(d, (14, 40), code, "d", 62, 140, BONE, tracking=2)
-    lfit(d, (14, 78), name, "d", 38, 140, accent, tracking=2)
-    lfit(d, (176, 40), "WARDEN ARM.", "m", 18, 190, BONE, tracking=1)
-    lfit(d, (176, 66), "TNSN SPEC BAND", "m", 18, 190, (142, 148, 153), tracking=1)
-    lfit(d, (176, 92), "GH-C13K-ET982-550", "m", 16, 190, (142, 148, 153), tracking=1)
-    d.rectangle([382, 24, 388, 104], fill=accent)
-    gate(d, 420, 64, 54, BONE, 50)
+    lfit(d, (14, 38), code, "d", 66, 150, INK, tracking=2)
+    lfit(d, (14, 80), name, "d", 40, 150, accent, tracking=2)
+    lfit(d, (176, 38), "WARDEN ARM.", "m", 18, 190, INK, tracking=1)
+    lfit(d, (176, 64), "TNSN SPEC BAND", "m", 18, 190, (70, 76, 82), tracking=1)
+    lfit(d, (176, 90), "GH-C13K-ET982-550", "m", 16, 190, (70, 76, 82), tracking=1)
+    d.rectangle([382, 22, 390, 106], fill=accent)
+    gate(d, 424, 64, 58, INK, 54)
     if hazard_band:
-        hazard(d, (452, 20, 508, 108), 8, INK, (255, 210, 31))
+        hazard(d, (452, 20, 512, 108), 8, INK, (255, 210, 31))
+    d.rectangle([0, 0, W - 1, H - 1], outline=(24, 26, 29), width=3)
     return img
 
 

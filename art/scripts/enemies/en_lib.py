@@ -67,7 +67,10 @@ def decal_material(arch):
     b.inputs["Roughness"].default_value = 0.44
     b.inputs["Metallic"].default_value = 0.0
     path = os.path.join(TEX, "enemy_%s_decal.png" % arch)
-    img = bpy.data.images.get(os.path.basename(path)) or bpy.data.images.load(path, check_existing=True)
+    old = bpy.data.images.get(os.path.basename(path))
+    if old:
+        bpy.data.images.remove(old)
+    img = bpy.data.images.load(path, check_existing=False)
     for n in list(nt.nodes):
         if n.type == 'TEX_IMAGE':
             nt.nodes.remove(n)

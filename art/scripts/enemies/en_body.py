@@ -13,14 +13,14 @@ R = math.radians
 
 # ------------------------------------------------------------------ params ---
 P = {
-    'scout': dict(cw=0.132, cd=0.094, ww=0.092, wd=0.072, pw=0.104, th=0.044, td=0.047,
-                  sh=0.038, sd=0.043, aw=0.041, fw=0.039, hw=0.075, hd=0.083, hz=1.930,
+    'scout': dict(cw=0.140, cd=0.106, ww=0.098, wd=0.080, pw=0.104, th=0.044, td=0.047,
+                  sh=0.038, sd=0.043, aw=0.047, fw=0.044, hw=0.079, hd=0.087, hz=1.930,
                   pwx=0.052, pwy=0.092, pwz=0.068, boot=0.050, collar=0.042, neck_r=0.040),
     'gunner': dict(cw=0.216, cd=0.152, ww=0.170, wd=0.126, pw=0.176, th=0.076, td=0.082,
                    sh=0.070, sd=0.076, aw=0.068, fw=0.064, hw=0.106, hd=0.108, hz=1.890,
                    pwx=0.090, pwy=0.166, pwz=0.132, boot=0.062, collar=0.066, neck_r=0.056),
-    'marksman': dict(cw=0.146, cd=0.104, ww=0.102, wd=0.082, pw=0.110, th=0.048, td=0.051,
-                     sh=0.041, sd=0.046, aw=0.043, fw=0.041, hw=0.071, hd=0.097, hz=1.895,
+    'marksman': dict(cw=0.152, cd=0.114, ww=0.108, wd=0.088, pw=0.110, th=0.048, td=0.051,
+                     sh=0.041, sd=0.046, aw=0.049, fw=0.046, hw=0.075, hd=0.101, hz=1.895,
                      pwx=0.058, pwy=0.104, pwz=0.080, boot=0.052, collar=0.046, neck_r=0.041),
     'id_officer': dict(cw=0.176, cd=0.124, ww=0.124, wd=0.096, pw=0.134, th=0.055, td=0.059,
                        sh=0.049, sd=0.054, aw=0.050, fw=0.047, hw=0.087, hd=0.097, hz=1.935,
@@ -197,15 +197,20 @@ def build(arch):
     for sgn, side in ((1, 'L'), (-1, 'R')):
         k.bolt("Bolt_Chest_%s" % side, "Chest", (sgn * cw * 0.92, -cd * 0.74, 1.428))
         k.bolt("Bolt_ChestB_%s" % side, "Chest", (sgn * cw * 0.92, -cd * 0.74, 1.286))
+    k.box("Damage_Patch", "EN_Gunmetal", "Chest", (-cw * 0.72, -cd * 1.10, 1.372),
+          (0.062, 0.020, 0.052), (0, 0, 12), bevel=0.002)
+    k.box("Damage_Lip", "EN_Plate_Orange", "Chest", (-cw * 0.72, -cd * 1.115, 1.404),
+          (0.066, 0.012, 0.008), (0, 0, 12), bevel=0.001)
     k.crack("Crack_Chest", "Chest",
             [(-cw * 0.86, -cd * 1.11, 1.414), (-cw * 0.62, -cd * 1.12, 1.380),
              (-cw * 0.74, -cd * 1.12, 1.340), (-cw * 0.56, -cd * 1.11, 1.304)],
-            w=0.0055, facing='front')
+            w=0.009, facing='front', depth=0.004)
 
     # collar / trapezius yoke: carries the shoulders up to the neck
     k.loft("Gorget", "EN_Plate_White", "UpperChest",
-           [(1.448, 2 * cw * 0.94, 2 * cd * 0.90), (1.532, 2 * cw * 0.74, 2 * cd * 0.72),
-            (1.606, 2 * cw * 0.46, 2 * cd * 0.54)], bevel=0.006, ch=0.34)
+           [(1.448, 2 * cw * 0.94, 2 * cd * 0.90), (1.536, 2 * cw * 0.78, 2 * cd * 0.76),
+            (1.612, 2 * cw * 0.56, 2 * cd * 0.62), (1.660, 2 * cw * 0.44, 2 * cd * 0.50)],
+           bevel=0.006, ch=0.34)
     for sgn, side in ((1, 'L'), (-1, 'R')):
         k.seg("Yoke_%s" % side, "EN_Plate_White", "UpperChest",
               (sgn * 0.115, 0.002, 1.512), (sgn * 0.232, 0.002, 1.542),
@@ -290,11 +295,17 @@ def build(arch):
         k.bolt("Bolt_Crown_L", "Head", (hw * 0.52, -hd * 0.26, hz - 0.002))
         k.bolt("Bolt_Crown_R", "Head", (-hw * 0.52, -hd * 0.26, hz - 0.002))
     elif arch == 'marksman':
-        k.box("Cowl", "EN_Plate_White", "Head", (0, -hd * 0.54, 1.810),
-              (2 * hw * 1.04, 0.140, 0.042), (-9, 0, 0), bevel=0.004)
+        k.box("Cowl", "EN_Plate_White", "Head", (0, -hd * 0.48, 1.818),
+              (2 * hw * 1.06, 0.230, 0.044), (-7, 0, 0), bevel=0.004)
+        k.box("Cowl_Ridge", "EN_Plate_Orange", "Head", (0, -hd * 0.96, 1.826),
+              (0.016, 0.026, 0.030), (-7, 0, 0), bevel=0.002)
+        k.box("Back_Spar", "EN_Gunmetal", "Chest", (0, cd * 1.10, 1.560),
+              (0.036, 0.030, 0.230), (12, 0, 0), bevel=0.003)
+        k.box("Back_Spar_Fin", "EN_Plate_White", "Chest", (0, cd * 1.24, 1.660),
+              (0.020, 0.110, 0.070), (12, 0, 0), bevel=0.003)
         k.cyl("Rangefinder", "EN_Gunmetal", "Head", 0.015, 0.066,
               (hw * 1.06, -hd * 0.24, 1.760), (0, 90, 0))
-        k.cyl("Rangefinder_Lens", "EN_Sensor", "Head", 0.010, 0.008,
+        k.cyl("Rangefinder_Lens", "EN_Metal", "Head", 0.010, 0.008,
               (hw * 1.06 + 0.034, -hd * 0.24, 1.760), (0, 90, 0))
         k.box("Crown_Spine", "EN_Plate_Orange", "Head", (0, hd * 0.14, hz - 0.012),
               (0.014, 2 * hd * 0.76, 0.016), bevel=0.002)
@@ -317,10 +328,11 @@ def build(arch):
         k.ball("Shoulder_Ball_%s" % side, "EN_Frame", B + 'UpperArm', aw * 1.16, tuple(shj))
         k.seg("UpperArm_%s" % side, "EN_Frame", B + 'UpperArm',
               (sgn * 0.204, 0, 1.545), (sgn * 0.504, 0, 1.545), aw * 1.02, aw * 0.90)
+        sa = max(aw * 1.46, 0.068)
         k.loft("UpperArm_Sleeve_%s" % side, "EN_Plate_White", B + 'UpperArm',
-               [(sgn * 0.238, 2 * aw * 1.42, 2 * aw * 1.48, 0, 1.545),
-                (sgn * 0.330, 2 * aw * 1.46, 2 * aw * 1.52, 0, 1.545),
-                (sgn * 0.462, 2 * aw * 1.30, 2 * aw * 1.36, 0, 1.545)], axis='X', bevel=0.004, ch=0.34)
+               [(sgn * 0.238, 2 * sa * 0.98, 2 * sa * 1.02, 0, 1.545),
+                (sgn * 0.330, 2 * sa * 1.00, 2 * sa * 1.04, 0, 1.545),
+                (sgn * 0.462, 2 * sa * 0.90, 2 * sa * 0.94, 0, 1.545)], axis='X', bevel=0.004, ch=0.34)
         k.loft("UpperArm_Band_%s" % side, "EN_Plate_Orange", B + 'UpperArm',
                [(sgn * 0.232, 2 * aw * 1.50, 2 * aw * 1.56, 0, 1.545),
                 (sgn * 0.258, 2 * aw * 1.50, 2 * aw * 1.56, 0, 1.545)], axis='X', bevel=0.002, ch=0.34)
@@ -344,10 +356,11 @@ def build(arch):
               (sgn * 0.60, 0, 1.545), aw * 1.08, fw * 0.98, 0.058)
         k.seg("Forearm_%s" % side, "EN_Frame", B + 'LowerArm',
               (sgn * 0.514, 0, 1.545), (sgn * 0.744, 0, 1.545), fw * 1.04, fw * 0.86)
+        sf = max(fw * 1.44, 0.062)
         k.loft("Forearm_Sleeve_%s" % side, "EN_Plate_White", B + 'LowerArm',
-               [(sgn * 0.552, 2 * fw * 1.42, 2 * fw * 1.48, 0, 1.545),
-                (sgn * 0.640, 2 * fw * 1.44, 2 * fw * 1.50, 0, 1.545),
-                (sgn * 0.706, 2 * fw * 1.28, 2 * fw * 1.34, 0, 1.545)], axis='X', bevel=0.004, ch=0.34)
+               [(sgn * 0.552, 2 * sf * 0.99, 2 * sf * 1.03, 0, 1.545),
+                (sgn * 0.640, 2 * sf * 1.00, 2 * sf * 1.05, 0, 1.545),
+                (sgn * 0.706, 2 * sf * 0.90, 2 * sf * 0.94, 0, 1.545)], axis='X', bevel=0.004, ch=0.34)
         k.loft("Wrist_Cuff_%s" % side, "EN_Plate_Orange", B + 'LowerArm',
                [(sgn * 0.706, 2 * fw * 1.34, 2 * fw * 1.40, 0, 1.545),
                 (sgn * 0.730, 2 * fw * 1.34, 2 * fw * 1.40, 0, 1.545)], axis='X', bevel=0.002, ch=0.34)
@@ -368,15 +381,22 @@ def build(arch):
         k.seg("Thigh_%s" % side, "EN_Frame", B + 'UpperLeg',
               (sgn * 0.132, 0, 0.986), (sgn * 0.146, 0, 0.592), th * 1.04, th * 0.74)
         k.loft("Thigh_Sleeve_%s" % side, "EN_Plate_White", B + 'UpperLeg',
-               [(0.676, 2 * th * 1.38, 2 * td * 1.42, sgn * 0.146, 0.002),
-                (0.800, 2 * th * 1.44, 2 * td * 1.48, sgn * 0.146, 0.002),
-                (0.912, 2 * th * 1.40, 2 * td * 1.44, sgn * 0.140, 0.002)],
+               [(0.646, 2 * th * 1.30, 2 * td * 1.34, sgn * 0.147, 0.002),
+                (0.730, 2 * th * 1.40, 2 * td * 1.44, sgn * 0.146, 0.002),
+                (0.820, 2 * th * 1.44, 2 * td * 1.48, sgn * 0.146, 0.002),
+                (0.916, 2 * th * 1.38, 2 * td * 1.42, sgn * 0.140, 0.002)],
                bevel=0.005, ch=0.34)
         k.decal("Thigh_Decal_%s" % side, B + 'UpperLeg', "thigh",
                 (sgn * 0.146, -td * 1.46 - 0.002, 0.812), (0.082, 0.082))
         k.crack("Crack_Thigh_%s" % side, B + 'UpperLeg',
                 [(sgn * 0.146 - 0.024, -td * 1.47, 0.902), (sgn * 0.146 + 0.012, -td * 1.47, 0.872),
-                 (sgn * 0.146 - 0.004, -td * 1.47, 0.840)], w=0.005, facing='front')
+                 (sgn * 0.146 - 0.004, -td * 1.47, 0.840)], w=0.008, facing='front', depth=0.004)
+        k.box("Chip_Thigh_%s" % side, "EN_Gunmetal", B + 'UpperLeg',
+              (sgn * (0.146 + th * 1.20), -td * 0.90, 0.740), (0.030, 0.026, 0.034),
+              (0, 0, sgn * 18), bevel=0.001)
+        k.box("Chip_Shin_%s" % side, "EN_Gunmetal", B + 'LowerLeg',
+              (sgn * (0.152 + sh * 1.20), -sd * 0.60, 0.330), (0.026, 0.022, 0.030),
+              (0, 0, sgn * -14), bevel=0.001)
         k.ball("Knee_Ball_%s" % side, "EN_Frame", B + 'LowerLeg', th * 0.92, tuple(knj))
         k.cup("Knee_Cup_%s" % side, "EN_Frame", B + 'LowerLeg', knj,
               (sgn * 0.150, 0, 0.48), sh * 1.34, sh * 1.02, 0.070)
@@ -385,9 +405,10 @@ def build(arch):
         k.box("Knee_Cap_%s" % side, "EN_Plate_White", B + 'LowerLeg',
               (sgn * 0.148, -sd * 0.86, 0.586), (2 * sh * 1.20, sd * 1.24, 0.076), bevel=0.006)
         k.loft("Shin_Sleeve_%s" % side, "EN_Plate_White", B + 'LowerLeg',
-               [(0.276, 2 * sh * 1.36, 2 * sd * 1.40, sgn * 0.155, 0.002),
-                (0.400, 2 * sh * 1.44, 2 * sd * 1.48, sgn * 0.152, 0.004),
-                (0.548, 2 * sh * 1.34, 2 * sd * 1.38, sgn * 0.150, 0.002)],
+               [(0.262, 2 * sh * 1.30, 2 * sd * 1.34, sgn * 0.156, 0.002),
+                (0.360, 2 * sh * 1.42, 2 * sd * 1.46, sgn * 0.153, 0.004),
+                (0.470, 2 * sh * 1.44, 2 * sd * 1.48, sgn * 0.151, 0.003),
+                (0.578, 2 * sh * 1.30, 2 * sd * 1.34, sgn * 0.149, 0.002)],
                bevel=0.005, ch=0.34)
         k.hazard("Shin_Haz_%s" % side, B + 'LowerLeg',
                  (sgn * 0.152, -sd * 1.50, 0.322), 0.058, 0.013, 'front', 4)
@@ -441,23 +462,29 @@ def build(arch):
               (0.152, 0.026, 0.324), (10, 0, 0), bevel=0.004)
         k.box("Tabard_Band", "EN_Plate_Magenta", "Hips", (0, wd * 1.62, 0.690),
               (0.154, 0.012, 0.028), (10, 0, 0), bevel=0.002)
-        k.box("Mantle", "EN_Plate_White", "UpperChest", (0, 0.012, 1.582),
-              (0.392, 0.196, 0.032), bevel=0.006, taper=(0.94, 0.96))
-        k.box("Mantle_Edge", "EN_Plate_Magenta", "UpperChest", (0, 0.012, 1.564),
-              (0.394, 0.198, 0.012), bevel=0.003)
-        k.box("Marker_Pylon", "EN_Plate_Magenta", "UpperChest", (0.148, -0.032, 1.612),
-              (0.026, 0.082, 0.100), bevel=0.004)
-        k.box("Marker_Rim", "EN_Clearance", "UpperChest", (0.148, -0.032, 1.666),
-              (0.028, 0.086, 0.010), bevel=0.002)
-        k.decal("Marker_Panel", "UpperChest", "clearance", (0.148, -0.074, 1.612),
-                (0.074, 0.074))
-        k.box("Marker_Foot", "EN_Frame", "UpperChest", (0.148, -0.032, 1.556),
-              (0.042, 0.096, 0.022), bevel=0.003)
-        k.box("Chip_Bay", "EN_Frame", "Chest", (0, -wd * 1.06 - 0.022, 1.190),
-              (0.116, 0.034, 0.080), bevel=0.004)
-        chip(k, "Chip_Chest", "Chest", (0, -wd * 1.06 - 0.048, 1.190), 0.0)
-        k.box("Bay_Lip", "EN_Plate_Magenta", "Chest", (0, -wd * 1.06 - 0.052, 1.234),
-              (0.120, 0.012, 0.010), bevel=0.002)
+        k.box("Mantle", "EN_Plate_White", "UpperChest", (0, 0.012, 1.578),
+              (0.474, 0.212, 0.046), bevel=0.006, taper=(0.92, 0.94))
+        k.box("Mantle_Edge", "EN_Plate_Magenta", "UpperChest", (0, 0.012, 1.552),
+              (0.478, 0.216, 0.014), bevel=0.003)
+        for sgn in (1, -1):
+            k.box("Mantle_Wing_%d" % sgn, "EN_Plate_White", "UpperChest",
+                  (sgn * 0.246, 0.012, 1.566), (0.058, 0.196, 0.040), (0, 0, sgn * 8),
+                  bevel=0.004)
+        k.box("Marker_Post", "EN_Gunmetal", "UpperChest", (0.166, -0.020, 1.628),
+              (0.026, 0.036, 0.150), bevel=0.003)
+        k.box("Marker_Pylon", "EN_Plate_Magenta", "UpperChest", (0.166, -0.020, 1.726),
+              (0.026, 0.086, 0.108), bevel=0.004)
+        k.box("Marker_Rim", "EN_Clearance", "UpperChest", (0.166, -0.020, 1.782),
+              (0.030, 0.090, 0.012), bevel=0.002)
+        k.decal("Marker_Panel", "UpperChest", "clearance", (0.166, -0.064, 1.726),
+                (0.078, 0.078))
+        k.box("Marker_Bar", "EN_Clearance", "UpperChest", (0.166, -0.064, 1.790),
+              (0.034, 0.012, 0.014), bevel=0.002)
+        k.box("Chip_Bay", "EN_Frame", "Chest", (0, -wd * 1.10 - 0.020, 1.196),
+              (0.118, 0.036, 0.082), bevel=0.004)
+        chip(k, "Chip_Chest", "Chest", (0, -wd * 1.10 - 0.046, 1.196), 0.0)
+        k.box("Bay_Lip", "EN_Plate_Magenta", "Chest", (0, -wd * 1.10 - 0.052, 1.240),
+              (0.122, 0.012, 0.010), bevel=0.002)
         chip(k, "Chip_Belt", "Hips", (0.074, -wd * 1.16, 1.046), -62)
 
     return k.objs
@@ -468,8 +495,9 @@ def chip(k, name, bone, center, tilt=0.0):
     c = Vector(center)
     k.box(name + "_Frame", "EN_Frame", bone, tuple(c), (0.094, 0.014, 0.094),
           (tilt, 0, 0), bevel=0.003)
-    d = decal(name + "_Label", k.arch, bone, "chip", tuple(c * k.S),
-              (0.082 * k.S, 0.082 * k.S), 'front', tilt, 0.0022 * k.S)
+    d = decal(name + "_Label", k.arch, bone, "chip",
+              tuple((c + Vector((0, -0.0075, 0))) * k.S),
+              (0.084 * k.S, 0.084 * k.S), 'front', tilt, 0.0008 * k.S)
     k.objs.append(d)
     k.box(name + "_Gold", "EN_Gold", bone,
           tuple(c + Vector((0, -0.006, -0.040))), (0.074, 0.010, 0.014), (tilt, 0, 0),
