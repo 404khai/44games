@@ -217,8 +217,9 @@ def uplink_shell():
         w.box((0.06, 0.24, WALL_H), loc=(-SPAN / 2 + SPAN * (i + 1) / 4, 0, WALL_H / 2),
               material="HullDark", bevel=0.0)
     w.box((SPAN, 0.24, 0.1), loc=(0, 0, 1.2), material="StripCyan", bevel=0.0)
+    w.band(SPAN - 0.1, 0.84, 2.34, "Cobalt", 0.2)
     w.box((SPAN, 0.24, 0.16), loc=(0, 0, WALL_H - 0.08), material="SteelDark", bevel=0.004)
-    w.quad(3.0, 1.5, loc=(0.6, -0.11, 2.6), material=kit.decal("decal_uplink_mark.png", 1.2))
+    w.mark(3.4, 1.7, (0.4, 0.0, 2.62), kit.decal("decal_uplink_mark.png", 1.2), 0.2)
 
     win = kit.piece("uplink_window_8x4")
     win.box((SPAN, 0.2, 1.0), loc=(0, 0, 0.5), material="Hull", bevel=0.012)

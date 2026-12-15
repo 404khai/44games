@@ -37,6 +37,7 @@ PALETTE = {
     "SteelDark": ("#34383D", 0.45, 0.90),
     "Rebar": ("#7A4A2A", 0.70, 0.50),
     "Glass": ("#33474F", 0.07, 0.20),
+    "WindowLit": ("#FFC98A", 0.30, 0.00),
     "Paint": ("#B9BEB8", 0.60, 0.00),
     "Graphite": ("#1C1E21", 0.35, 0.30),
     "Void": ("#0A0B0D", 0.30, 0.00),
@@ -47,7 +48,7 @@ PALETTE = {
     "StripRed": ("#FF2A3D", 0.40, 0.00),
     "StripAcid": ("#C8FF1E", 0.40, 0.00),
 }
-EMISSIVE = {"StripCool": 3.5, "StripRed": 3.0, "StripAcid": 3.0}
+EMISSIVE = {"WindowLit": 2.2, "StripCool": 3.5, "StripRed": 3.0, "StripAcid": 3.0}
 
 kit = K.Kit("derelict", PALETTE, EMISSIVE)
 
@@ -123,7 +124,8 @@ def wall(name: str, damaged=False, solid=True):
             p.box((0.05, WALL_T + 0.02, WALL_H), loc=(x, 0, WALL_H / 2), material="ConcreteDark",
                   bevel=0.004)
         p.box((BAY, WALL_T + 0.02, 0.06), loc=(0, 0, 0.9), material="ConcreteDark", bevel=0.004)
-        p.mark(2.0, 1.0, (0.9, 0.0, 1.8), kit.decal("decal_floor_l07.png", 1.0), WALL_T)
+        p.band(BAY, 0.44, 1.06, "Acid", WALL_T, proud=0.03)
+        p.mark(3.0, 1.5, (0.9, 0.0, 1.9), kit.decal("decal_floor_l07.png", 1.0), WALL_T)
     else:
         # A blown-out wall: two piers, a spandrel and ragged material between them.
         for sx in (-1, 1):
@@ -143,9 +145,14 @@ def wall(name: str, damaged=False, solid=True):
     return p
 
 
-def window_wall():
-    """Curtain wall: the mullion grid survived, most of the glass did not."""
-    p = kit.piece("window_wall_6x3_3")
+def window_wall(lit: bool = False):
+    """Curtain wall: the mullion grid survived, most of the glass did not.
+
+    `lit` swaps the surviving panes for an emissive warmth, so a floor still has power when the
+    tower is seen at distance; the broken cells stay broken either way.
+    """
+    p = kit.piece("window_wall_6x3_3_lit" if lit else "window_wall_6x3_3")
+    pane = "WindowLit" if lit else "Glass"
     p.box((BAY, WALL_T, 0.55), loc=(0, 0, 0.275), material="Concrete", bevel=0.012)
     p.box((BAY, WALL_T, 0.55), loc=(0, 0, WALL_H - 0.275), material="Concrete", bevel=0.012)
     for sx in (-1, 1):
@@ -161,7 +168,7 @@ def window_wall():
             cz = 0.55 + glass_h * (r + 0.5)
             if (c, r) not in broken:
                 p.box((glass_w - 0.05, 0.03, glass_h - 0.05), loc=(cx, 0, cz),
-                      material="Glass", bevel=0.002)
+                      material=pane, bevel=0.002)
             else:
                 # Shards left in the frame plus a hazard mark on the spandrel.
                 for k in range(3):
@@ -424,6 +431,7 @@ def build():
     wall("wall_6x3_3")
     wall("wall_6x3_3_damaged", damaged=True)
     window_wall()
+    window_wall(lit=True)
     door_set()
     stairs()
     landing()

@@ -29,6 +29,16 @@ const FOG_TUNING := {
 		"volumetric_fog_length": 80.0},
 }
 
+## Grading per preset. The island presets lift shadow into pastel haze, which suits its own shots but
+## turns a 60 m kit into grey soup: an independent review asked for true blacks, saturated accents and
+## practicals that read at distance. Each entry scales the preset's ambient and adds a contrast and
+## saturation grade, leaving the preset's own sun, sky and fog colour alone.
+const GRADING := {
+	0: {"ambient": 0.55, "exposure": 1.0, "contrast": 1.14, "saturation": 1.2},
+	1: {"ambient": 0.45, "exposure": 1.08, "contrast": 1.18, "saturation": 1.22},
+	2: {"ambient": 0.62, "exposure": 1.0, "contrast": 1.1, "saturation": 1.16},
+}
+
 ## Which preset the level opens on.
 @export var start_preset := 0
 @export var spawn_player := true
@@ -165,6 +175,7 @@ func apply_preset(index: int) -> void:
 	add_child(lighting)
 	move_child(lighting, 0)
 	_tune_fog()
+	_grade()
 	if _hud:
 		_hud.set_lighting_name(preset.name)
 
@@ -181,6 +192,24 @@ func _tune_fog() -> void:
 		for key in table:
 			env.set(key, table[key])
 		world.environment = env
+		return
+
+
+## Crushes the preset's shadow lift and saturates its accents, so lit cells and painted bands read.
+func _grade() -> void:
+	var table: Dictionary = GRADING.get(preset_index, {})
+	if table.is_empty():
+		return
+	for node in find_children("*", "WorldEnvironment", true, false):
+		var world := node as WorldEnvironment
+		if world.environment == null:
+			continue
+		var env: Environment = world.environment
+		env.ambient_light_energy *= float(table.get("ambient", 1.0))
+		env.tonemap_exposure = float(table.get("exposure", 1.0))
+		env.adjustment_enabled = true
+		env.adjustment_contrast = float(table.get("contrast", 1.0))
+		env.adjustment_saturation = float(table.get("saturation", 1.0))
 		return
 
 

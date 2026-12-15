@@ -15,13 +15,13 @@ const VIEWS := {
 		"topside": [Vector3(22.5, 6.2, 6.0), Vector3(16.0, 4.0, 16.0), 70.0],
 	},
 	"derelict_tower": {
-		"hero": [Vector3(-11.0, 7.0, -11.0), Vector3(10.0, 6.0, 10.0), 60.0],
+		"hero": [Vector3(-14.0, 4.2, -15.0), Vector3(12.0, 7.0, 10.0), 58.0],
 		"deck": [Vector3(15.0, 2.4, 16.0), Vector3(6.0, 2.0, 4.0), 76.0],
 		"interior": [Vector3(14.0, 4.0, 10.0), Vector3(6.0, 3.8, 8.0), 78.0],
 		"roof": [Vector3(2.0, 13.4, 2.0), Vector3(12.0, 11.0, 12.0), 68.0],
 	},
 	"facility_tower": {
-		"hero": [Vector3(-10.0, 9.0, -10.0), Vector3(12.0, 5.0, 10.0), 60.0],
+		"hero": [Vector3(-15.0, 3.4, -16.0), Vector3(13.0, 7.0, 10.0), 58.0],
 		"deck": [Vector3(12.0, 2.0, 16.0), Vector3(8.0, 1.8, 4.0), 76.0],
 		"interior": [Vector3(5.0, 2.4, 13.6), Vector3(14.0, 2.6, 5.0), 80.0],
 		"upper": [Vector3(3.0, 7.0, 3.0), Vector3(14.0, 6.0, 12.0), 72.0],
@@ -29,7 +29,7 @@ const VIEWS := {
 		"spark_wide": [Vector3(4.0, 2.4, 16.0), Vector3(16.9, 1.6, 8.4), 68.0],
 	},
 	"future_structures": {
-		"hero": [Vector3(-16.0, 15.0, 40.0), Vector3(16.0, 6.0, 8.0), 52.0],
+		"hero": [Vector3(-19.0, 4.6, 42.0), Vector3(16.0, 8.0, 8.0), 54.0],
 		"deck": [Vector3(12.0, 2.2, 21.0), Vector3(12.0, 2.0, 6.0), 76.0],
 		"interior": [Vector3(13.0, 2.0, 14.0), Vector3(9.0, 1.8, 5.0), 80.0],
 		"sky": [Vector3(4.0, 7.0, 12.0), Vector3(28.0, 5.0, 4.0), 66.0],

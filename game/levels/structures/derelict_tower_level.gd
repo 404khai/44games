@@ -95,7 +95,10 @@ func _perimeter() -> void:
 			if f == 1 and i == 1:
 				front = "wall_6x3_3_damaged"
 			builder.place(front, builder.edge_xform(Vector2i(i, 0), 0, y))
-			builder.place("window_wall_6x3_3" if glazed else "wall_6x3_3",
+			var south := "window_wall_6x3_3"
+			if glazed and (f == 1 and i == 0 or f == 2 and i == 2):
+				south = "window_wall_6x3_3_lit"
+			builder.place(south if glazed else "wall_6x3_3",
 					builder.edge_xform(Vector2i(i, 2), 1, y))
 		for i in 3:
 			var flank := "window_wall_6x3_3" if glazed else "wall_6x3_3"

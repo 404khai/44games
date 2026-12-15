@@ -153,7 +153,7 @@ def cabin_wall(name: str, window: bool = False, door: bool = False, material="Ca
               bevel=0.006)
         p.box((0.20, 0.02, 0.10), loc=(0.92, -WALL_T / 2 - 0.06, 1.42), material="StripRed",
               bevel=0.004)
-        p.mark(0.62, 0.36, (-0.55, 0.0, 1.55), kit.decal("decal_pump_02.png", 1.2), WALL_T)
+        p.mark(1.3, 0.44, (0.0, 0.0, 2.30), kit.decal("decal_pump_02.png", 1.2), WALL_T)
     elif window:
         p.box((DECK, WALL_T, 0.85), loc=(0, 0, 0.425), material=material, bevel=0.008)
         p.box((DECK, WALL_T, CABIN_H - 2.05), loc=(0, 0, 2.05 + (CABIN_H - 2.05) / 2),
@@ -161,6 +161,8 @@ def cabin_wall(name: str, window: bool = False, door: bool = False, material="Ca
         for sx in (-1, 1):
             p.box((0.55, WALL_T, 1.20), loc=(sx * 1.72, 0, 1.45), material=material, bevel=0.008)
         p.box((3.0, 0.06, 1.20), loc=(0, 0, 1.45), material="Glass", bevel=0.004)
+        p.band(DECK - 0.02, 0.42, 0.30, "Orange", WALL_T)
+        p.band(DECK - 0.02, 0.34, 2.08, "Hazard", WALL_T, proud=0.05)
         for sx in (-1, 1):
             p.box((0.07, WALL_T + 0.04, 1.24), loc=(sx * 0.72, 0, 1.45), material="SteelDark",
                   bevel=0.004)
@@ -172,8 +174,12 @@ def cabin_wall(name: str, window: bool = False, door: bool = False, material="Ca
               bevel=0.004)
         p.box((0.05, WALL_T + 0.03, CABIN_H), loc=(0, 0, CABIN_H / 2), material="CabinDark",
               bevel=0.004)
-        p.mark(2.2, 0.28, (0.0, 0.0, 1.28), kit.decal("decal_seal_band_rust.png", 1.0), WALL_T)
-        p.mark(0.5, 0.5, (1.35, 0.0, 1.9), kit.decal("decal_pixel_glyph.png", 1.0), WALL_T)
+        # The platform's colour language at distance: a hazard-orange band between two rust
+        # seams, over a yellow kick line, so a cabin reads as a painted unit from the deck edge.
+        p.band(DECK - 0.02, 0.86, 0.96, "Orange", WALL_T)
+        p.band(DECK - 0.02, 0.14, 0.20, "Hazard", WALL_T, proud=0.05)
+        p.mark(2.4, 0.30, (0.0, 0.0, 1.86), kit.decal("decal_seal_band_rust.png", 1.0), WALL_T)
+        p.mark(0.7, 0.7, (1.55, 0.0, 1.98), kit.decal("decal_pixel_glyph.png", 1.0), WALL_T)
     p.box((DECK, WALL_T + 0.04, 0.10), loc=(0, 0, 0.05), material="RustDark", bevel=0.006)
     return p
 
