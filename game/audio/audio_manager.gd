@@ -23,6 +23,8 @@ const POOL_2D := 10
 const OCCLUSION_BUSES: Array[StringName] = [&"sfx", &"sfx_occluded_1", &"sfx_occluded_2",
 	&"sfx_occluded_3"]
 const OCCLUSION_QUERIES_PER_FRAME := 8
+## Vegetation surfaces a footstep can resolve to (docs/vegetation-interaction.md).
+const EVENT_VEG_SURFACES: Array[String] = ["grass", "leaf", "gravel", "water", "mud"]
 ## Reverb presets applied to the in-line reverb on the sfx and ambience buses. `wet` is the only
 ## thing that moves: dry always stays at 1.0, so a room adds space instead of taking the attack.
 const REVERB_ZONES := {
@@ -606,15 +608,26 @@ func play_impact(surface: StringName, position: Vector3) -> void:
 	play(StringName("impact.%s" % (key if known.has(key) else "concrete")), position)
 
 
+## Any runner or WARDEN footfall. `surface` may be any of the ground surfaces (concrete, metal,
+## soil) or a vegetation surface (grass, leaf, gravel, water, mud) resolved by `Vegetation`; an
+## unknown surface falls back to concrete, and an archetype with no file for that surface falls back
+## to the gunner's.
+##
+## `options["muffle"]` (0..1) routes the step to the first occluded bus: standing in tall grass pulls
+## the top off the step, which is the audible half of "vegetation hides you".
 func play_footstep(actor: StringName, surface: StringName, position: Vector3,
 		options: Dictionary = {}) -> void:
 	var key := String(surface)
-	if not ["concrete", "metal", "soil"].has(key):
+	if not (["concrete", "metal", "soil"] + EVENT_VEG_SURFACES).has(key):
 		key = "concrete"
 	var event := StringName("footstep.%s.%s" % [actor, key])
 	if not has_event(event):
 		event = StringName("footstep.gunner.%s" % key)
-	play(event, position, options)
+	var merged := options
+	if float(options.get("muffle", 0.0)) >= 0.5 and not options.has("bus"):
+		merged = options.duplicate()
+		merged["bus"] = "sfx_occluded_1"
+	play(event, position, merged)
 
 
 ## Low-health heartbeat: the HUD asks for it, the mixer owns the loop and its level.

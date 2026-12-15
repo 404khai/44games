@@ -42,6 +42,7 @@ GENERATORS = {
     "sword": gen_impacts,
     "footstep": gen_impacts,
     "movement": gen_impacts,
+    "contact": gen_impacts,
     "takedown": gen_impacts,
     "ambience": gen_ambience,
     "ui": gen_ui,
@@ -54,7 +55,8 @@ GENERATORS = {
 # ---------------------------------------------------------------------------------------------
 
 def _to_true_peak_ceiling(x: np.ndarray, ceiling: float, margin: float = 0.15) -> np.ndarray:
-    """Trim to the ceiling with a margin: 16-bit dither and Vorbis both add a tenth of a dB."""
+    """Trim to the ceiling with the family's margin: 16-bit dither and Vorbis both add a tenth of a
+    dB, and the most impulsive one-shots need a little more before ffmpeg agrees."""
     target = ceiling - margin
     tp = loudness.true_peak_db(x)
     if tp > target:
@@ -176,7 +178,7 @@ def match_variants(conformed: list[np.ndarray], family: spec.Family,
     """
     if len(conformed) < 2:
         return conformed
-    return [_to_true_peak_ceiling(x, family.peak_dbtp - (0.6 if ogg else 0.0))
+    return [_to_true_peak_ceiling(x, family.peak_dbtp - (0.6 if ogg else 0.0), family.peak_margin)
             for x in conformed]
 
 
@@ -283,14 +285,15 @@ def manifest(levels: dict, files: list[dict]) -> dict:
         "weapons": [w.id for w in spec.WEAPONS],
         "enemy_archetypes": list(spec.ENEMY_ARCHETYPES),
         "player_runners": list(spec.PLAYER_RUNNERS),
-        "footstep_surfaces": list(spec.FOOT_SURFACES),
+        "footstep_surfaces": list(spec.FOOT_SURFACES) + list(spec.VEG_SURFACES),
         "disk": {"files": len(files), "bytes": sum(f["bytes"] for f in files)},
     }
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", help="weapon|impact|footstep|movement|takedown|ambience|ui|music")
+    ap.add_argument("--only",
+                    help="weapon|impact|footstep|movement|contact|takedown|ambience|ui|music")
     ap.add_argument("--dry", action="store_true")
     args = ap.parse_args()
 

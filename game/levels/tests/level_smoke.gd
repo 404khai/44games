@@ -86,6 +86,13 @@ func _exterior_checks() -> void:
 		for species in ["pine_a", "pine_c", "grass_a", "reed_a", "shrub_a", "rock_a"]:
 			_check(int(veg.counts.get(species, 0)) > 0, "planted %s (%d)" % [species, veg.counts.get(species, 0)])
 	_check(veg != null and veg.build_msec > 0, "vegetation built")
+	if veg:
+		print("  planting: %d instances in %d ms (%s)" % [veg.total_instances(), veg.build_msec,
+			", ".join(veg.counts.keys().map(func(k: String) -> String:
+				return "%s %d" % [k, veg.counts[k]]))])
+		_check(Vegetation.covered_cells > 0,
+			"the stand registered %d cover cells for footsteps and stealth"
+			% Vegetation.covered_cells)
 	host.queue_free()
 	await get_tree().process_frame
 

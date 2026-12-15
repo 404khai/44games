@@ -914,6 +914,17 @@ func reset_movement_state() -> void:
 	state = &"idle"
 
 
+## How hidden the plants around the runner make them (0..1), and how loud they are being right now
+## (0..1). Both are read by `EnemyPerception` through these two method names, so perception does not
+## need to know that vegetation exists; a body with no such methods is simply always exposed.
+func stealth_concealment() -> float:
+	return Vegetation.concealment_at(global_position, is_crouching, get_horizontal_speed())
+
+
+func stealth_noise() -> float:
+	return Vegetation.noise_at(global_position, is_crouching, get_horizontal_speed())
+
+
 func get_horizontal_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
 

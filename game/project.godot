@@ -26,6 +26,7 @@ Game="*res://scripts/core/game_state.gd"
 Audio="*res://audio/audio_manager.gd"
 AudioBridge="*res://audio/audio_bridge.gd"
 DropUI="*res://scripts/ui/drop_ui_boot.gd"
+Vegetation="*res://scripts/vegetation/vegetation_field.gd"
 
 [display]
 

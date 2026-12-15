@@ -1,0 +1,162 @@
+## Per-frame capture of the grass lab: the runner walking, sprinting and crouching through the stand,
+## and the dropship's wash lying the stand down and letting it back up.
+##
+##   Godot --path game --resolution 1600x900 res://tools/grass_capture.tscn -- \
+##       --out /abs/dir [--only reel|stills] [--width 1600] [--height 900]
+##
+## Needs a real window (Xvfb plus lavapipe on a GPU-less machine), like tools/capture.gd. Each reel
+## is written as PNG frames into <out>/<name>/ for ffmpeg; every still as a single PNG. The tool
+## prints the mover buffer it saw at each capture, so the frames and the numbers come from one run.
+extends Node
+
+const LAB := "res://scenes/test/grass_lab.tscn"
+
+## Reels: where the runner starts, how it moves, how long to film, and where the camera sits.
+const REELS := [
+	{"name": "01_walk_through", "start": Vector3(0.0, 0.2, 6.4), "gait": "walk", "frames": 132,
+		"camera": Vector3(6.4, 1.9, 1.2), "look": Vector3(0.0, 0.7, 0.6), "fov": 46.0},
+	{"name": "02_sprint_through", "start": Vector3(0.0, 0.2, 7.0), "gait": "sprint", "frames": 120,
+		"camera": Vector3(6.8, 2.1, 1.6), "look": Vector3(0.0, 0.7, 0.4), "fov": 48.0},
+	{"name": "03_crouch_through", "start": Vector3(0.0, 0.2, 6.0), "gait": "crouch", "frames": 156,
+		"camera": Vector3(5.6, 1.15, 1.2), "look": Vector3(0.0, 0.35, 0.4), "fov": 42.0},
+	{"name": "04_wash_over", "start": Vector3(0.0, 0.2, 22.0), "gait": "still", "frames": 126,
+		"camera": Vector3(7.5, 3.0, 5.0), "look": Vector3(0.5, 0.5, 0.5), "fov": 52.0},
+]
+
+const STILLS := [
+	{"name": "10_stand_wide", "at": Vector3(8.5, 4.0, 12.0), "look": Vector3(0.0, 0.5, 1.0),
+		"fov": 48.0},
+	{"name": "11_parted_lane", "at": Vector3(5.2, 1.35, 1.4), "look": Vector3(0.2, 0.5, 1.2),
+		"fov": 44.0},
+	{"name": "12_parted_overhead", "at": Vector3(2.6, 5.2, 2.0), "look": Vector3(0.2, 0.0, 1.2),
+		"fov": 50.0},
+	{"name": "13_no_mover", "at": Vector3(5.2, 1.35, 1.4), "look": Vector3(0.2, 0.5, 1.2),
+		"fov": 44.0},
+]
+
+var lab: Node3D
+var camera: Camera3D
+var out_dir := "user://grass_capture"
+var _only := ""
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	out_dir = _arg(args, "--out", out_dir)
+	_only = _arg(args, "--only", "")
+	lab = (load(LAB) as PackedScene).instantiate()
+	add_child(lab)
+	for i in 30:
+		await get_tree().process_frame
+	if not args.has("--full-fog"):
+		# Software rasterisation (no GPU) spends most of a frame in volumetric fog. The proof is
+		# about blades parting, so the capture set runs with depth fog and no volumetric pass; the
+		# level itself is untouched.
+		for node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+			var env: Environment = (node as WorldEnvironment).environment
+			if env != null:
+				env.volumetric_fog_enabled = false
+				env.ssao_enabled = false
+	camera = Camera3D.new()
+	camera.name = "CaptureCamera"
+	camera.near = 0.05
+	camera.far = 400.0
+	add_child(camera)
+	camera.current = true
+	print("stand: %d clumps, %d materials, %d covered cells, built in %d ms"
+		% [int(lab.get(&"clump_count")), Vegetation.registered_materials,
+			Vegetation.covered_cells, int(lab.get(&"build_msec"))])
+	if _only != "stills":
+		await _reels()
+	if _only != "reel":
+		await _stills()
+	print("capture done: %s" % out_dir)
+	get_tree().quit(0)
+
+
+func _reels() -> void:
+	for reel: Dictionary in REELS:
+		var dir := "%s/%s" % [out_dir, reel["name"]]
+		DirAccess.make_dir_recursive_absolute(dir)
+		_place_camera(reel["camera"], reel["look"], float(reel.get("fov", 50.0)))
+		var start: Vector3 = reel["start"]
+		lab.call(&"place_runner", start, 0.0)
+		_set_gait(String(reel["gait"]))
+		for i in 8:
+			await get_tree().process_frame
+		var gait := String(reel["gait"])
+		if gait != "still":
+			Input.action_press(&"move_forward")
+		var shot := 0
+		for frame in int(reel["frames"]):
+			await get_tree().process_frame
+			if frame == 70 and String(reel["name"]).begins_with("04"):
+				_park_wash(1.4)
+			if frame % 6 == 0:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [dir, shot])
+				shot += 1
+		if gait != "still":
+			Input.action_release(&"move_forward")
+		_set_gait("walk")
+		_park_wash(5.5)
+		print("reel %s: %d frames, movers %d, buffer %.3f ms" % [reel["name"], shot,
+			Vegetation.mover_count, Vegetation.last_upload_msec])
+
+
+func _stills() -> void:
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	lab.call(&"place_runner", Vector3(1.6, 0.2, 3.4), 0.0)
+	for i in 12:
+		await get_tree().process_frame
+	# walk a short lane so the parting is real in the still
+	Input.action_press(&"move_forward")
+	for i in 40:
+		await get_tree().process_frame
+	Input.action_release(&"move_forward")
+	for shot: Dictionary in STILLS:
+		if String(shot["name"]).ends_with("no_mover"):
+			# the same view with nothing in it: the reference for "the blades are only parted
+			# because a body is there"
+			lab.call(&"place_runner", Vector3(0.0, 0.2, 30.0), 0.0)
+			for i in 40:
+				await get_tree().process_frame
+		_place_camera(shot["at"], shot["look"], float(shot["fov"]))
+		for i in 14:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var path := "%s/%s.png" % [out_dir, shot["name"]]
+		get_viewport().get_texture().get_image().save_png(path)
+		print("still %s (push beside runner %.3f m)" % [path,
+			Vegetation.sample_push_at(Vector3(lab.get(&"player").global_position.x + 0.6, 0.0,
+				lab.get(&"player").global_position.z)).length()])
+
+
+func _set_gait(gait: String) -> void:
+	match gait:
+		"sprint":
+			Input.action_press(&"sprint")
+		"crouch":
+			lab.call(&"toggle_crouch")
+		"walk", "still":
+			Input.action_release(&"sprint")
+			if bool(lab.get(&"player").is_crouching):
+				lab.call(&"toggle_crouch")
+
+
+func _park_wash(height: float) -> void:
+	var wash: Node3D = lab.get(&"wash") as Node3D
+	wash.global_position = Vector3(4.0, height, 1.0)
+
+
+func _place_camera(at: Vector3, look: Vector3, fov: float) -> void:
+	camera.fov = fov
+	camera.global_position = at
+	camera.look_at(look, Vector3.UP)
+
+
+func _arg(args: PackedStringArray, name: String, fallback: String) -> String:
+	for i in args.size():
+		if args[i] == name and i + 1 < args.size():
+			return args[i + 1]
+	return fallback

@@ -13,6 +13,11 @@
 ##   PauseMenu.resumed                               a UI back tick
 ##   every BaseButton (menu, pause, HUD)              ui.move on focus, ui.confirm on press
 ##
+## Vegetation (docs/vegetation-interaction.md): the surface resolver asks the `Vegetation` autoload
+## first, so a step in grass, leaf litter, gravel, a puddle or mud gets its own event; footsteps and
+## landings inside a stand also add contact ambience (grass brush, bush, branch, twig) and are routed
+## through a dulled bus, because the plants muffle the body that is hiding in them.
+##
 ## Hooks the combat, AI, VFX and mission threads call directly (documented in docs/audio-guide.md):
 ##
 ##   Audio.play_weapon_fire(&"rifle", muzzle_position, true)     enemy or distant shooter
@@ -31,6 +36,13 @@ const STRIDE_CROUCH := 0.72
 
 var player: ThirdPersonCharacter
 var director: SliceDirector
+
+## Surfaces the sole lands *through* rather than on: they take contact ambience as well as a step.
+const VEGETATION_SURFACES: Array[StringName] = [&"grass", &"leaf"]
+const CONTACT_CHANCE_GRASS := 0.55          # a coat brushing grass every other step, not every step
+const CONTACT_CHANCE_BUSH := 1.0
+const TWIG_CHANCE := 0.16                   # one dead twig in six steps through leaf litter
+const CONTACT_VOLUME_DB := -3.0
 
 var _stride_accum := 0.0
 var _state: StringName = &"idle"
@@ -209,16 +221,20 @@ func _on_landed(fall_speed: float) -> void:
 	var position := player.global_position
 	if fall_speed > 8.0:
 		Audio.play(&"movement.player.land_hard", position)
+	elif VEGETATION_SURFACES.has(_surface_under(position)):
+		# landing in a stand is its own event: no sole transient, the plants take the mass
+		Audio.play(&"movement.land_vegetation", position)
+		if Vegetation.cover_mask(position) & Vegetation.Cover.SHRUB:
+			Audio.play(&"contact.bush_heavy", position)
 	else:
 		Audio.play(StringName("movement.%s.land" % _runner_id()), position)
-	Audio.play_footstep(_runner_id(), _surface_under(position), position,
-		{"volume_db": -5.0, "no_occlusion": true})
+	_emit_footstep(-5.0, true)
 
 
 func _on_vaulted(_height: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
-	Audio.play_footstep(_runner_id(), _surface_under(player.global_position), player.global_position)
+	_emit_footstep(0.0, true)
 
 
 func _runner_id() -> StringName:
@@ -246,13 +262,61 @@ func _physics_process(delta: float) -> void:
 	_stride_accum += speed * delta
 	if _stride_accum >= stride:
 		_stride_accum -= stride
-		Audio.play_footstep(_runner_id(), _surface_under(player.global_position),
-			player.global_position)
+		_emit_footstep(0.0, false)
 
 
-## What the player is standing on. Levels can label any collider with
+## One footfall: the surface, the muffling when it is vegetation, and the foliage contact that goes
+## with it. `forced` skips the contact roll for landings, which already made their own noise.
+func _emit_footstep(volume_db: float, forced: bool) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var position := player.global_position
+	var surface := _surface_under(position)
+	var options := {"volume_db": volume_db, "no_occlusion": true}
+	if VEGETATION_SURFACES.has(surface):
+		options["muffle"] = 0.7
+		options["volume_db"] = volume_db - 1.5
+	Audio.play_footstep(_runner_id(), surface, position, options)
+	if not forced:
+		contact_ambience(position, surface)
+
+
+## What the stand itself does as the body goes through it: a coat brushing tall grass, a shoulder
+## into a shrub, a low branch, the occasional dead twig. Driven by the same footfall cadence, so it
+## never runs on its own clock. Public because the vegetation suite drives it directly.
+func contact_ambience(position: Vector3, surface: StringName) -> void:
+	var mask := Vegetation.cover_mask(position)
+	if mask == 0:
+		return
+	var sprinting := player != null and player.is_sprinting
+	if mask & Vegetation.Cover.SHRUB:
+		if randf() <= CONTACT_CHANCE_BUSH:
+			Audio.play(&"contact.bush_heavy" if sprinting else &"contact.bush_light", position,
+				{"volume_db": CONTACT_VOLUME_DB})
+		if randf() < 0.22:
+			Audio.play(&"contact.branch", position, {"volume_db": CONTACT_VOLUME_DB - 2.0})
+		return
+	if surface == &"leaf":
+		if randf() <= TWIG_CHANCE:
+			Audio.play(&"contact.twig_snap", position, {"volume_db": CONTACT_VOLUME_DB - 3.0})
+		return
+	if surface == &"grass" and randf() <= CONTACT_CHANCE_GRASS:
+		var trim := -2.0 if sprinting else 0.0
+		Audio.play(&"contact.grass_brush", position,
+			{"volume_db": CONTACT_VOLUME_DB + trim, "pitch": 0.94 if sprinting else 1.0})
+		if _runner_id() == &"sentinel":
+			# the cape trails a beat behind the boot
+			Audio.play(&"contact.grass_brush", position + player.get_facing() * -0.4,
+				{"volume_db": CONTACT_VOLUME_DB - 6.0, "pitch": 1.06})
+
+
+## What the player is standing on. The `Vegetation` field answers first (it knows every planted
+## stand, and the wet and gravel ground the island paints); levels can label any collider with
 ## `node.set_meta("surface", "metal")`; otherwise the node's name decides.
 func _surface_under(position: Vector3) -> StringName:
+	var hinted := Vegetation.surface_hint(position)
+	if hinted != &"":
+		return hinted
 	var space := player.get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(position + Vector3.UP * 0.3,
 		position + Vector3.DOWN * 0.7)
