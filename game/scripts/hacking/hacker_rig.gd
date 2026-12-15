@@ -9,6 +9,16 @@ extends Node3D
 
 signal stance_changed(decked: bool)
 
+## The documented HUD bus (game/scripts/ui/hud.gd): the game's own HUD binds these by name, so the
+## runner gets one quickhack overlay showing the layer's real pool, list, trace and target.
+signal bandwidth_changed(used: int, capacity: int)
+signal quickhacks_changed(hacks: Array)
+signal trace_changed(value: float, state: StringName)
+signal target_changed(data: Dictionary)
+signal prompts_changed(prompts: Array)
+signal cloak_changed(exposure: float, cloaked_in: bool, marked: bool)
+signal network_changed(data: Dictionary)
+
 const DECK_MODEL_PATHS := [
 	"res://assets/props/cyberdeck/cyberdeck.glb",
 	"res://assets/props/cyberdeck/cyberdeck.tscn",
@@ -37,6 +47,10 @@ var _deck_model: Node3D
 var _tablet_model: Node3D
 var _was_decked := false
 var _feed_camera_index := 0
+var runner_hud: Node
+var _last_health := -1.0
+var _cap_segments := 12
+var _last_bus := {}
 var _sight_key := false
 var _deck_key := false
 var _tablet_key := false
@@ -54,6 +68,7 @@ func _ready() -> void:
 	deck.name = "CyberDeck"
 	add_child(deck)
 	deck.bind_player(player)
+	deck.bind_pool(sight)
 	cloak = Cloak.new()
 	cloak.name = "Cloak"
 	add_child(cloak)
@@ -66,6 +81,7 @@ func _ready() -> void:
 	hud.name = "HackHud"
 	add_child(hud)
 	hud.bind(self)
+	_bind_game_hud()
 	debug_overlay = HackDebugOverlay.new()
 	debug_overlay.name = "Debug"
 	add_child(debug_overlay)
@@ -88,16 +104,81 @@ func _resolve_player() -> Node3D:
 	return null
 
 
-## Anything that can hurt the runner drops the deck's session: the vulnerability is real.
+## Anything that can hurt the runner drops the deck's session: the vulnerability is real. Actors
+## publish damage either as a signal or as a health property (docs/hacking-contracts.md §3.2); this
+## binds to whichever the actor has, and notify_damage() covers everything else.
 func _connect_interrupts() -> void:
 	if player == null:
 		return
-	for signal_name in [&"damaged", &"health_changed", &"hurt"]:
+	for signal_name in [&"damaged", &"hurt", &"health_changed"]:
 		if player.has_signal(signal_name):
-			player.connect(signal_name, func(_a = null, _b = null, _c = null): deck.interrupt())
+			player.connect(signal_name, func(_a = null, _b = null, _c = null): notify_damage(0.0))
 			break
 	if player.has_signal(&"action_triggered"):
 		player.connect(&"action_triggered", _on_player_action)
+	_last_health = _health_of()
+
+
+## A hit taken while the deck or the feed is up ends the session; the cloak tears as well.
+func notify_damage(_amount := 0.0) -> void:
+	if cloak:
+		cloak.break_cloak(&"damaged")
+	if deck:
+		deck.interrupt()
+
+
+## The runner's health, when the actor publishes it as a property or a health component.
+func _health_of() -> float:
+	if player == null:
+		return -1.0
+	for key in [&"health", &"hp", &"hit_points", &"current_health"]:
+		if key in player:
+			var value = player.get(key)
+			if value is float or value is int:
+				return float(value)
+	var component := player.find_child("*Health*", true, false)
+	if component and "current" in component:
+		var current = component.get("current")
+		if current is float or current is int:
+			return float(current)
+	return -1.0
+
+
+## Actors without a damage signal still show damage in their health property; watch it.
+func _poll_damage() -> void:
+	var health := _health_of()
+	if health < 0.0:
+		return
+	if _last_health >= 0.0 and health < _last_health - 0.001:
+		notify_damage(_last_health - health)
+	_last_health = health
+
+
+## The runner's hands are on the deck, the feed or the optics: the trigger belongs to the layer, so
+## a fire press is one action, never a hack and a shot at the same time.
+func weapons_down() -> bool:
+	return (deck != null and (deck.deployed or deck.deploying)) \
+			or (hud != null and hud.is_feed_open()) \
+			or (sight != null and sight.active)
+
+
+## The game's own HUD owns the quickhack overlay when the level has one: the hacking HUD feeds it
+## real values instead of drawing a second copy over the top.
+func _bind_game_hud() -> void:
+	if not is_inside_tree():
+		return
+	for node in get_tree().root.find_children("*", "", true, false):
+		if node == self or node == hud or node is HackHud:
+			continue
+		if node.has_method(&"set_quickhacks") and node.has_method(&"cyber_active"):
+			runner_hud = node
+			break
+	if runner_hud == null:
+		return
+	if runner_hud.has_method(&"bind"):
+		runner_hud.call(&"bind", self)
+	if hud:
+		hud.bind_game_hud(runner_hud)
 
 
 # --- device models ------------------------------------------------------------------------------
@@ -197,6 +278,11 @@ func _build_tablet_placeholder(host: Node3D) -> void:
 # --- input --------------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Weapons down: the trigger never reaches the character while the deck is out, so a fire press
+	# cannot both run a hack and shoot. The rig reads `fire` by polling, so its own hack still runs.
+	if weapons_down() and event.is_action_pressed(&"fire"):
+		get_viewport().set_input_as_handled()
+		return
 	if player == null:
 		return
 	if event is InputEventMouseMotion and hud and hud.is_feed_open():
@@ -211,7 +297,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	if not auto_run or player == null:
+	if player == null:
+		return
+	_poll_damage()
+	_drive_bus()
+	if not auto_run:
 		return
 	var feed_open: bool = hud != null and hud.is_feed_open()
 	# Inputs are edge-triggered and the rig only undoes what it started, so anything else (a level
@@ -303,6 +393,117 @@ func _on_player_action(action: StringName) -> void:
 		&"weapon_swap":
 			if dagger.is_drawn():
 				dagger.stow()
+
+
+## Feed the HUD bus with the layer's live values, only when they change.
+func _drive_bus() -> void:
+	if sight == null:
+		return
+	var used := clampi(roundi((1.0 - sight.bandwidth_fraction()) * float(_cap_segments)), 0, _cap_segments)
+	if used != int(_last_bus.get("bw", -1)):
+		_last_bus["bw"] = used
+		bandwidth_changed.emit(used, _cap_segments)
+	var rows := _bus_quickhacks()
+	if rows != _last_bus.get("qh", []):
+		_last_bus["qh"] = rows
+		quickhacks_changed.emit(rows)
+	var trace := clampf(Hacknet.trace(_sector()), 0.0, 1.3)
+	if absf(trace - float(_last_bus.get("trace", -1.0))) > 0.005:
+		_last_bus["trace"] = trace
+		trace_changed.emit(trace / 1.3, &"tracing" if trace > 0.01 else &"clear")
+	var target := _bus_target()
+	if target != _last_bus.get("target", {}):
+		_last_bus["target"] = target
+		target_changed.emit(target)
+	var prompts := _bus_prompts()
+	if prompts != _last_bus.get("prompts", []):
+		_last_bus["prompts"] = prompts
+		prompts_changed.emit(prompts)
+	var cloaked: bool = cloak != null and cloak.active
+	if cloaked != bool(_last_bus.get("cloaked", false)):
+		_last_bus["cloaked"] = cloaked
+		cloak_changed.emit(0.18 if cloaked else 1.0, cloaked, false)
+	var net := _bus_network()
+	if net != _last_bus.get("net", {}):
+		_last_bus["net"] = net
+		network_changed.emit(net)
+
+
+## The quickhack list in the HUD's own row shape: name, cost, glyph family and state chip.
+func _bus_quickhacks() -> Array:
+	var out: Array = []
+	if sight == null:
+		return out
+	for hack in sight.library:
+		var state := &"ready"
+		match sight.status_of(hack):
+			"TRACED":
+				state = &"traced"
+			"COOLING", "LOW BW":
+				state = &"cooling"
+		out.append({"name": hack.hack_name, "cost": roundi(hack.bandwidth),
+				"icon": _bus_icon(hack.code), "state": state})
+	return out
+
+
+## Glyph families the HUD knows how to draw, keyed by the hack's stable code.
+func _bus_icon(code: String) -> StringName:
+	match code:
+		"QH-02":
+			return &"grid"
+		"QH-03":
+			return &"camera"
+		"QH-05":
+			return &"deck"
+	return &"sight"
+
+
+func _bus_target() -> Dictionary:
+	if sight == null or sight.lock_target == null or not is_instance_valid(sight.lock_target):
+		return {}
+	if sight.lock_kind == &"enemy":
+		var intel := QuickhackEffects.intel(sight.lock_target)
+		var distance := sight.lock_target.global_position.distance_to(sight._eye())
+		return {"name": String(intel.get("name", "UNKNOWN")), "archetype": String(intel.get("archetype", "-")),
+				"affiliation": String(intel.get("affiliation", "FACTION // UNLISTED")),
+				"range": "%03d M" % roundi(distance), "threat": int(intel.get("threat", 1)),
+				"abilities": intel.get("abilities", []), "logged": Hacknet.intel().has(
+						String(intel.get("id", intel.get("name", "contact"))))}
+	var node := sight.lock_target as HackableNode
+	if node:
+		return {"name": node.display_name(), "archetype": HackTypes.category_name(node.category()),
+				"affiliation": "SECTOR %s" % String(node.sector), "range": "DECK REQUIRED",
+				"abilities": [node.def().detail.to_upper()], "logged": false}
+	return {}
+
+
+func _bus_prompts() -> Array:
+	if deck and deck.deployed:
+		return [{"key": "LMB", "label": "RUN HACK"}, {"key": "V", "label": "STOW"}]
+	if sight and sight.active:
+		return [{"key": "LMB", "label": "EXECUTE"}, {"key": "E", "label": "TAG"}, {"key": "F5-F9", "label": "SELECT"}]
+	return []
+
+
+func _bus_network() -> Dictionary:
+	var taken := 0
+	var total := 0
+	if is_inside_tree():
+		for node in get_tree().get_nodes_in_group(&"security_cameras"):
+			var camera := node as SecurityCamera
+			if camera:
+				total += 1
+				if camera.is_feed_ready():
+					taken += 1
+	return {"network": "SECTOR %s" % _sector(), "cameras": taken, "cameras_max": maxi(total, 1),
+			"recording": sight != null and sight.active, "uplink": 0.0 if Hacknet.satellite_jammed() else 1.0}
+
+
+func _sector() -> StringName:
+	if player and is_inside_tree() and get_tree().current_scene \
+			and get_tree().current_scene.has_method(&"sector_at"):
+		return get_tree().current_scene.call(&"sector_at", player.global_position)
+	return &"A"
 
 
 ## Cycle the feed through the cameras the deck has already taken.

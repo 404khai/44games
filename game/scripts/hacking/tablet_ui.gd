@@ -296,6 +296,7 @@ func _draw_intel(font_display: Font, font_mono: Font) -> void:
 	var y := 220.0
 	draw_string(font_display, Vector2(80, y), "ENEMY INTEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, HackKit.BONE)
 	y += 54
+	_draw_collections(font_display, font_mono)
 	var entries: Array = Hacknet.intel().values()
 	if entries.is_empty():
 		draw_string(font_mono, Vector2(80, y), "NO CONTACTS. HOLD X ON AN ENEMY, OR TAG ONE FROM A CAMERA.",
@@ -321,6 +322,33 @@ func _draw_intel(font_display: Font, font_mono: Font) -> void:
 		draw_string(font_mono, Vector2(1100, y + 36), "THREAT  %s   STATE  %s" % [entry.get("threat", 1),
 				entry.get("state", "UNKNOWN")], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HackKit.STEEL)
 		y += 74
+
+
+## Collectibles: the level owns the artifacts and registers them in the &"collectibles" group with a
+## `collected` flag, so the tablet counts the real ones instead of inventing a total.
+func _draw_collections(font_display: Font, font_mono: Font) -> void:
+	var counts := collections()
+	var found := counts.x
+	var total := counts.y
+	draw_string(font_display, Vector2(size.x - 620, 260), "COLLECTIONS", HORIZONTAL_ALIGNMENT_LEFT, -1, 30,
+			HackKit.BONE)
+	var line := "NO ARTIFACT REGISTRY IN THIS SECTOR"
+	if total > 0:
+		line = "ARTIFACTS FOUND  %02d / %02d" % [found, total]
+	draw_string(font_mono, Vector2(size.x - 620, 292), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
+			HackKit.ACID if total > 0 and found >= total else HackKit.STEEL)
+
+
+## Artifacts found / registered, as (found, total).
+func collections() -> Vector2i:
+	var found := 0
+	var total := 0
+	if is_inside_tree():
+		for node in get_tree().get_nodes_in_group(&"collectibles"):
+			total += 1
+			if "collected" in node and bool(node.get("collected")):
+				found += 1
+	return Vector2i(found, total)
 
 
 func _draw_log(font_display: Font, font_mono: Font) -> void:

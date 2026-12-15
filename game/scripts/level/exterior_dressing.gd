@@ -23,6 +23,8 @@ func build(with_terrain: IslandTerrain, builder: RoomBuilder) -> Dictionary:
 	_sightline_landmarks()
 	_marsh_crossing()
 	_facility_approach()
+	_facility_graphics()
+	_ground_detail()
 	_extraction()
 	_facility_growth()
 	asm.commit()
@@ -233,6 +235,116 @@ func _facade_wash(wall: Vector3, player_side: Vector3) -> void:
 	strip.position = wall + Vector3(0.0, 3.6, 0.0)
 	strip.material_override = glow
 	add_child(strip)
+
+
+## Painted graphics on the facility's approach face: stencilled unit numbers, a hazard band across
+## the blast door apron, lit windows that read at 200 m, and exposed services along the base. The
+## building has to say "Wardens ordnance facility" from the ridge, not just be a pale slab.
+func _facility_graphics() -> void:
+	var origin := LevelParts.FACILITY_ORIGIN
+	var face_z := origin.z - 0.10
+	var y := origin.y
+	var acid := _glow(Color("C8FF1E"), 3.4)
+	var amber := _glow(Color("FFB25C"), 3.0)
+	var cyan := _glow(Color("22E0D6"), 2.6)
+	var void_mat := StandardMaterial3D.new()
+	void_mat.albedo_color = Color("0A0B0D")
+	void_mat.roughness = 0.5
+	# Lit windows: a regular grid of inset strips, alternating warm and cool, so the facade has a
+	# texture of light instead of a flat colour when the sun is behind it.
+	for row in 2:
+		for i in 8:
+			var x := origin.x + 6.4 + float(i) * 3.3
+			var wy := y + 2.7 + float(row) * 3.2
+			_panel(Vector3(x, wy, face_z), Vector3(1.15, 0.42, 0.12),
+					cyan if (i + row) % 4 == 0 else amber)
+	# Hazard band across the apron at the door: the one black-and-yellow stripe in the exterior.
+	for i in 7:
+		var x := origin.x + 8.0 + float(i) * 1.4
+		_panel(Vector3(x, y + 0.42, face_z - 0.05), Vector3(1.1, 0.5, 0.14),
+				acid if i % 2 == 0 else void_mat)
+	# Stencilled unit marks, big enough to read down the last 100 m of the approach.
+	asm.sign("L96", Vector3(origin.x + 30.0, y + 8.4, face_z - 0.25), PI, 160, Color("E6E8E3"))
+	asm.sign("ORDNANCE // 02", Vector3(origin.x + 30.0, y + 6.1, face_z - 0.25), PI, 64,
+			Color("FF6A1A"))
+	asm.sign("WARDENS", Vector3(origin.x + 12.0, y + 9.6, face_z - 0.25), PI, 72, Color("E6E8E3"), true)
+	# Exposed services at the base: pipes and cable trays running the length of the wall.
+	for i in 5:
+		asm.prop("pipe_bundle_4m", Vector3(origin.x + 4.0 + float(i) * 4.0, y + 0.55, face_z - 0.5), 0.0)
+	asm.prop("rack_industrial", Vector3(origin.x + 26.0, y, face_z - 1.2), 0.0)
+	asm.prop("terminal_console", Vector3(origin.x + 33.0, y, face_z - 1.0), PI)
+
+
+## The traverse's ground dressing: fence lines along the apron, cable runs between the wayfinding
+## marks, fuel drums, debris and floor decals. Every 40 m of route should have something to read.
+func _ground_detail() -> void:
+	# Fence: posts and a single rail, marching off the pad edge along the approach.
+	for i in 9:
+		var p := _ground(-40.0 + float(i) * 5.0, -52.0)
+		asm.prop("column_4m", p + Vector3(0, -0.5, 0), 0.0)
+		if i < 8:
+			asm.prop("beam_4m", p + Vector3(2.5, 2.1, 0), 0.0)
+	# Cable runs: long dark trays snaking between the wayfinding marks on the ridge and the marsh.
+	var cables := [
+		[Vector3(-78.0, 0.0, -142.0), Vector3(-56.0, 0.0, -92.0)],
+		[Vector3(-66.0, 0.0, -40.0), Vector3(-30.0, 0.0, 16.0)],
+		[Vector3(30.0, 0.0, 50.0), Vector3(86.0, 0.0, 56.0)],
+	]
+	for c in cables:
+		var a: Vector3 = _ground(c[0].x, c[0].z)
+		var b: Vector3 = _ground(c[1].x, c[1].z)
+		var mid := (a + b) * 0.5
+		var length := a.distance_to(b)
+		var yaw := atan2(b.x - a.x, b.z - a.z)
+		var tray := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.34, 0.16, length)
+		tray.mesh = box
+		tray.position = mid + Vector3(0, 0.18, 0)
+		tray.rotation.y = yaw
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color("14171A")
+		mat.roughness = 0.62
+		tray.material_override = mat
+		tray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(tray)
+	# Fuel drums and debris clusters beside the route.
+	var clusters := [Vector2(-72.0, -120.0), Vector2(-36.0, -6.0), Vector2(64.0, 52.0),
+			Vector2(150.0, 44.0)]
+	for c in clusters:
+		var base: Vector3 = _ground(c.x, c.y)
+		for k in 3:
+			var a := float(k) * 2.1
+			asm.prop("barrel", base + Vector3(cos(a) * 1.1, 0.0, sin(a) * 1.1), a)
+		asm.prop("cover_low", base + Vector3(2.6, 0.0, 0.6), 0.4)
+		asm.prop("spur_rusted", base + Vector3(-3.0, 0.0, 1.2), 1.1)
+	# Chevron decals on the apron: wayfinding graphics on the ground the player walks over.
+	for i in 4:
+		var p := Vector3(118.0 - 6.0 + float(i) * 4.0, 18.05, 108.0 - float(i) * 6.0)
+		_floor_decal(p, "res://materials/textures/decal_hazard.png", Vector3(3.2, 1.6, 3.2))
+
+
+func _panel(centre: Vector3, size: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mi.mesh = box
+	mi.position = centre
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func _floor_decal(at: Vector3, texture_path: String, size: Vector3) -> void:
+	if not ResourceLoader.exists(texture_path):
+		return
+	var decal := Decal.new()
+	decal.texture_albedo = load(texture_path)
+	decal.size = size
+	decal.position = at
+	decal.upper_fade = 0.05
+	decal.lower_fade = 0.05
+	add_child(decal)
 
 
 func _extraction() -> void:
