@@ -153,19 +153,19 @@
    "send": ""
   },
   "music": {
-   "volume_db": -2.0,
+   "volume_db": -6.0,
    "send": "Master"
   },
   "sfx": {
    "volume_db": -1.0,
    "send": "Master"
   },
-  "ui": {
-   "volume_db": -3.0,
-   "send": "Master"
-  },
   "ambience": {
    "volume_db": -6.0,
+   "send": "Master"
+  },
+  "ui": {
+   "volume_db": -3.0,
    "send": "Master"
   },
   "voice": {
@@ -183,18 +183,6 @@
   "sfx_occluded_3": {
    "volume_db": -8.0,
    "send": "sfx"
-  },
-  "sfx_room": {
-   "volume_db": -6.0,
-   "send": "Master"
-  },
-  "sfx_hall": {
-   "volume_db": -6.0,
-   "send": "Master"
-  },
-  "ambience_room": {
-   "volume_db": -8.0,
-   "send": "Master"
   }
  },
  "events": {
@@ -256,7 +244,7 @@
     "res://assets/audio/weapons/pistol_mag_out.wav"
    ],
    "seconds": [
-    0.55
+    0.532
    ]
   },
   "weapon.pistol.mag_in": {
@@ -275,7 +263,7 @@
     "res://assets/audio/weapons/pistol_mag_in.wav"
    ],
    "seconds": [
-    0.532
+    0.533
    ]
   },
   "weapon.pistol.bolt": {
@@ -295,8 +283,8 @@
     "res://assets/audio/weapons/pistol_bolt_02.wav"
    ],
    "seconds": [
-    0.433,
-    0.424
+    0.408,
+    0.425
    ]
   },
   "weapon.pistol.dry": {
@@ -315,7 +303,7 @@
     "res://assets/audio/weapons/pistol_dry.wav"
    ],
    "seconds": [
-    0.199
+    0.195
    ]
   },
   "weapon.pistol.draw": {
@@ -334,7 +322,7 @@
     "res://assets/audio/weapons/pistol_draw.wav"
    ],
    "seconds": [
-    0.53
+    0.511
    ]
   },
   "weapon.pistol.holster": {
@@ -353,7 +341,7 @@
     "res://assets/audio/weapons/pistol_holster.wav"
    ],
    "seconds": [
-    0.362
+    0.355
    ]
   },
   "weapon.pistol.shell": {
@@ -373,14 +361,14 @@
     "res://assets/audio/weapons/pistol_shell_02.wav"
    ],
    "seconds": [
-    0.679,
-    0.564
+    0.65,
+    0.592
    ]
   },
   "weapon.rifle.fire": {
    "family": "weapons.shot",
    "bus": "sfx",
-   "gain_db": 0.0,
+   "gain_db": -1.0,
    "pitch": [
     0.96,
     1.04
@@ -403,7 +391,7 @@
   "weapon.rifle.fire_distant": {
    "family": "weapons.shot",
    "bus": "sfx",
-   "gain_db": -7.0,
+   "gain_db": -8.0,
    "pitch": [
     0.95,
     1.02
@@ -435,7 +423,7 @@
     "res://assets/audio/weapons/rifle_mag_out.wav"
    ],
    "seconds": [
-    0.537
+    0.548
    ]
   },
   "weapon.rifle.mag_in": {
@@ -454,7 +442,7 @@
     "res://assets/audio/weapons/rifle_mag_in.wav"
    ],
    "seconds": [
-    0.504
+    0.517
    ]
   },
   "weapon.rifle.bolt": {
@@ -474,8 +462,8 @@
     "res://assets/audio/weapons/rifle_bolt_02.wav"
    ],
    "seconds": [
-    0.406,
-    0.413
+    0.409,
+    0.427
    ]
   },
   "weapon.rifle.dry": {
@@ -494,7 +482,7 @@
     "res://assets/audio/weapons/rifle_dry.wav"
    ],
    "seconds": [
-    0.195
+    0.193
    ]
   },
   "weapon.rifle.draw": {
@@ -513,7 +501,7 @@
     "res://assets/audio/weapons/rifle_draw.wav"
    ],
    "seconds": [
-    0.512
+    0.531
    ]
   },
   "weapon.rifle.holster": {
@@ -532,7 +520,7 @@
     "res://assets/audio/weapons/rifle_holster.wav"
    ],
    "seconds": [
-    0.367
+    0.356
    ]
   },
   "weapon.rifle.shell": {
@@ -552,14 +540,14 @@
     "res://assets/audio/weapons/rifle_shell_02.wav"
    ],
    "seconds": [
-    0.599,
-    0.731
+    0.559,
+    0.568
    ]
   },
   "weapon.enemy_rifle.fire": {
    "family": "weapons.shot",
    "bus": "sfx",
-   "gain_db": 0.0,
+   "gain_db": -1.5,
    "pitch": [
     0.96,
     1.04
@@ -574,13 +562,13 @@
    ],
    "seconds": [
     1.0,
-    1.0
+    0.989
    ]
   },
   "weapon.enemy_rifle.fire_distant": {
    "family": "weapons.shot",
    "bus": "sfx",
-   "gain_db": -7.0,
+   "gain_db": -8.5,
    "pitch": [
     0.95,
     1.02
@@ -612,7 +600,7 @@
     "res://assets/audio/weapons/enemy_rifle_mag_out.wav"
    ],
    "seconds": [
-    0.53
+    0.533
    ]
   },
   "weapon.enemy_rifle.mag_in": {
@@ -631,7 +619,7 @@
     "res://assets/audio/weapons/enemy_rifle_mag_in.wav"
    ],
    "seconds": [
-    0.503
+    0.51
    ]
   },
   "weapon.enemy_rifle.bolt": {
@@ -651,8 +639,8 @@
     "res://assets/audio/weapons/enemy_rifle_bolt_02.wav"
    ],
    "seconds": [
-    0.399,
-    0.442
+    0.403,
+    0.417
    ]
   },
   "weapon.enemy_rifle.dry": {
@@ -671,7 +659,7 @@
     "res://assets/audio/weapons/enemy_rifle_dry.wav"
    ],
    "seconds": [
-    0.195
+    0.197
    ]
   },
   "weapon.enemy_rifle.draw": {
@@ -690,7 +678,7 @@
     "res://assets/audio/weapons/enemy_rifle_draw.wav"
    ],
    "seconds": [
-    0.537
+    0.531
    ]
   },
   "weapon.enemy_rifle.holster": {
@@ -709,7 +697,7 @@
     "res://assets/audio/weapons/enemy_rifle_holster.wav"
    ],
    "seconds": [
-    0.366
+    0.364
    ]
   },
   "weapon.enemy_rifle.shell": {
@@ -729,8 +717,8 @@
     "res://assets/audio/weapons/enemy_rifle_shell_02.wav"
    ],
    "seconds": [
-    0.532,
-    0.602
+    0.625,
+    0.556
    ]
   },
   "weapon.enemy_heavy.fire": {
@@ -789,7 +777,7 @@
     "res://assets/audio/weapons/enemy_heavy_mag_out.wav"
    ],
    "seconds": [
-    0.524
+    0.546
    ]
   },
   "weapon.enemy_heavy.mag_in": {
@@ -808,7 +796,7 @@
     "res://assets/audio/weapons/enemy_heavy_mag_in.wav"
    ],
    "seconds": [
-    0.541
+    0.515
    ]
   },
   "weapon.enemy_heavy.bolt": {
@@ -828,8 +816,8 @@
     "res://assets/audio/weapons/enemy_heavy_bolt_02.wav"
    ],
    "seconds": [
-    0.411,
-    0.405
+    0.409,
+    0.417
    ]
   },
   "weapon.enemy_heavy.dry": {
@@ -848,7 +836,7 @@
     "res://assets/audio/weapons/enemy_heavy_dry.wav"
    ],
    "seconds": [
-    0.198
+    0.184
    ]
   },
   "weapon.enemy_heavy.draw": {
@@ -867,7 +855,7 @@
     "res://assets/audio/weapons/enemy_heavy_draw.wav"
    ],
    "seconds": [
-    0.538
+    0.517
    ]
   },
   "weapon.enemy_heavy.holster": {
@@ -886,7 +874,7 @@
     "res://assets/audio/weapons/enemy_heavy_holster.wav"
    ],
    "seconds": [
-    0.361
+    0.357
    ]
   },
   "weapon.enemy_heavy.shell": {
@@ -906,14 +894,14 @@
     "res://assets/audio/weapons/enemy_heavy_shell_02.wav"
    ],
    "seconds": [
-    0.61,
-    0.553
+    0.564,
+    0.622
    ]
   },
   "weapon.enemy_marksman.fire": {
    "family": "weapons.shot",
    "bus": "sfx",
-   "gain_db": 0.0,
+   "gain_db": -2.0,
    "pitch": [
     0.96,
     1.04
@@ -934,7 +922,7 @@
   "weapon.enemy_marksman.fire_distant": {
    "family": "weapons.shot",
    "bus": "sfx",
-   "gain_db": -7.0,
+   "gain_db": -9.0,
    "pitch": [
     0.95,
     1.02
@@ -966,7 +954,7 @@
     "res://assets/audio/weapons/enemy_marksman_mag_out.wav"
    ],
    "seconds": [
-    0.533
+    0.558
    ]
   },
   "weapon.enemy_marksman.mag_in": {
@@ -985,7 +973,7 @@
     "res://assets/audio/weapons/enemy_marksman_mag_in.wav"
    ],
    "seconds": [
-    0.518
+    0.531
    ]
   },
   "weapon.enemy_marksman.bolt": {
@@ -1005,8 +993,8 @@
     "res://assets/audio/weapons/enemy_marksman_bolt_02.wav"
    ],
    "seconds": [
-    0.417,
-    0.426
+    0.437,
+    0.435
    ]
   },
   "weapon.enemy_marksman.dry": {
@@ -1025,7 +1013,7 @@
     "res://assets/audio/weapons/enemy_marksman_dry.wav"
    ],
    "seconds": [
-    0.2
+    0.208
    ]
   },
   "weapon.enemy_marksman.draw": {
@@ -1044,7 +1032,7 @@
     "res://assets/audio/weapons/enemy_marksman_draw.wav"
    ],
    "seconds": [
-    0.526
+    0.524
    ]
   },
   "weapon.enemy_marksman.holster": {
@@ -1083,8 +1071,8 @@
     "res://assets/audio/weapons/enemy_marksman_shell_02.wav"
    ],
    "seconds": [
-    0.492,
-    0.551
+    0.574,
+    0.561
    ]
   },
   "weapon.sword.draw": {
@@ -1499,9 +1487,9 @@
     "res://assets/audio/footsteps/sentinel_concrete_03.wav"
    ],
    "seconds": [
+    0.395,
     0.36,
-    0.358,
-    0.358
+    0.391
    ]
   },
   "footstep.sentinel.metal": {
@@ -1522,9 +1510,9 @@
     "res://assets/audio/footsteps/sentinel_metal_03.wav"
    ],
    "seconds": [
-    0.482,
-    0.469,
-    0.454
+    0.484,
+    0.462,
+    0.473
    ]
   },
   "footstep.sentinel.soil": {
@@ -1545,9 +1533,9 @@
     "res://assets/audio/footsteps/sentinel_soil_03.wav"
    ],
    "seconds": [
+    0.387,
     0.36,
-    0.356,
-    0.368
+    0.36
    ]
   },
   "footstep.scout.concrete": {
@@ -1592,6 +1580,27 @@
     0.464
    ]
   },
+  "footstep.scout.soil": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -4.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_scout_soil_01.wav",
+    "res://assets/audio/footsteps/enemy_scout_soil_02.wav"
+   ],
+   "seconds": [
+    0.364,
+    0.364
+   ]
+  },
   "footstep.gunner.concrete": {
    "family": "footsteps.enemy",
    "bus": "sfx",
@@ -1632,6 +1641,27 @@
    "seconds": [
     0.442,
     0.461
+   ]
+  },
+  "footstep.gunner.soil": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -2.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_gunner_soil_01.wav",
+    "res://assets/audio/footsteps/enemy_gunner_soil_02.wav"
+   ],
+   "seconds": [
+    0.36,
+    0.359
    ]
   },
   "footstep.marksman.concrete": {
@@ -1676,6 +1706,27 @@
     0.467
    ]
   },
+  "footstep.marksman.soil": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -3.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_marksman_soil_01.wav",
+    "res://assets/audio/footsteps/enemy_marksman_soil_02.wav"
+   ],
+   "seconds": [
+    0.38,
+    0.352
+   ]
+  },
   "footstep.officer.concrete": {
    "family": "footsteps.enemy",
    "bus": "sfx",
@@ -1716,6 +1767,27 @@
    "seconds": [
     0.476,
     0.473
+   ]
+  },
+  "footstep.officer.soil": {
+   "family": "footsteps.enemy",
+   "bus": "sfx",
+   "gain_db": -1.0,
+   "pitch": [
+    0.94,
+    1.06
+   ],
+   "spatial": true,
+   "max_distance": 22.0,
+   "unit_size": 1.8,
+   "loop": false,
+   "variants": [
+    "res://assets/audio/footsteps/enemy_officer_soil_01.wav",
+    "res://assets/audio/footsteps/enemy_officer_soil_02.wav"
+   ],
+   "seconds": [
+    0.34,
+    0.384
    ]
   },
   "movement.killshot.jump": {
@@ -2814,9 +2886,7 @@
     "ambience.island.rustle_4",
     "ambience.island.gust_1",
     "ambience.island.gust_2",
-    "ambience.island.gust_3",
-    "ambience.island.rain_hit_1",
-    "ambience.island.rain_hit_2"
+    "ambience.island.gust_3"
    ],
    "density_per_second": 0.55
   },
@@ -2828,12 +2898,8 @@
    ],
    "oneshots": [
     "ambience.island.rustle_1",
-    "ambience.island.rustle_2",
     "ambience.island.rustle_3",
-    "ambience.island.rustle_4",
-    "ambience.island.gust_1",
     "ambience.island.gust_2",
-    "ambience.island.gust_3",
     "ambience.island.rain_hit_1",
     "ambience.island.rain_hit_2"
    ],
@@ -2896,7 +2962,7 @@
   "soil"
  ],
  "disk": {
-  "files": 193,
-  "bytes": 24289262
+  "files": 201,
+  "bytes": 24539180
  }
 }

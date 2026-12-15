@@ -221,11 +221,12 @@ def footstep(rng: np.random.Generator, runner: str, surface: str) -> np.ndarray:
             0.55 * dsp.norm_unit(heel) + servo
         out = dsp.saturate(out, 1.5, 0.05)
     elif runner == "sentinel":
-        # lighter boot, cloth and cape, softer plant
-        cloth = dsp.bp(dsp.pink(n, rng), 500.0, 3400.0) * dsp.env_ar(n, 0.015, 0.13, 0.02) * 0.35
-        heel = dsp.membrane(n, 78.0, rng, decay=0.045, count=4)
-        out += 0.85 * dsp.norm_unit(surface_sig) + 0.45 * dsp.norm_unit(heel) + cloth
-        out = dsp.lp(out, 7000.0)
+        # lighter boot, cloth and cape, a soft plant rather than a scuff: less top, more thud
+        cloth = dsp.bp(dsp.pink(n, rng), 400.0, 2600.0) * dsp.env_ar(n, 0.015, 0.13, 0.02) * 0.30
+        heel = dsp.membrane(n, 82.0, rng, decay=0.055, count=5)
+        out += 0.80 * dsp.norm_unit(surface_sig) + 0.70 * dsp.norm_unit(heel) + cloth
+        out = dsp.lp(out, 4600.0)
+        out = dsp.shelf(out, 3000.0, -3.5)
     else:
         # WARDEN archetypes: scout light and bright, gunner standard, marksman crisp,
         # officer heavy with strapping that jingles
@@ -366,7 +367,7 @@ def build() -> dict[str, list[np.ndarray]]:
             rng = dsp.rng_for(f"footstep.{runner}.{surface}")
             out[f"footstep.{runner}.{surface}"] = [footstep(rng, runner, surface) for _ in range(3)]
     for arch in spec.ENEMY_ARCHETYPES:
-        for surface in ("concrete", "metal"):
+        for surface in spec.FOOT_SURFACES:
             rng = dsp.rng_for(f"footstep.{arch}.{surface}")
             out[f"footstep.{arch}.{surface}"] = [footstep(rng, arch, surface) for _ in range(2)]
 

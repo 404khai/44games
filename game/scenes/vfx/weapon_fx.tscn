@@ -80,10 +80,10 @@ shader_parameter/alpha = 0.7
 [sub_resource type="QuadMesh" id="QuadMesh_ih30h"]
 size = Vector2(0.3, 0.55)
 
-[node name="WeaponFX" type="Node3D" unique_id=636347112]
+[node name="WeaponFX" type="Node3D" unique_id=559847660]
 script = ExtResource("1_iqqs1")
 
-[node name="Smoke" type="GPUParticles3D" parent="." unique_id=1762539861]
+[node name="Smoke" type="GPUParticles3D" parent="." unique_id=1580244106]
 material_override = SubResource("ShaderMaterial_wo7gh")
 cast_shadow = 0
 emitting = false
@@ -96,22 +96,22 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_vfdts")
 draw_pass_1 = SubResource("QuadMesh_g6elr")
 
-[node name="Haze" type="Node3D" parent="." unique_id=58232773]
+[node name="Haze" type="Node3D" parent="." unique_id=1905809926]
 visible = false
 
-[node name="Haze0" type="MeshInstance3D" parent="Haze" unique_id=636303008]
+[node name="Haze0" type="MeshInstance3D" parent="Haze" unique_id=936786986]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
 material_override = SubResource("ShaderMaterial_erf4l")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_yg27h")
 
-[node name="Haze1" type="MeshInstance3D" parent="Haze" unique_id=314012731]
+[node name="Haze1" type="MeshInstance3D" parent="Haze" unique_id=2144303395]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 material_override = SubResource("ShaderMaterial_0wbdp")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_yhyb3")
 
-[node name="Haze2" type="MeshInstance3D" parent="Haze" unique_id=1766218205]
+[node name="Haze2" type="MeshInstance3D" parent="Haze" unique_id=1372551812]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0)
 material_override = SubResource("ShaderMaterial_77h2p")
 cast_shadow = 0

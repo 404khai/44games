@@ -53,10 +53,12 @@ GENERATORS = {
 # conformance
 # ---------------------------------------------------------------------------------------------
 
-def _to_true_peak_ceiling(x: np.ndarray, ceiling: float) -> np.ndarray:
+def _to_true_peak_ceiling(x: np.ndarray, ceiling: float, margin: float = 0.15) -> np.ndarray:
+    """Trim to the ceiling with a margin: 16-bit dither and Vorbis both add a tenth of a dB."""
+    target = ceiling - margin
     tp = loudness.true_peak_db(x)
-    if tp > ceiling:
-        x = x * (10.0 ** ((ceiling - tp) / 20.0))
+    if tp > target:
+        x = x * (10.0 ** ((target - tp) / 20.0))
     return x
 
 
@@ -79,7 +81,7 @@ def conform(x: np.ndarray, family: spec.Family, ogg: bool = False) -> tuple[np.n
                 ceiling_lin = 10.0 ** ((family.peak_dbtp - 0.4) / 20.0)
                 x = dsp.soft_limit(x, 20.0 * np.log10(ceiling_lin * 1.15), knee=0.72)
     # Vorbis can overshoot the encoded true peak by a few tenths of a dB; reserve for it
-    x = _to_true_peak_ceiling(x, family.peak_dbtp - (0.6 if ogg else 0.0))
+    x = _to_true_peak_ceiling(x, family.peak_dbtp - (0.5 if ogg else 0.0))
     x = np.clip(x, -1.0, 1.0)
     return x, _measure(x)
 
@@ -156,26 +158,26 @@ def check_variant_spread(levels: dict) -> list[str]:
     for event, infos in grouped.items():
         if len(infos) < 2:
             continue
-        metric = "lufs_i" if min(i["seconds"] for i in infos) >= 0.5 else "rms_dbfs"
-        values = [i[metric] for i in infos]
-        if max(values) - min(values) > 2.5:
-            problems.append(f"{event}: variant spread {max(values) - min(values):.1f} dB ({metric})")
+        peaks = [i["true_peak_dbtp"] for i in infos]
+        if max(peaks) - min(peaks) > 1.5:
+            problems.append(f"{event}: variant peak spread "
+                            f"{max(peaks) - min(peaks):.1f} dB")
     return problems
 
 
 def match_variants(conformed: list[np.ndarray], family: spec.Family,
                    ogg: bool = False) -> list[np.ndarray]:
-    """Variants are the same soundboard hit several times: pull them to one level."""
+    """Keep variants interchangeable.
+
+    One-shots are conformed by peak, so their variants are matched on peak too: attenuating a
+    variant to equalise its *loudness* would move the very peak the family target pins down (that
+    is how a casing set ended up with 5 dB of transient spread). The ceiling is re-applied after
+    the shared normalisation, which is the only correction allowed.
+    """
     if len(conformed) < 2:
         return conformed
-    lufs = [loudness.integrated_lufs(x) for x in conformed]
-    target = min(lufs)
-    out = []
-    for x, value in zip(conformed, lufs):
-        if value > target + 0.05:
-            x = x * (10.0 ** ((target - value) / 20.0))
-        out.append(_to_true_peak_ceiling(x, family.peak_dbtp - (0.6 if ogg else 0.0)))
-    return out
+    return [_to_true_peak_ceiling(x, family.peak_dbtp - (0.6 if ogg else 0.0))
+            for x in conformed]
 
 
 def write_assets(renders: dict[str, list[np.ndarray]], dry: bool) -> tuple[dict, list[str]]:
@@ -237,14 +239,17 @@ def manifest(levels: dict, files: list[dict]) -> dict:
     ambience = {
         "island": {
             "beds": ["ambience.island.wind", "ambience.island.surf"],
-            "oneshots": [n for n in spec.EVENTS if n.startswith("ambience.island.")
-                         and not spec.EVENTS[n]["loop"]],
+            "oneshots": ["ambience.island.rustle_1", "ambience.island.rustle_2",
+                         "ambience.island.rustle_3", "ambience.island.rustle_4",
+                         "ambience.island.gust_1", "ambience.island.gust_2",
+                         "ambience.island.gust_3"],
             "density_per_second": 0.55,
         },
         "island_rain": {
             "beds": ["ambience.island.wind", "ambience.island.rain", "ambience.island.surf"],
-            "oneshots": [n for n in spec.EVENTS if n.startswith("ambience.island.")
-                         and not spec.EVENTS[n]["loop"]],
+            "oneshots": ["ambience.island.rustle_1", "ambience.island.rustle_3",
+                         "ambience.island.gust_2", "ambience.island.rain_hit_1",
+                         "ambience.island.rain_hit_2"],
             "density_per_second": 0.8,
         },
         "facility": {

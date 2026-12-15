@@ -28,7 +28,7 @@ func _ready() -> void:
 	add_child(player)
 	_respawn()
 	_hud.bind_player(player)
-	_hud.set_zone(title.strip_edges().trim_prefix("// DROP  -  "))
+	_hud.set_zone("DROP", title.to_upper())
 	apply_preset(start_preset)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

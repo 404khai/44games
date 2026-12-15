@@ -57,17 +57,14 @@ FAMILIES: dict[str, Family] = {
 # Mixer. Bus volumes are the static balance; per-event `gain_db` trims the rest.
 BUSES: dict[str, dict] = {
     "Master": {"volume_db": 0.0, "send": ""},
-    "music": {"volume_db": -2.0, "send": "Master"},
+    "music": {"volume_db": -6.0, "send": "Master"},
     "sfx": {"volume_db": -1.0, "send": "Master"},
-    "ui": {"volume_db": -3.0, "send": "Master"},
     "ambience": {"volume_db": -6.0, "send": "Master"},
+    "ui": {"volume_db": -3.0, "send": "Master"},
     "voice": {"volume_db": 0.0, "send": "Master"},
     "sfx_occluded_1": {"volume_db": -2.0, "send": "sfx"},
     "sfx_occluded_2": {"volume_db": -5.0, "send": "sfx"},
     "sfx_occluded_3": {"volume_db": -8.0, "send": "sfx"},
-    "sfx_room": {"volume_db": -6.0, "send": "Master"},
-    "sfx_hall": {"volume_db": -6.0, "send": "Master"},
-    "ambience_room": {"volume_db": -8.0, "send": "Master"},
 }
 
 MUSIC_TEMPOS = {"menu": 72.0, "explore": 84.0, "combat": 84.0}
@@ -110,22 +107,27 @@ class Weapon:
     shots: int = 3
     max_distance: float = 110.0
     unit_size: float = 7.0
+    gain_db: float = 0.0     # presence in the mix, on top of the family peak target
 
 
 WEAPONS: tuple[Weapon, ...] = (
     Weapon("pistol", "PISTOL // BLANK SLATE V11", shots=3, max_distance=90.0, unit_size=6.0),
-    Weapon("rifle", "RIFLE // QDC LONGARM", shots=3, max_distance=130.0, unit_size=8.0),
-    Weapon("enemy_rifle", "WARDEN RIFLE", shots=2, max_distance=110.0, unit_size=7.0),
+    Weapon("rifle", "RIFLE // QDC LONGARM", shots=3, max_distance=130.0, unit_size=8.0,
+           gain_db=-1.0),
+    Weapon("enemy_rifle", "WARDEN RIFLE", shots=2, max_distance=110.0, unit_size=7.0,
+           gain_db=-1.5),
     Weapon("enemy_heavy", "WARDEN HEAVY", shots=2, max_distance=120.0, unit_size=8.0),
-    Weapon("enemy_marksman", "WARDEN MARKSMAN", shots=2, max_distance=160.0, unit_size=9.0),
+    Weapon("enemy_marksman", "WARDEN MARKSMAN", shots=2, max_distance=160.0, unit_size=9.0,
+           gain_db=-2.0),
 )
 
 for _w in WEAPONS:
     _p = f"weapons/{_w.id}"
     _add(f"weapon.{_w.id}.fire", family="weapons.shot", path=f"{_p}_fire", variants=_w.shots,
-         gain_db=0.0, pitch=(0.96, 1.04), max_distance=_w.max_distance, unit_size=_w.unit_size)
+         gain_db=_w.gain_db, pitch=(0.96, 1.04), max_distance=_w.max_distance,
+         unit_size=_w.unit_size)
     _add(f"weapon.{_w.id}.fire_distant", family="weapons.shot", path=f"{_p}_fire_distant",
-         variants=1, gain_db=-7.0, pitch=(0.95, 1.02), max_distance=260.0, unit_size=14.0,
+         variants=1, gain_db=-7.0 + _w.gain_db, pitch=(0.95, 1.02), max_distance=260.0, unit_size=14.0,
          note="reverb-drenched tail for shooters outside the player's room")
     _add(f"weapon.{_w.id}.mag_out", family="weapons.foley", path=f"{_p}_mag_out", variants=1,
          gain_db=-2.0, pitch=(0.97, 1.03), max_distance=22.0, unit_size=2.0)
@@ -184,7 +186,7 @@ for _runner in PLAYER_RUNNERS:
 
 ENEMY_ARCHETYPES = ("scout", "gunner", "marksman", "officer")
 for _arch in ENEMY_ARCHETYPES:
-    for _surface in ("concrete", "metal"):
+    for _surface in FOOT_SURFACES:
         _add(f"footstep.{_arch}.{_surface}", family="footsteps.enemy",
              path=f"footsteps/enemy_{_arch}_{_surface}", variants=2,
              gain_db={"scout": -4.0, "gunner": -2.0, "marksman": -3.0, "officer": -1.0}[_arch],
