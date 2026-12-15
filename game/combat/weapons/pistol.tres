@@ -37,6 +37,7 @@ reserve_max = 60
 reload_time = 1.2
 reload_empty_time = 1.6
 ammo_type = &"light"
+sight_relief = 0.15
 ads_time = 0.15
 butt_damage = 19.0
 butt_stagger = 24.0

@@ -48,6 +48,9 @@ enum FireMode { SINGLE, BURST, AUTO }
 @export var ammo_type: StringName = &"light"
 @export_group("Handling")
 @export var ads_time := 0.16
+## Metres behind the rear sight the player's eye sits when aiming down this weapon. A screen optic is
+## looked through from further back than a notch and post; 0 means "whatever the camera's default is".
+@export var sight_relief := 0.0
 @export var swap_time := 0.42
 @export_group("Blade")
 @export var light_damage := 26.0

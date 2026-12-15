@@ -286,8 +286,6 @@ func _build_l0() -> void:
 	asm.decal("res://materials/textures/decal_hazard.png", Vector3(14.0, y + 0.05, 15.7), 0.0,
 			Vector3(9, 1, 0.5))
 	asm.sign("SERVICE", Vector3(27.86, y + 3.0, 6.0), -PI * 0.5, 110, Color("E6E8E3"), true)
-	asm.decal("res://materials/textures/decal_hazard.png", Vector3(14.0, y + 0.05, 15.7), 0.0,
-			Vector3(9, 1, 0.5))
 	for bx in [8.0, 22.0]:
 		asm.light(Vector3(bx, y + 3.6, 24.0), Color("D6E2E8"), 3.0, 12.0, true)
 	# Storage: the first parkour course. Crates and a collapsed mezzanine make a readable route up.
