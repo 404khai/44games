@@ -98,5 +98,13 @@ grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio
 grep -E "^  FAIL|^checks:|^VEGETATION TESTS|^  buffer:" "$LOG_DIR/vegetation.log"
 grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
 grep -E "^  FAIL|^checks:|^TENDRIL SMOKE" "$LOG_DIR/tendril.log"
+
+# The frame itself: mean luminance over the landing and the seconds after it, measured off the real
+# renderer. Reported, not gated, when this machine has no display to render into.
+echo "== landing readability"
+tests/run_landing_smoke.sh >"$LOG_DIR/landing_readability.log" 2>&1
+lr=$?
+grep -E "^  FAIL|^landing readability|^LANDING READABILITY|SKIP" "$LOG_DIR/landing_readability.log"
+[ $lr -ne 0 ] && [ $lr -ne 2 ] && status=1
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"
 exit $status

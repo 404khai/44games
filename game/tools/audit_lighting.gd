@@ -24,7 +24,7 @@ const KEY_CAP := 4.0
 ## Emissive helpers take the energy as an argument (`_glow(colour, energy)`, `emissive(colour, n)`), so a
 ## grep for assignments cannot see them. Any call to one of these with a literal above the signal cap is
 ## reported; the pattern is deliberately narrow so it does not fire on ordinary calls.
-const HELPER_CALLS := ["_glow(", "_emissive(", "make_glow(", "glow_material("]
+const HELPER_CALLS := ["_glow(", "_emissive(", "make_glow(", "glow_material(", "_signal("]
 
 ## Additive VFX (muzzle flashes, tracers, arc ribbons, explosions) are shader HDR by design and are
 ## meant to reach white at their core; the style guide's VFX rules ask for exactly that. They are

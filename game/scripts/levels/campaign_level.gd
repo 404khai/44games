@@ -252,6 +252,11 @@ func _spawn_player() -> void:
 	player.global_position = _spawn_position()
 	player.model_root.rotation.y = _spawn_yaw()
 	player.camera_rig.snap_to(_spawn_yaw(), deg_to_rad(-9.0))
+	# The runner's lamp is on for the whole mission: it is what lights the ground between the
+	# apron's pools (style guide §3.7), and it is off in the stages that build their own key.
+	var lamp := player.get_node_or_null(^"ModelRoot/SuitLamp") as SuitLamp
+	if lamp:
+		lamp.set_on(true)
 	player.reset_physics_interpolation()
 
 

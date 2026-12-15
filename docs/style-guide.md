@@ -269,6 +269,80 @@ bright in the frame — a practical, a specular, the sun's haze) and **essential
   tag=<name>` writes the seven-scene set plus the sky sheet and a `stats.json`. Compare before/after
   pairs against `docs/style-refs/`; the numbers in §3.5 are what the review checks.
 
+### 3.7 The landing: the frame that may not go black
+
+A night drop is allowed to be dark. It is not allowed to be **unreadable**, and the moment control
+comes back after the fall is where that line is easiest to cross: an aerial frame has the sky, the
+weather and the compound in it, and a ground frame two seconds later has a slab, a fence and no
+practical aimed at either.
+
+Rules:
+
+- **The touchdown is lit, not brightened.** The insertion apron outside the north fence carries its
+  own rig (`scripts/level/landing_lights.gd`, installed by `CompoundLayout._insertion_apron()`):
+  three mast floods standing on the plate's own corners, a lamp and a lit hazard bar on the service
+  gate, four bollards along the route between them, and two wall-packs on the **outside** of the
+  works' north face, 8.2 m up, so the compound glows over the 4.3 m fence. The compound's own yard
+  masts and wall lamps all aim *into* the yard and none of them reach the slab outside it — that gap
+  was the defect, and the fix is light where the runner's boots are. Signal colour stays under 5%:
+  one hazard lane and a marked strip on the plate, not a yellow slab.
+- **The fall measures the surface, not the heightfield.** `IntroCinematic._surface_height()` casts a
+  ray down the drop column, because the apron stands 4.5 m above the island terrain on its footings
+  and the heightfield put the touchdown *inside* the platform. The straight dive has to arrive on the
+  poured plate, and `tests/landing_light_test.tscn` flies it headless to prove it.
+- **One air, one altitude.** The fall does not re-tune the preset. `IntroCinematic.fog_profile()`
+  derives every fog value from the preset's own (`cloud_band()` loads only the 30–168 m deck), so at
+  zero altitude the fall is flying in exactly the fog the mission runs in and the handoff cannot
+  change the visibility of the ground. `fog_sky_affect` is never written: §3.2 is not optional in a
+  cinematic.
+- **The runner carries a fallback.** `scripts/player/suit_lamp.gd`: a shadowed 26 m chest cone at
+  2.6 energy and a 3.6 m visor fill, off in the bay and through the dive, on at the flare
+  (`set_on`). It lights the ground between pools and it is why the runner has a contact shadow.
+  It is off by default so the stages that build their own key (§3.2) are untouched.
+- **The objective is on screen or indicated at the frame edge.** During the fall the visor's landing
+  bracket plus its `LZ 0000 M` readout does it; on the ground `scripts/ui/objective_pointer.gd` draws
+  the 2 px acid chevron on the 40 px margin with the caption and range in steel mono, whenever the
+  active marker is behind the camera, out of frame or occluded by geometry.
+- **Exposure is not touched.** There is no auto-exposure in the chain and none is wanted: the grade's
+  exposure is the preset's, and a landing that needed 2× would be a landing without lights.
+
+Measured, storm preset, 960x540, Rec.709 luma (§3.5 method, `game/tools/landing_probe.tscn`, one run
+of each mode on one build):
+
+| Point | Before: mean / peak / darkest 2% | After: mean / peak / darkest 2% |
+|---|---|---|
+| mid-dive | 0.2331 / 0.5725 / 0.0039 | 0.2302 / 0.5608 / 0.0039 |
+| 2 m above the plate | 0.0250 / 0.0392 / 0.0140 | 0.1763 / 0.6392 / 0.0432 |
+| touchdown | 0.0246 / 0.0392 / 0.0139 | 0.1656 / 0.6275 / 0.0448 |
+| +0.5 s | 0.0241 / 0.0392 / 0.0136 | 0.1749 / 0.6157 / 0.0330 |
+| first frame the mission controls | 0.1571 / 0.8902 / 0.0254 | 0.1843 / 0.8902 / 0.0356 |
+| +6 s on the apron | 0.1608 / 0.8902 / 0.0192 | 0.2084 / 0.8902 / 0.0455 |
+
+The landing's darkest 2% sits at 0.033–0.045 against the night cap of ≤ 0.03 in §3.5: the mast floods'
+in-scatter fills the shadows within 30 m, which is exactly what makes the plate read as *lit* rather
+than as a pool floating on black. The frame still measures as night (mean 0.17, median 0.11); the
+alternative — pulling the volumetric scatter out of the shot — takes the fog shafts with it.
+
+A peak of 0.039 is a black screen — nothing in the frame above 4% — and that is what the player saw
+at the moment control returned. The floors the build is held to:
+
+| Measure | Floor |
+|---|---|
+| Mean luminance, every rendered frame of the touchdown and the 6 s after it | **≥ 0.08** |
+| Peak luminance, same window | **≥ 0.45** (something lit: a practical, a lit surface or the marker) |
+| Objective | on screen, or the edge indicator is showing |
+
+The 0.08 is a *failure* line, deliberately below the night band (0.10–0.22): a frame at 0.09 is moody
+but still a place, a frame at 0.025 is a black screen with a hint of fog in it. The band is the
+target; the floor is what the suite refuses to ship.
+
+Guards: `game/tests/landing_light_test.tscn` (headless: the rig and its caps, the gate and bollard
+route, the works over the wall, the plate standing clear of the heightfield, the fog continuity, the
+suit lamp, the chevron maths, and the straight dive landing on the plate) and
+`game/tests/landing_readability.tscn` (a real renderer, run by `game/tests/run_landing_smoke.sh` in
+two windows — the fall's touchdown and the mission's first seconds — measuring every rendered frame
+with the interface hidden and reporting SKIP where no display exists).
+
 ## 4. Material language
 
 There are only a few materials, each clean and tactile: "textures that suggest their real-world equivalents: metals, glass or synthetic fabrics… tactile yet minimalistic." Use Godot `StandardMaterial3D` (or ORM textures exported from Blender) with these targets:
@@ -344,6 +418,10 @@ The source is the Antibody screen graphics, the lobby/shells menus and the in-ga
 - Bottom-left: vitals (runner chip, health, shield). Bottom-right: weapon name (mono) and ammo (Saira 56). Top-left: zone and objective. Top-right: status. Centre: four-tick acid crosshair, 2 px, with a gap that opens with speed and closes when aiming.
 - In-world text gets a 1 px void shadow, not a panel, so the world stays visible.
 - Objective and extraction markers use acid, threats use `signal_red` and allies use cyan.
+- When the active objective is behind the runner, out of frame or occluded, the HUD puts an acid
+  chevron on the 40 px margin pointing at it, with the caption and the range in mono microtext, and
+  no panel behind it (`scripts/ui/objective_pointer.gd`). The frame is never left without either the
+  marker or the chevron: that is the readability floor in §3.7.
 
 ### 6.3 The shell
 

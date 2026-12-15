@@ -16,6 +16,7 @@ const TOAST_LINES := 4
 const TITLE_FONT := preload("res://assets/ui/fonts/SairaExtraCondensed-SemiBold.ttf")
 
 var director: MissionDirector
+var pointer: ObjectivePointer
 
 @onready var _list: VBoxContainer = %List
 @onready var _count: Label = %Count
@@ -35,6 +36,11 @@ var director: MissionDirector
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The frame-edge objective chevron: the waypoint is in the world, and this is what says which
+	# way to turn when it is out of frame (a landing in the dark is exactly that case).
+	pointer = ObjectivePointer.new()
+	pointer.name = "ObjectivePointer"
+	add_child(pointer)
 	_banner.modulate = Color(1, 1, 1, 0)
 	_prompt.text = ""
 	_extraction.visible = false

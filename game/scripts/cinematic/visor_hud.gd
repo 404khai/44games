@@ -67,6 +67,9 @@ var _dive_terminal := 78.0
 var _dive_altitude := 0.0
 var _zone_screen := Vector2.ZERO
 var _zone_on_screen := false
+## True from the first frame the landing zone is being tracked: the bracket and the "LZ 0000 M"
+## readout are on the visor from then on, which is the fall's "indicated at the frame edge".
+var _zone_tracked := false
 var _zone_distance := 0.0
 var _flare_ready := false
 var _flare_active := false
@@ -144,6 +147,15 @@ func set_zone(distance: float, screen: Vector2, on_screen: bool) -> void:
 	_zone_distance = distance
 	_zone_screen = screen
 	_zone_on_screen = on_screen
+	_zone_tracked = true
+
+
+## True when the frame carries the landing-zone bracket. During the fall this is the "the objective
+## is on screen or indicated at the frame edge" half of the landing readability rule: the bracket is
+## clamped to the frame and always shows the bearing, in acid while the zone is in view and in the
+## CONTAINED amber when it is not.
+func zone_indicated() -> bool:
+	return _zone_tracked
 
 
 func set_flare(ready: bool, active: bool) -> void:
