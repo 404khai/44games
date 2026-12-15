@@ -383,9 +383,25 @@ static func apply_display() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null:
 		var root := tree.root
-		root.scaling_3d_scale = render_scale
+		root.scaling_3d_scale = render_scale * resolution_fit()
 		root.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(msaa_index, 0, 2)]
 	apply_particle_budget(tree)
+
+
+## How far the render preset's scale has to come down for the window the game actually has. The
+## resolution setting is the rendering budget, not only the windowed size: a borderless fullscreen
+## window takes the panel's resolution, so on a 3024x1898 MacBook the 3D pass otherwise shades 2.8x
+## the pixels of 1080p and the PERFORMANCE preset stops being the preset that holds 60 fps. Returns
+## 1.0 whenever the window is at or under the chosen resolution.
+static func resolution_fit() -> float:
+	# A fullscreen window takes its size from the display, and the window may not have resized yet on
+	# the frame the mode is set, so fullscreen measures the screen instead.
+	var win := DisplayServer.screen_get_size() if window_mode != 0 else DisplayServer.window_get_size()
+	var budget := resolution()
+	if win.x <= 0 or win.y <= 0:
+		return 1.0
+	var ratio := float(budget.x * budget.y) / float(win.x * win.y)
+	return clampf(sqrt(ratio), 0.4, 1.0)
 
 
 ## Applies the effects section to every particle system in the tree and publishes the motion-blur

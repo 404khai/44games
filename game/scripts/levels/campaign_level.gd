@@ -11,6 +11,9 @@ extends Node3D
 signal level_ready
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+## Metres of slack on the interior test once the interior preset is in force, so the environment
+## cannot flip back and forth while the runner stands on a doorway threshold.
+const HYSTERESIS := 1.5
 const SECTOR_DOOR := preload("res://scenes/mission/sector_door.tscn")
 const BOMB := preload("res://scenes/mission/bomb_cradle.tscn")
 const MEDKIT := preload("res://scenes/mission/pickup_medkit.tscn")
@@ -1029,13 +1032,16 @@ func apply_area_environment(at: Vector3) -> void:
 		return
 	var local := at - LevelParts.FACILITY_ORIGIN
 	# Underground (below the yard) or inside one of the works' buildings: the compound's yards
-	# stay in the exterior preset.
-	var underground := local.y < -1.0
-	var in_works := local.y < 1.5 and local.x > -0.5 and local.x < 36.5 \
-			and local.z > -0.5 and local.z < 32.5
-	var in_annex := local.y < 1.5 and ((local.x > -32.5 and local.x < -11.5 \
-			and local.z > -0.5 and local.z < 20.5) or (local.x > 43.5 and local.x < 64.5 \
-			and local.z > -0.5 and local.z < 20.5))
+	# stay in the exterior preset. The test band widens by `HYSTERESIS` once the interior preset is
+	# in force: standing exactly on a threshold while the body idles would otherwise flip the
+	# environment and the sun every frame, and a whole-frame flash reads as the floor strobing.
+	var slack := HYSTERESIS if _inside else 0.0
+	var underground := local.y < -1.0 - slack
+	var in_works := local.y < 1.5 + slack and local.x > -0.5 - slack and local.x < 36.5 + slack \
+			and local.z > -0.5 - slack and local.z < 32.5 + slack
+	var in_annex := local.y < 1.5 + slack and ((local.x > -32.5 - slack and local.x < -11.5 + slack \
+			and local.z > -0.5 - slack and local.z < 20.5 + slack) or (local.x > 43.5 - slack \
+			and local.x < 64.5 + slack and local.z > -0.5 - slack and local.z < 20.5 + slack))
 	var inside := underground or in_works or in_annex
 	if inside != _inside:
 		_inside = inside

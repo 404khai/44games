@@ -20,6 +20,7 @@ var room_name := "room"
 var grid_origin := Vector3.ZERO
 
 var _tools: Dictionary = {}
+var _decal_spots: Dictionary = {}
 var _colliders: Array[Array] = []
 var _shape_cache: Dictionary = {}
 
@@ -307,6 +308,14 @@ func sign(text: String, at: Vector3, yaw: float, size := 96, color := Color("E6E
 
 
 func decal(texture_path: String, at: Vector3, yaw: float, size: Vector3) -> void:
+	# Two decals on the same square metre double-blend and brighten the band they share, so a
+	# second one at the same place and texture is a placement mistake, not a look.
+	var spot := grid_origin + at
+	var key := "%s@%.2f,%.2f,%.2f" % [texture_path.get_file(), spot.x, spot.y, spot.z]
+	if _decal_spots.has(key):
+		push_warning("decal already placed at " + key)
+		return
+	_decal_spots[key] = true
 	var decal := Decal.new()
 	decal.texture_albedo = load(texture_path)
 	decal.size = size

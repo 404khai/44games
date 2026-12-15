@@ -59,7 +59,12 @@ func _pave() -> void:
 		Rect2i(-3, 0, 3, 5),    # between the motor pool and the works
 		Rect2i(-8, 5, 8, 5),    # south-west yard
 		Rect2i(0, -4, 9, 4),    # gate yard, in front of the works
-		Rect2i(9, -4, 7, 12),   # east pipe yard, up to the lift shaft mouth
+		# East pipe yard, up to the lift shaft mouth, split around the plant annex (cells x[11,16)
+		# z[0,5)): the annex pours its own floor at the same height, and paving laid under it is a
+		# second coplanar surface on the same pixels.
+		Rect2i(9, -4, 7, 4),    # north of the plant annex
+		Rect2i(9, 0, 2, 5),     # the strip between the works and the annex
+		Rect2i(9, 5, 7, 3),     # south of the plant annex
 		Rect2i(9, 8, 1, 1),     # lift lobby at the yard floor
 		Rect2i(11, 8, 5, 1),    # east of the lift shaft
 		Rect2i(9, 9, 7, 1),     # south of the lift shaft
