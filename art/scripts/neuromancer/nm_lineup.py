@@ -45,6 +45,20 @@ def main():
         holder, _ = NR.import_glb(path, label, loc=((i - (n - 1) / 2) * gap, 0, 0), rot_z=rz)
         placed.append((holder, label))
     bpy.context.view_layer.update()
+    # the cast GLBs carry Blender-import placeholder meshes at the origin (unparented
+    # unit shapes with no real material); drop anything that is not part of a holder
+    holders = {h for h, _ in placed}
+    for o in list(bpy.data.objects):
+        if o.type != 'MESH':
+            continue
+        a, keep = o, False
+        while a is not None:
+            if a in holders:
+                keep = True
+                break
+            a = a.parent
+        if not keep:
+            bpy.data.objects.remove(o, do_unlink=True)
     span = gap * (n - 1)
     for name, pos, tgt, lens, res in (
             ("lineup_front", (0.0, -13.0, 1.30), (0.0, 0.0, 1.02), 62, (2200, 900)),
