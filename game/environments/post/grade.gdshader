@@ -37,6 +37,8 @@ uniform float vignette : hint_range(0.0, 1.0) = 0.0;
 uniform float vignette_softness : hint_range(0.0, 1.0) = 0.4;
 uniform float grain : hint_range(0.0, 0.1) = 0.0;
 uniform float grain_size : hint_range(100.0, 3000.0) = 900.0;
+// 1.0 animates the grain per frame (film), 0.0 freezes it (a still that must match another still).
+uniform float grain_time_scale : hint_range(0.0, 1.0) = 1.0;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
@@ -92,7 +94,7 @@ void fragment() {
 	colour *= 1.0 - vignette * pow(falloff, 1.5);
 
 	// Grain: weighted into the shadows, where film grain actually lives, and static per frame.
-	float noise = hash12(uv * grain_size + vec2(TIME * 61.7, TIME * 37.3)) - 0.5;
+	float noise = hash12(uv * grain_size + vec2(TIME * 61.7, TIME * 37.3) * grain_time_scale) - 0.5;
 	colour += noise * grain * (1.0 - 0.65 * clamp(dot(colour, LUMA), 0.0, 1.0));
 
 	COLOR = vec4(clamp(colour, vec3(0.0), vec3(1.0)), 1.0);

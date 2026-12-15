@@ -35,6 +35,7 @@ func apply() -> void:
 	var values := ColourScript.uniforms(preset)
 	for key in values:
 		material.set_shader_parameter(key, values[key])
+	material.set_shader_parameter("grain_time_scale", 1.0 if animate_grain else 0.0)
 
 
 func set_preset(name: String) -> void:

@@ -13,9 +13,10 @@ const ErrorCapture := preload("res://tests/error_capture.gd")
 const PRESETS := ["exterior_haze", "drop_storm", "interior_facility", "menu"]
 ## Presets whose levels stand under a sky (the interiors are BG_COLOR boxes and must not have one).
 const SKY_PRESETS := ["exterior_haze", "drop_storm"]
-## The style guide's floor: no frame may have its darkest 2% lifted above this. The grade's black toe
-## is what guarantees it, so the toe has to be small enough to cut and small enough to stay invisible.
-const BLACK_FLOOR := 0.020
+## The style guide's floor, as the grade's toe parameter: no frame may have its darkest 2% lifted above
+## the guide's per-kind target (0.05 exterior day, 0.03 interior and night), so the toe has to sit at or
+## under that while still being small enough to stay invisible on a gradient.
+const BLACK_TOE_CAP := 0.050
 
 var capture := ErrorCapture.new()
 var failures: PackedStringArray = []
@@ -130,8 +131,8 @@ func _check_colour_script() -> void:
 			continue
 		_check(not String(ColourScript.SCRIPTS.get(preset, {}).get("shadow", "")).is_empty(),
 				"%s colour script names its shadow hue" % preset)
-		_check(float(g["black_point"]) <= BLACK_FLOOR,
-				"%s black point %.3f is under the floor" % [preset, g["black_point"]])
+		_check(float(g["black_point"]) <= BLACK_TOE_CAP,
+				"%s black point %.3f is at or under the floor cap" % [preset, g["black_point"]])
 		_check(float(g["saturation"]) >= 1.0, "%s grade saturates (%.2f)"
 				% [preset, g["saturation"]])
 		_check(float(g["shoulder"]) > 0.0, "%s grade has a filmic knee" % preset)

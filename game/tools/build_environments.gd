@@ -227,7 +227,7 @@ func _interior_facility() -> int:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("04070A")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("101A22")
+	env.ambient_light_color = Color("141C33")
 	env.ambient_light_energy = 0.20
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.ssao_enabled = true

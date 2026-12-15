@@ -128,9 +128,9 @@ applied twice.
 
 | Preset | Exposure | Ambient | Key | Depth fog | Volumetric fog | Colour script |
 |---|---|---|---|---|---|---|
-| **exterior_haze**: island by day | 0.82 | sky ×0.44 | `#FFE7C2` ×2.25 at −27° / 143°, 4 splits, 180 m, haze energy 2.4 | colour `#29535E` (luma 0.30), exp `0.0028`, sun scatter 0.14, height 2 m @ 0.05, sky affect **0** | density `0.0055`, albedo `#2E5A62`, anisotropy 0.50, length 120 m, GI inject 0.15, sky affect **0** | shadow marine teal-navy · midtone sea cyan · highlight warm haze |
+| **exterior_haze**: island by day | 1.02 | sky ×0.44 | `#FFE7C2` ×2.55 at −27° / 143°, 4 splits, 180 m, haze energy 2.4 | colour `#29535E` (luma 0.30), exp `0.0028`, sun scatter 0.14, height 2 m @ 0.05, sky affect **0** | density `0.0055`, albedo `#2E5A62`, anisotropy 0.50, length 120 m, GI inject 0.15, sky affect **0** | shadow marine teal-navy · midtone sea cyan · highlight warm haze |
 | **drop_storm**: night storm, airship and freefall | 1.04 | sky ×0.62 | `#9FD6EA` ×1.45 at −15° / 72°, 4 splits, 160 m, haze energy 3.0 | colour `#1B3A44` (luma 0.21), exp `0.009`, sun scatter 0.16, height 6 m @ 0.10, sky affect **0** | density `0.026`, albedo `#1E353D`, anisotropy 0.42, length 90 m, sky affect **0** | shadow storm navy-black · midtone cold steel teal · highlight cyan-white |
-| **interior_facility**: dark voids, hard practicals | 0.95 | colour `#101A22` ×0.20 | none (practicals only) | off | density `0.020`, albedo `#35464D`, anisotropy 0.72, length 60 m, GI inject 0.30, SSIL 0.7 @ 4 m | shadow graphite-violet · midtone cobalt-teal · highlight tinted cyan-white |
+| **interior_facility**: dark voids, hard practicals | 1.00 | colour `#101A22` ×0.20 | none (practicals only) | off | density `0.020`, albedo `#35464D`, anisotropy 0.72, length 60 m, GI inject 0.30, SSIL 0.7 @ 4 m | shadow graphite-violet · midtone cobalt-teal · highlight tinted cyan-white |
 | **menu**: character stage | 0.94 | colour `#161D26` ×0.30 | `#F4F6F2` ×1.7 at −32° / 34°, 30 m, haze energy 1.0 | off | density `0.014`, albedo `#2A3444`, length 20 m | shadow void navy · midtone graphite · highlight bone + acid rim |
 
 Two things in that table are load-bearing and were the whole bug in the old look:
@@ -196,9 +196,9 @@ words. Change a value there; the presets and the character stage both follow.
 
 | Preset | Black point | Saturation | Contrast | Knee | Aberration | Vignette | Grain |
 |---|---|---|---|---|---|---|---|
-| exterior_haze | 0.016 | 1.24 | 1.08 | 0.60 | 0.0016 | 0.34 | 0.014 |
+| exterior_haze | 0.034 | 1.24 | 1.14 | 0.60 | 0.0016 | 0.34 | 0.014 |
 | drop_storm | 0.004 | 1.16 | 1.12 | 0.75 | 0.0012 | 0.44 | 0.020 |
-| interior_facility | 0.010 | 1.18 | 1.14 | 0.90 | 0.0018 | 0.46 | 0.018 |
+| interior_facility | 0.012 | 1.18 | 1.14 | 0.90 | 0.0018 | 0.46 | 0.018 |
 | menu | 0.000 | 1.14 | 1.10 | 0.85 | 0.0020 | 0.52 | 0.016 |
 
 **Bloom** is the environment's glow pass, not the shader: `glow_hdr_threshold` 1.05 (only emissives
