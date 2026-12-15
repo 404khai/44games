@@ -344,6 +344,17 @@ The source is the Antibody screen graphics, the lobby/shells menus and the in-ga
 - Bottom-left: vitals (runner chip, health, shield). Bottom-right: weapon name (mono) and ammo (Saira 56). Top-left: zone and objective. Top-right: status. Centre: four-tick acid crosshair, 2 px, with a gap that opens with speed and closes when aiming.
 - In-world text gets a 1 px void shadow, not a panel, so the world stays visible.
 - Objective and extraction markers use acid, threats use `signal_red` and allies use cyan.
+- **The objective log is compact.** One chamfered panel on the right holds the objective the runner is
+  on — two-digit index, state colour, its words in condensed caps — and counts the rest behind `TAB`.
+  Five right-aligned rows across the frame is the failure mode this replaces.
+- **The sheet is a table, not a collage.** `game/scripts/ui/hud_layout.gd` places every cluster; a still
+  and the layout suite measure the same rects. The UI scale setting grows the clusters but is capped so
+  the virtual sheet never falls below 1280×720, the smallest canvas the table is designed for.
+- **The facility map is a schematic** in this section's language, never a satellite image: chamfered
+  room outlines with one cut corner, hatched unknowns, Saira room names, Space Mono codes, acid for the
+  runner and his objectives, `safety_orange` for clearance gates, `signal_red` for the ordnance spaces.
+  Neuromancer unfolds it on the tablet (cyan ink, a bezel with a chin and scanlines); the other two
+  bring it up on the suit's visor (acid ink, corner brackets). Contract: [facility-map.md](facility-map.md).
 
 ### 6.3 The shell
 

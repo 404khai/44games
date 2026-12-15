@@ -35,6 +35,15 @@ var director: MissionDirector
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# One owner per panel: the runner HUD (RunnerHud) draws the objective log, the belt, the carry
+	# banner, the extraction hold and the interact prompt from the same director signals, in the
+	# style guide's HUD language. This layer keeps only what is mission-specific — the checkpoint
+	# banner, the toast queue and the key hint — so a player never sees two objective lists.
+	for node: CanvasItem in [get_node_or_null(^"Objectives"), get_node_or_null(^"Belt"),
+			get_node_or_null(^"Carry"), get_node_or_null(^"Extraction"),
+			get_node_or_null(^"Prompt"), get_node_or_null(^"Hint")]:
+		if node:
+			node.visible = false
 	_banner.modulate = Color(1, 1, 1, 0)
 	_prompt.text = ""
 	_extraction.visible = false

@@ -546,6 +546,9 @@ func save_checkpoint(tag: StringName, at: Transform3D, message := "") -> void:
 		"cleared": _cleared_ids(),
 		"elapsed": elapsed,
 		"stats": mission_stats(),
+		# What the runner has mapped is progress, not scenery: a continue puts the explored sheets
+		# back the way the checkpoint left them.
+		"map": MapReveal.to_dict(),
 	}
 	MissionSave.write_checkpoint(data)
 	if message != "":
@@ -574,6 +577,7 @@ func apply_checkpoint(data: Dictionary) -> bool:
 	_pending_ammo = data.get("ammo", {})
 	_apply_pending_ammo()
 	elapsed = float(data.get("elapsed", 0.0))
+	MapReveal.from_dict(data.get("map", {}))
 	checkpoint_tag = StringName(data.get("checkpoint", ""))
 	var saved: Dictionary = data.get("transform", {})
 	if not saved.is_empty():

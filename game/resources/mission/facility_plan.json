@@ -1,0 +1,729 @@
+{
+	"axis": {
+		"x": "east",
+		"y": "up",
+		"z": "south"
+	},
+	"cell": 4.0,
+	"decks": [
+		{
+			"areas": [
+				{
+					"cells": [
+						4,
+						-8,
+						5,
+						3
+					],
+					"code": "00",
+					"id": "apron",
+					"kind": "yard",
+					"metres": [
+						16.0,
+						-32.0,
+						20.0,
+						12.0
+					],
+					"sign": "LZ // 00",
+					"title": "INSERTION APRON"
+				},
+				{
+					"cells": [
+						-8,
+						-4,
+						24,
+						14
+					],
+					"code": "00",
+					"id": "compound",
+					"kind": "yard",
+					"metres": [
+						-32.0,
+						-16.0,
+						96.0,
+						56.0
+					],
+					"sign": "SECTOR 44 // ORDNANCE WORKS",
+					"title": "COMPOUND"
+				},
+				{
+					"cells": [
+						1,
+						-5,
+						3,
+						2
+					],
+					"code": "02",
+					"id": "gate",
+					"kind": "annex",
+					"metres": [
+						4.0,
+						-20.0,
+						12.0,
+						8.0
+					],
+					"sign": "GATE 02 // SERVICE",
+					"title": "SERVICE GATE"
+				},
+				{
+					"cells": [
+						-8,
+						0,
+						5,
+						5
+					],
+					"code": "03",
+					"id": "motor_pool",
+					"kind": "annex",
+					"metres": [
+						-32.0,
+						0.0,
+						20.0,
+						20.0
+					],
+					"sign": "MOTOR POOL // 03",
+					"title": "MOTOR POOL"
+				},
+				{
+					"cells": [
+						11,
+						0,
+						5,
+						5
+					],
+					"code": "04",
+					"id": "boiler_house",
+					"kind": "annex",
+					"metres": [
+						44.0,
+						0.0,
+						20.0,
+						20.0
+					],
+					"sign": "BOILER HOUSE // 04",
+					"title": "BOILER HOUSE"
+				},
+				{
+					"cells": [
+						-8,
+						7,
+						3,
+						3
+					],
+					"code": "05",
+					"id": "fuel_farm",
+					"kind": "annex",
+					"metres": [
+						-32.0,
+						28.0,
+						12.0,
+						12.0
+					],
+					"sign": "FUEL // 05",
+					"title": "FUEL FARM"
+				},
+				{
+					"cells": [
+						10,
+						8,
+						2,
+						2
+					],
+					"code": "02",
+					"id": "lift_head",
+					"kind": "core",
+					"metres": [
+						40.0,
+						32.0,
+						8.0,
+						8.0
+					],
+					"sign": "SUB // LIFT 02",
+					"title": "LIFT HEADFRAME"
+				},
+				{
+					"cells": [
+						0,
+						0,
+						9,
+						8
+					],
+					"code": "01",
+					"id": "works",
+					"kind": "room",
+					"metres": [
+						0.0,
+						0.0,
+						36.0,
+						32.0
+					],
+					"sign": "",
+					"title": "WORKS"
+				},
+				{
+					"cells": [
+						0,
+						0,
+						7,
+						4
+					],
+					"code": "01",
+					"id": "l0_hall",
+					"kind": "room",
+					"metres": [
+						0.0,
+						0.0,
+						28.0,
+						16.0
+					],
+					"sign": "SEAL // 01",
+					"title": "ENTRY HALL"
+				},
+				{
+					"cells": [
+						0,
+						4,
+						7,
+						4
+					],
+					"code": "03",
+					"id": "l0_storage",
+					"kind": "room",
+					"metres": [
+						0.0,
+						16.0,
+						28.0,
+						16.0
+					],
+					"sign": "03",
+					"title": "STORAGE"
+				},
+				{
+					"cells": [
+						7,
+						0,
+						2,
+						2
+					],
+					"code": "A",
+					"id": "stair_a",
+					"kind": "core",
+					"metres": [
+						28.0,
+						0.0,
+						8.0,
+						8.0
+					],
+					"sign": "DN L1",
+					"title": "STAIR A"
+				},
+				{
+					"cells": [
+						7,
+						2,
+						2,
+						2
+					],
+					"code": "B",
+					"id": "stair_b",
+					"kind": "core",
+					"metres": [
+						28.0,
+						8.0,
+						8.0,
+						8.0
+					],
+					"sign": "DN L2",
+					"title": "STAIR B"
+				},
+				{
+					"cells": [
+						7,
+						4,
+						2,
+						2
+					],
+					"code": "S",
+					"id": "shaft",
+					"kind": "core",
+					"metres": [
+						28.0,
+						16.0,
+						8.0,
+						8.0
+					],
+					"sign": "UP // EXIT",
+					"title": "SHAFT"
+				}
+			],
+			"code": "00",
+			"id": "ground",
+			"name": "GROUND",
+			"y": 0.0
+		},
+		{
+			"areas": [
+				{
+					"cells": [
+						0,
+						0,
+						4,
+						2
+					],
+					"code": "02",
+					"id": "l1_admin",
+					"kind": "room",
+					"metres": [
+						0.0,
+						0.0,
+						16.0,
+						8.0
+					],
+					"sign": "OPS // CLEARANCE",
+					"title": "OPS"
+				},
+				{
+					"cells": [
+						4,
+						0,
+						3,
+						2
+					],
+					"code": "02",
+					"id": "l1_server",
+					"kind": "room",
+					"metres": [
+						16.0,
+						0.0,
+						12.0,
+						8.0
+					],
+					"sign": "02",
+					"title": "SERVER ROOM"
+				},
+				{
+					"cells": [
+						0,
+						2,
+						7,
+						2
+					],
+					"code": "02",
+					"id": "l1_corridor",
+					"kind": "corridor",
+					"metres": [
+						0.0,
+						8.0,
+						28.0,
+						8.0
+					],
+					"sign": "SECTOR B // CLEARANCE REQUIRED",
+					"title": "SEC-02 CORRIDOR"
+				},
+				{
+					"cells": [
+						0,
+						4,
+						7,
+						4
+					],
+					"code": "04",
+					"id": "l1_mech",
+					"kind": "secure",
+					"metres": [
+						0.0,
+						16.0,
+						28.0,
+						16.0
+					],
+					"sign": "04",
+					"title": "SECTOR B"
+				}
+			],
+			"code": "L1",
+			"id": "l1",
+			"name": "ADMIN",
+			"y": -8.0
+		},
+		{
+			"areas": [
+				{
+					"cells": [
+						0,
+						0,
+						7,
+						4
+					],
+					"code": "05",
+					"id": "l2_hall",
+					"kind": "room",
+					"metres": [
+						0.0,
+						0.0,
+						28.0,
+						16.0
+					],
+					"sign": "SECTOR C // AUX POWER",
+					"title": "SECTOR C HALL"
+				},
+				{
+					"cells": [
+						0,
+						4,
+						7,
+						4
+					],
+					"code": "06",
+					"id": "l2_server",
+					"kind": "room",
+					"metres": [
+						0.0,
+						16.0,
+						28.0,
+						16.0
+					],
+					"sign": "06",
+					"title": "SERVER HALL"
+				}
+			],
+			"code": "L2",
+			"id": "l2",
+			"name": "INDUSTRIAL",
+			"y": -16.0
+		},
+		{
+			"areas": [
+				{
+					"cells": [
+						0,
+						0,
+						7,
+						8
+					],
+					"code": "07",
+					"id": "l3_chamber",
+					"kind": "chamber",
+					"metres": [
+						0.0,
+						0.0,
+						28.0,
+						32.0
+					],
+					"sign": "07 // CORE",
+					"title": "ORDNANCE CORE"
+				},
+				{
+					"cells": [
+						7,
+						8,
+						3,
+						2
+					],
+					"code": "02",
+					"id": "l3_tunnel",
+					"kind": "corridor",
+					"metres": [
+						28.0,
+						32.0,
+						12.0,
+						8.0
+					],
+					"sign": "LIFT 02 // TO YARD",
+					"title": "LIFT TUNNEL"
+				}
+			],
+			"code": "L3",
+			"id": "l3",
+			"name": "CORE",
+			"y": -24.0
+		},
+		{
+			"areas": [
+				{
+					"cells": [
+						9,
+						6,
+						2,
+						2
+					],
+					"code": "U1",
+					"id": "u1_lobby",
+					"kind": "room",
+					"metres": [
+						36.0,
+						24.0,
+						8.0,
+						8.0
+					],
+					"sign": "SERVICE DECK // U1",
+					"title": "SERVICE LOBBY"
+				},
+				{
+					"cells": [
+						9,
+						4,
+						2,
+						2
+					],
+					"code": "01",
+					"id": "u1_sump",
+					"kind": "room",
+					"metres": [
+						36.0,
+						16.0,
+						8.0,
+						8.0
+					],
+					"sign": "SERVICE SHAFT",
+					"title": "SUMP"
+				},
+				{
+					"cells": [
+						11,
+						6,
+						4,
+						1
+					],
+					"code": "01",
+					"id": "u1_gallery",
+					"kind": "corridor",
+					"metres": [
+						44.0,
+						24.0,
+						16.0,
+						4.0
+					],
+					"sign": "",
+					"title": "GALLERY"
+				},
+				{
+					"cells": [
+						11,
+						4,
+						2,
+						2
+					],
+					"code": "01",
+					"id": "u1_pumps",
+					"kind": "room",
+					"metres": [
+						44.0,
+						16.0,
+						8.0,
+						8.0
+					],
+					"sign": "PUMPS // 01",
+					"title": "PUMP HALL"
+				},
+				{
+					"cells": [
+						13,
+						4,
+						2,
+						2
+					],
+					"code": "11",
+					"id": "u1_power",
+					"kind": "room",
+					"metres": [
+						52.0,
+						16.0,
+						8.0,
+						8.0
+					],
+					"sign": "POWER // 11 kV",
+					"title": "POWER ROOM"
+				},
+				{
+					"cells": [
+						9,
+						8,
+						1,
+						1
+					],
+					"code": "02",
+					"id": "u1_lift",
+					"kind": "core",
+					"metres": [
+						36.0,
+						32.0,
+						4.0,
+						4.0
+					],
+					"sign": "",
+					"title": "LIFT 02"
+				}
+			],
+			"code": "U1",
+			"id": "u1",
+			"name": "SERVICE",
+			"y": -32.0
+		},
+		{
+			"areas": [
+				{
+					"cells": [
+						9,
+						6,
+						2,
+						2
+					],
+					"code": "02",
+					"id": "u2_anteroom",
+					"kind": "secure",
+					"metres": [
+						36.0,
+						24.0,
+						8.0,
+						8.0
+					],
+					"sign": "VAULT 02 // SECURE",
+					"title": "VAULT ANTEROOM"
+				},
+				{
+					"cells": [
+						9,
+						4,
+						2,
+						2
+					],
+					"code": "U2",
+					"id": "u2_records",
+					"kind": "room",
+					"metres": [
+						36.0,
+						16.0,
+						8.0,
+						8.0
+					],
+					"sign": "RECORDS // U2",
+					"title": "RECORDS"
+				},
+				{
+					"cells": [
+						11,
+						5,
+						3,
+						3
+					],
+					"code": "U2",
+					"id": "u2_containment",
+					"kind": "room",
+					"metres": [
+						44.0,
+						20.0,
+						12.0,
+						12.0
+					],
+					"sign": "CONTAINMENT",
+					"title": "CONTAINMENT"
+				},
+				{
+					"cells": [
+						14,
+						5,
+						3,
+						3
+					],
+					"code": "07",
+					"id": "u2_chamber",
+					"kind": "chamber",
+					"metres": [
+						56.0,
+						20.0,
+						12.0,
+						12.0
+					],
+					"sign": "ORDNANCE // CORE 02",
+					"title": "BOMB CHAMBER"
+				}
+			],
+			"code": "U2",
+			"id": "u2",
+			"name": "SECURE",
+			"y": -40.0
+		}
+	],
+	"format": "sector44.facility-plan",
+	"gates": [
+		{
+			"anchor": "gate_door",
+			"deck": "l1",
+			"id": "sector_gate",
+			"title": "STAIR B LOCK"
+		},
+		{
+			"anchor": "vault_gate",
+			"deck": "u2",
+			"id": "vault_gate",
+			"title": "VAULT 02"
+		}
+	],
+	"links": [
+		{
+			"at": [
+				30.0,
+				6.0
+			],
+			"decks": [
+				"ground",
+				"l1"
+			],
+			"kind": "stair",
+			"label": "STAIR A"
+		},
+		{
+			"at": [
+				30.0,
+				14.0
+			],
+			"decks": [
+				"l1",
+				"l2",
+				"l3"
+			],
+			"kind": "stair",
+			"label": "STAIR B"
+		},
+		{
+			"at": [
+				30.0,
+				22.0
+			],
+			"decks": [
+				"ground",
+				"l2"
+			],
+			"kind": "shaft",
+			"label": "SHAFT"
+		},
+		{
+			"at": [
+				31.0,
+				26.0
+			],
+			"decks": [
+				"l3",
+				"u1",
+				"u2"
+			],
+			"kind": "tower",
+			"label": "TOWER"
+		},
+		{
+			"at": [
+				42.0,
+				34.0
+			],
+			"decks": [
+				"ground",
+				"l3",
+				"u1"
+			],
+			"kind": "lift",
+			"label": "LIFT 02"
+		}
+	],
+	"origin": "facility-local, relative to LevelParts.FACILITY_ORIGIN",
+	"version": 1
+}
