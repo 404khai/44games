@@ -105,11 +105,24 @@ dropping as the sky leaves the frame" is not the mechanism; the ground was simpl
 10. **`docs/style-guide.md` §3.7 "The landing: the frame that may not go black"** (the rules, the
     measured before/after table and the floors), and a §6.2 bullet for the chevron.
 
-Suites: `game/tests/run_smoke_tests.sh` **ALL GREEN** — ui 285, smoke 2584, movement 114, hacking 140,
-levels 71, facility 62, structures 127, lighting 123, mission 80, ammo 129, flow 104, shipping 104,
-audio 1117, vegetation 68, killshot 262, tendril 70, locomotion, and the landing pair (rig 35 checks;
-frame gate 14 checks per window: dive mean 0.131-0.287 / peak 0.553-0.996, ground mean 0.160-0.178 /
-peak 0.824-0.843, 0 blank, 0 unmarked).
+Suites: on the graft's own base (`110360a`) `game/tests/run_smoke_tests.sh` is **ALL GREEN** — ui 285,
+smoke 2584, movement 114, hacking 140, levels 71, facility 62, structures 127, lighting 123, mission 80,
+ammo 129, flow 104, shipping 104, audio 1117, vegetation 68, killshot 262, tendril 70, locomotion, and
+the landing pair (rig 35 checks; frame gate 14 checks per window: dive mean 0.131-0.287 / peak
+0.553-0.996, ground mean 0.160-0.178 / peak 0.824-0.843, 0 blank, 0 unmarked).
+
+On the merged `main` the same suite runs with **two failures that are not from this change**: the
+killshot clip names in `ui_smoke_test` (`KS_Pistol_Idle_Low`, `KS_Pistol_Idle_High`, `KS_Pistol_Aim`)
+and `rounds damage the WARDEN (100.0 -> 100.0)` in `smoke_test`. Both were reproduced on `origin/main`
+alone in a clean worktree before I merged, with the same numbers, so they arrived with the
+ADS/weapon-animation branch. Everything else in the merged suite is green, including the landing rig
+(35 checks), both readability windows (dive mean 0.161-0.291 / peak 0.596-0.996; ground mean
+0.184-0.199 / peak 0.863-0.902) and the facility map.
+
+The merge did surface one real interaction with this work: my apron gate board (`GATE // ENTRY`) is a
+new label in the world, and the new `facility_map_test` requires every board to be a plan area, a room
+number or a documented stencil. It is now in that test's `DECOR` table with a comment, and the map
+suite is green.
 
 ### The independent review, and what it changed
 
@@ -163,7 +176,9 @@ one was verified in the code and fixed, or answered:
 ## PR
 
 No pull request (crew rule: land on `main` through Graft). Graft `landing-light`, base `110360a`,
-landed with `graft integrate` and pushed to `origin/main`.
+landed with `graft integrate landing-light --update-checkout` (commit `175b178`), merged with
+`origin/main` twice as other threads landed (merge commits `a9b5728` and `9cf71c1`), plus one
+follow-up commit `a317392` for the facility map's decor table. Pushed to `origin/main` as `9cf71c1`.
 
 ## Needs
 
