@@ -123,6 +123,16 @@ func _traverse(player: Node3D) -> void:
 	await _frames(60)
 	held.erase(&"move_left")
 	await _frames(60)
+	if opts.has("safe"):
+		# A runner whose definition carries no ranged weapon must not be asked to fire: the action
+		# quits the process mid-take instead of failing softly.
+		await _frames(150)
+		held[&"look_left"] = true
+		await _frames(50)
+		held.erase(&"look_left")
+		held.clear()
+		await _frames(maxi(total - Engine.get_frames_drawn(), 60))
+		return
 	_tap(&"fire")
 	await _frames(6)
 	_tap(&"fire")
