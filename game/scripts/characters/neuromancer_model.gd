@@ -25,6 +25,7 @@ const DIRECTION_LAYERS := {
 	&"sprint": &"parameters/locomotion/sprint/blend_position",
 }
 const CROUCH_BLEND_PATH := &"parameters/crouch/move/blend_position"
+const CROUCH_DAGGER_BLEND_PATH := &"parameters/crouch_dagger/move/blend_position"
 const TABLET_SPEED_PATH := &"parameters/tablet/speed/blend_position"
 const DAGGER_SPEED_PATH := &"parameters/dagger_move/speed/blend_position"
 const DAGGER_DIRECTION_LAYERS := {
@@ -93,6 +94,7 @@ var tablet_out := false
 var sight_on := false
 var cloaked := false
 var dagger_drawn := false
+var _crouch_dagger_ready := false
 ## Held guard: the blade is up and waiting, which is a state rather than a swing.
 var blocking := false
 ## The wire launcher is live: the arm is out and the port is open.
@@ -139,6 +141,7 @@ func _ready() -> void:
 			skeleton = child as Skeleton3D
 			break
 	_measure_left_axis()
+	_crouch_dagger_ready = _tree.get(&"parameters/crouch_dagger/move/blend_position") != null
 	_tree.active = true
 	_tree.animation_finished.connect(_on_animation_finished)
 	controller = _find_controller()
@@ -228,7 +231,8 @@ func _physics_process(_delta: float) -> void:
 		_travel(&"tendril_idle")
 		return
 	if c != null and c.is_crouching:
-		_travel(&"crouch")
+		# crouched with the dagger live has its own guard pose, so it gets its own blend space
+		_travel(&"crouch_dagger" if (_crouch_dagger_ready and dagger_drawn) else &"crouch")
 		return
 	_travel(&"locomotion")
 
@@ -271,6 +275,7 @@ func _update_direction(c: ThirdPersonCharacter) -> void:
 	var speed := clampf(c.get_horizontal_speed() / maxf(c.sprint_speed, 0.1), 0.0, 1.0)
 	if c.is_crouching:
 		_set_param(CROUCH_BLEND_PATH, dir)
+		_set_param(CROUCH_DAGGER_BLEND_PATH, dir)
 	elif tablet_out:
 		_set_param(TABLET_SPEED_PATH, speed)
 	elif dagger_drawn:
