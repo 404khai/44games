@@ -18,10 +18,13 @@ game/
     ui/                     main_menu, character_select, hud, pause_menu
   scripts/
     core/                   game_state.gd (autoload "Game"), character_definition.gd
-    player/                 third_person_character.gd, shoulder_camera.gd, placeholder_model.gd
+    player/                 third_person_character.gd, shoulder_camera.gd, placeholder_model.gd,
+                            movement_tuning.gd, parkour/ (probe, ledge, traversal, climb surface)
+  movement/                 default_tuning.tres (every movement number; see movement-tuning.md)
     levels/ ui/
   ui/theme/ ui/shaders/     drop_theme.tres, menu backdrop + hazard stripe shaders
-  tests/                    smoke_test.tscn + run_smoke_tests.sh
+  tests/                    smoke_test.tscn, movement_test.tscn + run_smoke_tests.sh
+  scenes/tests/             movement_gym.tscn (the parkour gym, 12 stations)
   tools/                    bootstrap builders (theme, input map, presets, graybox) and capture
 art/blender/  art/scripts/  Blender sources and build/export scripts
 docs/                       style-guide.md, style-refs/, this file
@@ -33,11 +36,20 @@ docs/                       style-guide.md, style-refs/, this file
 game/tests/run_smoke_tests.sh
 ```
 
-The script imports the project, opens it in the editor headless (`--editor --quit`), and runs `tests/smoke_test.tscn`. That scene does three things:
+The script imports the project, opens it in the editor headless (`--editor --quit`), then runs
+`tests/smoke_test.tscn`, `tests/movement_test.tscn`, `levels/tests/level_smoke.tscn` and
+`tests/audio_test.tscn`. `smoke_test.tscn` does three things:
 
 - Loads every script, resource and shader.
 - Runs every scene for 20 frames.
 - Drives the controller in the graybox: run, sprint, walk toggle, jump, crouch, aim, vault 0.5 m, mantle 1.6 m, refuse a 3 m wall, camera collision, combat action signals, runner swap, and preset cycling.
+
+`movement_test.tscn` is the parkour suite: it walks the movement gym's stations and asserts that each
+traversal move fires on the geometry it belongs to and is refused on the geometry it does not,
+that ledges are found on the kit-built walls and catwalks, that a burst adds measurable height and
+distance (and crosses a 6.2 m rooftop gap), that stamina ends infinite sprint, that a slide keeps its
+momentum, and that no scripted move can outlive its watchdog. Its checks and numbers are listed in
+[movement-tuning.md](movement-tuning.md).
 
 The run fails on any engine or script error or warning, or on any failed check. Set `GODOT=/path/to/Godot` to use another binary.
 
@@ -79,6 +91,58 @@ The controller (`ThirdPersonCharacter`) doesn't depend on any particular charact
 
 Character select lists `Game.characters` (in `scripts/core/game_state.gd`), so adding a runner means adding its `.tres` to that array.
 
+## Movement system
+
+The controller is a full parkour controller. One button (`jump`) covers contextual traversal, and
+the geometry in front of the runner decides which move plays:
+
+| Press | What happens |
+|---|---|
+| jump on the ground with a stick into an obstacle | hurdle / speed vault / crate vault / window dive / mantle, whichever the probe measured |
+| jump on the ground in the open | a normal jump |
+| jump in the air with a charge | thruster burst (once per airtime, recharges on the ground) |
+| jump while falling beside a lip | nothing: the ledge is grabbed automatically and then jump pulls up or vaults over |
+| jump while hanging | pull-up (no stick) or vault-up (stick forward) |
+| jump while climbing / on a ladder | push off the wall |
+| jump while wall sliding | wall jump |
+| crouch at sprint speed | slide, keeping momentum; crouch again drops out |
+| crouch while hanging | drop |
+| walk into a flagged climbable surface or a ladder | attach and climb |
+
+A press is never eaten: a second press inside `vault_cancel_time` takes a vault back into a jump, and
+a refused probe always falls through to the normal jump.
+
+Module layout:
+
+- `player/movement_tuning.gd` + `movement/default_tuning.tres`: every number, published in
+  [movement-tuning.md](movement-tuning.md). Designers edit the resource, not the code.
+- `player/parkour/obstacle_probe.gd`: measures the obstacle (height, depth, head clearance, landing
+  space) and classifies the move. `player/parkour/ledge_probe.gd`: the same for lips.
+- `player/parkour/parkour_traversal.gd`: the scripted moves and their watchdog.
+- `player/parkour/climb_surface.gd`: an `Area3D` that flags a wall, pipe run or ladder as climbable.
+  Drop one in front of the geometry, or set `meta("climb", ...)` on a collider. Climb areas live
+  on their own physics layer (`climb`, layer 7) so the player's mask can find them without meeting
+  hitboxes or cover.
+
+Extra signals over the original contract: `traversal_started(move)`, `traversal_finished(move,
+exit_speed)`, `ledge_grabbed(height)`, `thruster_fired(tier, charges_left)`, `sprint_changed(active,
+stamina)`, `stamina_changed(stamina, maximum)`, `slid(speed)`, `wall_jumped(count)`,
+`hard_landing(speed)`, `climbed(kind)`. `locomotion_state_changed` also reports `slide`, `hang`,
+`climb`, `ladder`, `dive`, `wall_slide` and `burst`. The AnimationTree hook gained optional
+`sliding`, `hanging`, `climbing` and `bursting` condition parameters (missing ones are skipped, so
+the existing animation trees are unaffected).
+
+`get_stamina_ratio()`, `thruster_charges`, `thruster_exhaust` and `last_landing_safe` are the reads
+combat, HUD and VFX need. `reset_movement_state()` clears every transient state (respawns, tests).
+
+Gyms and captures: `scenes/tests/movement_gym.tscn` (built by `tools/build_movement_gym.gd`) holds a
+station for every mechanic, with named `Marker3D` approach points for the tests and a 45 m sprint
+lane. `tools/movement_capture.tscn` renders station stills and scripted traversal reels:
+
+```sh
+godot --path game --resolution 1600x900 res://tools/movement_capture.tscn -- --out /tmp/gym [--only stills|reel]
+```
+
 ## Lighting presets
 
 Drop one `environments/preset_*.tscn` into a level, and only one per world. The presets are `exterior_haze`, `drop_storm`, `interior_facility` and `menu`; their values and the reasoning are in `docs/style-guide.md` §3. In the graybox, F2 cycles through the presets.
@@ -88,3 +152,57 @@ Drop one `environments/preset_*.tscn` into a level, and only one per world. The 
 `tools/run_tool.sh <tool>` runs a builder with autoloads loaded. The builders are `build_theme`, `build_input_map`, `build_environments` and `build_graybox`. They wrote the initial resources. Re-running one **overwrites** its output, so once a resource has been edited by hand in the editor, treat that resource as the source of truth.
 
 `tools/capture.tscn` renders screenshots and scripted input recordings. It needs a real window, not `--headless`; see the header of `tools/capture.gd`.
+
+## Combat, weapons and enemy AI (CAPY-12)
+
+Everything combat lives in three folders and plugs into the existing controller without changing it.
+
+```
+scripts/combat/          weapons, ballistics, damage, hit zones, melee, takedowns, feedback
+  animation/             CombatAnimation contract + placeholder poses (docs/combat-animation.md)
+  melee/                 SwordCombat, TakedownSystem, IdChip, Hitstop
+  feedback/              CombatFeedback overlay + HUD bridge
+scripts/ai/              archetypes, perception, cover, behaviour trees, squad, spawn director
+scenes/combat/           combat_lab.tscn, enemy.tscn, combat_feedback.tscn, weapon_projectile.tscn
+combat/                  weapon + archetype + encounter resources (data only)
+tests/combat_smoke.gd    combat checks run by tests/run_smoke_tests.sh
+```
+
+**Player kit.** `player.tscn` carries one additive node, `Combat` (`scripts/combat/player_combat.gd`).
+It builds the loadout from the runner id (`killshot` = pistol + rifle, `sentinel` = longsword), mounts
+the weapon on the right-hand bone through `WeaponHolder`, and owns health, hit zones, recoil,
+takedowns and the feedback overlay. Input is the existing action map: fire / aim / reload /
+weapon_swap / melee / interact.
+
+**Guns.** `WeaponDefinition` resources (`combat/weapons/*.tres`) hold damage, rpm, fire mode,
+hitscan or projectile speed, falloff, hip/ADS/moving spread, bloom, recoil, magazine, reload, ADS and
+swap timings. `GunController` is the per-weapon state machine (idle / fire / reload / empty / swap)
+that also writes the animation parameters. Recoil kicks the real shoulder camera and unwinds.
+`WeaponInventory` carries magazines and per-ammo reserves and swaps weapons.
+
+**Hits.** Bullet traces read the `hitboxes` physics layer (layer 5) with area collision, so the ray
+reports the bone it struck. `HitboxRig` pins head / torso / limb hitboxes to any
+SkeletonProfileHumanoid rig (and falls back to three stacked zones for the graybox placeholder).
+`HealthComponent` applies zone multipliers, breakable plates over specific bones, posture and death.
+`DamageRules` holds the tables; friendly hits deal nothing and alert the shooter's squad instead.
+
+**Melee and takedowns.** `SwordCombat` resolves light/heavy swings on the animation hit frame with a
+cone test, hitstop, guard/parry on stamina, and a finisher on broken posture. `TakedownSystem` offers
+a prompt behind an unaware WARDEN or in front of a staggered one, plays the two-actor clip, resolves
+on its hit frame and drops the target's `IdChip` for pickup with interact.
+
+**Enemy AI.** `EnemyArchetype` resources (`combat/archetypes/*.tres`) describe scout, gunner, marksman
+and ID officer. `EnemyPerception` runs sight cones, line of sight, hearing and an awareness meter that
+becomes unaware / suspicious / alerted with the matching HUD-colour indicators. `CoverFinder` samples
+real geometry for cover with a lateral peek; `EnemyBrain` runs one behaviour tree per archetype
+(skirmish → cover, flank, advance; anchor → hold and suppress; marksman → hold the range band;
+officer → guard sector and call relief) with a watchdog that forces a new tactic if one overruns.
+`EnemySquad` shares alerts, callouts and casualty counts. `SpawnDirector` populates sectors from an
+`EncounterDefinition` (budget, waves, max alive, reinforcements) and `EncounterArea` starts it when
+the runner walks in.
+
+**Combat lab.** `scenes/combat/combat_lab.tscn` is the room to watch everything: cover kit, all four
+archetypes, the runner and a debug read-out. Keys: `1`–`4` spawn an archetype, `F3` cycles every
+WARDEN's stealth state, `F4` puts test damage into every plate, `F5` god mode, `F6` standard/hard
+encounter mix, `F7` restart, `H` heal, `T` force a takedown. Command-line `demo=firing|stealth|
+takedown|brawl` scripts the same states for `tools/capture.tscn` recordings.

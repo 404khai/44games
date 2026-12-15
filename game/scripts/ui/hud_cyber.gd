@@ -62,8 +62,8 @@ func _draw() -> void:
 ## Every string in the overlay gets a 1 px void shadow so it holds over bright fog (§6.2).
 func _text(at: Vector2, text: String, color: Color, font_size := 11, bold := true) -> void:
 	var font: Font = DropUi.FONT_MONO_BOLD if bold else DropUi.FONT_MONO
-	draw_string(font, at + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(DropUi.VOID, 0.85 * color.a))
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	draw_string(font, at + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(font_size), Color(DropUi.VOID, 0.85 * color.a))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(font_size), color)
 
 
 func _plate(box: Rect2, alpha := 0.3) -> void:
@@ -73,7 +73,7 @@ func _plate(box: Rect2, alpha := 0.3) -> void:
 
 func _draw_furniture() -> void:
 	var font := DropUi.FONT_MONO
-	var y := 14.0
+	var y := 16.0
 	# left: record dot + link clock
 	var dot_alpha := 0.55 + 0.45 * (0.5 + 0.5 * sin(_pulse * 3.2)) if recording else 0.0
 	_plate(Rect2(DropUi.HUD_MARGIN - 8.0, 0.0, 220.0, 26.0))
@@ -97,7 +97,7 @@ func _draw_furniture() -> void:
 func _draw_bandwidth() -> void:
 	var width := 440.0
 	var x := size.x * 0.5 - width * 0.5 - 40.0
-	var y := 118.0
+	var y := 128.0
 	_plate(Rect2(x - 8.0, y - 18.0, width + 190.0, 30.0))
 	_text(Vector2(x, y - 6.0), "BANDWIDTH", DropUi.BONE)
 	var segments := maxi(bandwidth_max, 1)
@@ -134,13 +134,13 @@ func _draw_cloak_frame() -> void:
 	var box := Rect2(Vector2(inset, inset + 24.0), size - Vector2(inset * 2.0, inset * 2.0 + 24.0))
 	_dashed_rect(box, tint, 2.0, 10.0, 8.0)
 	draw_string(DropUi.FONT_MONO_BOLD, Vector2(inset + 6.0, inset + 18.0), "CLOAK  //  FRAME GHOSTED",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(DropUi.CYAN, 0.8))
+		HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(11), Color(DropUi.CYAN, 0.8))
 
 
 func _draw_visibility() -> void:
 	var width := 300.0
 	var x := size.x * 0.5 - width * 0.5
-	var y := 146.0
+	var y := 156.0
 	_plate(Rect2(x - 8.0, y - 18.0, width + 140.0, 30.0))
 	_text(Vector2(x, y - 6.0), "VISIBILITY", DropUi.BONE)
 	var cells := 10
@@ -217,7 +217,7 @@ func _draw_quickhacks() -> void:
 		_text(row.position + Vector2(12, 30), DropUi.index_string(i + 1), DropUi.STEEL, 12)
 		_draw_hack_icon(row.position + Vector2(44, 24), StringName(hack.get("icon", &"sight")), line)
 		draw_string(DropUi.FONT_DISPLAY_SEMI, row.position + Vector2(70, 26), String(hack.get("name", "HACK")).to_upper(),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, DropUi.BONE)
+			HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(22), DropUi.BONE)
 		_text(row.position + Vector2(70, 40), "%02d BW" % int(hack.get("cost", 1)), DropUi.STEEL, 10, false)
 		var chip_label := "READY"
 		match state:
@@ -274,7 +274,7 @@ func _draw_target() -> void:
 		_text(panel.position + Vector2(14, 50), "cyber sight needs line of sight", DropUi.STEEL, 10, false)
 		return
 	draw_string(DropUi.FONT_DISPLAY_SEMI, panel.position + Vector2(14, 34), String(target.get("name", "UNKNOWN")).to_upper(),
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 28, DropUi.BONE)
+		HORIZONTAL_ALIGNMENT_LEFT, -1, DropUi.fs(28), DropUi.BONE)
 	_text(panel.position + Vector2(14, 54), String(target.get("archetype", "")), accent)
 	_text(panel.position + Vector2(14, 70), "%s  //  %s" % [String(target.get("affiliation", "")),
 		String(target.get("range", ""))], DropUi.BONE, 11, false)

@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enemy_marksman/enemy_marksman.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"warden_marksman"
+display_name = "WARDEN MARKSMAN"
+kind = 0
+fire_mode = 0
+model_scene = ExtResource("2_model")
+model_scale = 1.0
+damage = 26.0
+stagger = 10.0
+rpm = 55.0
+burst_count = 1
+burst_rpm = 55.0
+projectile_speed = 0.0
+range_m = 220.0
+falloff_start = 60.0
+falloff_end = 140.0
+falloff_minimum = 0.7
+hip_spread = 0.5
+ads_spread = 0.08
+moving_spread = 1.2
+bloom_per_shot = 0.6
+max_bloom = 1.2
+bloom_settle = 3.0
+recoil_pitch = 1.2
+recoil_yaw = 0.3
+recoil_recovery = 4.0
+view_kick = 0.02
+magazine_size = 5
+reserve_start = 30
+reserve_max = 40
+reload_time = 2.6
+reload_empty_time = 3.2
+ammo_type = &"warden"
+ads_time = 0.3
+swap_time = 0.8

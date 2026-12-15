@@ -172,6 +172,11 @@ def import_glb(path, name=None, loc=(0, 0, 0), rot_z=0.0):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
+    # the importer leaves a placeholder icosphere for un-named primitives: drop it
+    for o in list(new):
+        if o.type == 'MESH' and not o.data.materials and o.name.startswith("Icosphere"):
+            bpy.data.objects.remove(o, do_unlink=True)
+    new = [o for o in bpy.data.objects if o not in before]
     roots = [o for o in new if o.parent is None]
     holder = bpy.data.objects.new(name or os.path.basename(path), None)
     holder.empty_display_size = 0.3

@@ -11,9 +11,9 @@
    "RightPauldron",
    "Tablet_Holster"
   ],
-  "height_m": 2.036,
+  "height_m": 2.077,
   "floor_m": 0,
-  "tris": 22606,
+  "tris": 27662,
   "materials": [
    "NM_Plate",
    "NM_PlateD",
@@ -24,24 +24,22 @@
    "NM_GreenGlow",
    "NM_Ink",
    "NM_Khaki",
-   "NM_RedGlow",
    "NM_Deck_Shell",
    "NM_Lime",
    "NM_Metal",
    "NM_Rubber",
    "NM_Sage",
    "NM_Grey",
-   "NM_GreyD",
    "NM_MeshD",
+   "NM_GreyD",
    "NM_RedCable",
-   "NM_LimeD",
-   "NM_Gold"
+   "NM_Gold",
+   "NM_Orange"
   ],
   "emissive": [
    "NM_Print",
    "NM_Face",
    "NM_GreenGlow",
-   "NM_RedGlow",
    "NM_RedCable"
   ],
   "images": 2,
@@ -51,25 +49,25 @@
  "cyberdeck": {
   "file": "game/assets/props/cyberdeck/cyberdeck.glb",
   "nodes": 44,
-  "tris": 12798,
+  "tris": 14054,
   "materials": [
-   "NM_Deck_Side",
-   "NM_Metal",
-   "NM_RedGlow",
    "NM_Deck_Print",
    "NM_Deck_Rubber",
    "NM_Deck_Shell",
+   "NM_Deck_Side",
    "NM_Gold",
    "NM_Ink",
+   "NM_Metal",
    "NM_Rib_Green",
    "NM_Rib_Red",
+   "NM_RedGlow",
    "NM_Rib_Cyan",
    "NM_Rib_Orange",
    "NM_Rib_Violet",
    "NM_Rib_White"
   ],
-  "width_m": 0.26,
-  "depth_m": 0.438,
+  "width_m": 0.1,
+  "depth_m": 0.371,
   "images": 2,
   "issues": [],
   "ok": true
@@ -77,7 +75,7 @@
  "tablet": {
   "file": "game/assets/props/tablet/tablet.glb",
   "nodes": 35,
-  "tris": 12436,
+  "tris": 13792,
   "materials": [
    "NM_Deck_Print",
    "NM_Deck_Shell",
@@ -95,8 +93,8 @@
    "NM_Rib_White",
    "NM_Rib_Amber"
   ],
-  "width_m": 0.262,
-  "depth_m": 0.249,
+  "width_m": 0.147,
+  "depth_m": 0.245,
   "images": 2,
   "issues": [],
   "ok": true
@@ -104,7 +102,7 @@
  "dagger": {
   "file": "game/assets/weapons/dagger/dagger.glb",
   "nodes": 10,
-  "tris": 4476,
+  "tris": 4928,
   "materials": [
    "NM_BladeSteel",
    "NM_Deck_Shell",
@@ -113,8 +111,8 @@
    "NM_Lime",
    "NM_Sage"
   ],
-  "width_m": 0.063,
-  "depth_m": 0.257,
+  "width_m": 0.06,
+  "depth_m": 0.295,
   "images": 0,
   "issues": [],
   "ok": true

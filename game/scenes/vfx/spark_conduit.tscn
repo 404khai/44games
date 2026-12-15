@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/spark_prop.gd" id="1_spark"]
+
+[node name="SparkConduit" type="Node3D"]
+script = ExtResource("1_spark")
+piece = "cable_run_torn"
+emitter_points = PackedVector3Array(0.72, 0.08, -0.42, 0.95, 0.02, -0.1)
+interval = Vector2(3.0, 8.0)
+tint = Color(0.133333, 0.878431, 0.839216, 1)
+light_energy = 3.4
+light_range = 5.5
+arc_width = 0.022
