@@ -1,0 +1,26 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/mission_layer.gd" id="1_layer"]
+[ext_resource type="Script" path="res://scripts/mission/mission_director.gd" id="2_dir"]
+[ext_resource type="Resource" path="res://resources/mission/mission_drop_01.tres" id="3_mission"]
+[ext_resource type="Resource" path="res://resources/mission/carry_bomb.tres" id="4_carry"]
+[ext_resource type="PackedScene" path="res://scenes/mission/mission_hud.tscn" id="5_hud"]
+[ext_resource type="PackedScene" path="res://scenes/mission/debug_panel.tscn" id="6_dbg"]
+[ext_resource type="PackedScene" path="res://scenes/mission/mission_complete.tscn" id="7_done"]
+
+[node name="MissionLayer" type="Node"]
+script = ExtResource("1_layer")
+
+[node name="Director" type="Node" parent="."]
+script = ExtResource("2_dir")
+mission = ExtResource("3_mission")
+carry_profile = ExtResource("4_carry")
+
+[node name="UI" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="MissionHud" parent="UI" instance=ExtResource("5_hud")]
+
+[node name="DebugPanel" parent="UI" instance=ExtResource("6_dbg")]
+
+[node name="MissionComplete" parent="UI" instance=ExtResource("7_done")]

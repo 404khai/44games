@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/pickup_item.gd" id="1_pick"]
+[ext_resource type="PackedScene" path="res://assets/props/chip/chip.glb" id="2_model"]
+
+[sub_resource type="SphereShape3D" id="PickShape"]
+radius = 0.34
+
+[node name="ChipPickup" type="Area3D"]
+script = ExtResource("1_pick")
+kind = 1
+item_id = &"chip"
+caption = "WD-00 ID CHIP"
+objective_id = &"retrieve_chip"
+glint_color = Color(1, 0.415686, 0.101961, 1)
+
+[node name="Model" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+
+[node name="Mesh" parent="Model" instance=ExtResource("2_model")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+shape = SubResource("PickShape")
