@@ -25,4 +25,5 @@ stand_height = 1.88
 crouch_height = 1.12
 stat_mobility = 0.9
 stat_armor = 0.4
+thruster_tier = 0
 stat_range = 0.25

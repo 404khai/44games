@@ -18,6 +18,11 @@ func kit_id() -> String:
 	return "facility"
 
 
+func ground() -> Dictionary:
+	# Wardens apron: a clean, cold slab under the tower.
+	return {"height": -0.4, "colour": Color("323739"), "roughness": 0.88, "size": 260.0}
+
+
 func spawn_point() -> Vector3:
 	return Vector3(13.0, 1.0, 15.0)
 

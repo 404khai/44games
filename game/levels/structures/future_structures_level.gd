@@ -18,6 +18,12 @@ func kit_id() -> String:
 	return "future"
 
 
+func ground() -> Dictionary:
+	# A pale deck plate under the whole span.
+	return {"height": -0.4, "colour": Color("3A4145"), "roughness": 0.6, "metallic": 0.15,
+			"size": 320.0}
+
+
 func spawn_point() -> Vector3:
 	return Vector3(12.0, 1.0, 21.0)
 
@@ -105,7 +111,7 @@ func _lighting() -> void:
 		builder.fixture("light_strip_8m", builder.cell_xform(cell, 3.88),
 				{"energy": 2.2, "range": 11.0, "colour": Color("DFF6FF")})
 	builder.fixture("light_deck", Transform3D(Basis(), Vector3(12.0, 3.2, 8.0)),
-			{"energy": 3.4, "range": 12.0, "colour": Color("22E0D6")})
+			{"energy": 0.8, "range": 9.0, "colour": Color("22E0D6")})
 	builder.fixture("beacon_ring", Transform3D(Basis(), Vector3(12.0, 3.4, 8.0)),
 			{"energy": 1.2, "range": 6.0, "colour": Color("FF2A3D"), "flicker": 0.05})
 	builder.fixture("light_beacon", Transform3D(Basis(), Vector3(28.0, LEVEL + 8.4, 4.0)),

@@ -29,6 +29,16 @@ const FOG_TUNING := {
 		"volumetric_fog_length": 80.0},
 }
 
+## Grading per preset. The island presets lift shadow into pastel haze, which suits its own shots but
+## turns a 60 m kit into grey soup: an independent review asked for true blacks, saturated accents and
+## practicals that read at distance. Each entry scales the preset's ambient and adds a contrast and
+## saturation grade, leaving the preset's own sun, sky and fog colour alone.
+const GRADING := {
+	0: {"ambient": 0.55, "exposure": 1.0, "contrast": 1.14, "saturation": 1.2},
+	1: {"ambient": 0.45, "exposure": 1.08, "contrast": 1.18, "saturation": 1.22},
+	2: {"ambient": 0.62, "exposure": 1.0, "contrast": 1.1, "saturation": 1.16},
+}
+
 ## Which preset the level opens on.
 @export var start_preset := 0
 @export var spawn_player := true
@@ -56,6 +66,7 @@ func _build() -> void:
 	var root := Node3D.new()
 	root.name = "Structure"
 	add_child(root)
+	_add_ground()
 	builder = StructureBuilder.new(root, kit_id())
 	sparks = SparkSpawner.new()
 	sparks.name = "Sparks"
@@ -63,6 +74,42 @@ func _build() -> void:
 	build_world()
 	builder.commit()
 	hooks["spawn"] = spawn_point()
+
+
+## The surface the structure stands on. Empty means the kit floats, which no showcase should do.
+func ground() -> Dictionary:
+	return {}
+
+
+## A slab or sea surface under the kit, so a showcase never reads as geometry in grey fog.
+func _add_ground() -> void:
+	var spec := ground()
+	if spec.is_empty():
+		return
+	var size := float(spec.get("size", 260.0))
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(size, size)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = spec.get("colour", Color("2A2E2E"))
+	mat.roughness = float(spec.get("roughness", 0.94))
+	mat.metallic = float(spec.get("metallic", 0.0))
+	var mi := MeshInstance3D.new()
+	mi.name = "Ground"
+	mi.mesh = plane
+	mi.material_override = mat
+	mi.position = Vector3(0.0, float(spec.get("height", 0.0)), 0.0)
+	add_child(mi)
+	var body := StaticBody3D.new()
+	body.name = "GroundBody"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size, 1.0, size)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.position = mi.position - Vector3(0.0, 0.5, 0.0)
+	body.add_child(cs)
+	add_child(body)
 
 
 ## The kit id this level assembles ("oil", "derelict", "facility" or "future").
@@ -128,6 +175,7 @@ func apply_preset(index: int) -> void:
 	add_child(lighting)
 	move_child(lighting, 0)
 	_tune_fog()
+	_grade()
 	if _hud:
 		_hud.set_lighting_name(preset.name)
 
@@ -144,6 +192,24 @@ func _tune_fog() -> void:
 		for key in table:
 			env.set(key, table[key])
 		world.environment = env
+		return
+
+
+## Crushes the preset's shadow lift and saturates its accents, so lit cells and painted bands read.
+func _grade() -> void:
+	var table: Dictionary = GRADING.get(preset_index, {})
+	if table.is_empty():
+		return
+	for node in find_children("*", "WorldEnvironment", true, false):
+		var world := node as WorldEnvironment
+		if world.environment == null:
+			continue
+		var env: Environment = world.environment
+		env.ambient_light_energy *= float(table.get("ambient", 1.0))
+		env.tonemap_exposure = float(table.get("exposure", 1.0))
+		env.adjustment_enabled = true
+		env.adjustment_contrast = float(table.get("contrast", 1.0))
+		env.adjustment_saturation = float(table.get("saturation", 1.0))
 		return
 
 

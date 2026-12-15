@@ -7,7 +7,7 @@
 
 [node name="FacilityTower" type="Node3D"]
 script = ExtResource("1_level")
-start_preset = 2
+start_preset = 0
 
 [node name="Lighting" parent="." instance=ExtResource("2_preset")]
 
