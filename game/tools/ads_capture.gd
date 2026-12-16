@@ -79,11 +79,17 @@ func _shot(weapon: String, label: String, pitch_deg: float, fov: float, aiming: 
 		Input.action_release(&"aim")
 	await _settle(50)
 	var rig := player.camera_rig
+	## The rig pins the sight camera to `aim_fov` every frame while the sight picture is up — which is
+	## right in the game, and means a frame asked for at another field of view is silently rendered at
+	## the aim field. Freezing the rig lets the field be set for real: the seat is a transform, so the
+	## picture has to hold at either field and the numbers here can be taken at both.
+	rig.set_process(false)
 	rig.active_camera().fov = fov
-	# The FOV is the camera's to hold each frame, so pin it on the shoulder rig's own field too.
 	rig.fov = fov
 	await _settle(3)
 	var view := rig.active_camera()
+	if not is_equal_approx(view.fov, fov):
+		push_warning("%s %s: the view is at %0.1f deg, asked for %0.1f" % [weapon, label, view.fov, fov])
 	var centre := Vector2(get_viewport().get_visible_rect().size) * 0.5
 	var sights: WeaponSights = rig.sights
 	var rear := view.unproject_position(sights.rear_point())
@@ -94,6 +100,7 @@ func _shot(weapon: String, label: String, pitch_deg: float, fov: float, aiming: 
 			_ray_error()])
 	if opts.has("save"):
 		await _save("%s_%s" % [weapon, label])
+	rig.set_process(true)
 
 
 ## Where the eye sits relative to the body it is looking through: an eye inside the shoulder reads as

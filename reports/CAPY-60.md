@@ -1,3 +1,36 @@
+## Outcome
+
+Killshot aims down his sights again, both weapons, every gaze pitch and yaw the camera can reach: the
+servo settles to **0.00°** in all 64 cells of the grid with the blade inside its clamp, and the
+first-person sight picture engages and holds at 52° and 70° FOV with the shot where the centre pixel
+is. Landed and pushed on `main`.
+
+## PR
+
+None — landed on `main` through Graft and pushed (`318f6d3`, `fdfbf6b`, `a79ed91`, `912ff3e`,
+`252cbaa`, `631b1a2`).
+
+## Needs
+
+Nothing from this lane. The rifle optic — its screen 2 cm off the sight line, with no reticle in its
+material — and the pistol's 0.40 m eye relief are **routed to the art lane and land separately**, on
+`rifle.glb` / `pistol.blend` through `art/scripts/weapons/wp_sights.py`. Deliberately not patched on
+the Godot side: the `.blend` is the source of truth, and a runtime override would be erased by the
+next export. Measurements for that thread are in the review section below; the picture is honest
+until it lands (the shot is where the centre pixel is), it is the framing that is not yet Khai's.
+
+## Cost
+
+Roughly one working session end to end: four measured root causes, three landing rounds (two of them
+lost to `origin/main` moving and to Graft's fixed 300 s gate), a 64-cell grid run, three capture
+passes, and one independent review.
+
+## Lesson
+
+A camera seated on a marker line proves the seat, never the picture: the rifle shipped 0.0 px on every
+check while the centre pixel was the receiver's top cover. The metric to trust is what the centre
+pixel is *looking at*, and only a second pair of eyes on a rendered frame finds that.
+
 # CAPY-60 — the aim servo: convergence, and the sight picture back on
 
 ## Outcome
@@ -55,7 +88,13 @@ Measured on the live player (all in `game/tools/ads_capture.tscn`, at the aim FO
 | Rear element from frame centre | 0.0 px | 0.0 px |
 | Front element from frame centre | 0.0 px | 0.0 px |
 | Fire ray (muzzle → the camera's aim point at 30 m) vs the optical axis | 0.14° | 0.25° |
+| Same, at 70° hip FOV (rig frozen so the field is real) | 0.0 px | 0.0 px |
+| Same, at −45° gaze | rear 0.0 px, ray 2.99° | rear 0.0 px, ray 4.73° |
 | Eye relief | 0.115 m | 0.40 m |
+
+The pixel figures are true at both fields and at every gaze pitch, and they are worth exactly what
+they cost: they prove the camera is seated on the axis the markers define. What the axis *points at*
+on the rifle is a model question, and the review section below is where that is answered.
 
 The pistol's eye relief went 0.15 → 0.40 m: at 0.15 m the eye sits *inside* the shooting forearm and
 the picture is the inside of his arm. 0.40 m is the real figure for a two-handed presentation
@@ -154,12 +193,12 @@ aim solve changed.
 
 ## Gaps, honestly
 
-- **The rifle's ADS composition is tight.** The rifle is held at chest height in the aim clips, so the
-  eye seated 0.115 m behind the rear element is close to the receiver: the optic fills the upper
-  third and the receiver the rest, instead of Khai's reference framing where more of the gun and the
-  world are visible. The alignment is exact; the *composition* wants an aim clip that brings the stock
-  to the cheek and the eye down the rail, which is animation work (`art/scripts/killshot/ks_anim_bases.py`),
-  not camera work.
+- **The rifle's optic is not on the sight line and has no reticle.** Measured by the independent
+  review: the markers are 2 cm below the screen's centre and the optic's material carries no reticle.
+  The framing cannot be fixed by an aim clip either — no arm pose moves the optic onto the marker
+  line. It is `rifle.glb` plus `art/scripts/weapons/wp_sights.py`: the sight empties belong on the
+  screen's own axis and the reticle belongs on the screen. Until then the rifle's picture is honest
+  (the shot goes where the centre pixel is) but it is not the reference's framed optic.
 - **The blade transient is visible at the extremes.** Folding to −70° sweeps the bore through ~50° of
   yaw in three frames before it settles (the torso lean swings the bore's azimuth). It converges, but a
   player who slams the view to their feet will see the gun swing.
@@ -169,6 +208,55 @@ aim solve changed.
   reference's *requirements* (reticle on the centre pixel, both elements on the same pixel, the fire
   ray on the sight line) rather than by overlaying `references/ads-sight-reference.png`, which is a
   beauty render of the weapon from an angle no honest sight camera can take.
+
+## The independent review
+
+Run on a fresh clone of `912ff3e` by a **Particle-1** subagent on its own machine — the crew rule's
+cross-lab pair was substituted by policy both times this lane asked for it, so this is a same-lab
+second pair of eyes, not the intended Anthropic read. Its full write-up is
+`reports/CAPY-60-review.md`; the fingerprint is `reports/CAPY-60-review.md` and it committed nothing.
+
+**What it confirmed independently.** The 64-cell grid: every cell `tot=0.00`, `blade=-32.25 ok`, no
+clamp anywhere; frames to 5° mean 10.9 worst 19, to 1.5° mean 18.6 worst 23. Four traces including
+−70° at 0.00° with `bore_world 0.0/−70.0`. `weapon_presentation_test` 128 green, `smoke_test` 2634/0.
+It also read the root fixes straight out of the geometry: `bore_socket 180/−28` against `bore_weapon
+180/0` (the 28° muzzle-up carry is gone) and `rear_ahead = 0.115` (the eye is behind the rear element
+looking forward).
+
+**What it found still broken, and I agree with the numbers:**
+
+- **The rifle's sight line does not run through the optic (high).** `Sight_Rear`/`Sight_Front` sit at
+  y=0.1518; `Glass_Screen` spans y 0.144–0.199, so at 0.115 m relief the optic's centre projects
+  **127 px above the centre pixel** and the eye is looking at the receiver's top cover through the
+  bottom of the panel — `Rifle_Body/Accent_Orange` at 0.0149 m, the cover decal at 0.1143 m, the screen
+  at 0.1150 m. The optic carries **no reticle texture**; the cross that reads as one is a black decal
+  on that cover, ~13 px under the centre pixel. "Reticle visible and on the centre pixel" is met by a
+  decal on the wrong surface, not by the optic. No arm pose can fix this: it is `rifle.glb` and
+  `art/scripts/weapons/wp_sights.py`.
+- **The pistol's 0.40 m relief puts the eye inside the chest (high).** The centre ray hits
+  `Chest_Pec_Plate_R` at 0.083 m, `Chest_Core` at 0.149 m, `Chest_Sternum_Plate` at 0.183 m, and
+  `Pistol_Body` only at 0.486 m. The picture works because the body is on the hidden layer, which is
+  the design, but the relief is a compromise, not the real figure.
+- **The "hip FOV" proof frames were not at 70° (medium, mine, fixed).** The rig pins the sight camera
+  to `aim_fov` every frame at full blend, so the tool's `fov=70.0` frames were rendered at 52°: the
+  reviewer diffed the committed pair and found them identical to within 1/255. `ads_capture` now
+  freezes the rig and sets the field for real (and warns if it did not take), and the re-rendered pair
+  differs by 212k px. The numbers at 70° are in the table above and in the proof set.
+- **The 0.0 px metric proves the seat, not the picture (medium).** Rear and front read 0.0 px because
+  the camera is seated on the markers by construction; they read 0.0 px on exactly the frames whose
+  centre is a receiver cover. That is the reason the rifle defect above could ship green, and it is
+  why the review exists. The pixel check is kept — it catches seat regressions — but it is not
+  evidence that the picture is art-correct, and this report no longer treats it as such.
+- **Low:** the fire-ray figure is quoted at its best case (2.99° rifle / 4.73° pistol at −45°, where
+  the shot still lands on the crosshair); `weapon_holder.equip` seats the grip's rotation but
+  overwrites its translation with `hold_offset` (≤ 8 mm today, wrong for a grip with an offset);
+  `aim_servo_probe`'s "side" PNG is the aim view, not a side view.
+
+**Verdict.** The servo, the pitch plane, the degradation band and the sight-camera geometry are
+landed and independently reproduced. The sight picture *engages and holds* for both weapons at both
+fields, with the shot where the sights look. It is **not art-correct on the rifle** (the optic's axis
+and its reticle are model work) and the pistol's relief is a stated compromise. Both are follow-ups
+with measurements attached, not open defects in this code.
 
 ## Where it landed
 
