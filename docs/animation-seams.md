@@ -69,9 +69,12 @@ instead of restarting the incoming clip. Measured on `walk to run`:
 
 | | before | after |
 |---|---|---|
-| worst joint travel | 158.6 mm/frame | 89.4 mm/frame |
-| `run to sprint` | 267.7 mm/frame | 102.8 mm/frame |
-| `walk to strafe left` | 139.5 mm/frame | 73.2 mm/frame |
+| `walk to run` | 158.6 mm/frame | 68.1 mm/frame |
+| `run to sprint` | 267.7 mm/frame | 70.8 mm/frame |
+| `walk to strafe left` | 139.5 mm/frame | 46.3 mm/frame |
+
+(These are the rebuilt-clip numbers on the merged tree; the interim figures measured before the last
+animation export were 89.4 / 102.8 / 73.2 for the same three seams.)
 
 Turns use the same mechanism: a turn is a direction-space move, so it inherits the synced clock.
 
