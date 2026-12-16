@@ -464,14 +464,24 @@ Rules:
 
 ## 7. VFX look
 
-Sources: references/effects.gif (HUD states), the gameplay reveal trailer (muzzle flashes, tracers, shield bubble, point-cloud deaths, pixel glitch transitions), and the launch trailer.
+Sources: references/effects.gif (HUD states and the glow/glyph language), the gameplay reveal trailer
+(muzzle flashes, tracers, shield bubble, point-cloud deaths, pixel glitch transitions), the launch
+trailer, and — for timing — the reference pass in [vfx-references/](vfx-references/SOURCES.md)
+(high-speed muzzle-flash studies, a 122 mm blast breakdown, AAA tracer technique and the blackbody
+cooling ramp).
+
+**Every phase is counted in frames at 60 fps and lives in one place**: `scripts/vfx/vfx_timing.gd`.
+The table per class is in [vfx-references/frame-studies.md](vfx-references/frame-studies.md), and
+`tests/vfx_timing_test.tscn` fails the build if a flash grows past its frame count.
 
 | Effect | Look | Godot recipe |
 |---|---|---|
-| Muzzle flash | 2–3 frames. White-hot core (`#FFFFFF` ×6) with a hard-edged star of 4–6 spikes in the weapon's signal colour (orange for QDC rifle, acid for pistol). No smoke puff. | `GPUParticles3D` one-shot, `amount 1–3`, lifetime 0.05 s, unshaded billboard quad, additive, emission colour > 1 for bloom; plus an `OmniLight3D` flash of 0.06 s, energy 4, range 4 m |
-| Tracer | Thin straight line, long and fast: yellow `#FFD21F` (ballistic) or cyan (energy). Width 1–2 cm. | stretched `QuadMesh` or a `trail` particle, unshaded, additive, HDR ×3 |
-| Impact | A burst of square sparks (not round) in the surface's paint colour plus white, 6–12 particles, plus a small decal | `GPUParticles3D`, box-shaped particles 2–4 cm, gravity on, lifetime 0.25–0.4 s; `Decal` 10 cm, fades over 8 s |
-| Sword swing | One crisp arc ribbon, white core with an acid edge, 0.12 s. No sparkles. | `MeshInstance3D` arc with an unshaded scrolling-gradient shader, or `GPUParticles3D` trail |
+| Muzzle flash | **2 frames.** A clipped white core (HDR 14, so it blooms), a hard-edged star of 4-6 spikes in the weapon's signal colour held one frame longer than the core, a barrel cone that shrinks over 4, and a 2-frame `OmniLight3D` pulse (energy 16, range 9 m) that tints the weapon, the character and the wall behind. Smoke starts the frame *after* the light is out. | `scenes/vfx/muzzle_flash_{pistol,rifle}.tscn` (`VFXMuzzleFlash`), `fx_star` + `fx_cone` shaders, frame staging in `_frame_cards()`; light driven by `VFXEffect.pulse_light()` |
+| Tracer | A hot head dragging a tail that **stretches with speed**: clipped white cap, tail = 0.033 s of travel, three crossed quads so it never reads edge-on. 3 frames at the head. | `VFXTracer` (`fx/tracer.gd`), `fx_streak` shader; rifle 460 m/s, pistol 300 m/s |
+| Impact | **One frame** of contact flash, then material. Metal: bouncing sparks with a molten rim. Concrete: spall plus a 48-frame dust sheet. Glass: spinning shards and a radial fracture. Flesh: fluid droplets and red mist, no sparks. Armour: signal-red sparks. | one scene per surface (`impact_*.tscn`), `fx_spark_body` / `fx_debris_body` particle shaders (gravity, drag, bounce off the local y=0 plane, blackbody cooling), `fx_soft` for dust |
+| Sword swing | One crisp arc ribbon, white cutting edge over acid, 8 frames of blade history, deeper and whiter with speed. No sparkles. | `VFXSwordTrail` + `fx_sword_trail` shader with a `speed` uniform written each physics frame |
+| Blade clash | The hottest, shortest event in the game: 2-frame white star, 9-energy light, 30 frames of sparks at 70° bouncing off both blades and the floor | `parry_sparks.tscn` |
+| Blast | 2-frame flash and a 30-energy light, a fireball that swells and cools over 10 frames, two shockwave rings accelerating out over 12, 84 tumbling debris chunks, 40 hot shards, 26 embers, and a 150-frame soot column that comes out *lit* by the fireball and goes cold | `explosion.tscn` (`VFXExplosion`), `fx_ring` + `fx_glow` shaders |
 | Death / takedown | The shell disintegrates into a point cloud: cubes or pixels in the runner's colour, drifting up, then cut by a horizontal glitch band | `GPUParticles3D` emitting from mesh surface points, cube particles 1.5 cm, 400–800 count, plus a screen-space glitch pass |
 | Shields / scan | Cyan-to-blue faceted bubble, fresnel rim, slow hex shimmer | spatial shader: fresnel `pow(1-dot(N,V),3)`, additive, `#22E0D6` |
 | Live wire (tendril lash) | Electricity that crawls *along* a cable: kinks, short forks that leave the wire and die, re-rolled 30 times a second while the cable moves. Acid `#C8FF1E` glow with a near-white core, thin enough to read as a wire (≈1 cm) rather than a slab, from the shoulder camera | `ElecStrand` (`scripts/vfx/elec_strand.gd`): two crossed quads swept along a polyline, unshaded, additive, HDR ×3, reswept at `mesh_hz` |
@@ -481,9 +491,16 @@ Sources: references/effects.gif (HUD states), the gameplay reveal trailer (muzzl
 | Screen glitch (damage, state change) | RGB split, block displacement, scanlines, 2–6 frames | full-screen `canvas_item` shader on a `ColorRect` in a CanvasLayer |
 | Freefall | Streaking fog wisps and cloud layers passing the camera, wind lines | large soft `GPUParticles3D` cards in storm teal plus `FogVolume`s |
 
-Shared rules: particles are **geometric** (squares, lines, `+`, arcs), never organic smoke puffs. Shading is unshaded and additive with an HDR colour, so glow does the softening. Lifetimes are short. Colour comes from the signal palette.
+Shared rules: particles are **geometric** (squares, lines, `+`, arcs), never organic smoke puffs.
+Shading is unshaded and additive with an HDR colour, so glow does the softening. Lifetimes are short,
+and the flash is always the shortest thing in the effect. Colour comes from the signal palette.
 
----
+**Light and air.** Every effect that represents a light source carries a real `OmniLight3D`, driven
+down over an exact frame count (`VFXEffect.pulse_light`), so a shot genuinely tints the wall behind
+it for two frames and then stops. Every additive card also reads the level's fog through
+`VFXAtmosphere`: `vfx_atmosphere.gdshaderinc` attenuates it with distance and adds a scattered halo,
+so a tracer blooms in heavy fog and dims at range, while smoke (alpha blended, engine-fogged) sits
+*inside* the haze instead of on top of it. Wet weather cuts spark lifetimes to 55%.
 
 ## 8. Environment and vegetation
 

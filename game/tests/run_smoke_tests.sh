@@ -65,6 +65,11 @@ step shipping gate res://tests/shipping_test.tscn
 step audio gate res://tests/audio_test.tscn
 step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+# The VFX library: every shader and scene loads and plays clean, the per-effect particle budget holds,
+# and the frame staging is exactly what docs/vfx-references/frame-studies.md promises (a two-frame
+# muzzle flash stays two frames, the blast's shockwave outlives its fireball, wet sparks die sooner).
+step vfx gate res://tests/vfx_smoke.tscn
+step vfx_timing gate res://tests/vfx_timing_test.tscn
 # The interface's own geometry: every HUD cluster at both supported resolutions and all five UI
 # scales, and the facility map against the level it draws (rooms, marker, gates, checkpointed fog).
 step hud_layout gate res://tests/hud_layout_test.tscn

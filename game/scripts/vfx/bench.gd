@@ -1,5 +1,5 @@
 ## Particle-budget bench. Runs a real 1920x1080 window (not headless), disables vsync, and measures
-## frame times for the four loads in reports/CAPY-11.md: idle, combat, world fields and worst case.
+## frame times for the four loads in reports/CAPY-56.md: idle, combat, world fields and worst case.
 ## Prints average / p95 frame time, FPS and the particle count in flight for each phase.
 ##
 ## Run: game/tools/run_vfx_bench.sh      (logs to reports/../renders — copy the numbers into the report)
