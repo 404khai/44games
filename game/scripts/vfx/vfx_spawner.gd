@@ -12,7 +12,11 @@
 ##	vfx.spawn_explosion(bomb.global_position)
 ##
 ## Every one-shot effect is a scene under scenes/vfx/ recycled through a small pool, so shooting
-## does not allocate. Counts and the measured budget are in reports/CAPY-11.md.
+## does not allocate. Counts and the measured budget are in reports/CAPY-56.md.
+##
+## The spawner also owns the weather bridge: it samples the level's WorldEnvironment into
+## VFXAtmosphere, which publishes the fog and wetness every effect shader reads, and which shortens
+## a spark's life when the world is wet.
 class_name VFXSpawner
 extends Node3D
 
@@ -30,7 +34,11 @@ const SCENES := {
 	&"impact_foliage": preload("res://scenes/vfx/impact_foliage.tscn"),
 	&"impact_armor": preload("res://scenes/vfx/impact_armor.tscn"),
 	&"impact_dirt": preload("res://scenes/vfx/impact_dirt.tscn"),
+	&"impact_glass": preload("res://scenes/vfx/impact_glass.tscn"),
+	&"impact_flesh": preload("res://scenes/vfx/impact_flesh.tscn"),
 	&"decal": preload("res://scenes/vfx/impact_decal.tscn"),
+	&"decal_glass": preload("res://scenes/vfx/impact_decal_glass.tscn"),
+	&"whiff": preload("res://scenes/vfx/sword_whiff.tscn"),
 	&"parry": preload("res://scenes/vfx/parry_sparks.tscn"),
 	&"heavy_hit": preload("res://scenes/vfx/heavy_hit.tscn"),
 	&"ground_slam": preload("res://scenes/vfx/ground_slam.tscn"),
@@ -53,7 +61,7 @@ const AMBIENT_SCENES := {
 }
 
 ## Concurrent instances per effect. Anything beyond the cap recycles the oldest, which is how the
-## particle budget is held under sustained fire (see reports/CAPY-11.md for the measured ceiling).
+## particle budget is held under sustained fire (see reports/CAPY-56.md for the measured ceiling).
 const POOL_LIMIT := {
 	&"muzzle_pistol": 8,
 	&"muzzle_rifle": 8,
@@ -66,7 +74,11 @@ const POOL_LIMIT := {
 	&"impact_foliage": 10,
 	&"impact_armor": 12,
 	&"impact_dirt": 10,
+	&"impact_glass": 10,
+	&"impact_flesh": 10,
 	&"decal": 48,
+	&"decal_glass": 24,
+	&"whiff": 3,
 	&"parry": 6,
 	&"heavy_hit": 4,
 	&"ground_slam": 3,
@@ -83,6 +95,8 @@ const IMPACT_SCENES := {
 	VFX.Surface.FOLIAGE: &"impact_foliage",
 	VFX.Surface.ARMOR: &"impact_armor",
 	VFX.Surface.DIRT: &"impact_dirt",
+	VFX.Surface.GLASS: &"impact_glass",
+	VFX.Surface.FLESH: &"impact_flesh",
 }
 
 var _pools := {}   # name -> Array[Node] free instances
@@ -99,8 +113,49 @@ func _ready() -> void:
 	instance = self
 	_screen = SCENES[&"screen"].instantiate() as VFXScreen
 	add_child(_screen)
+	_sample_atmosphere()
+	set_process(true)
 	if prewarm:
 		prewarm_pools()
+
+
+## Re-reads the level's fog twice a second: cheap (one Environment read) and it catches a level
+## swapping preset mid-mission, which the intro and the facility entrance both do.
+func _process(delta: float) -> void:
+	_atmo_timer -= delta
+	if _atmo_timer <= 0.0:
+		_atmo_timer = 0.5
+		_sample_atmosphere()
+
+
+var _atmo_timer := 0.5
+
+
+## Pushes an Environment's weather into VFXAtmosphere. Levels that build their air in code call
+## this directly; otherwise the spawner finds the WorldEnvironment above it.
+func set_atmosphere(environment: Environment) -> void:
+	VFXAtmosphere.sample(environment)
+
+
+func _sample_atmosphere() -> void:
+	var world := _find_world_environment()
+	VFXAtmosphere.sample(world.environment if world else null)
+
+
+func _find_world_environment() -> WorldEnvironment:
+	# The spawner is normally a child of the level root, with the preset's WorldEnvironment beside
+	# or above it, so search upwards first and then the whole viewport tree.
+	var node: Node = self
+	while node:
+		for child in node.get_children():
+			if child is WorldEnvironment:
+				return child
+		node = node.get_parent()
+	var tree_root := get_tree().current_scene
+	if tree_root:
+		for found in tree_root.find_children("*", "WorldEnvironment", true, false):
+			return found as WorldEnvironment
+	return null
 
 
 func _exit_tree() -> void:
@@ -189,9 +244,11 @@ func spawn_impact(surface: VFX.Surface, position: Vector3, normal: Vector3, inco
 		spawn_decal(surface, position, normal)
 
 
-## Scorch decal that fades out over ~8 s. Pooled; the oldest is recycled past the cap.
+## Mark the surface is left with: a scorch on metal and concrete, a fracture on glass. Pooled; the
+## oldest is recycled past the cap.
 func spawn_decal(surface: VFX.Surface, position: Vector3, normal: Vector3) -> void:
-	var fx := _take(&"decal") as VFXEffect
+	var cracked: bool = VFX.SURFACE_CRACK.get(surface, false)
+	var fx := _take(&"decal_glass" if cracked else &"decal") as VFXEffect
 	if fx == null:
 		return
 	var up := Vector3.UP if absf(normal.dot(Vector3.UP)) < 0.95 else Vector3.FORWARD
@@ -228,7 +285,7 @@ func spawn_sword_trail(blade: Node3D, base_offset := 0.18, blade_length := 0.95)
 	return fx
 
 
-## Blade-on-blade parry: white-hot sparks with a short flash.
+## Blade-on-blade clash: the hardest, shortest spark burst in the game (VFXTiming.CLASH_*).
 func spawn_parry(position: Vector3, normal: Vector3, incoming := Vector3.DOWN) -> void:
 	var fx := _take(&"parry") as VFXEffect
 	if fx == null:
@@ -253,6 +310,16 @@ func spawn_tendril_discharge(position: Vector3, colour := VFX.ACID,
 ## Heavy sword hit on a body: red-white flash, sparks and a brief glow.
 func spawn_heavy_hit(position: Vector3, direction: Vector3) -> void:
 	var fx := _take(&"heavy_hit") as VFXEffect
+	if fx == null:
+		return
+	fx.global_transform = Transform3D(_basis_with_y(direction.normalized()), position)
+	fx.play()
+
+
+## A sword swing that hits nothing: a thin sheet of displaced air, no sparks. Players read a whiff
+## from this and from the swing sound, and it costs five particles.
+func spawn_swing_whiff(position: Vector3, direction: Vector3) -> void:
+	var fx := _take(&"whiff") as VFXEffect
 	if fx == null:
 		return
 	fx.global_transform = Transform3D(_basis_with_y(direction.normalized()), position)

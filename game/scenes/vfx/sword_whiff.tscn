@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/vfx_effect.gd" id="1_oodh7"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_soft.gdshader" id="2_lyb80"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_05pgf"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_lyb80")
+shader_parameter/tint = Color(0.7764706, 0.83137256, 0.84705883, 1)
+shader_parameter/lit_colour = null
+shader_parameter/intensity = 1.0
+shader_parameter/edge_softness = 0.72
+shader_parameter/inner_line = null
+shader_parameter/fade_power = null
+shader_parameter/near_fade = 0.7
+shader_parameter/lit = 0.0
+shader_parameter/fog_mix = 0.55
+shader_parameter/densify = 0.0
+
+[sub_resource type="Gradient" id="Gradient_25vsy"]
+offsets = PackedFloat32Array(0, 0.18, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.11, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_qfjwg"]
+gradient = SubResource("Gradient_25vsy")
+width = 128
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_21333"]
+emission_shape = 1
+emission_sphere_radius = 0.06
+angle_max = 360.0
+direction = Vector3(0, 1, 0)
+spread = 22.0
+initial_velocity_min = 0.6
+initial_velocity_max = 2.0
+angular_velocity_min = -18.0
+angular_velocity_max = 18.0
+gravity = Vector3(0, -0.4, 0)
+damping_min = 1.0
+damping_max = 2.0
+scale_min = 0.6
+scale_max = 1.5
+color_ramp = SubResource("GradientTexture1D_qfjwg")
+turbulence_noise_strength = 0.0
+turbulence_noise_scale = 2.0
+turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_e84om"]
+size = Vector2(0.22, 0.5)
+
+[node name="Whiff" type="Node3D" unique_id=639790647]
+script = ExtResource("1_oodh7")
+duration = 0.23333333333333334
+
+[node name="Air" type="GPUParticles3D" parent="." unique_id=1551853523]
+material_override = SubResource("ShaderMaterial_05pgf")
+cast_shadow = 0
+emitting = false
+amount = 5
+lifetime = 0.23333333333333334
+one_shot = true
+explosiveness = 0.9
+randomness = 0.7
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
+draw_order = 3
+process_material = SubResource("ParticleProcessMaterial_21333")
+draw_pass_1 = SubResource("QuadMesh_e84om")

@@ -13,6 +13,8 @@ enum Surface {
 	FOLIAGE,   ## canopy, fronds, brush
 	ARMOR,     ## enemy hard-shell (WARDEN plate)
 	DIRT,      ## mud, gravel, dry ground
+	GLASS,     ## windows, light panels, cockpit glazing
+	FLESH,     ## unarmoured body: the only surface that throws fluid instead of sparks
 }
 
 ## Ballistic weapon identity. Pistol is the acid-star flash, rifle is the larger orange star with
@@ -48,6 +50,8 @@ const SURFACE_DEBRIS := {
 	Surface.FOLIAGE: FOLIAGE,
 	Surface.ARMOR: SIGNAL_RED,
 	Surface.DIRT: Color("#5B5245"),
+	Surface.GLASS: Color("#CFE9EA"),
+	Surface.FLESH: Color("#7A0E14"),
 }
 
 ## True for surfaces that throw a scorch decal as well as particles.
@@ -58,4 +62,11 @@ const SURFACE_DECAL := {
 	Surface.PUDDLE: false,
 	Surface.FOLIAGE: false,
 	Surface.DIRT: false,
+	Surface.GLASS: true,
+	Surface.FLESH: false,
+}
+
+## Surfaces whose mark is a fracture rather than a scorch.
+const SURFACE_CRACK := {
+	Surface.GLASS: true,
 }

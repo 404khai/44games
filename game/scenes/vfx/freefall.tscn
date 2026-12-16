@@ -13,6 +13,10 @@ shader_parameter/intensity = 2.2
 shader_parameter/head_falloff = 1.2
 shader_parameter/width_softness = 0.65
 shader_parameter/flicker = null
+shader_parameter/head_cap = null
+shader_parameter/hot_head = null
+shader_parameter/fog_halo = null
+shader_parameter/fog_response = null
 
 [sub_resource type="Gradient" id="Gradient_mcdde"]
 offsets = PackedFloat32Array(0, 0.4, 1)
@@ -25,6 +29,7 @@ width = 128
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_eljsn"]
 emission_shape = 3
 emission_box_extents = Vector3(5, 3.5, 3)
+angle_max = 360.0
 direction = Vector3(0, 0, 1)
 spread = 5.0
 initial_velocity_min = 38.0
@@ -48,6 +53,7 @@ shader_parameter/tint = Color(0.8509804, 0.9019608, 0.91764706, 1)
 shader_parameter/intensity = 1.6
 shader_parameter/edge_softness = 0.6
 shader_parameter/core = null
+shader_parameter/fog_response = null
 
 [sub_resource type="Gradient" id="Gradient_8iyyd"]
 offsets = PackedFloat32Array(0, 0.3, 1)
@@ -60,6 +66,7 @@ width = 128
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_g2vgq"]
 emission_shape = 3
 emission_box_extents = Vector3(4, 3, 3)
+angle_max = 360.0
 direction = Vector3(0, 0, 1)
 spread = 14.0
 initial_velocity_min = 30.0
@@ -75,10 +82,10 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="QuadMesh" id="QuadMesh_85k3i"]
 size = Vector2(0.02, 0.02)
 
-[node name="Freefall" type="Node3D" unique_id=1202317012]
+[node name="Freefall" type="Node3D" unique_id=2038870776]
 script = ExtResource("1_fl3p8")
 
-[node name="Streaks" type="GPUParticles3D" parent="." unique_id=1725678207]
+[node name="Streaks" type="GPUParticles3D" parent="." unique_id=28108627]
 material_override = SubResource("ShaderMaterial_deays")
 cast_shadow = 0
 emitting = false
@@ -93,7 +100,7 @@ transform_align = 2
 process_material = SubResource("ParticleProcessMaterial_eljsn")
 draw_pass_1 = SubResource("QuadMesh_usdpm")
 
-[node name="Grit" type="GPUParticles3D" parent="." unique_id=2102232840]
+[node name="Grit" type="GPUParticles3D" parent="." unique_id=143473626]
 material_override = SubResource("ShaderMaterial_2xxnf")
 cast_shadow = 0
 emitting = false

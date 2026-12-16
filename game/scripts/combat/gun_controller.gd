@@ -276,7 +276,7 @@ func _fire_round() -> void:
 	if holder:
 		holder.kick_back(1.0)
 	if muzzle:
-		VfxBridge.muzzle_flash(muzzle.global_transform, VfxBridge.MUZZLE_COLOR)
+		VfxBridge.muzzle_flash(muzzle.global_transform, VfxBridge.MUZZLE_COLOR, _vfx_kind())
 	EnemySquad.report_sound(get_tree(), origin)
 	recoil_requested.emit(
 		definition.recoil_pitch * (1.0 - 0.35 * _aim_blend),
@@ -299,7 +299,8 @@ func _fire_round() -> void:
 	else:
 		var hit := Ballistics.ray(origin, origin + direction * definition.range_m, CombatTeam.BULLET_MASK, world, _exclude)
 		if hit.is_empty():
-			VfxBridge.tracer(origin, origin + direction * definition.range_m, VfxBridge.TRACER_COLOR)
+			VfxBridge.tracer(origin, origin + direction * definition.range_m,
+					VfxBridge.TRACER_COLOR, _vfx_kind())
 			result = {&"hit": false, &"position": origin + direction * definition.range_m}
 		else:
 			var at: Vector3 = hit.get("position", origin)
@@ -311,8 +312,8 @@ func _fire_round() -> void:
 			info.normal = normal
 			info.direction = direction
 			var collider: Object = hit.get("collider")
-			VfxBridge.tracer(origin, at, VfxBridge.TRACER_COLOR)
-			VfxBridge.impact(at, normal, VfxBridge.TRACER_COLOR)
+			VfxBridge.tracer(origin, at, VfxBridge.TRACER_COLOR, _vfx_kind())
+			VfxBridge.impact(at, normal, VfxBridge.TRACER_COLOR, collider, direction)
 			result = {&"hit": false, &"position": at, &"normal": normal, &"collider": collider, &"distance": distance}
 			if collider is Hitbox:
 				result.merge((collider as Hitbox).take_hit(info), true)
@@ -324,6 +325,12 @@ func _fire_round() -> void:
 	result[&"origin"] = origin
 	fired.emit(result)
 	shot_resolved.emit(result)
+
+
+## Which flash and tracer the library should draw. A pistol's is smaller and acid-tinted, the
+## rifle's wider and orange; the weapon definition's id is the only place that distinction lives.
+func _vfx_kind() -> VFX.Weapon:
+	return VFX.Weapon.PISTOL if String(definition.id).contains("pistol") else VFX.Weapon.RIFLE
 
 
 func _resolve_aim_point() -> Vector3:

@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/fx/decal.gd" id="1_0v6ay"]
+[ext_resource type="Texture2D" path="res://assets/vfx/textures/decal_glass.png" id="2_ur3fl"]
+
+[node name="GlassDecal" type="Node3D" unique_id=223737206]
+script = ExtResource("1_0v6ay")
+duration = 8.0
+
+[node name="Decal" type="Decal" parent="." unique_id=880036735]
+size = Vector3(0.3, 0.22, 0.3)
+texture_albedo = ExtResource("2_ur3fl")
+albedo_mix = 0.55
+upper_fade = 0.0
+distance_fade_enabled = true
+distance_fade_begin = 18.0
+distance_fade_length = 6.0
+cull_mask = 1

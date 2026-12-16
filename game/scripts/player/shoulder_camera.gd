@@ -31,6 +31,9 @@ var sights: WeaponSights
 @export var sight_relief := 0.12
 ## How long the view takes to reach the sight picture, in seconds. The weapon's own ADS time.
 @export var sight_time := 0.16
+## Degrees the weapon's optical axis may sit off the gaze before the view hands over. Under it the
+## sight picture is honest; over it the shoulder camera keeps the shot on the aim line.
+@export var sight_align_degrees := 1.5
 ## Near plane while the eye is inside the receiver: the optic sits ~0.2 m from the lens.
 @export var sight_near := 0.02
 @export_group("Look")
@@ -156,7 +159,13 @@ func _process(delta: float) -> void:
 ## what makes the handover invisible: at blend 0 the sight camera sits exactly on the shoulder
 ## camera, and at blend 1 it sits on the sights.
 func _step_sight_picture(delta: float) -> void:
-	var wanted := aiming and sights != null and sights.valid()
+	# The sight picture is only the sight picture when the weapon is on the aim line. A stance that
+	# has not led the chest round yet (or a clip the library cannot resolve) leaves the optical axis
+	# tens of degrees off the gaze; handing the view over then would put the fire ray where the gun
+	# happens to point and every round would miss. Below this angle the shoulder view keeps the ray
+	# on the aim, as it did before the sight camera existed.
+	var wanted := aiming and sights != null and sights.valid() \
+			and sight_error_degrees() <= sight_align_degrees
 	var step := delta / maxf(sight_time, 0.01)
 	_sight_blend = move_toward(_sight_blend, 1.0 if wanted else 0.0, step)
 	sight_picture = _sight_blend

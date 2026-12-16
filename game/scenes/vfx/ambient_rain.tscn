@@ -12,10 +12,15 @@ shader_parameter/intensity = 1.6
 shader_parameter/head_falloff = 1.4
 shader_parameter/width_softness = 0.9
 shader_parameter/flicker = null
+shader_parameter/head_cap = null
+shader_parameter/hot_head = null
+shader_parameter/fog_halo = null
+shader_parameter/fog_response = null
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_hannx"]
 emission_shape = 3
 emission_box_extents = Vector3(9, 0.5, 9)
+angle_max = 360.0
 direction = Vector3(0.12, -1, 0.05)
 spread = 6.0
 initial_velocity_min = 22.0
@@ -27,13 +32,13 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="QuadMesh" id="QuadMesh_vtlee"]
 size = Vector2(0.008, 0.42)
 
-[node name="AmbientField" type="Node3D" unique_id=812759813]
+[node name="AmbientField" type="Node3D" unique_id=1950641342]
 script = ExtResource("1_xune1")
 box = Vector3(9, 0.5, 9)
 snap = 2.0
 follow_offset = Vector3(0, 0.25, 0)
 
-[node name="Field" type="GPUParticles3D" parent="." unique_id=640452929]
+[node name="Field" type="GPUParticles3D" parent="." unique_id=2079330694]
 material_override = SubResource("ShaderMaterial_f10tp")
 cast_shadow = 0
 amount = 560
