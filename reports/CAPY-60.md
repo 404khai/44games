@@ -1,3 +1,33 @@
+## Outcome
+
+Killshot aims down his sights again, both weapons, every gaze pitch and yaw the camera can reach: the
+servo settles to **0.00°** in all 64 cells of the grid with the blade inside its clamp, and the
+first-person sight picture engages and holds at 52° and 70° FOV with the shot where the centre pixel
+is. Landed and pushed on `main`.
+
+## PR
+
+None — landed on `main` through Graft and pushed (`318f6d3`, `fdfbf6b`, `a79ed91`, `912ff3e`,
+`252cbaa`, `631b1a2`).
+
+## Needs
+
+A decision on the rifle optic: the independent review measured that the optic's screen is 2 cm off the
+sight line and carries no reticle — model work on `rifle.glb` (`art/scripts/weapons/wp_sights.py`),
+not animation or camera work. Same class of item for the pistol's 0.40 m eye relief. Details below.
+
+## Cost
+
+Roughly one working session end to end: four measured root causes, three landing rounds (two of them
+lost to `origin/main` moving and to Graft's fixed 300 s gate), a 64-cell grid run, three capture
+passes, and one independent review.
+
+## Lesson
+
+A camera seated on a marker line proves the seat, never the picture: the rifle shipped 0.0 px on every
+check while the centre pixel was the receiver's top cover. The metric to trust is what the centre
+pixel is *looking at*, and only a second pair of eyes on a rendered frame finds that.
+
 # CAPY-60 — the aim servo: convergence, and the sight picture back on
 
 ## Outcome
