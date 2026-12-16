@@ -23,15 +23,35 @@ Eye seats (live player, gaze level, 60 Hz, body drawn for the ray/hit checks)
           AFTER  eye (0.020, 1.789, -0.023)  0.173 m above the neck, 0.126 m from the head bone
                 centre ray hits nothing within 3 m
 
+  The seat is judged against the neck joint, not against the head bone: a first-person eye sits at the
+  face, inside the head's own shell, and the head is off the sight camera's cull mask. With the body
+  drawn the pistol's frame is therefore the inside of its helmet — that is what a first-person pistol
+  eye looks like, and it is why the shipped check asks for +0.06 m above the neck (it reads +0.173 m).
+
 Sight-picture projections (px from the centre pixel, 1280x720)
 
   rifle   52 deg: rear 5.0  front 3.0   (suite limit 6 px)     70 deg: rear 6.2  front 3.7
-  pistol  52 deg: rear 1.6  front 1.0                          70 deg: rear 2.0  front 1.3
+  pistol  52 deg: rear 1.5  front 0.9                          70 deg: rear 2.0  front 1.3
   fire ray vs optical axis: rifle 0.24 deg, pistol 0.25 deg; sight error settles at 0.00 deg
+  ads_capture (50 settle frames): both markers on the centre pixel, 0.0 px, at both fields.
+  The 5.0-6.2 px figures are the probe's own reading straight after a field-of-view override — the
+  thin case is 70 deg and it is the probe's settle, not the seat (the optic's mark reads 0.6/0.4 px
+  on the same pass).
+
+Combiner and mark (round 2, in-engine 1280x720, horizon at the aim field)
+
+  round 1 (alpha 0.22 over #1b6cff, emission 0.45):  sky/ground outside 87/179 raw luminance step 82
+      -> inside the glass the step collapsed and inverted: the ground read DARKER than the sky
+  round 2 (alpha 0.10 flat pale tint):                outside (67.4 sky / 81.8 ground)
+      -> inside 60.7 / 65.1: the order is kept, so the aperture reads as a window
+  the mark: 0.38 mm dark strokes (#08090a) on a pale tape 1.55x wide, both in the transparent queue
+      -> across one stroke: window 115, tape 199, ink core 66 (the reference's dark-on-light read)
 
 Gates
 
-  weapon_presentation_test   3 consecutive runs, 0 failures (137 checks)
+  run_smoke_tests.sh         ALL GREEN — ui 293 checks 0 failures 0 errors, smoke 2635 / 0 / 0
+  weapon_presentation_test   137 checks green (the eye check now requires +0.06 m above the neck)
   aim_servo_probe grid       64 cells (8 pitches x 4 yaws x 2 weapons), settled tot=0.00 in every
-                             cell, blade inside its clamp in every cell, 0 SAT
+                             cell, blade inside its clamp in every cell, 0 SAT, worst f1.5 = 21 frames
   combat_damage_test         83 checks, 0 failures
+  killshot_test              307 checks green

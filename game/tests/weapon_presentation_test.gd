@@ -35,12 +35,15 @@ const HAND_TOL := 0.005
 const ALIGN_PX := 6.0
 ## The field of view the sight camera is checked at besides the aim field.
 const HIP_FOV := 70.0
-## The eye the sight camera seats on has to sit above the neck joint. The seat is on the weapon's
-## optical line, so a weapon presented below the eye line puts it — and later the whole frame — inside
-## the chest: the first pistol pass seated it 27 mm below the neck, with `Chest_Pec_Plate_R` the first
-## thing the centre ray met. The rifle's is 15 cm above. (Not a distance to the head bone: a rifle aim
-## bladed across the chest is 0.30 m to the side of it and entirely correct.)
-const EYE_ABOVE_NECK := 0.0
+## The eye the sight camera seats on has to sit clearly above the neck joint. The seat is on the
+## weapon's optical line, so a weapon presented below the eye line puts it — and later the whole
+## frame — inside the chest: the first pistol pass seated it 27 mm *below* the neck, with
+## `Chest_Pec_Plate_R` the first thing the centre ray met. The shipped pistol seats +0.173 m and the
+## rifle +0.150 m. The margin is 60 mm so a re-solve that slides the present back down towards the
+## chest fails here rather than shipping. (Not a distance to the head bone: a first-person eye is at
+## the face, inside the head's own shell — the head is off the sight camera's cull mask — and a rifle
+## aim bladed across the chest is 0.30 m to the side of it and entirely correct.)
+const EYE_ABOVE_NECK := 0.06
 
 var failures: PackedStringArray = []
 var checks := 0

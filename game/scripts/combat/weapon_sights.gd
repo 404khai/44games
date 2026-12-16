@@ -36,7 +36,10 @@ static func find(weapon: Node3D) -> WeaponSights:
 
 
 func valid() -> bool:
+	## A weapon being swapped or torn down has its markers detached for a frame, and reading a
+	## global transform off a node that is not in the tree is an engine error every frame it lasts.
 	return rear != null and front != null and is_instance_valid(rear) and is_instance_valid(front) \
+			and rear.is_inside_tree() and front.is_inside_tree() \
 			and (front.global_position - rear.global_position).length() > 0.05
 
 

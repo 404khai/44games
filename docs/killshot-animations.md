@@ -264,20 +264,33 @@ shape:
   sight's white tab sits 7.7 mm above the centre, which is an opaque block across the reticle; the
   mount is stretched to keep the scope bolted down, and the tab then reads ~25 px under the middle at
   the aim field, like the front post in a red dot.
-- the reticle is an emissive element on the glass (`Optic_Reticle`, its object origin on the aiming
-  point) drawn in the weapon's graphic language: a cross, a ticked range bar and corner chevrons. It
-  is on only while the sight camera has the eye (`ShoulderCamera._step_reticle`) and off in every
-  carry, including the intro's `CarryPose`, where a lit cross on the glass would read as a bug.
+- the combiner is the reference's pale LCD, not a glowing blue pane: a flat pale tint at 35 % over a
+  black base, so the world stays readable and keeps its own ordering through it. The first pass gave
+  the glass a 0.22 alpha over `#1b6cff` with a 0.45 emission and the sight picture came out as a blue
+  panel — in-engine the ground inside the glass measured *darker* than the sky while it is brighter
+  outside it. A lit pale surface cannot be fixed by alpha alone either (at 10 cm from the eye in a
+  bright world it renders at three times the sky's radiance), which is why the colour is emitted flat
+  over black rather than lit.
+- the reticle is a thin *dark* mark on the glass (`Optic_Reticle`, its object origin on the aiming
+  point), in the reference's own language: an inset border with corner triangles, a centre cross, a
+  bracket above it and a ticked range bar. Its material is blended like the glass — a blended surface
+  draws after every opaque one whatever their depths, so an opaque mark 0.4 mm in front of the screen
+  was still veiled by it. It is on only while the sight camera has the eye
+  (`ShoulderCamera._step_reticle`) and off in every carry, including the intro's `CarryPose`, where a
+  mark on the glass would read as a bug.
 - the pistol's line is its shroud's top plane, which is right; where the *eye* lands is a stance
   question. The aim clip presented the pistol with its grip at 1.44 m — the chest — so a 0.40 m
   relief seated the eye 27 mm *below* the neck joint, inside the torso: with the body drawn the frame
   was the player's own armour, and `Chest_Pec_Plate_R` at 0.083 m was the first thing the centre ray
   met. Raising the present on its own does not fix it — the right arm is already at the end of its
   0.494 m reach at 0.46 m forward, so a higher anchor buys 20 mm. `PISTOL_AIM` therefore asks for the
-  grip higher *and* closer (0.02, −0.30, 1.58), which solves to a grip at 1.62 m with the sight line
-  7 cm under the eye (the rifle's is 11 cm), the right elbow at 29° and both hands on the grip within
-  0.2 mm; `sight_relief` comes down to 0.35 m so the eye sits behind the head rather than behind its
-  back.
+  grip higher *and* closer — the shipped anchor is (−0.06, −0.32, 1.60) — which solves to a grip at
+  1.64 m, 0.36 m forward, with both hands on the grip within 0.2 mm; `sight_relief` comes down to
+  0.35 m. That seats the eye at a measured 1.789 m, **0.173 m above the neck joint** and 0.126 m from
+  the head bone, with the centre ray meeting nothing inside 3 m. A first-person eye is at the face,
+  inside the head's own shell — the head is off the sight camera's cull mask, which is why the pistol's
+  sight picture is clean — so the seat is judged against the chest, not against the skull: the rifle's
+  is 0.150 m above the neck, 0.31 m to the side of it.
 
 **The degradation case.** When the stance cannot reach — a clip the library does not resolve, an arm
 pose that has not arrived yet, or the blend still running — the sight error stays large and the view

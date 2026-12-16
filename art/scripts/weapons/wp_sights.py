@@ -7,9 +7,12 @@ step makes both weapons' markers sit on a line that is actually an optic:
 * rifle: the optic is a raised, open-screened scope. The markers go onto the screen's own axis, the
   screen is cut through so the world is visible through the combiner (a transparent panel over a
   solid box shows the player a black rectangle, not the world), and the optic carries a real
-  reticle — an emissive mark on the glass in the weapon's own graphic language — instead of the
-  black cross decal drawn on the receiver's top cover, which read as a reticle from a surface the
-  optic is not.
+  reticle on the glass — the reference's own mark, thin dark strokes with corner triangles, a cross
+  and a ticked range bar on a pale tape — instead of the black cross decal drawn on the receiver's
+  top cover, which read as a reticle from a surface the optic is not. The glass is a 30 % pale tint
+  rather than the blue it used to glow: an emission strong enough to read as a screen also replaced
+  the world behind it, and the sight picture came out as a blue panel with the ground brighter than
+  the sky.
 * pistol: a dark rear-sight riser brings the notch up to the shroud's top plane, so the front of the
   shroud sits in the notch, and the same two empties mark that line. The pistol's own line is sound;
   where its *eye* ends up is a stance question, answered in `ks_anim_bases.PISTOL_AIM` (the grip
@@ -42,16 +45,17 @@ PISTOL = "art/blender/pistol.blend"
 SIGHT_REAR = "Sight_Rear"
 SIGHT_FRONT = "Sight_Front"
 RETICLE = "Optic_Reticle"
-RETICLE_MAT = "Reticle_Emit"
 ## How far the optic comes up on its mount, metres (see the module docstring).
 OPTIC_RISE = 0.030
-## The reticle's cold blue-white: a lit mark on the combiner, in the same emitter family as the front
-## sight's blue panel, so the optic reads as powered rather than painted.
-RETICLE_BASE = "ffffff"
-RETICLE_EMIT = "d8ecff"
-## The lit bars sit on a near-black backing: a thin bright mark alone disappears against a bright
-## sky, and the reference's own aiming marks are dark-on-light, so the mark reads on both.
-RETICLE_SHADE_MAT = "Reticle_Shade"
+## The reference's screen is a light LCD with thin *dark* marks on it, not a lit blue pane with white
+## ones: the panel is a pale tint opaque enough to stay pale over a dark interior, and the whole mark
+## is one dark material drawn on it.
+RETICLE_INK_MAT = "Reticle_Ink"
+RETICLE_INK = "08090a"
+## The pale the mark sits on: the reference's screen colour, carried by the stroke rather than by
+## the whole pane, so the glass itself can stay a window.
+RETICLE_TAPE_MAT = "Reticle_Tape"
+RETICLE_TAPE = "9aa0a2"
 WALL = 0.0040
 
 
@@ -83,20 +87,12 @@ def _hexcode(value, alpha=1.0):
     return tuple(int(value[i:i + 2], 16) / 255.0 for i in (0, 2, 4)) + (alpha,)
 
 
-def _combiner(material_name, hexc="1b6cff", emissive="2a55ff"):
-    """A see-through optic element: transparent in the middle of the frame, still readable as glass
-    from the side because the emission stays in its own colour."""
-    m = bpy.data.materials.get(material_name)
-    if m is None:
-        return None
-    m.use_nodes = True
+def _blended(m, alpha):
+    """Put a material in the transparent queue at `alpha`. A blended surface is drawn after every
+    opaque one whatever their depths, so anything that has to sit *in front of* the glass — the
+    reticle — has to be blended too, or the screen veils it to within a shade of the world behind."""
     b = m.node_tree.nodes.get("Principled BSDF")
-    b.inputs["Base Color"].default_value = _hexcode(hexc)
-    b.inputs["Roughness"].default_value = 0.14
-    b.inputs["Metallic"].default_value = 0.0
-    b.inputs["Alpha"].default_value = 0.22
-    b.inputs["Emission Color"].default_value = _hexcode(emissive)
-    b.inputs["Emission Strength"].default_value = 0.45
+    b.inputs["Alpha"].default_value = alpha
     # 4.2+ renamed the blend switch; keep working on both.
     for attr, value in (("surface_render_method", 'BLENDED'), ("blend_method", 'BLEND')):
         if hasattr(m, attr):
@@ -104,8 +100,34 @@ def _combiner(material_name, hexc="1b6cff", emissive="2a55ff"):
                 setattr(m, attr, value)
             except Exception:
                 pass
+    return m
+
+
+def _screen_panel(material_name, hexc="b7bec0", alpha=0.35, strength=0.35):
+    """The optic's screen: the reference's pale LCD, flat and see-through.
+
+    Its colour is emission over a black base rather than a lit pale surface, because the panel is
+    10 cm from the eye in a bright world: a lit pale pane renders at three times the sky's own
+    radiance, so blending it at 15 % still buried the view behind it (measured — the ground inside
+    the glass came out level with the sky). Emitting the colour flat and blending at 22 % keeps the
+    screen pale and the world's own ordering intact, which is what an optic is for."""
+    m = bpy.data.materials.get(material_name)
+    if m is None:
+        return None
+    m.use_nodes = True
+    b = m.node_tree.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = _hexcode("000000")
+    b.inputs["Roughness"].default_value = 0.62
+    b.inputs["Metallic"].default_value = 0.0
+    b.inputs["Alpha"].default_value = alpha
+    b.inputs["Emission Color"].default_value = _hexcode(hexc)
+    b.inputs["Emission Strength"].default_value = strength
+    for slot in ("Coat Weight", "Sheen Weight", "Specular IOR Level"):
+        if slot in b.inputs:
+            b.inputs[slot].default_value = 0.0
+    _blended(m, alpha)
     m.use_backface_culling = False
-    m.diffuse_color = _hexcode(hexc, 0.22)
+    m.diffuse_color = _hexcode(hexc, alpha)
     return m
 
 
@@ -227,16 +249,40 @@ def _segments(bm, segs, width, thickness, y):
         bpy.data.meshes.remove(me)
 
 
+def _triangles(bm, tris, thickness, y):
+    """Append filled triangles to `bm` on the y plane, each as (apex_x, apex_z, base_x, base_z,
+    half_base): the base is centred on the base point and square to the apex->base axis."""
+    for (ax_, az, bx_, bz_, half) in tris:
+        d = Vector((bx_ - ax_, bz_ - az))
+        if d.length < 1e-9:
+            continue
+        n = Vector((-d.y, d.x)).normalized() * half
+        tmp = bmesh.new()
+        vs = [tmp.verts.new(v) for v in ((ax_, y, az),
+                                         (bx_ + n.x, y, bz_ + n.y),
+                                         (bx_ - n.x, y, bz_ - n.y))]
+        tmp.faces.new(vs)
+        bmesh.ops.solidify(tmp, geom=tmp.faces[:], thickness=thickness)
+        me = bpy.data.meshes.new("t")
+        tmp.to_mesh(me)
+        tmp.free()
+        bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+
+
 def _multi_mesh(name, col, materials, layers):
-    """One object, one material slot per layer: the lit mark and its backing have to switch together,
+    """One object, one material slot per layer: the mark and its tape have to switch together,
     because the game shows and hides the reticle as a single node."""
     bm = bmesh.new()
-    for index, (segs, width, thickness, y) in enumerate(layers):
+    for layer in layers:
         before = len(bm.faces)
-        _segments(bm, segs, width, thickness, y)
+        if layer.get("tris"):
+            _triangles(bm, layer["tris"], layer["t"], layer["y"])
+        else:
+            _segments(bm, layer["segs"], layer["w"], layer["t"], layer["y"])
         bm.faces.ensure_lookup_table()
         for f in bm.faces[before:]:
-            f.material_index = index
+            f.material_index = layer["slot"]
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -276,7 +322,59 @@ GY = (min(c.y for c in gco), max(c.y for c in gco))
 GZ = (min(c.z for c in gco), max(c.z for c in gco))
 print("glass x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (*GX, *GY, *GZ))
 
-if RETICLE not in bpy.data.objects:
+def _reticle_layout(GX, GY, GZ):
+    """The mark on the glass, in the reference's own language: an inset border with corner triangles,
+    a thin centre cross, a bracket above it and a ticked range bar below."""
+    hx = (GX[1] - GX[0]) * 0.5
+    hz = (GZ[1] - GZ[0]) * 0.5
+    bx, bz = hx - 0.0022, hz - 0.0022
+    segs = [(-bx, bz, bx, bz), (bx, bz, bx, -bz), (bx, -bz, -bx, -bz), (-bx, -bz, -bx, bz)]
+    segs += [(-0.0085, 0.0, 0.0085, 0.0), (0.0, -0.0085, 0.0, 0.0085)]
+    segs += [(-0.0055, 0.0180, 0.0055, 0.0180), (0.0, 0.0180, 0.0, 0.0160)]
+    bar = -0.0165
+    segs += [(-0.0110, bar, 0.0110, bar), (-0.0110, bar, -0.0110, bar - 0.0024),
+             (0.0110, bar, 0.0110, bar - 0.0024), (-0.0110, bar - 0.0024, 0.0110, bar - 0.0024)]
+    for sx in (-1, 1):
+        segs += [(0.0135 * sx, bar - 0.0026, 0.0135 * sx, bar + 0.0026),
+                 (0.0085 * sx, bar, 0.0085 * sx, bar + 0.0018),
+                 (bx * sx, -0.0026, bx * sx, 0.0026)]
+    tris = []
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            tris.append((bx * sx - 0.0060 * sx, bz * sz - 0.0060 * sz, bx * sx, bz * sz, 0.0016))
+    return segs, tris
+
+
+def _build_reticle(body, GX, GY, GZ):
+    """Rebuilt on every run — the optic's look is art direction, and a re-run exists to redo it — so
+    the previous mark is deleted rather than kept."""
+    old = bpy.data.objects.get(RETICLE)
+    if old is not None:
+        old_mesh = old.data
+        bpy.data.objects.remove(old, do_unlink=True)
+        if old_mesh.users == 0:
+            bpy.data.meshes.remove(old_mesh)
+    segs, tris = _reticle_layout(GX, GY, GZ)
+    w = 0.00038
+    layers = [
+        {"segs": segs, "w": w * 1.55, "t": 0.00010, "y": 0.00012, "slot": 0},
+        {"tris": tris, "w": w * 1.45, "t": 0.00010, "y": 0.00012, "slot": 0},
+        {"segs": segs, "w": w, "t": 0.00022, "y": 0.00026, "slot": 1},
+        {"tris": tris, "w": w, "t": 0.00022, "y": 0.00026, "slot": 1},
+    ]
+    tape = _emitter(RETICLE_TAPE_MAT, "101214", RETICLE_TAPE, 1.0)
+    ink = _emitter(RETICLE_INK_MAT, RETICLE_INK, RETICLE_INK, 0.0)
+    ret = _multi_mesh(RETICLE, G, [_blended(tape, 0.999), _blended(ink, 0.999)], layers)
+    ## The object's origin is the reticle's centre — the aiming point itself — 0.7 mm in front of the
+    ## glass so the combiner's own blend does not fight it.
+    ret.location = ((GX[0] + GX[1]) * 0.5, GY[1] + 0.0007, (GZ[0] + GZ[1]) * 0.5)
+    ret.parent = body
+    ret["role"] = "optic_reticle"
+    print("optic reticle: %d strokes + %d triangles, %.2f mm ink at x %.4f z %.4f" % (
+        len(segs), len(tris), w * 1000.0, ret.location.x, ret.location.z))
+
+
+if bpy.data.objects.get("Optic_Frame_T") is None:
     # The optic body is the shell the glass is set into: taller than the glass on both sides.
     scope, scope_box = None, None
     for idx in _islands(body.data):
@@ -332,32 +430,11 @@ if RETICLE not in bpy.data.objects:
     _marker("Rifle", body, SIGHT_REAR, (xc, y_rear, zc))
     _marker("Rifle", body, SIGHT_FRONT, (xc, y_front, zc))
 
-    # 5. the reticle: a cross with a ticked range bar and corner chevrons, lit, on the glass
-    w = 0.0006
-    bar = -0.0085
-    segs = [(-0.0090, 0.0, 0.0090, 0.0), (0.0, 0.0060, 0.0, -0.0028)]
-    segs += [(-0.0120, bar, 0.0120, bar),
-             (-0.0120, bar, -0.0120, bar + 0.0032), (-0.0060, bar, -0.0060, bar + 0.0022),
-             (0.0120, bar, 0.0120, bar + 0.0032), (0.0060, bar, 0.0060, bar + 0.0022)]
-    # the reference's small range block: a lit rectangle riding on the bar, right of centre
-    segs += [(0.0032, bar - 0.0008, 0.0058, bar - 0.0008), (0.0032, bar + 0.0008, 0.0058, bar + 0.0008),
-             (0.0032, bar - 0.0008, 0.0032, bar + 0.0008), (0.0058, bar - 0.0008, 0.0058, bar + 0.0008)]
-    # corner chevrons, pointing in at the four corners of the aperture
-    hx, hz = GX[1] - 0.0042, (GZ[1] - GZ[0]) * 0.5 - 0.0042
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            px, pz = hx * sx, hz * sz
-            segs += [(px, pz, px, pz - 0.0042 * sz), (px, pz, px - 0.0042 * sx, pz)]
-    ret = _multi_mesh(RETICLE, G, [_emitter(RETICLE_MAT, RETICLE_BASE, RETICLE_EMIT, 9.0),
-                                   _emitter(RETICLE_SHADE_MAT, "0a0b0d", "0a0b0d", 0.0)],
-                      [(segs, w, 0.00022, 0.00040), (segs, w * 1.9, 0.00012, 0.00024)])
-    ## The object's origin is the reticle's centre — the aiming point itself — 0.7 mm in front of the
-    ## glass so the combiner's own blend does not fight it.
-    ret.location = (xc, y_rear + 0.0007, zc)
-    ret.parent = body
-    ret["role"] = "optic_reticle"
-    print("optic: aperture x %.3f..%.3f z %.3f..%.3f, reticle %d strokes, sight line z=%.4f" % (
-        GX[0], GX[1], GZ[0], GZ[1], len(segs), zc))
+    # 5. the mark on the glass goes in after this block: it is rebuilt on every run
+    zc = (GZ[0] + GZ[1]) * 0.5
+    xc = (GX[0] + GX[1]) * 0.5
+    print("optic: aperture x %.3f..%.3f z %.3f..%.3f, sight line z=%.4f" % (
+        GX[0], GX[1], GZ[0], GZ[1], zc))
 
     # 6. the black cross that was drawn on the receiver's cover goes: it read as a reticle from a
     #    surface the optic is not, 13 px under the middle of a screen it was not on
@@ -368,11 +445,13 @@ else:
     print("optic already built; markers at", tuple(round(v, 4) for v in
                                                    bpy.data.objects[SIGHT_REAR].location))
 
+_build_reticle(body, GX, GY, GZ)
+
 support = bpy.data.objects.get("Grip_Support")
 if support is not None:
     # onto the handguard's underside, 292 mm forward of the firing grip (was 118 mm, beside the mag)
     support.location = (0.0, (735 - 470) * -0.0011, (235 - 182) * 0.0011 - 0.012)
-_combiner("Glass_Screen")
+_screen_panel("Glass_Screen", alpha=0.10, strength=0.12)
 print("rifle markers rear", tuple(round(v, 4) for v in bpy.data.objects[SIGHT_REAR].location),
       "front", tuple(round(v, 4) for v in bpy.data.objects[SIGHT_FRONT].location),
       "radius %.4f" % (bpy.data.objects[SIGHT_FRONT].location

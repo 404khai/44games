@@ -233,7 +233,8 @@ func _step_sight_picture(delta: float) -> void:
 ## window into the optic's housing — does not. A weapon with no such element (the pistol's irons) is
 ## simply left alone.
 func _step_reticle() -> void:
-	var model: Node3D = sights.model if sights != null and sights.valid() else null
+	var model: Node3D = sights.model if sights != null and is_instance_valid(sights.model) \
+			and sights.model.is_inside_tree() and sights.valid() else null
 	if model != _reticle_model:
 		_reticle_model = model
 		_reticle = model.find_child(String(RETICLE), true, false) as Node3D if model else null
