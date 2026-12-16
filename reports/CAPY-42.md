@@ -96,6 +96,13 @@ ambient 0.24 (was 0.2), volumetric fog density 0.0065 (was 0.02), glow HDR scale
 
 These are art-direction calls, not defects: the frame reads and the objective is findable.
 
+The pass is not free: the campaign scene carries **74 more omni lights** than when the first performance
+table was taken (see *Performance sanity*), and the interior frame could no longer be benched at software
+speed, so the readability win and its cost have to be judged together on the device.
+
+Stills: `renders/CAPY-42/shots/08_service.png`, `10_vault.png`, `11_chamber.png` (1600×900, shipped
+default preset, re-shot on merged `main`).
+
 | | |
 |---|---|
 | Thread | CAPY-42 |
@@ -221,12 +228,23 @@ are the numbers to watch against the docs' device measurement.
 | `08_service` (U1 pump hall) | 799 ms | 1,925 | 2.2 M |
 | `11_chamber` (U2 bomb chamber) | 668 ms | 1,736 | 1.8 M |
 
-Runtime census of the shipped scenes (`tools/qa_census.tscn`, headless, whole tree):
+Runtime census of the shipped scenes (`tools/qa_census.tscn`, headless, whole tree), re-read at the
+end of this sweep:
 
 | Scene | Triangles | Mesh instances / surfaces | Lights (total / sun / omni / spot) | Particles |
 |---|---|---|---|---|
-| `campaign.tscn` | **1,766,314** | 3,978 / 4,188 | **103** (2 / 21 / 80) | 17 |
+| `campaign.tscn` (first pass) | 1,766,314 | 3,978 / 4,188 | **103** (2 / 21 / 80) | 17 |
+| `campaign.tscn` (now) | **1,789,816** | 4,091 / 4,301 | **178** (2 / **95** / 81) | 17 |
 | `intro_cinematic.tscn` | 1,356,338 | 1,104 / 1,172 | 108 (1 / 26 / 81) | 20 |
+
+**The interior lighting pass added 74 omni lights to the campaign scene** (21 → 95) for a 1.3 % rise in
+triangles. That is the largest single change to the frame's cost this sweep, and it is why the interior
+bench could not be re-run at software speed: the same rig that reported 668 ms for `11_chamber` earlier
+in this sweep now takes more than 11 s per frame at 720p (34 frames, hard timeout at 6 min 20 s), and a
+full 120-sample bench timed out twice. The number cannot be trusted from this machine any more — the
+machine also restarted mid-run — so the table above stands as the reference and **the interior cost has
+to be re-benched on the device** before the next lighting or shadow pass. The first lever is the 95
+omnis and the 81 shadow-casting spots, not the geometry.
 
 Against `docs/facility-complex.md` (works 672,896 + compound 261,080 + sub-levels 123,628 =
 1,057,604 triangles, 143 lights, 195 merged meshes): the campaign's runtime triangle count is ~67 %
