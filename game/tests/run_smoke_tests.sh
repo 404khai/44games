@@ -78,6 +78,13 @@ step vfx_timing gate res://tests/vfx_timing_test.tscn
 step hud_layout gate res://tests/hud_layout_test.tscn
 step facility_map gate res://tests/facility_map_test.tscn
 
+# The rendered half of the same contract: every effect played in a dark room, a lit room and a night
+# exterior, every frame of it measured for white clipping, peak, shadow lift and duration. Needs a
+# renderer, so it brings up Xvfb itself and skips (green) on a machine without a display.
+echo "== vfx frame"
+tests/run_vfx_frame_smoke.sh | tee "$LOG_DIR/vfx_frame.log"
+[ "${PIPESTATUS[0]}" -eq 0 ] || status=1
+
 # The locomotion gate: every gait of every character, measured off the exported .glb - stride
 # against the speed the controller plays it at, foot contact time, how far a planted sole corner
 # slips while it is on the floor, and the crouch crown against the capsule. Pure stdlib, ~1 s.

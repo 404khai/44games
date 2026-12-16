@@ -1,0 +1,50 @@
+# The rendered matrix: every effect in the library, in a dark room, the same room lit, and a night exterior.
+# godot --path game --resolution 320x180 --fixed-fps 60 res://tools/vfx_frame_audit.tscn
+# ground/peak/white are gated; the band count and the shadow floor are the calibration record.
+
+muzzle_rifle       dark  mean 0.008 -> 0.415 (1/8 over band)  peak 0.886  white 0.0000%  shadow 0.001/0.030  wall x44.1  ok
+muzzle_pistol      dark  mean 0.008 -> 0.367 (1/8 over band)  peak 0.886  white 0.0000%  shadow 0.000/0.030  wall x40.1  ok
+clash              dark  mean 0.008 -> 0.170 (0/10 over band)  peak 0.855  white 0.0000%  shadow 0.000/0.030  wall x14.6  ok
+blast              dark  mean 0.008 -> 0.760 (9/20 over band)  peak 0.886  white 0.0000%  shadow 0.454/0.030  wall x64.5  ok
+impact_metal       dark  mean 0.008 -> 0.025 (0/8 over band)  peak 0.843  white 0.0000%  shadow 0.000/0.030  wall x1.2  ok
+impact_concrete    dark  mean 0.008 -> 0.015 (0/8 over band)  peak 0.647  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+impact_armor       dark  mean 0.008 -> 0.010 (0/8 over band)  peak 0.761  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+impact_glass       dark  mean 0.008 -> 0.009 (0/8 over band)  peak 0.035  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+impact_flesh       dark  mean 0.008 -> 0.008 (0/8 over band)  peak 0.149  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+heavy_hit          dark  mean 0.008 -> 0.012 (0/8 over band)  peak 0.863  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+ground_slam        dark  mean 0.008 -> 0.018 (0/8 over band)  peak 0.827  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+tendril_discharge  dark  mean 0.008 -> 0.339 (10/10 over band)  peak 0.882  white 0.0000%  shadow 0.006/0.030  wall x34.6  ok
+tracer_rifle       dark  mean 0.012 -> 0.012 (0/6 over band)  peak 0.137  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+spark_conduit      dark  mean 0.010 -> 0.009 (0/12 over band)  peak 0.063  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+spark_transformer  dark  mean 0.008 -> 0.011 (0/12 over band)  peak 0.537  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+muzzle_rifle       lit   mean 0.003 -> 0.412 (1/8 over band)  peak 0.886  white 0.0000%  shadow 0.000/0.030  wall x121.9  ok
+muzzle_pistol      lit   mean 0.003 -> 0.364 (1/8 over band)  peak 0.882  white 0.0000%  shadow 0.000/0.030  wall x110.4  ok
+clash              lit   mean 0.003 -> 0.166 (0/10 over band)  peak 0.859  white 0.0000%  shadow 0.000/0.030  wall x38.5  ok
+blast              lit   mean 0.003 -> 0.765 (8/20 over band)  peak 0.886  white 0.0000%  shadow 0.441/0.030  wall x175.0  ok
+impact_metal       lit   mean 0.003 -> 0.019 (0/8 over band)  peak 0.843  white 0.0000%  shadow 0.000/0.030  wall x1.4  ok
+impact_concrete    lit   mean 0.003 -> 0.010 (0/8 over band)  peak 0.647  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+impact_armor       lit   mean 0.003 -> 0.004 (0/8 over band)  peak 0.761  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+impact_glass       lit   mean 0.003 -> 0.003 (0/8 over band)  peak 0.027  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+impact_flesh       lit   mean 0.003 -> 0.003 (0/8 over band)  peak 0.141  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+heavy_hit          lit   mean 0.003 -> 0.007 (0/8 over band)  peak 0.863  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+ground_slam        lit   mean 0.003 -> 0.014 (0/8 over band)  peak 0.827  white 0.0000%  shadow 0.000/0.030  wall x1.1  ok
+tendril_discharge  lit   mean 0.003 -> 0.337 (10/10 over band)  peak 0.882  white 0.0000%  shadow 0.006/0.030  wall x93.7  ok
+tracer_rifle       lit   mean 0.006 -> 0.006 (0/6 over band)  peak 0.122  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+spark_conduit      lit   mean 0.004 -> 0.004 (0/12 over band)  peak 0.051  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+spark_transformer  lit   mean 0.003 -> 0.003 (0/12 over band)  peak 0.533  white 0.0000%  shadow 0.000/0.030  wall x1.0  ok
+muzzle_rifle       night mean 0.130 -> 0.208 (0/8 over band)  peak 0.914  white 0.0000%  shadow 0.072/0.068  wall x1.7  ok
+muzzle_pistol      night mean 0.129 -> 0.188 (0/8 over band)  peak 0.910  white 0.0000%  shadow 0.069/0.067  wall x1.5  ok
+clash              night mean 0.129 -> 0.143 (0/10 over band)  peak 0.886  white 0.0000%  shadow 0.068/0.068  wall x1.1  ok
+blast              night mean 0.129 -> 0.728 (11/20 over band)  peak 0.902  white 0.0000%  shadow 0.423/0.067  wall x5.7  ok
+impact_metal       night mean 0.130 -> 0.132 (0/8 over band)  peak 0.878  white 0.0000%  shadow 0.067/0.068  wall x1.0  ok
+impact_concrete    night mean 0.129 -> 0.134 (0/8 over band)  peak 0.773  white 0.0000%  shadow 0.067/0.067  wall x1.0  ok
+impact_armor       night mean 0.128 -> 0.130 (0/8 over band)  peak 0.859  white 0.0000%  shadow 0.067/0.067  wall x1.0  ok
+impact_glass       night mean 0.128 -> 0.128 (0/8 over band)  peak 0.784  white 0.0000%  shadow 0.067/0.067  wall x1.0  ok
+impact_flesh       night mean 0.128 -> 0.128 (0/8 over band)  peak 0.773  white 0.0000%  shadow 0.067/0.067  wall x1.0  ok
+heavy_hit          night mean 0.128 -> 0.131 (0/8 over band)  peak 0.890  white 0.0000%  shadow 0.067/0.067  wall x1.0  ok
+ground_slam        night mean 0.128 -> 0.135 (0/8 over band)  peak 0.855  white 0.0000%  shadow 0.067/0.067  wall x1.0  ok
+tendril_discharge  night mean 0.128 -> 0.246 (5/10 over band)  peak 0.906  white 0.0000%  shadow 0.079/0.067  wall x1.8  ok
+tracer_rifle       night mean 0.141 -> 0.140 (0/6 over band)  peak 0.773  white 0.0000%  shadow 0.069/0.069  wall x1.0  ok
+spark_conduit      night mean 0.134 -> 0.133 (0/12 over band)  peak 0.773  white 0.0000%  shadow 0.067/0.068  wall x1.0  ok
+spark_transformer  night mean 0.130 -> 0.287 (5/12 over band)  peak 0.914  white 0.0000%  shadow 0.085/0.067  wall x2.1  ok
+VFX FRAME AUDIT: 45 shots, 0 over
