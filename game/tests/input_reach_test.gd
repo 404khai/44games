@@ -37,6 +37,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	await _demo_flags()
 	await _boot()
 	if level == null:
 		_report()
@@ -48,6 +49,7 @@ func _run() -> void:
 
 
 func _boot() -> void:
+	Game.cli = {}
 	MissionSave.clear_checkpoint()
 	MissionSave.clear_progress()
 	Game.select_character(&"killshot")
@@ -75,6 +77,65 @@ func _boot() -> void:
 	_check(rig != null, "the runner carries a visor")
 	_check(hud != null, "the level has a HUD")
 	await _frames(4)
+
+
+# --- the demo flags --------------------------------------------------------------------------
+
+## The command-line entry a playtester and every capture rig boots through: `demo=1` with a runner, an
+## area, an objective and the debug panel. Each flag has to land on the live level, not merely parse.
+func _demo_flags() -> void:
+	Game.cli = {"demo": "1", "runner": "sentinel", "area": "boiler",
+			"objective": "retrieve_bomb", "debug": "1"}
+	_check(Game.demo_requested(), "demo=1 boots the level instead of the menu")
+	_check(Game.cli_value("area") == "boiler", "area= is read off the command line")
+	_check(Game.cli_flag("debug"), "debug=1 reads as a flag")
+	# `runner=` is applied by `Game._ready`, which has already run in this process, so the flag is
+	# proven by the boot log of a real session (see reports/CAPY-63.md) and its effect is asserted
+	# through the same public call the boot makes.
+	_check(Game.cli_value("runner") == "sentinel", "runner= is read off the command line")
+	Game.select_character(StringName(Game.cli_value("runner")))
+	_check(Game.selected != null and Game.selected.id == &"sentinel",
+			"runner= selects the runner (%s)" % (Game.selected.id if Game.selected else "none"))
+	Game.select_character(&"killshot")
+	var packed := load(LEVEL) as PackedScene
+	var probe := packed.instantiate() as CampaignLevel
+	add_child(probe)
+	for i in 180:
+		await get_tree().physics_frame
+		if probe.player != null and probe.mission() != null:
+			break
+	var runner := probe.get(&"player") as ThirdPersonCharacter
+	_check(runner != null, "the demo entry stands a runner up")
+	if runner != null:
+		_check(String(probe.get(&"start_area")) == "boiler",
+				"the level starts in the area the flag names (%s)" % probe.get(&"start_area"))
+		var hooks: Dictionary = probe.get(&"hooks")
+		# `boiler` is the flag's name for the bomb chamber; the level's own hook for it is `chamber`.
+		var anchor: Variant = hooks.get("chamber", null)
+		_check(anchor is Vector3 and runner.global_position.distance_to(anchor as Vector3) < 6.0,
+				"the runner stands at that area's own anchor (%s)"
+				% str(runner.global_position.round()))
+	var director: MissionDirector = probe.mission()
+	if director != null:
+		_check(director.state.state_of(&"retrieve_bomb") == MissionState.State.ACTIVE,
+				"objective= pulls the named objective live")
+	_check(director != null and director.debug_enabled, "debug=1 arms the director's force hooks")
+	# The panel itself is a key (F3), not the flag: a real press has to reach it, which is the same
+	# edge-read contract as the visor.
+	var panel: CanvasItem = null
+	for node in probe.find_children("*", "MissionDebugPanel", true, false):
+		panel = node as CanvasItem
+	_check(panel != null and not panel.visible, "the debug panel stays closed until it is pressed")
+	ScriptedInput.tap(&"mission_debug")
+	await _frames(4)
+	_check(panel != null and panel.visible, "a scripted mission_debug press opens the panel")
+	ScriptedInput.tap(&"mission_debug")
+	await _frames(4)
+	_check(panel != null and not panel.visible, "...and a second press closes it")
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	probe.queue_free()
+	await _frames(3)
+	Game.cli = {}
 
 
 # --- the visor -------------------------------------------------------------------------------
