@@ -56,6 +56,15 @@ func run() -> int:
 	var library := _build_library()
 	if library == null:
 		return 1
+	_add_entry_clips(library)
+	# A stale import makes the rebuild read no clips and the save then truncates the shipped library
+	# to a stub — which is exactly how one run of this tool wiped a real one. Refuse instead.
+	if ResourceLoader.exists(LIBRARY):
+		var shipped := ResourceLoader.load(LIBRARY) as AnimationLibrary
+		if shipped != null and shipped.get_animation_list().size() > library.get_animation_list().size():
+			printerr("%s holds %d clips and this rebuild found %d; refusing to overwrite it (reimport the glb first)"
+					% [LIBRARY, shipped.get_animation_list().size(), library.get_animation_list().size()])
+			return 1
 	var err := ResourceSaver.save(library, LIBRARY)
 	if err != OK:
 		printerr("could not save library: %s" % error_string(err))
@@ -177,6 +186,7 @@ func _build_library() -> AnimationLibrary:
 
 func _direction_space(style: String, dirs: Dictionary) -> AnimationNodeBlendSpace2D:
 	var space := AnimationNodeBlendSpace2D.new()
+	space.sync = true
 	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
 	space.x_label = "left / right"
 	space.y_label = "forward / back"
@@ -195,6 +205,9 @@ func _eight_way(style: String) -> AnimationNodeBlendSpace2D:
 func _locomotion_tree(idle_clip: StringName) -> AnimationNodeBlendTree:
 	var tree := AnimationNodeBlendTree.new()
 	var speed := AnimationNodeBlendSpace1D.new()
+	# walk, jog, run and sprint are one stride at four cadences: the blend hands the cycle over at
+	# the phase it is at instead of restarting each neighbour at frame 0
+	speed.sync = true
 	tree.add_node("speed", speed, Vector2(380, 0))
 	tree.connect_node("output", 0, "speed")
 	speed.add_blend_point(_clip(idle_clip), 0.0, -1, "idle")
@@ -222,6 +235,7 @@ func _crouch_tree() -> AnimationNodeBlendTree:
 func _crouch_dagger_tree() -> AnimationNodeBlendTree:
 	var tree := AnimationNodeBlendTree.new()
 	var space := AnimationNodeBlendSpace2D.new()
+	space.sync = true
 	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
 	tree.add_node("move", space, Vector2(150, 0))
 	tree.connect_node("output", 0, "move")
@@ -313,6 +327,8 @@ const SINGLES := {
 	&"vault": &"Neuromancer_Vault",
 	&"mantle": &"Neuromancer_Mantle",
 	&"slide": &"Neuromancer_Sprint_Slide",
+	&"air_entry": &"Neuromancer_Air_Entry",
+	&"slide_entry": &"Neuromancer_Slide_Entry",
 	&"hang": &"Neuromancer_Ledge_Hang_Idle",
 	&"climb": &"Neuromancer_Climb_Up",
 	&"thruster": &"Neuromancer_Thruster_Burst",
@@ -343,6 +359,27 @@ const SINGLES := {
 	&"death_front": &"Neuromancer_Death_Front",
 	&"death_back": &"Neuromancer_Death_Back",
 }
+
+
+## The handovers a crossfade cannot hide (tools/anim_transition_clips.gd): the air entry from the
+## run's own push-off, and the slide entry from the crouch he slides out of.
+func _add_entry_clips(library: AnimationLibrary) -> void:
+	var made := {
+		&"Neuromancer_Air_Entry": AnimTransitionClips.build(library, &"Neuromancer_Run_F",
+				&"Neuromancer_Airborne", 7, 4.0 / 30.0, 0.0, AnimTransitionClips.AIR_ENTRY_ARC,
+				&"ease_out"),
+		&"Neuromancer_Slide_Entry": AnimTransitionClips.build(library, &"Neuromancer_Crouch_F",
+				&"Neuromancer_Sprint_Slide", 8, 0.0, 0.15, AnimTransitionClips.SLIDE_ENTRY_ARC,
+				&"ease_in_out"),
+	}
+	for clip: StringName in made:
+		var anim: Animation = made[clip]
+		if anim == null:
+			printerr("could not author %s" % clip)
+			continue
+		library.add_animation(clip, anim)
+		animations[clip] = anim
+		print("  authored %s (%d tracks, %.2f s)" % [clip, anim.get_track_count(), anim.length])
 
 
 func _build_tree() -> AnimationNodeStateMachine:
@@ -380,37 +417,42 @@ func _build_tree() -> AnimationNodeStateMachine:
 	for a in core:
 		for b in core:
 			if a != b:
-				_add_transition(sm, a, b, 0.16)
+				_add_transition(sm, a, b)
 	for state: StringName in SINGLES:
 		for base in core:
-			_add_transition(sm, base, state, 0.08)
-			_add_transition(sm, state, base, 0.18)
-	# the chains that read as one move
+			_add_transition(sm, base, state)
+			_add_transition(sm, state, base)
+	# the chains that read as one move; their lengths come from `AnimTransitionPlan`
 	var chains: Array = [
-		[&"jump", &"air", 0.10], [&"air", &"land_soft", 0.06], [&"air", &"land_hard", 0.06],
-		[&"air", &"thruster", 0.10], [&"thruster", &"air", 0.12],
-		[&"hang", &"climb", 0.10], [&"climb", &"locomotion", 0.18],
-		[&"deck_deploy", &"deck", 0.14], [&"deck", &"deck_stow", 0.12],
-		[&"deck", &"deck_flinch", 0.06], [&"deck_flinch", &"deck", 0.14],
-		[&"tablet_open", &"tablet", 0.14], [&"tablet", &"tablet_close", 0.12],
-		[&"sight_activate", &"sight", 0.14], [&"sight", &"sight_cast", 0.08],
-		[&"sight_cast", &"sight_release", 0.06], [&"sight_release", &"sight", 0.16],
-		[&"sight", &"sight_lower", 0.12],
-		[&"cloak_activate", &"cloak", 0.14], [&"cloak", &"cloak_break", 0.08],
-		[&"cloak_break", &"cloak_stun", 0.10], [&"cloak_stun", &"locomotion", 0.20],
-		[&"dagger_draw", &"dagger_move", 0.16],
-		[&"melee", &"dagger_move", 0.16],
-		[&"dagger_move", &"dagger_block", 0.14], [&"dagger_block", &"dagger_block_impact", 0.06],
-		[&"dagger_block_impact", &"dagger_block", 0.10],
-		[&"dagger_move", &"dagger_stow_hip", 0.12], [&"dagger_move", &"dagger_stow_forearm", 0.12],
-		[&"knockdown", &"get_up", 0.12], [&"get_up", &"locomotion", 0.18],
-		[&"freefall", &"air", 0.20],
-		[&"tendril_react", &"tendril_fire", 0.12], [&"tendril_fire", &"tendril_retract", 0.10],
-		[&"tendril_retract", &"tendril_idle", 0.16], [&"tendril_idle", &"locomotion", 0.20],
-		[&"tendril_fire", &"tendril_idle", 0.14],
+		[&"air_entry", &"air"], [&"slide_entry", &"slide"],
+		[&"jump", &"air"], [&"air", &"land_soft"], [&"air", &"land_hard"],
+		[&"air", &"thruster"], [&"thruster", &"air"],
+		[&"hang", &"climb"], [&"climb", &"locomotion"],
+		[&"deck_deploy", &"deck"], [&"deck", &"deck_stow"],
+		[&"deck", &"deck_flinch"], [&"deck_flinch", &"deck"],
+		[&"tablet_open", &"tablet"], [&"tablet", &"tablet_close"],
+		[&"sight_activate", &"sight"], [&"sight", &"sight_cast"],
+		[&"sight_cast", &"sight_release"], [&"sight_release", &"sight"], [&"sight", &"sight_lower"],
+		[&"cloak_activate", &"cloak"], [&"cloak", &"cloak_break"],
+		[&"cloak_break", &"cloak_stun"], [&"cloak_stun", &"locomotion"],
+		[&"dagger_draw", &"dagger_move"], [&"melee", &"dagger_move"],
+		[&"dagger_move", &"dagger_block"], [&"dagger_block", &"dagger_block_impact"],
+		[&"dagger_block_impact", &"dagger_block"],
+		[&"dagger_move", &"dagger_stow_hip"], [&"dagger_move", &"dagger_stow_forearm"],
+		[&"knockdown", &"get_up"], [&"get_up", &"locomotion"],
+		[&"freefall", &"air"],
+		[&"tendril_react", &"tendril_fire"], [&"tendril_fire", &"tendril_retract"],
+		[&"tendril_retract", &"tendril_idle"], [&"tendril_idle", &"locomotion"],
+		[&"tendril_fire", &"tendril_idle"],
 	]
 	for link: Array in chains:
-		_add_transition(sm, link[0], link[1], link[2])
+		_add_transition(sm, link[0], link[1])
+	for entry: StringName in [&"air_entry", &"slide_entry"]:
+		if not sm.has_node(String(entry)):
+			continue
+		for i in sm.get_transition_count():
+			if sm.get_transition_from(i) == String(entry):
+				sm.get_transition(i).advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	_add_triggers(sm, core)
 	return sm
 
@@ -446,10 +488,9 @@ func _add_triggers(sm: AnimationNodeStateMachine, core: Array[StringName]) -> vo
 			# entry path the other systems use by writing the parameter.
 			var t: AnimationNodeStateMachineTransition = _find_transition(sm, base, target)
 			if t == null:
-				t = AnimationNodeStateMachineTransition.new()
-				t.xfade_time = fade
-				t.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
-				sm.add_transition(String(base), String(target), t)
+				# the trigger table's third column is no longer read: the plan decides the length of
+				# this seam, the same way it decides every other one
+				t = _add_transition(sm, base, target)
 			if String(t.advance_condition) == "":
 				t.advance_condition = String(condition)
 				t.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
@@ -471,15 +512,13 @@ func _find_transition(sm: AnimationNodeStateMachine, from: StringName, to: Strin
 	return null
 
 
-func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName,
-		fade: float) -> AnimationNodeStateMachineTransition:
+func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName) -> AnimationNodeStateMachineTransition:
 	if not sm.has_node(String(from)) or not sm.has_node(String(to)) or from == to:
 		return null
 	var existing: AnimationNodeStateMachineTransition = _find_transition(sm, from, to)
 	if existing != null:
 		return existing
 	var t := AnimationNodeStateMachineTransition.new()
-	t.xfade_time = fade
-	t.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
+	AnimTransitionPlan.apply(t, from, to)
 	sm.add_transition(String(from), String(to), t)
 	return t
