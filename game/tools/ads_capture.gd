@@ -3,7 +3,7 @@
 ## that say whether the picture is honest printed beside them.
 ##
 ##   godot --path game --resolution 1280x720 res://tools/ads_capture.tscn -- \
-##       out=/abs/dir [weapons=rifle,pistol] [pitches=-45,0,30]
+##       out=/abs/dir [weapons=rifle,pistol] [pitches=-45,0,30] [body=1]
 ##
 ## The numbers per frame:
 ##   err     the angle between the weapon's optical axis and the camera's forward, in degrees
@@ -61,6 +61,13 @@ func _shoot_weapon(weapon: String) -> void:
 				await _shot(weapon, "aim_%d_y%d" % [int(pitch), int(yaw)], pitch, AIM_FOV,
 						true, deg_to_rad(yaw))
 	await _shot(weapon, "aim_pitch0_hipfov", 0.0, HIP_FOV, true)
+	if opts.has("body"):
+		## The character keeps its own body off the sight camera (render layer 2), so the game's picture
+		## is never a view through its armour. Putting the body back is the honest version: it shows the
+		## player what the eye is standing inside of.
+		_set_body_in_sight(true)
+		await _shot(weapon, "eye_body", 0.0, AIM_FOV, true)
+		_set_body_in_sight(false)
 	if opts.has("relief"):
 		var held := player.camera_rig.sight_relief
 		player.camera_rig.sight_relief = float(opts["relief"])
@@ -101,6 +108,13 @@ func _shot(weapon: String, label: String, pitch_deg: float, fov: float, aiming: 
 	if opts.has("save"):
 		await _save("%s_%s" % [weapon, label])
 	rig.set_process(true)
+
+
+## Whether the sight camera draws the shooter's own body.
+func _set_body_in_sight(draw: bool) -> void:
+	var cam := player.camera_rig.find_child("SightCamera", true, false) as Camera3D
+	if cam:
+		cam.set_cull_mask_value(ThirdPersonCharacter.SIGHT_HIDDEN_LAYER, draw)
 
 
 ## Where the eye sits relative to the body it is looking through: an eye inside the shoulder reads as

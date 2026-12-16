@@ -48,9 +48,22 @@ side_prism("Receiver", [P(650, 120), P(800, 120), P(800, 192), P(650, 192)], (-0
 side_prism("Receiver_Top", [P(650, 95), P(742, 95), P(742, 132), P(650, 132)], (-0.0315, 0.0315), OR, G, 0.0012)
 side_prism("Receiver_Rear_Top", [P(740, 98), P(800, 98), P(800, 140), P(740, 140)], (-0.03, 0.03), BK, G, 0.0012)
 side_prism("Receiver_Plate", [P(657, 132), P(728, 132), P(728, 182), P(657, 182)], (0.03, 0.0318), WH, G, 0.0006)
-side_prism("Scope_Mount", [P(590, 110), P(642, 110), P(642, 132), P(590, 132)], (-0.016, 0.016), BK, G, 0.0008)
-side_prism("Scope", [P(582, 46), P(648, 46), P(648, 112), P(582, 112)], (-0.024, 0.024), BK, G, 0.0015)
-side_prism("Scope_Screen", [P(646, 54), P(651, 54), P(651, 104), P(646, 104)], (-0.02, 0.02), "Glass_Screen", G, 0.0004)
+# ---- the optic: a cage with a screen you can see the world through, raised to its own sight line.
+# The sight camera seats the eye on the rear->front marker axis, so that axis has to be the screen's
+# and the front sight's white tab has to sit under it: at the modelled height the tab was 7.7 mm above
+# the screen's centre, an opaque block across the reticle. OPTIC_RISE lifts the whole optic on a
+# stretched mount until the tab reads ~25 px below the middle at the aim field. The screen is a
+# window, not a panel over a solid box: the body is four bars around the glass. `wp_sights.py`
+# applies exactly these numbers to a built file, so a rebuild and the shipped asset agree.
+OPTIC_RISE = 0.030
+def RZ(py): return py - OPTIC_RISE/0.0011          # a screen-pixel row, lifted with the optic
+side_prism("Scope_Mount", [P(590, RZ(83.6)), P(642, RZ(83.6)), P(642, 132), P(590, 132)], (-0.016, 0.016), BK, G, 0.0008)
+for _n, _pts, _x in (("Scope_Wall_L", [P(582, RZ(18.7)), P(648, RZ(18.7)), P(648, RZ(84.7)), P(582, RZ(84.7))], (-0.024, -0.020)),
+                     ("Scope_Wall_R", [P(582, RZ(18.7)), P(648, RZ(18.7)), P(648, RZ(84.7)), P(582, RZ(84.7))], (0.020, 0.024)),
+                     ("Scope_Rail_B", [P(582, RZ(76.7)), P(648, RZ(76.7)), P(648, RZ(84.7)), P(582, RZ(84.7))], (-0.020, 0.020)),
+                     ("Scope_Rail_T", [P(582, RZ(18.7)), P(648, RZ(18.7)), P(648, RZ(26.7)), P(582, RZ(26.7))], (-0.020, 0.020))):
+    side_prism(_n, _pts, _x, BK, G, 0.0010)
+side_prism("Scope_Screen", [P(646, RZ(26.7)), P(651, RZ(26.7)), P(651, RZ(76.7)), P(646, RZ(76.7))], (-0.02, 0.02), "Glass_Screen", G, 0.0004)
 # ---- magazine: side-mounted "R05 K26" box on the right of the receiver (separate for reload)
 mag = wbox("Magazine", (-0.07, -0.031), (Y(560), Y(650)), (Z(190), Z(118)), "Tape_Gray", G, 0.002)
 O["Magazine"].data.materials[0] = M("Polymer_LightGray")
@@ -87,8 +100,8 @@ stroke_mesh("Dec_Rail_Lines", [(-0.12, 0, -0.07, 0), (0.07, 0.006, 0.12, 0.006),
 text_decal("Dec_DAA_Top", "D:AA", "+Z", (0, Y(696), Z(95)+0.0004), 0.034, m="Decal_Black", col=D, fnt=FONT_DINA, rot=90)
 text_decal("Dec_DAA_Under", "*D:AA", "+X", (0.022, Y(462), Z(203)), 0.016, m="Decal_Gray", col=D, fnt=FONT_DINA)
 text_decal("Dec_S", "S*", "+X", (0.024, Y(548), Z(122)), 0.012, m="Decal_Gray", col=D, fnt=FONT_DINA)
-ring_mesh("Dec_Scope_Ring", 0.0085, 0.0035, "+X", (0.024, Y(615), Z(62)), "Decal_White", D)
-flat_decal("Dec_Scope_Pixels", [(0.0, 0.0, 0.006, 0.006), (0.006, -0.006, 0.012, 0.0), (0.0, -0.012, 0.006, -0.006), (0.012, -0.012, 0.018, -0.006)], "+X", (0.024, Y(600), Z(86)), "Decal_Gray", D)
+ring_mesh("Dec_Scope_Ring", 0.0085, 0.0035, "+X", (0.024, Y(615), Z(RZ(62))), "Decal_White", D)
+flat_decal("Dec_Scope_Pixels", [(0.0, 0.0, 0.006, 0.006), (0.006, -0.006, 0.012, 0.0), (0.0, -0.012, 0.006, -0.006), (0.012, -0.012, 0.018, -0.006)], "+X", (0.024, Y(600), Z(RZ(86))), "Decal_Gray", D)
 text_decal("Dec_R05", "R05\nK26", "-X", (-0.07, Y(605), Z(154)), 0.018, m="Decal_Black", col=D, fnt=FONT_DINA, rot=90)
 # receiver orange checker (darker orange squares)
 rects = [(i*0.006, j*0.006, i*0.006+0.006, j*0.006+0.006) for i in range(16) for j in range(6) if (i+j) % 2]
@@ -105,13 +118,34 @@ pix = [(-4, 1), (-3, 0), (-4, -1), (-2, 1), (-2, -1), (3, 1), (2, 0), (3, -1), (
 flat_decal("Dec_Rear_Pixels", [(i*0.0055-0.00275, j*0.0055-0.00275, i*0.0055+0.00275, j*0.0055+0.00275) for i, j in pix], "+Y", (0, Y(800), Z(117)), "Decal_Black", D, lift=0.0008)
 text_decal("Dec_R9K", "R9K-*3", "+Y", (0.012, Y(800), Z(102)), 0.0045, m="Decal_Black", col=D, fnt=FONT_DINA, lift=0.0008)
 flat_decal("Dec_IIII", [(i*0.004, -0.004, i*0.004+0.0022, 0.004) for i in range(6)], "+X", (0.015, Y(620), Z(286)), "Decal_Black", D)
-# scope screen crosshair (shooter side)
-stroke_mesh("Dec_Screen_Cross", [(-0.006, 0, 0.006, 0), (0, -0.006, 0, 0.006), (-0.017, -0.019, -0.012, -0.019), (0.012, -0.019, 0.017, -0.019)], 0.0007, "+Y", (0, Y(651), Z(79)), "Decal_Black", D)
+# No crosshair decal on the cover: the aiming mark is the optic's own lit reticle, built below.
 # ---- assemble
 body = join("Rifle_Body", [o for o in G.objects if o.type == 'MESH' and not o.name.startswith("Magazine")])
 decs = join("Rifle_Decals", [o for o in D.objects if o.type == 'MESH']); decs.parent = body
 magj = join("Rifle_Magazine", [O["Magazine"]]); magj.parent = body
 uv_box(body, 6.0)
+# The reticle: a cross, a ticked range bar and corner chevrons, lit, on the glass — the reference's
+# aiming marks in the weapon's own graphic language. Its object origin is the aiming point itself,
+# because that is the pixel the suite projects to check the sight picture.
+_ret_z = Z(RZ(79))
+_ret_y = Y(651)
+_ret_w = 0.0009
+pbr("Reticle_Emit", "e8f2fa", 0.35, 0.0, 0.0, "bfe9ff", 3.0)
+_ret_segs = [(-0.0090, 0.0, 0.0090, 0.0), (0.0, 0.0060, 0.0, -0.0028)]
+_ret_segs += [(-0.0120, -0.0085, 0.0120, -0.0085),
+              (-0.0120, -0.0085, -0.0120, -0.0053), (-0.0060, -0.0085, -0.0060, -0.0063),
+              (0.0120, -0.0085, 0.0120, -0.0053), (0.0060, -0.0085, 0.0060, -0.0063),
+              (0.0032, -0.0093, 0.0058, -0.0093), (0.0032, -0.0077, 0.0058, -0.0077),
+              (0.0032, -0.0093, 0.0032, -0.0077), (0.0058, -0.0093, 0.0058, -0.0077)]
+for _sx in (-1, 1):
+    for _sz in (-1, 1):
+        _px, _pz = 0.0158*_sx, 0.0234*_sz
+        _ret_segs += [(_px, _pz, _px, _pz - 0.0042*_sz), (_px, _pz, _px - 0.0042*_sx, _pz)]
+_ret = stroke_mesh("Optic_Reticle", _ret_segs, _ret_w, "+Y", (0, _ret_y, _ret_z), "Reticle_Emit", D, lift=0.0007)
+_ret_at = Vector((0.0, _ret_y + 0.0007, _ret_z))
+_ret.data.transform(Matrix.Translation(-_ret_at))
+_ret.parent = body
+_ret.location = _ret_at
 def marker(name, loc, rot=(0, 0, 0), kind='ARROWS', size=0.04):
     e = bpy.data.objects.new(name, None); G.objects.link(e); e.empty_display_type = kind; e.empty_display_size = size
     e.location = loc; e.rotation_euler = tuple(math.radians(a) for a in rot); e.parent = body; return e

@@ -231,10 +231,14 @@ RIFLE_HIGH = _hold("RIFLE_HIGH", _TORSO_RIFLE_AIM, "Rifle", (0.48, -0.52, 0.71),
 PISTOL_LOW = _hold("PISTOL_LOW", _TORSO_PISTOL_LOW, "Pistol", (0.04, -0.86, -0.51),
                    _PP + [("Left", "Grip", Matrix.Rotation(R(200), 4, 'X') @ Matrix.Translation((0.02, -0.10, -0.03)), (0.9, 0.5, -0.6))],
                    ("Grip", (0.05, -0.33, 1.16)), grips={"Right": PISTOL_GRIP, "Left": PISTOL_GRIP})
-# two-handed aim, arms pushed forward at eye line
+# Two-handed aim, arms pushed out at the eye line. The grip sits at the height the *eye* is at
+# (shoulder 1.553 + the pistol's 0.172 m sight height), not at the 1.44 the first pass used, because
+# the sight camera seats itself on the weapon's optical line and relief behind it: a pistol presented
+# at chest height puts that seat inside the chest, where the centre pixel is the player's own armour.
+# `_fit` slides the pistol back to whatever the two arms can reach, so the anchor only asks.
 PISTOL_AIM = _hold("PISTOL_AIM", _TORSO_PISTOL_AIM, "Pistol", (0.0, -1.0, -0.03),
                    _PP + [("Left", "Grip", Matrix.Rotation(R(200), 4, 'X') @ Matrix.Translation((0.02, -0.10, -0.03)), (0.9, 0.5, -0.6))],
-                   ("Grip", (0.02, -0.46, 1.44)), grips={"Right": PISTOL_GRIP, "Left": PISTOL_GRIP})
+                   ("Grip", (-0.06, -0.32, 1.60)), grips={"Right": PISTOL_GRIP, "Left": PISTOL_GRIP})
 # pistol high ready: elbows in, muzzle up beside the helmet
 PISTOL_HIGH = _hold("PISTOL_HIGH", _TORSO_PISTOL_LOW, "Pistol", (0.30, -0.52, 0.80),
                     _PP + [("Left", "Grip", Matrix.Rotation(R(200), 4, 'X') @ Matrix.Translation((0.02, -0.10, -0.03)), (0.9, 0.5, -0.6))],

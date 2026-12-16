@@ -79,6 +79,10 @@ var sight_picture := 0.0
 var _sight_camera: Camera3D
 var _sight_blend := 0.0
 var _sight_aligned := 0
+## The optic's lit reticle, from the equipped model, and the model it was found in.
+var _reticle: Node3D
+var _reticle_model: Node3D
+const RETICLE := &"Optic_Reticle"
 ## Horizontal speed the rig uses for gait framing and bob (the controller writes it each frame).
 var gait_speed := 0.0
 var airborne := false
@@ -191,6 +195,7 @@ func _step_sight_picture(delta: float) -> void:
 	var step := delta / maxf(sight_time, 0.01)
 	_sight_blend = move_toward(_sight_blend, 1.0 if wanted else 0.0, step)
 	sight_picture = _sight_blend
+	_step_reticle()
 	if _sight_blend <= 0.0:
 		if _sight_camera and _sight_camera.current:
 			_sight_camera.current = false
@@ -221,6 +226,19 @@ func _step_sight_picture(delta: float) -> void:
 	_sight_camera.near = lerpf(camera.near, sight_near, eased)
 	if not _sight_camera.current:
 		_sight_camera.current = true
+
+
+## The reticle is a lit element on the optic's glass, not paint on the weapon's body, so it belongs to
+## the sight picture: the eye behind the sights sees it, and the hip carry — where the same glass is a
+## window into the optic's housing — does not. A weapon with no such element (the pistol's irons) is
+## simply left alone.
+func _step_reticle() -> void:
+	var model: Node3D = sights.model if sights != null and sights.valid() else null
+	if model != _reticle_model:
+		_reticle_model = model
+		_reticle = model.find_child(String(RETICLE), true, false) as Node3D if model else null
+	if _reticle != null:
+		_reticle.visible = _sight_blend > 0.5
 
 
 func _build_sight_camera() -> void:

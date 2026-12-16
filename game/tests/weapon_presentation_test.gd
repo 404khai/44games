@@ -35,6 +35,12 @@ const HAND_TOL := 0.005
 const ALIGN_PX := 6.0
 ## The field of view the sight camera is checked at besides the aim field.
 const HIP_FOV := 70.0
+## The eye the sight camera seats on has to sit above the neck joint. The seat is on the weapon's
+## optical line, so a weapon presented below the eye line puts it — and later the whole frame — inside
+## the chest: the first pistol pass seated it 27 mm below the neck, with `Chest_Pec_Plate_R` the first
+## thing the centre ray met. The rifle's is 15 cm above. (Not a distance to the head bone: a rifle aim
+## bladed across the chest is 0.30 m to the side of it and entirely correct.)
+const EYE_ABOVE_NECK := 0.0
 
 var failures: PackedStringArray = []
 var checks := 0
@@ -159,6 +165,7 @@ func _aim_weapon(player: ThirdPersonCharacter, combat: PlayerCombat,
 			"the camera took the %s's sights off the weapon" % weapon)
 	for pitch: float in AIM_PITCHES:
 		await _aim_case(player, combat, camera_rig, weapon, pitch)
+	await _optic_case(player, combat, camera_rig, weapon)
 	# The stance has to hold while the player moves, not only standing still: the blade, the chest
 	# offset and the body's own turn all run through the same loop as the legs.
 	camera_rig.snap_to(0.0, 0.0)
@@ -234,6 +241,53 @@ func _aim_case(player: ThirdPersonCharacter, combat: PlayerCombat, camera_rig: S
 	camera_rig.set_process(true)
 	Input.action_release(&"aim")
 	await _settle_frames(20)
+
+
+## The eye line and the aiming mark. The sight camera seats the eye on the weapon's optical line, so
+## where that line is in the body is a weapon-and-stance question, not a camera one: a pistol presented
+## at chest height seats the eye inside the chest, and a rifle whose markers are below its own optic
+## looks over the receiver. Both showed up green on the pixel checks, which only ever proved the seat.
+func _optic_case(player: ThirdPersonCharacter, combat: PlayerCombat, camera_rig: ShoulderCamera,
+		weapon: StringName) -> void:
+	var model: Node3D = combat.holder.current_model
+	var reticle := model.find_child("Optic_Reticle", true, false) as Node3D if model else null
+	Input.action_release(&"aim")
+	camera_rig.snap_to(0.0, 0.0)
+	await _settle_frames(16)
+	if weapon == &"rifle" and not _check(reticle != null, "the rifle's optic carries a reticle"):
+		return
+	if weapon == &"rifle":
+		_check(not reticle.visible, "the reticle is off at the hip")
+	Input.action_press(&"aim")
+	## Wait for the picture rather than for a frame count: the seat is still easing onto the optics
+	## for a few frames after the blend crosses 0.99, and a reticle measured mid-ease reads as a miss.
+	var seated := false
+	for i in CONVERGE_FRAMES + 40:
+		await get_tree().physics_frame
+		await get_tree().process_frame
+		if camera_rig.sight_picture > 0.99:
+			seated = true
+			break
+	_check(seated, "the %s takes the sight picture for the eye line" % weapon)
+	await _settle_frames(6)
+	var eye := camera_rig.sights.eye_point(camera_rig.sight_relief)
+	var skeleton := player.find_child("Skeleton3D", true, false) as Skeleton3D
+	var neck := skeleton.global_transform \
+			* skeleton.get_bone_global_pose(skeleton.find_bone("Neck")).origin
+	_check(eye.y - neck.y > EYE_ABOVE_NECK,
+			"the %s seats the eye above the neck, not inside the chest (%+.3f m)" % [weapon,
+					eye.y - neck.y])
+	if weapon == &"rifle":
+		_check(reticle.visible, "the reticle is on in the sight picture")
+		## The reticle's own origin is the aiming point, so it has to be the pixel the sights are on.
+		var centre := Vector2(get_viewport().get_visible_rect().size) * 0.5
+		var px := camera_rig.active_camera().unproject_position(reticle.global_position)
+		_check(px.distance_to(centre) <= ALIGN_PX,
+				"the reticle is on the centre pixel (%.1f px)" % px.distance_to(centre))
+	Input.action_release(&"aim")
+	await _settle_frames(24)
+	if weapon == &"rifle":
+		_check(not reticle.visible, "the reticle goes off when the aim is released")
 
 
 ## Angle in degrees between the weapon's optical axis and the shot it would fire: the gun fires from

@@ -252,6 +252,33 @@ but the arms goes on render layer 2, which the sight camera's cull mask drops: a
 head, chest and shoulder are the whole frame otherwise, and the pistol's sight picture was the inside
 of his forearm.
 
+**Where the sight line actually is.** A sight camera on the markers only proves the seat: on the
+merged tree before this pass the rifle scored 0.0 px on every check while the centre pixel was the
+receiver's top cover. The markers are therefore held to the *optic*, not to the model's general
+shape:
+
+- the rifle's `Sight_Rear` sits on the glass's own face and `Sight_Front` at the optic's front lens,
+  both on the screen's centre line. The screen is a window — the optic body is four bars around it —
+  because a transparent panel over a solid box shows the player a black rectangle rather than the
+  world. The optic is mounted 30 mm higher than it was modelled: on the screen's axis the front
+  sight's white tab sits 7.7 mm above the centre, which is an opaque block across the reticle; the
+  mount is stretched to keep the scope bolted down, and the tab then reads ~25 px under the middle at
+  the aim field, like the front post in a red dot.
+- the reticle is an emissive element on the glass (`Optic_Reticle`, its object origin on the aiming
+  point) drawn in the weapon's graphic language: a cross, a ticked range bar and corner chevrons. It
+  is on only while the sight camera has the eye (`ShoulderCamera._step_reticle`) and off in every
+  carry, including the intro's `CarryPose`, where a lit cross on the glass would read as a bug.
+- the pistol's line is its shroud's top plane, which is right; where the *eye* lands is a stance
+  question. The aim clip presented the pistol with its grip at 1.44 m — the chest — so a 0.40 m
+  relief seated the eye 27 mm *below* the neck joint, inside the torso: with the body drawn the frame
+  was the player's own armour, and `Chest_Pec_Plate_R` at 0.083 m was the first thing the centre ray
+  met. Raising the present on its own does not fix it — the right arm is already at the end of its
+  0.494 m reach at 0.46 m forward, so a higher anchor buys 20 mm. `PISTOL_AIM` therefore asks for the
+  grip higher *and* closer (0.02, −0.30, 1.58), which solves to a grip at 1.62 m with the sight line
+  7 cm under the eye (the rifle's is 11 cm), the right elbow at 29° and both hands on the grip within
+  0.2 mm; `sight_relief` comes down to 0.35 m so the eye sits behind the head rather than behind its
+  back.
+
 **The degradation case.** When the stance cannot reach — a clip the library does not resolve, an arm
 pose that has not arrived yet, or the blend still running — the sight error stays large and the view
 stays on the shoulder camera, where the crosshair is the aim ray and the shot goes where the player is

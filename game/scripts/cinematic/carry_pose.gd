@@ -116,6 +116,11 @@ func _read_weapon(weapon_node: Node3D) -> void:
 		weapon = null
 		return
 	_grip_local = grip.transform
+	## The optic's reticle is a lit aiming mark, so it belongs to the sight picture and not to a carry:
+	## the intro shows the runner from outside, where a lit cross floating on the glass reads as a bug.
+	var reticle := weapon.find_child("Optic_Reticle", true, false) as Node3D
+	if reticle:
+		reticle.visible = false
 	var support := weapon.find_child("Grip_Support", true, false) as Node3D
 	_support_local = support.transform if support else Transform3D.IDENTITY
 	weapon_root = StringName(weapon.name)
