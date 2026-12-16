@@ -57,6 +57,14 @@ func run() -> int:
 	if library == null:
 		return 1
 	_add_entry_clips(library)
+	# A stale import makes the rebuild read no clips and the save then truncates the shipped library
+	# to a stub — which is exactly how one run of this tool wiped a real one. Refuse instead.
+	if ResourceLoader.exists(LIBRARY):
+		var shipped := ResourceLoader.load(LIBRARY) as AnimationLibrary
+		if shipped != null and shipped.get_animation_list().size() > library.get_animation_list().size():
+			printerr("%s holds %d clips and this rebuild found %d; refusing to overwrite it (reimport the glb first)"
+					% [LIBRARY, shipped.get_animation_list().size(), library.get_animation_list().size()])
+			return 1
 	var err := ResourceSaver.save(library, LIBRARY)
 	if err != OK:
 		printerr("could not save library: %s" % error_string(err))

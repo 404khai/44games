@@ -64,6 +64,14 @@ func _build(name: String) -> bool:
 	if library == null:
 		return false
 	var lib_path: String = (ANIM_DIR % arch) + "/%s_animation_library.tres" % arch
+	# A stale import makes the rebuild read no clips and the save then truncates the shipped library
+	# to a stub — which is exactly how one run of this tool wiped a real one. Refuse instead.
+	if ResourceLoader.exists(lib_path):
+		var shipped := ResourceLoader.load(lib_path) as AnimationLibrary
+		if shipped != null and shipped.get_animation_list().size() > library.get_animation_list().size():
+			printerr("%s holds %d clips and this rebuild found %d; refusing to overwrite it (reimport the glb first)"
+					% [lib_path, shipped.get_animation_list().size(), library.get_animation_list().size()])
+			return false
 	var err := ResourceSaver.save(library, lib_path)
 	if err != OK:
 		printerr("could not save %s: %s" % [lib_path, error_string(err)])

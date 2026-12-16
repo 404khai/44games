@@ -205,8 +205,8 @@ Killshot ramped, one-shot destinations reset:
 | 12 | neuromancer | walk to air entry | state | RightToes | 388 mm | 349 | POP |
 
 42 of 58 seams still exceed the jerk limits (hip 55, head 60, foot 75, hand 90 mm/frame²) in the
-probe run, 39 in the gate's — the settle layer integrates on the process clock, which a headless run
-ticks at a slightly different cadence, so the count moves between 39 and 42 run to run and the
+probe run, 38-39 in the gate's — the settle layer integrates on the process clock, which a headless run
+ticks at a slightly different cadence, so the count moves between 38 and 42 run to run and the
 baseline is recorded from the gate's own numbers. The clean end of the ladder is the part that runs constantly: `aim to locomotion` 0.9,
 `crouch to locomotion` 16.8, `knockdown to get up` 19.3 on Sentinel, `idle to walk` 39.4 / 40.7,
 `walk to run` 43.6 on the WARDEN.
