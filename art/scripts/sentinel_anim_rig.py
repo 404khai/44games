@@ -588,11 +588,13 @@ def apply_body(poser, rig, body):
             body.hilt = poser.world(hand_b) @ hilt_in_hand("R")
             grasp(poser, rig, "R", body.hilt, wrap=min(h.grasp, 1.0), thumb_wrap=h.thumb)
         elif h.grasp > 0.0 and body.hilt is not None:
-            from grip_solve import grasp
+            from grip_solve import grasp, section_at_station
 
             hilt = body.hilt.copy()
             hilt[:3, 3] = hilt[:3, 3] + hilt[:3, 2] * float(h.station or 0.0)
-            grasp(poser, rig, "L", hilt, wrap=min(h.grasp, 1.0), thumb_wrap=h.thumb)
+            # the rear hand may be on the blade (half-sword), so it closes on that section
+            grasp(poser, rig, "L", hilt, wrap=min(h.grasp, 1.0), thumb_wrap=h.thumb,
+                  section=section_at_station(h.station))
         else:
             curl_fingers(poser, side, h.grip, h.thumb)
 

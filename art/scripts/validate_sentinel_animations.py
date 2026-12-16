@@ -161,7 +161,7 @@ def check_clip(rig, clip, verbose=False, schedule=None):
     if frames:
         a = np.array([f["Cape_L_04"] for f in frames])
         cape_tip = float(np.max(np.linalg.norm(a - a.mean(axis=0), axis=1)))
-    issues.extend(weapon_bad[:6])
+    issues.extend(weapon_bad)
     return issues, frames, stride, cape_tip
 
 
@@ -289,11 +289,13 @@ def is_weapon(issue):
 def weapon_issues(poser, rig, sword, hand_r, hand_l, tag):
     """Hand-on-marker, finger penetration, guard clearance and blade-vs-body for one frame."""
     issues = []
-    # both hands on the marker they hold
-    grip_r = poser.world("RightHand") @ grip_solve.hilt_in_hand("R")
-    err_r = float(np.linalg.norm(grip_r[:3, 3] - (sword @ np.array([0.0, grip_solve.MARKERS["Grip"], 0.0, 1.0]))[:3]))
-    if err_r > HAND_TOL:
-        issues.append("right hand %.4f m off Grip" % err_r)
+    # both hands on the marker they hold. The dominant hand carries the sword -- comparing the
+    # sword it derives against the hilt it derives is an identity -- so what is checked is whether
+    # the fist reached the authored pose at all: an unreachable wrist drags the weapon with it.
+    if hand_r is not None and hand_r.grasp > 0.0:
+        err_r = float(np.linalg.norm(poser.head("RightHand") - hand_r.pos))
+        if err_r > HAND_TOL:
+            issues.append("right hand %.4f m short of its grip pose" % err_r)
     if hand_l is not None and hand_l.station is not None:
         station = grip_solve.MARKERS["Grip"] + hand_l.station
         grip_l = poser.world("LeftHand") @ grip_solve.hilt_in_hand("L")

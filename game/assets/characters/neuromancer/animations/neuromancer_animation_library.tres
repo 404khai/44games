@@ -1,6 +1,373 @@
 [gd_resource type="AnimationLibrary" format=3]
 
 [sub_resource type="Animation" id="Animation_3ji6a"]
+length = 0.2
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/NM_Rig/Skeleton3D:Hips")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 0.02609761, -0.014726607, -0.012633147, 0.9994712, 0.033333335, 1, 0.0012926906, 0.019548148, -0.01410553, 0.9997086, 0.06666667, 1, -0.008701371, 0.031117618, -0.012824795, 0.99939555, 0.1, 1, -0.01828976, 0.03195882, -0.0066138874, 0.9993, 0.13333334, 1, -0.020417629, 0.032159626, -0.004857115, 0.99926233, 0.16666667, 1, -0.024149498, 0.028477745, -0.0010724871, 0.9993021, 0.2, 1, -0.026167983, 0.026167983, 0.0006852327, 0.9993148)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/NM_Rig/Skeleton3D:LeftUpperLeg")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, 0.99558973, 0.080028675, 0.0013510713, 0.048934694, 0.033333335, 1, -0.9773315, -0.09370434, -0.02248703, -0.18851279, 0.06666667, 1, 0.95871264, 0.09706424, 0.028807316, 0.26574185, 0.1, 1, -0.93855923, -0.09034981, -0.024525326, -0.33217752, 0.13333334, 1, 0.9317812, 0.08786437, 0.023578584, 0.35143697, 0.16666667, 1, 0.92167157, 0.08009735, 0.017674005, 0.3792012, 0.2, 1, 0.91787905, 0.07607202, 0.014580725, 0.38922802)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/NM_Rig/Skeleton3D:LeftLowerLeg")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, 0.46755743, -0.058666952, 0.11257541, 0.8748, 0.033333335, 1, 0.49035475, -0.061218087, 0.11115526, 0.862235, 0.06666667, 1, 0.49887675, -0.061325848, 0.10898878, 0.85760295, 0.1, 1, 0.5074637, -0.06206629, 0.10767134, 0.85266364, 0.13333334, 1, 0.5112957, -0.06212399, 0.10642077, 0.8505245, 0.16666667, 1, 0.5047864, -0.060019694, 0.1048961, 0.85474265, 0.2, 1, 0.49599218, -0.05857212, 0.10490328, 0.85997456)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/NM_Rig/Skeleton3D:LeftFoot")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, -0.62559146, 0.046326574, -0.022318792, 0.7784543, 0.033333335, 1, -0.33560154, 0.028569577, -0.0314145, 0.9410465, 0.06666667, 1, -0.15699811, 0.017574854, -0.03677841, 0.9867574, 0.1, 1, -0.12775795, 0.009645024, -0.038989432, 0.99099183, 0.13333334, 1, -0.14065088, 0.008106462, -0.036676057, 0.98934656, 0.16666667, 1, -0.09675371, -0.0014051269, -0.04008328, 0.9945001, 0.2, 1, -0.06566405, -0.0075652823, -0.043209083, 0.99687696)
+tracks/4/type = "rotation_3d"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Model/NM_Rig/Skeleton3D:LeftToes")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = PackedFloat32Array(0, 1, -3.3085367e-08, 0.8422406, -0.53910196, 3.7786116e-08, 0.033333335, 1, -3.5598113e-08, 0.8422406, -0.53910196, 3.4293173e-08, 0.06666667, 1, -0.0031139918, -0.86575705, 0.50045455, 0.0005524822, 0.1, 1, -3.592419e-08, 0.84224045, -0.53910196, 3.151876e-08, 0.13333334, 1, -3.615612e-08, 0.8422405, -0.53910196, 3.1162735e-08, 0.16666667, 1, -3.6561616e-08, 0.8422405, -0.53910196, 3.0512684e-08, 0.2, 1, -3.677366e-08, 0.8422405, -0.53910196, 3.0165435e-08)
+tracks/5/type = "rotation_3d"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Model/NM_Rig/Skeleton3D:RightUpperLeg")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = PackedFloat32Array(0, 1, 0.83562326, -0.09718394, 0.03910776, 0.5392213, 0.033333335, 1, 0.9403622, -0.089507446, 0.042556714, 0.32541683, 0.06666667, 1, 0.9723449, -0.08369748, 0.03694076, 0.21488445, 0.1, 1, 0.9910481, -0.07797292, 0.022102987, 0.10609062, 0.13333334, 1, 0.99446654, -0.07327959, 0.017154379, 0.07329426, 0.16666667, 1, 0.9962237, -0.075176015, 0.011054473, 0.042010713, 0.2, 1, 0.996593, -0.07707805, 0.008103102, 0.028202903)
+tracks/6/type = "rotation_3d"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Model/NM_Rig/Skeleton3D:RightLowerLeg")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = PackedFloat32Array(0, 1, 0.8025486, 0.06439474, -0.053676043, 0.5906674, 0.033333335, 1, 0.6119047, 0.06760492, -0.0931965, 0.7825066, 0.06666667, 1, 0.51187325, 0.062891975, -0.10740592, 0.84999675, 0.1, 1, 0.45303768, 0.054703675, -0.109136984, 0.88309324, 0.13333334, 1, 0.42551357, 0.049848627, -0.104772344, 0.8974832, 0.16666667, 1, 0.43534812, 0.0514148, -0.10566008, 0.89256066, 0.2, 1, 0.4449204, 0.05275202, -0.10754154, 0.88752335)
+tracks/7/type = "rotation_3d"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Model/NM_Rig/Skeleton3D:RightFoot")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = PackedFloat32Array(0, 1, -0.54104364, -0.11702108, 0.0079356935, 0.8327753, 0.033333335, 1, -0.36865404, -0.058047827, 0.022329248, 0.9274837, 0.06666667, 1, -0.30162168, -0.027944403, 0.024698757, 0.952698, 0.1, 1, -0.28312683, -0.0064308434, 0.017076792, 0.95890886, 0.13333334, 1, -0.2719332, 0.0019172549, 0.012772414, 0.9622295, 0.16666667, 1, -0.28913543, 0.0005884026, 0.009792481, 0.9572379, 0.2, 1, -0.3004926, -0.0008097656, 0.0088419765, 0.9537428)
+tracks/8/type = "rotation_3d"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Model/NM_Rig/Skeleton3D:RightToes")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = PackedFloat32Array(0, 1, -3.4264083e-08, -0.8422406, 0.53910196, 3.60319e-08, 0.033333335, 1, -3.473422e-08, -0.8422405, 0.53910196, 3.488226e-08, 0.06666667, 1, -3.492534e-08, -0.8422406, 0.53910196, 3.441933e-08, 0.1, 1, -3.5155995e-08, -0.8422405, 0.53910196, 3.389294e-08, 0.13333334, 1, -3.5203136e-08, -0.8422405, 0.53910196, 3.3782378e-08, 0.16666667, 1, -3.53174e-08, -0.8422405, 0.53910196, 3.3534498e-08, 0.2, 1, -3.538559e-08, -0.8422405, 0.53910196, 3.3390396e-08)
+tracks/9/type = "rotation_3d"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Model/NM_Rig/Skeleton3D:Spine")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = PackedFloat32Array(0, 1, 0.026357047, 0.0043557924, 0.00052593055, 0.999643, 0.033333335, 1, 0.024135748, -0.0027725108, 0.0022556928, 0.99970233, 0.06666667, 1, 0.023816103, -0.0053846575, 0.0026552472, 0.9996983, 0.1, 1, 0.023639819, -0.006314548, 0.0019482657, 0.9996986, 0.13333334, 1, 0.024093147, -0.0065649967, 0.0017741846, 0.99968654, 0.16666667, 1, 0.023714015, -0.006248354, 0.0011204388, 0.9996985, 0.2, 1, 0.023422142, -0.0059812735, 0.00077620085, 0.9997073)
+tracks/10/type = "rotation_3d"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Model/NM_Rig/Skeleton3D:Chest")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = PackedFloat32Array(0, 1, 0.027906902, 0.0046101464, 0.00056309457, 0.9995998, 0.033333335, 1, 0.025555626, -0.0029381232, 0.0023835518, 0.9996662, 0.06666667, 1, 0.025217902, -0.005703774, 0.0028025657, 0.9996618, 0.1, 1, 0.025031224, -0.0066871643, 0.002053045, 0.999662, 0.13333334, 1, 0.025511228, -0.0069520124, 0.001868298, 0.9996487, 0.16666667, 1, 0.02510927, -0.0066160024, 0.0011770152, 0.9996619, 0.2, 1, 0.02479994, -0.0063328524, 0.0008131903, 0.9996719)
+tracks/11/type = "rotation_3d"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Model/NM_Rig/Skeleton3D:UpperChest")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = PackedFloat32Array(0, 1, 0.049026005, 0.010284926, 0.0015925773, 0.99874336, 0.033333335, 1, 0.035033494, -0.008992501, 0.004778185, 0.9993342, 0.06666667, 1, 0.03003385, -0.01604457, 0.005401953, 0.99940544, 0.1, 1, 0.025055636, -0.018816276, 0.003669919, 0.9995022, 0.13333334, 1, 0.024378242, -0.019525966, 0.0032322812, 0.9995069, 0.16666667, 1, 0.021990601, -0.018917648, 0.0017669338, 0.9995776, 0.2, 1, 0.020628199, -0.018362213, 0.0010062408, 0.99961805)
+tracks/12/type = "rotation_3d"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Model/NM_Rig/Skeleton3D:LeftShoulder")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = PackedFloat32Array(0, 1, -0.48253292, -0.51667106, -0.5099211, 0.49009544, 0.033333335, 1, -0.5036865, -0.49643147, -0.49781382, 0.50203294, 0.06666667, 1, -0.510501, -0.48983693, -0.49366248, 0.5057133, 0.1, 1, -0.50803965, -0.4922726, -0.4951492, 0.5043714, 0.13333334, 1, -0.5075754, -0.4927054, -0.495429, 0.50414145, 0.16666667, 1, -0.50289893, -0.49720252, -0.49827006, 0.5016066, 0.2, 1, -0.5, -0.5, -0.5, 0.5)
+tracks/13/type = "rotation_3d"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Model/NM_Rig/Skeleton3D:LeftUpperArm")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = PackedFloat32Array(0, 1, -0.2077215, -0.020220451, 0.5427094, 0.8135782, 0.033333335, 1, -0.4380835, 0.09069331, 0.27204916, 0.8519664, 0.06666667, 1, -0.4653455, 0.07563481, 0.1703666, 0.8652793, 0.1, 1, -0.44672745, 0.054109722, 0.15044618, 0.8802684, 0.13333334, 1, -0.43925267, 0.04751298, 0.14749908, 0.88489753, 0.16666667, 1, -0.42514563, 0.045874953, 0.16557845, 0.8886677, 0.2, 1, -0.41783932, 0.046074, 0.17764702, 0.8897915)
+tracks/14/type = "rotation_3d"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Model/NM_Rig/Skeleton3D:LeftLowerArm")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = PackedFloat32Array(0, 1, -0.8947446, -0.023192873, -0.011556367, 0.44582617, 0.033333335, 1, -0.8201293, -0.3436092, -0.19140528, 0.4155533, 0.06666667, 1, -0.7722604, -0.4163463, -0.2354384, 0.4181368, 0.1, 1, -0.7334864, -0.43744853, -0.26805604, 0.4458503, 0.13333334, 1, -0.7247308, -0.44018117, -0.2754626, 0.45290872, 0.16666667, 1, -0.72159773, -0.44015163, -0.27835172, 0.456162, 0.2, 1, -0.72027504, -0.4398912, -0.27956524, 0.4577584)
+tracks/15/type = "rotation_3d"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Model/NM_Rig/Skeleton3D:LeftHand")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = PackedFloat32Array(0, 1, 0.51348275, 0.50917923, 0.20299266, 0.66020155, 0.033333335, 1, 0.5780146, 0.56101537, 0.131376, 0.5778417, 0.06666667, 1, 0.57605505, 0.5484117, 0.11523785, 0.59508437, 0.1, 1, 0.5245773, 0.5371751, 0.10569965, 0.6519885, 0.13333334, 1, 0.5090516, 0.5334995, 0.10711354, 0.6669121, 0.16666667, 1, 0.48409206, 0.5383473, 0.088933185, 0.6840526, 0.2, 1, 0.46998864, 0.5420409, 0.0773937, 0.6923238)
+tracks/16/type = "rotation_3d"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Model/NM_Rig/Skeleton3D:LeftIndexProximal")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = PackedFloat32Array(0, 1, -0.20335533, -0.039067537, -0.004955229, 0.9783128, 0.033333335, 1, -0.20018598, -0.039083365, -0.004828666, 0.9789662, 0.06666667, 1, -0.20018598, -0.039083365, -0.004828658, 0.9789662, 0.1, 1, -0.20018598, -0.03908336, -0.0048286514, 0.9789662, 0.13333334, 1, -0.20018598, -0.03908336, -0.00482865, 0.9789662, 0.16666667, 1, -0.20018598, -0.03908336, -0.004828648, 0.9789662, 0.2, 1, -0.20018598, -0.03908336, -0.0048286472, 0.9789662)
+tracks/17/type = "rotation_3d"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Model/NM_Rig/Skeleton3D:LeftIndexIntermediate")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = PackedFloat32Array(0, 1, -0.23725344, -0.03157492, -0.0031217816, 0.97092956, 0.033333335, 1, -0.23329565, -0.031587377, -0.0029931099, 0.97188807, 0.06666667, 1, -0.23329566, -0.031587373, -0.002993112, 0.97188807, 0.1, 1, -0.23329565, -0.03158737, -0.0029931143, 0.97188807, 0.13333334, 1, -0.23329566, -0.03158737, -0.0029931145, 0.97188807, 0.16666667, 1, -0.23329566, -0.03158737, -0.0029931152, 0.97188807, 0.2, 1, -0.23329566, -0.03158737, -0.0029931152, 0.97188807)
+tracks/18/type = "rotation_3d"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Model/NM_Rig/Skeleton3D:LeftIndexDistal")
+tracks/18/interp = 1
+tracks/18/loop_wrap = true
+tracks/18/keys = PackedFloat32Array(0, 1, 0.5138148, 0.4306001, 0.55189055, 0.49597856, 0.033333335, 1, 0.5150051, 0.43192497, 0.5508543, 0.49474254, 0.06666667, 1, 0.51498675, 0.4319046, 0.5508703, 0.49476156, 0.1, 1, 0.5149881, 0.43190613, 0.5508691, 0.49476016, 0.13333334, 1, 0.5149863, 0.43190402, 0.5508707, 0.4947621, 0.16666667, 1, 0.5149963, 0.4319152, 0.55086195, 0.49475166, 0.2, 1, 0.51500505, 0.43192497, 0.5508543, 0.49474254)
+tracks/19/type = "rotation_3d"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Model/NM_Rig/Skeleton3D:LeftLittleProximal")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = PackedFloat32Array(0, 1, -0.21046995, -0.046390448, -0.0055380757, 0.9764834, 0.033333335, 1, -0.20730652, -0.04640814, -0.0053878147, 0.97715974, 0.06666667, 1, -0.2073065, -0.04640814, -0.0053878073, 0.9771598, 0.1, 1, -0.20730652, -0.046408135, -0.0053878003, 0.9771598, 0.13333334, 1, -0.20730652, -0.04640813, -0.005387799, 0.9771598, 0.16666667, 1, -0.20730652, -0.04640813, -0.0053877966, 0.97715986, 0.2, 1, -0.20730652, -0.04640813, -0.005387795, 0.9771598)
+tracks/20/type = "rotation_3d"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Model/NM_Rig/Skeleton3D:LeftLittleIntermediate")
+tracks/20/interp = 1
+tracks/20/loop_wrap = true
+tracks/20/keys = PackedFloat32Array(0, 1, -0.2446153, -0.039547212, -0.0030312762, 0.9688087, 0.033333335, 1, -0.2406661, -0.039559245, -0.0028701471, 0.96979725, 0.06666667, 1, -0.24066609, -0.039559245, -0.0028701467, 0.96979725, 0.1, 1, -0.2406661, -0.039559253, -0.0028701471, 0.9697973, 0.13333334, 1, -0.24066609, -0.039559253, -0.0028701471, 0.9697973, 0.16666667, 1, -0.24066609, -0.039559253, -0.0028701478, 0.9697973, 0.2, 1, -0.2406661, -0.039559253, -0.0028701483, 0.9697973)
+tracks/21/type = "rotation_3d"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Model/NM_Rig/Skeleton3D:LeftLittleDistal")
+tracks/21/interp = 1
+tracks/21/loop_wrap = true
+tracks/21/keys = PackedFloat32Array(0, 1, 0.53049517, 0.42853928, 0.54924923, 0.4829641, 0.033333335, 1, 0.53165406, 0.4298577, 0.54821795, 0.48168808, 0.06666667, 1, 0.53163624, 0.42983747, 0.5482338, 0.4817077, 0.1, 1, 0.5316376, 0.42983896, 0.5482326, 0.48170623, 0.13333334, 1, 0.53163576, 0.42983687, 0.5482343, 0.48170823, 0.16666667, 1, 0.53164554, 0.429848, 0.5482256, 0.48169747, 0.2, 1, 0.53165406, 0.4298577, 0.54821795, 0.48168805)
+tracks/22/type = "rotation_3d"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Model/NM_Rig/Skeleton3D:LeftMiddleProximal")
+tracks/22/interp = 1
+tracks/22/loop_wrap = true
+tracks/22/keys = PackedFloat32Array(0, 1, -0.19972485, -0.035344694, -0.004617332, 0.9792035, 0.033333335, 1, -0.19655266, -0.035359453, -0.0045028473, 0.97984505, 0.06666667, 1, -0.19655266, -0.03535945, -0.004502846, 0.9798451, 0.1, 1, -0.19655266, -0.03535945, -0.0045028445, 0.9798451, 0.13333334, 1, -0.19655266, -0.035359446, -0.0045028445, 0.9798451, 0.16666667, 1, -0.19655266, -0.035359446, -0.004502844, 0.9798451, 0.2, 1, -0.19655266, -0.035359446, -0.0045028436, 0.9798451)
+tracks/23/type = "rotation_3d"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("Model/NM_Rig/Skeleton3D:LeftMiddleIntermediate")
+tracks/23/interp = 1
+tracks/23/loop_wrap = true
+tracks/23/keys = PackedFloat32Array(0, 1, -0.23638377, -0.030588062, -0.003280099, 0.9711728, 0.033333335, 1, -0.23242496, -0.030601159, -0.0031554406, 0.9721277, 0.06666667, 1, -0.23242494, -0.030601159, -0.00315544, 0.9721277, 0.1, 1, -0.23242496, -0.030601157, -0.003155439, 0.9721277, 0.13333334, 1, -0.23242496, -0.030601157, -0.0031554387, 0.9721277, 0.16666667, 1, -0.23242496, -0.030601157, -0.0031554378, 0.9721277, 0.2, 1, -0.23242496, -0.030601157, -0.0031554373, 0.9721277)
+tracks/24/type = "rotation_3d"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("Model/NM_Rig/Skeleton3D:LeftMiddleDistal")
+tracks/24/interp = 1
+tracks/24/loop_wrap = true
+tracks/24/keys = PackedFloat32Array(0, 1, 0.50865376, 0.43115625, 0.5526033, 0.50000536, 0.033333335, 1, 0.5098536, 0.43248275, 0.5515657, 0.49878174, 0.06666667, 1, 0.5098351, 0.4324624, 0.5515816, 0.49880058, 0.1, 1, 0.50983655, 0.43246388, 0.5515805, 0.49879915, 0.13333334, 1, 0.50983465, 0.4324618, 0.5515821, 0.4988011, 0.16666667, 1, 0.5098448, 0.43247294, 0.55157334, 0.49879077, 0.2, 1, 0.5098536, 0.43248275, 0.5515657, 0.49878174)
+tracks/25/type = "rotation_3d"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("Model/NM_Rig/Skeleton3D:LeftRingProximal")
+tracks/25/interp = 1
+tracks/25/loop_wrap = true
+tracks/25/keys = PackedFloat32Array(0, 1, -0.20237893, -0.038065407, -0.004867009, 0.9785552, 0.033333335, 1, -0.19920884, -0.038080953, -0.0047437185, 0.97920537, 0.06666667, 1, -0.19920883, -0.038080946, -0.004743714, 0.97920537, 0.1, 1, -0.19920884, -0.038080946, -0.0047437097, 0.9792054, 0.13333334, 1, -0.19920884, -0.038080946, -0.0047437083, 0.9792054, 0.16666667, 1, -0.19920884, -0.038080942, -0.004743707, 0.9792054, 0.2, 1, -0.19920884, -0.038080942, -0.004743706, 0.9792054)
+tracks/26/type = "rotation_3d"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("Model/NM_Rig/Skeleton3D:LeftRingIntermediate")
+tracks/26/interp = 1
+tracks/26/loop_wrap = true
+tracks/26/keys = PackedFloat32Array(0, 1, -0.23822139, -0.03257334, -0.0032528953, 0.97065914, 0.033333335, 1, -0.23426466, -0.032586314, -0.0031201544, 0.9716215, 0.06666667, 1, -0.23426466, -0.032586314, -0.003120157, 0.9716216, 0.1, 1, -0.23426466, -0.032586318, -0.0031201588, 0.9716216, 0.13333334, 1, -0.23426466, -0.032586318, -0.0031201595, 0.9716216, 0.16666667, 1, -0.23426466, -0.032586318, -0.0031201597, 0.9716216, 0.2, 1, -0.23426466, -0.032586318, -0.0031201597, 0.9716216)
+tracks/27/type = "rotation_3d"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath("Model/NM_Rig/Skeleton3D:LeftRingDistal")
+tracks/27/interp = 1
+tracks/27/loop_wrap = true
+tracks/27/keys = PackedFloat32Array(0, 1, 0.5138149, 0.4306002, 0.5518905, 0.49597862, 0.033333335, 1, 0.5150051, 0.43192497, 0.5508542, 0.49474257, 0.06666667, 1, 0.5149868, 0.4319046, 0.5508702, 0.49476162, 0.1, 1, 0.5149882, 0.43190613, 0.550869, 0.4947602, 0.13333334, 1, 0.5149863, 0.43190402, 0.5508706, 0.49476215, 0.16666667, 1, 0.51499635, 0.4319152, 0.55086184, 0.49475172, 0.2, 1, 0.5150051, 0.43192497, 0.5508542, 0.4947426)
+tracks/28/type = "rotation_3d"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath("Model/NM_Rig/Skeleton3D:LeftThumbMetacarpal")
+tracks/28/interp = 1
+tracks/28/loop_wrap = true
+tracks/28/keys = PackedFloat32Array(0, 1, -0.2443061, -0.12287814, -0.27379984, 0.9220896, 0.033333335, 1, -0.25084573, -0.12090486, -0.27179337, 0.92118776, 0.06666667, 1, -0.25342855, -0.12012271, -0.27099591, 0.920818, 0.1, 1, -0.25601712, -0.11933724, -0.2701939, 0.9204396, 0.13333334, 1, -0.25659436, -0.11916186, -0.27001467, 0.92035425, 0.16666667, 1, -0.2576661, -0.11883604, -0.26968154, 0.92019457, 0.2, 1, -0.25824305, -0.118660524, -0.26950198, 0.9201081)
+tracks/29/type = "rotation_3d"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath("Model/NM_Rig/Skeleton3D:LeftThumbProximal")
+tracks/29/interp = 1
+tracks/29/loop_wrap = true
+tracks/29/keys = PackedFloat32Array(0, 1, -0.062630296, 0.023067862, 0.04152819, 0.9969056, 0.033333335, 1, -0.06882693, 0.022809234, 0.041670807, 0.996497, 0.06666667, 1, -0.07127695, 0.022706702, 0.041726764, 0.99632466, 0.1, 1, -0.07373391, 0.022603726, 0.04178264, 0.9961459, 0.13333334, 1, -0.07428201, 0.022580734, 0.04179507, 0.99610513, 0.16666667, 1, -0.07529985, 0.022538012, 0.04181812, 0.9960287, 0.2, 1, -0.07584789, 0.022514999, 0.041830517, 0.9959871)
+tracks/30/type = "rotation_3d"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Model/NM_Rig/Skeleton3D:LeftThumbDistal")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = PackedFloat32Array(0, 1, 0.45613113, 0.5626066, 0.6449281, 0.24389766, 0.033333335, 1, 0.45492855, 0.55943435, 0.6476817, 0.2461335, 0.06666667, 1, 0.45444992, 0.55817604, 0.6487665, 0.24701613, 0.1, 1, 0.4539681, 0.5569118, 0.64985204, 0.24790049, 0.13333334, 1, 0.45386037, 0.5566295, 0.65009385, 0.24809766, 0.16666667, 1, 0.45366013, 0.5561049, 0.6505428, 0.24846375, 0.2, 1, 0.45355213, 0.5558222, 0.65078425, 0.24866077)
+tracks/31/type = "rotation_3d"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Model/NM_Rig/Skeleton3D:Neck")
+tracks/31/interp = 1
+tracks/31/loop_wrap = true
+tracks/31/keys = PackedFloat32Array(0, 1, -0.06821365, -0.004685661, 0.0009262257, 0.99765927, 0.033333335, 1, -0.056721408, -0.0001837115, -0.0006585692, 0.99838996, 0.06666667, 1, -0.05218763, 0.0014083341, -0.0010912878, 0.99863565, 0.1, 1, -0.04759886, 0.00133755, -0.0005904831, 0.9988654, 0.13333334, 1, -0.046573263, 0.0013706891, -0.00047241332, 0.99891376, 0.16666667, 1, -0.04465114, 0.00063793024, 6.9779926e-05, 0.9990024, 0.2, 1, -0.043617513, 0.00013946014, 0.0003821594, 0.99904823)
+tracks/32/type = "rotation_3d"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Model/NM_Rig/Skeleton3D:Head")
+tracks/32/interp = 1
+tracks/32/loop_wrap = true
+tracks/32/keys = PackedFloat32Array(0, 1, -0.025889825, -0.0019084031, 0.00030945154, 0.99966305, 0.033333335, 1, -0.030036107, -0.0014585403, 0.00028012466, 0.99954766, 0.06666667, 1, -0.031657405, 0.0016129075, 0.00017224191, 0.9994975, 0.1, 1, -0.033351894, 0.0072749066, 6.9456946e-06, 0.9994171, 0.13333334, 1, -0.033735353, 0.01066173, -0.00013656451, 0.999374, 0.16666667, 1, -0.03445088, 0.014667174, -0.00027594864, 0.9992988, 0.2, 1, -0.034833122, 0.017136142, -0.0003672133, 0.99924606)
+tracks/33/type = "rotation_3d"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("Model/NM_Rig/Skeleton3D:RightShoulder")
+tracks/33/interp = 1
+tracks/33/loop_wrap = true
+tracks/33/keys = PackedFloat32Array(0, 1, -0.516671, 0.4825329, 0.4900954, 0.509921, 0.033333335, 1, -0.4964315, 0.50368655, 0.50203294, 0.49781385, 0.06666667, 1, -0.48983693, 0.510501, 0.5057133, 0.49366248, 0.1, 1, -0.4922726, 0.50803965, 0.5043714, 0.4951492, 0.13333334, 1, -0.49270546, 0.50757545, 0.5041415, 0.49542907, 0.16666667, 1, -0.49720252, 0.50289893, 0.5016066, 0.49827006, 0.2, 1, -0.5, 0.5, 0.5, 0.5)
+tracks/34/type = "rotation_3d"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath("Model/NM_Rig/Skeleton3D:RightUpperArm")
+tracks/34/interp = 1
+tracks/34/loop_wrap = true
+tracks/34/keys = PackedFloat32Array(0, 1, -0.33068672, -0.05109818, -0.39891616, 0.8537571, 0.033333335, 1, -0.36588508, -0.010470921, -0.31673968, 0.8750397, 0.06666667, 1, -0.4081577, -0.009523176, -0.25472474, 0.87660253, 0.1, 1, -0.45881823, -0.01795055, -0.16220164, 0.87341523, 0.13333334, 1, -0.47102308, -0.018670421, -0.13992494, 0.8707524, 0.16666667, 1, -0.48147935, -0.01708535, -0.096772105, 0.8709311, 0.2, 1, -0.48813516, -0.016916607, -0.07153636, 0.86966676)
+tracks/35/type = "rotation_3d"
+tracks/35/imported = false
+tracks/35/enabled = true
+tracks/35/path = NodePath("Model/NM_Rig/Skeleton3D:RightLowerArm")
+tracks/35/interp = 1
+tracks/35/loop_wrap = true
+tracks/35/keys = PackedFloat32Array(0, 1, -0.8659544, 0.25186506, 0.12066917, 0.41488057, 0.033333335, 1, -0.7187592, 0.25564337, 0.24891308, 0.5967194, 0.06666667, 1, -0.6277373, 0.26768544, 0.30744225, 0.66315126, 0.1, 1, -0.5523147, 0.30086318, 0.37553582, 0.68073684, 0.13333334, 1, -0.5243374, 0.2999781, 0.39410555, 0.6926502, 0.16666667, 1, -0.5052433, 0.30931216, 0.42020598, 0.6873735, 0.2, 1, -0.4926581, 0.31460562, 0.43668348, 0.6838265)
+tracks/36/type = "rotation_3d"
+tracks/36/imported = false
+tracks/36/enabled = true
+tracks/36/path = NodePath("Model/NM_Rig/Skeleton3D:RightHand")
+tracks/36/interp = 1
+tracks/36/loop_wrap = true
+tracks/36/keys = PackedFloat32Array(0, 1, 0.5113703, -0.5735605, -0.2779462, 0.5764329, 0.033333335, 1, 0.4160549, -0.47139058, -0.18131183, 0.75618464, 0.06666667, 1, 0.3890956, -0.41807008, -0.13345623, 0.8099454, 0.1, 1, 0.4012213, -0.35978073, -0.117330685, 0.83415383, 0.13333334, 1, 0.39860526, -0.3340861, -0.11549617, 0.84626293, 0.16666667, 1, 0.41257784, -0.30484435, -0.12430251, 0.8493517, 0.2, 1, 0.41922924, -0.28654635, -0.13152696, 0.8513745)
+tracks/37/type = "rotation_3d"
+tracks/37/imported = false
+tracks/37/enabled = true
+tracks/37/path = NodePath("Model/NM_Rig/Skeleton3D:RightIndexProximal")
+tracks/37/interp = 1
+tracks/37/loop_wrap = true
+tracks/37/keys = PackedFloat32Array(0, 1, -0.20018598, 0.03908338, 0.004828651, 0.97896624, 0.033333335, 1, -0.20085987, 0.03908003, 0.004855568, 0.9788279, 0.06666667, 1, -0.20210709, 0.039073817, 0.004905379, 0.9785714, 0.1, 1, -0.20165305, 0.03907609, 0.004887251, 0.978665, 0.13333334, 1, -0.20157014, 0.039076507, 0.0048839427, 0.9786821, 0.16666667, 1, -0.20071617, 0.039080754, 0.0048498483, 0.97885764, 0.2, 1, -0.20018598, 0.039083373, 0.0048286817, 0.9789662)
+tracks/38/type = "rotation_3d"
+tracks/38/imported = false
+tracks/38/enabled = true
+tracks/38/path = NodePath("Model/NM_Rig/Skeleton3D:RightIndexIntermediate")
+tracks/38/interp = 1
+tracks/38/loop_wrap = true
+tracks/38/keys = PackedFloat32Array(0, 1, -0.23329566, 0.031587385, 0.002993112, 0.9718882, 0.033333335, 1, -0.23413737, 0.03158477, 0.0030204603, 0.9716854, 0.06666667, 1, -0.23569484, 0.031579897, 0.0030710963, 0.97130907, 0.1, 1, -0.23512787, 0.031581685, 0.0030526607, 0.9714464, 0.13333334, 1, -0.23502433, 0.031582013, 0.0030492954, 0.97147155, 0.16666667, 1, -0.2339578, 0.03158534, 0.0030146248, 0.97172886, 0.2, 1, -0.23329566, 0.03158739, 0.0029931024, 0.97188807)
+tracks/39/type = "rotation_3d"
+tracks/39/imported = false
+tracks/39/enabled = true
+tracks/39/path = NodePath("Model/NM_Rig/Skeleton3D:RightIndexDistal")
+tracks/39/interp = 1
+tracks/39/loop_wrap = true
+tracks/39/keys = PackedFloat32Array(0, 1, 0.51462436, -0.4315011, -0.5511863, 0.49513844, 0.033333335, 1, 0.5147522, -0.4316435, -0.55107486, 0.49500546, 0.06666667, 1, 0.514283, -0.43112147, -0.55148166, 0.49549097, 0.1, 1, 0.51445454, -0.43131214, -0.55133426, 0.49531493, 0.13333334, 1, 0.51448566, -0.43134677, -0.55130714, 0.4952826, 0.16666667, 1, 0.5148182, -0.43171692, -0.55101734, 0.49493697, 0.2, 1, 0.51500505, -0.43192497, -0.5508543, 0.49474254)
+tracks/40/type = "rotation_3d"
+tracks/40/imported = false
+tracks/40/enabled = true
+tracks/40/path = NodePath("Model/NM_Rig/Skeleton3D:RightLittleProximal")
+tracks/40/interp = 1
+tracks/40/loop_wrap = true
+tracks/40/keys = PackedFloat32Array(0, 1, -0.20730652, 0.046408143, 0.005387801, 0.97715986, 0.033333335, 1, -0.20797917, 0.046404406, 0.005419753, 0.9770167, 0.06666667, 1, -0.20922409, 0.046397485, 0.0054788925, 0.9767511, 0.1, 1, -0.20877089, 0.046400018, 0.00545736, 0.976848, 0.13333334, 1, -0.20868813, 0.046400484, 0.005453431, 0.9768657, 0.16666667, 1, -0.20783572, 0.046405222, 0.005412945, 0.9770474, 0.2, 1, -0.20730652, 0.046408147, 0.005387811, 0.9771598)
+tracks/41/type = "rotation_3d"
+tracks/41/imported = false
+tracks/41/enabled = true
+tracks/41/path = NodePath("Model/NM_Rig/Skeleton3D:RightLittleIntermediate")
+tracks/41/interp = 1
+tracks/41/loop_wrap = true
+tracks/41/keys = PackedFloat32Array(0, 1, -0.24066612, 0.03955925, 0.0028701408, 0.9697974, 0.033333335, 1, -0.24150595, 0.039556712, 0.0029043937, 0.96958816, 0.06666667, 1, -0.24306008, 0.039552018, 0.0029678126, 0.9692001, 0.1, 1, -0.24249437, 0.039553747, 0.0029447211, 0.9693419, 0.13333334, 1, -0.24239105, 0.039554056, 0.0029405062, 0.9693676, 0.16666667, 1, -0.24132681, 0.03955726, 0.0028970868, 0.9696331, 0.2, 1, -0.2406661, 0.039559223, 0.0028701331, 0.9697973)
+tracks/42/type = "rotation_3d"
+tracks/42/imported = false
+tracks/42/enabled = true
+tracks/42/path = NodePath("Model/NM_Rig/Skeleton3D:RightLittleDistal")
+tracks/42/interp = 1
+tracks/42/loop_wrap = true
+tracks/42/keys = PackedFloat32Array(0, 1, 0.53128344, -0.42943597, -0.54854834, 0.48209685, 0.033333335, 1, 0.53140795, -0.42957765, -0.54843736, 0.48195952, 0.06666667, 1, 0.530951, -0.42905807, -0.54884225, 0.48246083, 0.1, 1, 0.5311181, -0.4292478, -0.5486956, 0.48227894, 0.13333334, 1, 0.53114843, -0.4292823, -0.5486686, 0.4822456, 0.16666667, 1, 0.5314722, -0.42965072, -0.54838026, 0.48188877, 0.2, 1, 0.53165406, -0.42985773, -0.54821795, 0.48168805)
+tracks/43/type = "rotation_3d"
+tracks/43/imported = false
+tracks/43/enabled = true
+tracks/43/path = NodePath("Model/NM_Rig/Skeleton3D:RightMiddleProximal")
+tracks/43/interp = 1
+tracks/43/loop_wrap = true
+tracks/43/keys = PackedFloat32Array(0, 1, -0.19655265, 0.035359465, 0.0045028306, 0.97984517, 0.033333335, 1, -0.19722717, 0.03535635, 0.0045272023, 0.9797094, 0.06666667, 1, -0.19847548, 0.03535056, 0.004572258, 0.9794575, 0.1, 1, -0.19802107, 0.03535268, 0.0045558587, 0.9795494, 0.13333334, 1, -0.19793805, 0.03535307, 0.0045528673, 0.9795663, 0.16666667, 1, -0.19708332, 0.03535703, 0.004522023, 0.97973865, 0.2, 1, -0.19655266, 0.035359472, 0.0045028734, 0.9798452)
+tracks/44/type = "rotation_3d"
+tracks/44/imported = false
+tracks/44/enabled = true
+tracks/44/path = NodePath("Model/NM_Rig/Skeleton3D:RightMiddleIntermediate")
+tracks/44/interp = 1
+tracks/44/loop_wrap = true
+tracks/44/keys = PackedFloat32Array(0, 1, -0.23242493, 0.03060116, 0.0031554678, 0.9721278, 0.033333335, 1, -0.23326686, 0.03059841, 0.0031819427, 0.97192574, 0.06666667, 1, -0.23482473, 0.03059328, 0.0032309936, 0.9715508, 0.1, 1, -0.23425761, 0.030595161, 0.003213137, 0.9716877, 0.13333334, 1, -0.23415406, 0.030595504, 0.0032098754, 0.9717126, 0.16666667, 1, -0.23308732, 0.030599015, 0.0031762896, 0.97196925, 0.2, 1, -0.23242496, 0.030601168, 0.003155439, 0.9721277)
+tracks/45/type = "rotation_3d"
+tracks/45/imported = false
+tracks/45/enabled = true
+tracks/45/path = NodePath("Model/NM_Rig/Skeleton3D:RightMiddleDistal")
+tracks/45/interp = 1
+tracks/45/loop_wrap = true
+tracks/45/keys = PackedFloat32Array(0, 1, 0.5094698, -0.4320584, -0.5518982, 0.49917364, 0.033333335, 1, 0.50959873, -0.4322009, -0.55178654, 0.49904203, 0.06666667, 1, 0.5091257, -0.43167818, -0.5521938, 0.4995227, 0.1, 1, 0.5092987, -0.43186915, -0.55204636, 0.49934843, 0.13333334, 1, 0.50933003, -0.43190378, -0.5520192, 0.4993164, 0.16666667, 1, 0.50966525, -0.4322745, -0.551729, 0.4989743, 0.2, 1, 0.5098536, -0.43248272, -0.5515657, 0.49878174)
+tracks/46/type = "rotation_3d"
+tracks/46/imported = false
+tracks/46/enabled = true
+tracks/46/path = NodePath("Model/NM_Rig/Skeleton3D:RightRingProximal")
+tracks/46/interp = 1
+tracks/46/loop_wrap = true
+tracks/46/keys = PackedFloat32Array(0, 1, -0.19920884, 0.03808096, 0.004743712, 0.9792055, 0.033333335, 1, -0.1998829, 0.038077686, 0.0047699334, 0.9790678, 0.06666667, 1, -0.20113039, 0.038071588, 0.004818461, 0.9788125, 0.1, 1, -0.20067625, 0.03807382, 0.004800799, 0.9789057, 0.13333334, 1, -0.20059331, 0.038074225, 0.0047975783, 0.9789227, 0.16666667, 1, -0.19973911, 0.0380784, 0.004764356, 0.97909737, 0.2, 1, -0.19920881, 0.038080975, 0.004743733, 0.9792054)
+tracks/47/type = "rotation_3d"
+tracks/47/imported = false
+tracks/47/enabled = true
+tracks/47/path = NodePath("Model/NM_Rig/Skeleton3D:RightRingIntermediate")
+tracks/47/interp = 1
+tracks/47/loop_wrap = true
+tracks/47/keys = PackedFloat32Array(0, 1, -0.23426467, 0.03258631, 0.0031201593, 0.97162163, 0.033333335, 1, -0.23510614, 0.032583587, 0.003148397, 0.971418, 0.06666667, 1, -0.23666322, 0.032578506, 0.003200635, 0.9710401, 0.1, 1, -0.23609641, 0.032580376, 0.003181619, 0.97117823, 0.13333334, 1, -0.23599288, 0.03258071, 0.0031781476, 0.97120327, 0.16666667, 1, -0.23492664, 0.032584175, 0.0031423848, 0.97146165, 0.2, 1, -0.23426469, 0.03258631, 0.0031201832, 0.9716216)
+tracks/48/type = "rotation_3d"
+tracks/48/imported = false
+tracks/48/enabled = true
+tracks/48/path = NodePath("Model/NM_Rig/Skeleton3D:RightRingDistal")
+tracks/48/interp = 1
+tracks/48/loop_wrap = true
+tracks/48/keys = PackedFloat32Array(0, 1, 0.5146244, -0.43150112, -0.55118626, 0.49513853, 0.033333335, 1, 0.51475227, -0.4316435, -0.5510748, 0.49500555, 0.06666667, 1, 0.51428306, -0.43112153, -0.5514816, 0.495491, 0.1, 1, 0.51445454, -0.43131214, -0.55133426, 0.49531493, 0.13333334, 1, 0.51448566, -0.43134677, -0.55130714, 0.4952826, 0.16666667, 1, 0.5148182, -0.43171695, -0.55101734, 0.49493697, 0.2, 1, 0.51500505, -0.431925, -0.5508543, 0.49474254)
+tracks/49/type = "rotation_3d"
+tracks/49/imported = false
+tracks/49/enabled = true
+tracks/49/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbMetacarpal")
+tracks/49/interp = 1
+tracks/49/loop_wrap = true
+tracks/49/keys = PackedFloat32Array(0, 1, -0.22959788, 0.12849292, 0.35048324, 0.8988526, 0.033333335, 1, -0.2349025, 0.12634513, 0.35404313, 0.89638793, 0.06666667, 1, -0.23699713, 0.12549387, 0.35544598, 0.89540035, 0.1, 1, -0.23909618, 0.12463906, 0.35685027, 0.8944027, 0.13333334, 1, -0.2395642, 0.1244482, 0.35716313, 0.89417905, 0.16666667, 1, -0.24043317, 0.12409363, 0.35774386, 0.8937629, 0.2, 1, -0.24090092, 0.12390263, 0.35805634, 0.89353824)
+tracks/50/type = "rotation_3d"
+tracks/50/imported = false
+tracks/50/enabled = true
+tracks/50/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbProximal")
+tracks/50/interp = 1
+tracks/50/loop_wrap = true
+tracks/50/keys = PackedFloat32Array(0, 1, -0.06263029, -0.023067864, -0.0415282, 0.9969056, 0.033333335, 1, -0.06882693, -0.022809232, -0.041670807, 0.996497, 0.06666667, 1, -0.07127696, -0.022706699, -0.041726764, 0.99632466, 0.1, 1, -0.07373392, -0.02260372, -0.041782636, 0.9961459, 0.13333334, 1, -0.07428202, -0.022580726, -0.041795067, 0.99610513, 0.16666667, 1, -0.07529987, -0.022538004, -0.041818116, 0.9960287, 0.2, 1, -0.0758479, -0.022514991, -0.041830514, 0.9959871)
+tracks/51/type = "rotation_3d"
+tracks/51/imported = false
+tracks/51/enabled = true
+tracks/51/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbDistal")
+tracks/51/interp = 1
+tracks/51/loop_wrap = true
+tracks/51/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389762, 0.033333335, 1, 0.45492858, -0.55943435, -0.6476817, 0.24613348, 0.06666667, 1, 0.4544499, -0.558176, -0.6487664, 0.2470161, 0.1, 1, 0.45396814, -0.5569118, -0.64985204, 0.24790047, 0.13333334, 1, 0.4538604, -0.5566295, -0.65009385, 0.24809766, 0.16666667, 1, 0.4536601, -0.55610484, -0.6505427, 0.2484637, 0.2, 1, 0.45355213, -0.5558222, -0.6507842, 0.24866074)
+
+[sub_resource type="Animation" id="Animation_ojna1"]
 resource_name = "Neuromancer_Airborne"
 length = 0.93333334
 loop_mode = 1
@@ -376,7 +743,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45355213, -0.5558222, -0.6507842, 0.24866074)
 
-[sub_resource type="Animation" id="Animation_ojna1"]
+[sub_resource type="Animation" id="Animation_2f45p"]
 resource_name = "Neuromancer_Climb_Up"
 length = 0.96666664
 tracks/0/type = "position_3d"
@@ -765,7 +1132,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_2f45p"]
+[sub_resource type="Animation" id="Animation_0nqeu"]
 resource_name = "Neuromancer_Cloak_Activate"
 length = 0.76666665
 tracks/0/type = "position_3d"
@@ -1168,7 +1535,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_0nqeu"]
+[sub_resource type="Animation" id="Animation_rdvrm"]
 resource_name = "Neuromancer_Cloak_Break"
 length = 0.7
 tracks/0/type = "position_3d"
@@ -1557,7 +1924,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_rdvrm"]
+[sub_resource type="Animation" id="Animation_bahmr"]
 resource_name = "Neuromancer_Cloak_Move"
 length = 1.0666667
 loop_mode = 1
@@ -1933,7 +2300,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_bahmr"]
+[sub_resource type="Animation" id="Animation_eyinr"]
 resource_name = "Neuromancer_Cloak_Stun"
 length = 1.2333333
 tracks/0/type = "position_3d"
@@ -2322,7 +2689,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_eyinr"]
+[sub_resource type="Animation" id="Animation_gq6g6"]
 resource_name = "Neuromancer_Crouch_B"
 length = 0.6333333
 loop_mode = 1
@@ -2726,7 +3093,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_gq6g6"]
+[sub_resource type="Animation" id="Animation_wd35n"]
 resource_name = "Neuromancer_Crouch_BL"
 length = 0.6333333
 loop_mode = 1
@@ -3130,7 +3497,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_wd35n"]
+[sub_resource type="Animation" id="Animation_0sikg"]
 resource_name = "Neuromancer_Crouch_BR"
 length = 0.6333333
 loop_mode = 1
@@ -3534,7 +3901,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_0sikg"]
+[sub_resource type="Animation" id="Animation_q8he7"]
 resource_name = "Neuromancer_Crouch_Dagger_B"
 length = 0.6333333
 loop_mode = 1
@@ -3910,7 +4277,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507535, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_q8he7"]
+[sub_resource type="Animation" id="Animation_guih7"]
 resource_name = "Neuromancer_Crouch_Dagger_F"
 length = 0.46666667
 loop_mode = 1
@@ -4286,7 +4653,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507535, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_guih7"]
+[sub_resource type="Animation" id="Animation_bdb0s"]
 resource_name = "Neuromancer_Crouch_Dagger_Idle"
 length = 2.8
 loop_mode = 1
@@ -4662,7 +5029,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507532, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_bdb0s"]
+[sub_resource type="Animation" id="Animation_vlj7r"]
 resource_name = "Neuromancer_Crouch_Dagger_L"
 length = 0.5
 loop_mode = 1
@@ -5038,7 +5405,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507532, -0.48475188, -0.70531833, 0.29470766)
 
-[sub_resource type="Animation" id="Animation_vlj7r"]
+[sub_resource type="Animation" id="Animation_7tjlu"]
 resource_name = "Neuromancer_Crouch_Dagger_R"
 length = 0.5
 loop_mode = 1
@@ -5414,7 +5781,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507526, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_7tjlu"]
+[sub_resource type="Animation" id="Animation_irg5a"]
 resource_name = "Neuromancer_Crouch_F"
 length = 0.46666667
 loop_mode = 1
@@ -5818,7 +6185,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_irg5a"]
+[sub_resource type="Animation" id="Animation_jb8wp"]
 resource_name = "Neuromancer_Crouch_FL"
 length = 0.4
 loop_mode = 1
@@ -6222,7 +6589,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_jb8wp"]
+[sub_resource type="Animation" id="Animation_rjj56"]
 resource_name = "Neuromancer_Crouch_FR"
 length = 0.4
 loop_mode = 1
@@ -6626,7 +6993,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_rjj56"]
+[sub_resource type="Animation" id="Animation_08est"]
 resource_name = "Neuromancer_Crouch_Idle"
 length = 3.2
 loop_mode = 1
@@ -7002,7 +7369,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4522439, -0.5524071, -0.6536856, 0.25103214)
 
-[sub_resource type="Animation" id="Animation_08est"]
+[sub_resource type="Animation" id="Animation_y15g3"]
 resource_name = "Neuromancer_Crouch_L"
 length = 0.5
 loop_mode = 1
@@ -7406,7 +7773,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_y15g3"]
+[sub_resource type="Animation" id="Animation_u5agn"]
 resource_name = "Neuromancer_Crouch_R"
 length = 0.5
 loop_mode = 1
@@ -7810,7 +8177,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_u5agn"]
+[sub_resource type="Animation" id="Animation_oleab"]
 resource_name = "Neuromancer_Crouch_To_Stand"
 length = 0.6333333
 tracks/0/type = "position_3d"
@@ -8185,7 +8552,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4522439, -0.5524071, -0.65368557, 0.25103217, 0.2, 1, 0.45226294, -0.55245656, -0.6536437, 0.25099796, 0.23333333, 1, 0.45257, -0.5532568, -0.6529665, 0.2504438, 0.26666668, 1, 0.453167, -0.55481505, -0.651643, 0.24936186, 0.3, 1, 0.45394287, -0.5568457, -0.6499086, 0.24794671, 0.33333334, 1, 0.45478788, -0.55906445, -0.648001, 0.24639317, 0.36666667, 1, 0.4555948, -0.56118995, -0.6461611, 0.244898, 0.4, 1, 0.4562587, -0.562944, -0.6446336, 0.24365892, 0.43333334, 1, 0.45667666, -0.56405073, -0.64366543, 0.24287464, 0.6333333, 1, 0.4567681, -0.5642931, -0.64345294, 0.24270266)
 
-[sub_resource type="Animation" id="Animation_oleab"]
+[sub_resource type="Animation" id="Animation_i7w5s"]
 resource_name = "Neuromancer_Crouch_Turn_L"
 length = 0.76666665
 tracks/0/type = "position_3d"
@@ -8560,7 +8927,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507532, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_i7w5s"]
+[sub_resource type="Animation" id="Animation_x0l8r"]
 resource_name = "Neuromancer_Crouch_Turn_R"
 length = 0.76666665
 tracks/0/type = "position_3d"
@@ -8935,7 +9302,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507532, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_x0l8r"]
+[sub_resource type="Animation" id="Animation_7h72x"]
 resource_name = "Neuromancer_Dagger_Backhand"
 length = 0.5
 tracks/0/type = "position_3d"
@@ -9324,7 +9691,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_7h72x"]
+[sub_resource type="Animation" id="Animation_7lylx"]
 resource_name = "Neuromancer_Dagger_Backstab"
 length = 1.5666667
 tracks/0/type = "position_3d"
@@ -9741,7 +10108,7 @@ tracks/55/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_7lylx"]
+[sub_resource type="Animation" id="Animation_4oefd"]
 resource_name = "Neuromancer_Dagger_Block"
 length = 2.1333334
 loop_mode = 1
@@ -10117,7 +10484,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507526, -0.48475188, -0.70531833, 0.29470775)
 
-[sub_resource type="Animation" id="Animation_4oefd"]
+[sub_resource type="Animation" id="Animation_ygnhu"]
 resource_name = "Neuromancer_Dagger_Block_Impact"
 length = 0.43333334
 tracks/0/type = "position_3d"
@@ -10506,7 +10873,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_ygnhu"]
+[sub_resource type="Animation" id="Animation_frvyb"]
 resource_name = "Neuromancer_Dagger_Draw"
 length = 0.6333333
 tracks/0/type = "position_3d"
@@ -10895,7 +11262,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_frvyb"]
+[sub_resource type="Animation" id="Animation_j0of3"]
 resource_name = "Neuromancer_Dagger_Idle"
 length = 3.2
 loop_mode = 1
@@ -11271,7 +11638,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507535, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_j0of3"]
+[sub_resource type="Animation" id="Animation_s5ghx"]
 resource_name = "Neuromancer_Dagger_Jog_B"
 length = 0.53333336
 loop_mode = 1
@@ -11647,7 +12014,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507532, -0.48475188, -0.70531833, 0.2947077)
 
-[sub_resource type="Animation" id="Animation_s5ghx"]
+[sub_resource type="Animation" id="Animation_hxnvv"]
 resource_name = "Neuromancer_Dagger_Jog_F"
 length = 0.53333336
 loop_mode = 1
@@ -12023,7 +12390,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507535, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_hxnvv"]
+[sub_resource type="Animation" id="Animation_eiqhi"]
 resource_name = "Neuromancer_Dagger_Jog_L"
 length = 0.53333336
 loop_mode = 1
@@ -12399,7 +12766,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507526, -0.48475188, -0.70531833, 0.29470775)
 
-[sub_resource type="Animation" id="Animation_eiqhi"]
+[sub_resource type="Animation" id="Animation_emo80"]
 resource_name = "Neuromancer_Dagger_Jog_R"
 length = 0.53333336
 loop_mode = 1
@@ -12775,7 +13142,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507532, -0.48475185, -0.7053184, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_emo80"]
+[sub_resource type="Animation" id="Animation_6s1u3"]
 resource_name = "Neuromancer_Dagger_Slash"
 length = 0.56666666
 tracks/0/type = "position_3d"
@@ -13164,7 +13531,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_6s1u3"]
+[sub_resource type="Animation" id="Animation_6l5jp"]
 resource_name = "Neuromancer_Dagger_Stab"
 length = 0.56666666
 tracks/0/type = "position_3d"
@@ -13553,7 +13920,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_6l5jp"]
+[sub_resource type="Animation" id="Animation_4k53h"]
 resource_name = "Neuromancer_Dagger_Stow_Forearm"
 length = 0.7
 tracks/0/type = "position_3d"
@@ -13942,7 +14309,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_4k53h"]
+[sub_resource type="Animation" id="Animation_3og0n"]
 resource_name = "Neuromancer_Dagger_Stow_Hip"
 length = 0.6333333
 tracks/0/type = "position_3d"
@@ -14331,7 +14698,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_3og0n"]
+[sub_resource type="Animation" id="Animation_lmyqy"]
 resource_name = "Neuromancer_Dagger_Walk_B"
 length = 0.73333335
 loop_mode = 1
@@ -14707,7 +15074,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507535, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_lmyqy"]
+[sub_resource type="Animation" id="Animation_avr4r"]
 resource_name = "Neuromancer_Dagger_Walk_F"
 length = 0.73333335
 loop_mode = 1
@@ -15083,7 +15450,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507526, -0.48475188, -0.70531833, 0.2947077)
 
-[sub_resource type="Animation" id="Animation_avr4r"]
+[sub_resource type="Animation" id="Animation_f62uf"]
 resource_name = "Neuromancer_Dagger_Walk_L"
 length = 0.73333335
 loop_mode = 1
@@ -15459,7 +15826,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507535, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_f62uf"]
+[sub_resource type="Animation" id="Animation_bphuy"]
 resource_name = "Neuromancer_Dagger_Walk_R"
 length = 0.73333335
 loop_mode = 1
@@ -15835,7 +16202,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.42507526, -0.48475188, -0.70531833, 0.29470772)
 
-[sub_resource type="Animation" id="Animation_bphuy"]
+[sub_resource type="Animation" id="Animation_bdk22"]
 resource_name = "Neuromancer_Death_Back"
 length = 1.9
 tracks/0/type = "position_3d"
@@ -16224,7 +16591,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_bdk22"]
+[sub_resource type="Animation" id="Animation_p2kmv"]
 resource_name = "Neuromancer_Death_Front"
 length = 1.7666667
 tracks/0/type = "position_3d"
@@ -16613,7 +16980,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_p2kmv"]
+[sub_resource type="Animation" id="Animation_mxr3p"]
 resource_name = "Neuromancer_Deck_Deploy"
 length = 0.8333333
 tracks/0/type = "position_3d"
@@ -17016,7 +17383,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_mxr3p"]
+[sub_resource type="Animation" id="Animation_pxx5r"]
 resource_name = "Neuromancer_Deck_Flinch"
 length = 0.76666665
 tracks/0/type = "position_3d"
@@ -17405,7 +17772,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_pxx5r"]
+[sub_resource type="Animation" id="Animation_ycdo2"]
 resource_name = "Neuromancer_Deck_Stow"
 length = 0.76666665
 tracks/0/type = "position_3d"
@@ -17794,7 +18161,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_ycdo2"]
+[sub_resource type="Animation" id="Animation_bqt7r"]
 resource_name = "Neuromancer_Deck_Work"
 length = 3.0
 loop_mode = 1
@@ -18184,7 +18551,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_bqt7r"]
+[sub_resource type="Animation" id="Animation_228h1"]
 resource_name = "Neuromancer_Freefall_Dive"
 length = 1.0666667
 loop_mode = 1
@@ -18560,7 +18927,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45355213, -0.5558222, -0.6507842, 0.2486608)
 
-[sub_resource type="Animation" id="Animation_228h1"]
+[sub_resource type="Animation" id="Animation_xsjrd"]
 resource_name = "Neuromancer_Freefall_Spread"
 length = 1.3333334
 loop_mode = 1
@@ -18936,7 +19303,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45355213, -0.55582213, -0.65078425, 0.24866083)
 
-[sub_resource type="Animation" id="Animation_xsjrd"]
+[sub_resource type="Animation" id="Animation_vr1f6"]
 resource_name = "Neuromancer_Get_Up"
 length = 1.8333334
 tracks/0/type = "position_3d"
@@ -19311,7 +19678,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45355213, -0.5558222, -0.6507842, 0.2486608, 0.8333333, 1, 0.45355213, -0.5558222, -0.6507842, 0.24866074, 0.8666667, 1, 0.45391932, -0.5567839, -0.6499616, 0.24798986, 0.9, 1, 0.45440105, -0.5580477, -0.64887685, 0.24710603, 0.93333334, 1, 0.45483354, -0.5591844, -0.64789754, 0.24630904, 0.96666664, 1, 0.4552181, -0.56019676, -0.6470224, 0.24559757, 1, 1, 0.45555612, -0.56108785, -0.6462498, 0.24496998, 1.0333333, 1, 0.4558488, -0.5618606, -0.645578, 0.24442483, 1.0666667, 1, 0.45609775, -0.56251836, -0.64500505, 0.24396002, 1.1333333, 1, 0.45647004, -0.5635033, -0.6441447, 0.24326284, 1.2333333, 1, 0.45674157, -0.5642227, -0.64351463, 0.2427526, 1.8333334, 1, 0.4567681, -0.5642931, -0.64345294, 0.24270266)
 
-[sub_resource type="Animation" id="Animation_vr1f6"]
+[sub_resource type="Animation" id="Animation_latqk"]
 resource_name = "Neuromancer_Hit_Back"
 length = 0.7
 tracks/0/type = "position_3d"
@@ -19700,7 +20067,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_latqk"]
+[sub_resource type="Animation" id="Animation_d3pga"]
 resource_name = "Neuromancer_Hit_Front"
 length = 0.7
 tracks/0/type = "position_3d"
@@ -20089,7 +20456,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_d3pga"]
+[sub_resource type="Animation" id="Animation_xnb8j"]
 resource_name = "Neuromancer_Idle"
 length = 4.4
 loop_mode = 1
@@ -20479,7 +20846,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_xnb8j"]
+[sub_resource type="Animation" id="Animation_7ey8i"]
 resource_name = "Neuromancer_Jog_B"
 length = 0.7
 loop_mode = 1
@@ -20883,7 +21250,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_7ey8i"]
+[sub_resource type="Animation" id="Animation_s3ouo"]
 resource_name = "Neuromancer_Jog_BL"
 length = 0.7
 loop_mode = 1
@@ -21259,7 +21626,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_s3ouo"]
+[sub_resource type="Animation" id="Animation_owblq"]
 resource_name = "Neuromancer_Jog_BR"
 length = 0.7
 loop_mode = 1
@@ -21635,7 +22002,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_owblq"]
+[sub_resource type="Animation" id="Animation_hwp6y"]
 resource_name = "Neuromancer_Jog_F"
 length = 0.6666667
 loop_mode = 1
@@ -22039,7 +22406,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_hwp6y"]
+[sub_resource type="Animation" id="Animation_pst5p"]
 resource_name = "Neuromancer_Jog_FL"
 length = 0.46666667
 loop_mode = 1
@@ -22415,7 +22782,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_pst5p"]
+[sub_resource type="Animation" id="Animation_pi3ib"]
 resource_name = "Neuromancer_Jog_FR"
 length = 0.46666667
 loop_mode = 1
@@ -22791,7 +23158,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_pi3ib"]
+[sub_resource type="Animation" id="Animation_h5fg5"]
 resource_name = "Neuromancer_Jog_L"
 length = 0.6
 loop_mode = 1
@@ -23167,7 +23534,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_h5fg5"]
+[sub_resource type="Animation" id="Animation_d6iry"]
 resource_name = "Neuromancer_Jog_R"
 length = 0.6
 loop_mode = 1
@@ -23543,7 +23910,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45613113, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_d6iry"]
+[sub_resource type="Animation" id="Animation_1ag36"]
 resource_name = "Neuromancer_Jump_Start"
 length = 0.43333334
 tracks/0/type = "position_3d"
@@ -23918,7 +24285,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4567681, -0.5642931, -0.64345294, 0.24270266, 0.033333335, 1, 0.4566089, -0.56387115, -0.6438227, 0.24300206, 0.06666667, 1, 0.45603502, -0.5623524, -0.6451497, 0.2440774, 0.1, 1, 0.454972, -0.5595488, -0.6475828, 0.24605314, 0.13333334, 1, 0.45355207, -0.5558222, -0.6507842, 0.24866074, 0.43333334, 1, 0.45355213, -0.5558222, -0.6507842, 0.24866074)
 
-[sub_resource type="Animation" id="Animation_1ag36"]
+[sub_resource type="Animation" id="Animation_1nnxf"]
 resource_name = "Neuromancer_Knockdown"
 length = 1.5666667
 tracks/0/type = "position_3d"
@@ -24307,7 +24674,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_1nnxf"]
+[sub_resource type="Animation" id="Animation_xjmjg"]
 resource_name = "Neuromancer_Land_Hard"
 length = 0.96666664
 tracks/0/type = "position_3d"
@@ -24696,7 +25063,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_xjmjg"]
+[sub_resource type="Animation" id="Animation_t4y7p"]
 resource_name = "Neuromancer_Land_Soft"
 length = 0.56666666
 tracks/0/type = "position_3d"
@@ -25085,7 +25452,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_t4y7p"]
+[sub_resource type="Animation" id="Animation_8py0s"]
 resource_name = "Neuromancer_Ledge_Hang_Idle"
 length = 2.4
 loop_mode = 1
@@ -25461,7 +25828,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45355213, -0.5558222, -0.6507842, 0.2486608)
 
-[sub_resource type="Animation" id="Animation_8py0s"]
+[sub_resource type="Animation" id="Animation_2igia"]
 resource_name = "Neuromancer_Mantle"
 length = 1.3
 tracks/0/type = "position_3d"
@@ -25864,7 +26231,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_2igia"]
+[sub_resource type="Animation" id="Animation_7r4bu"]
 resource_name = "Neuromancer_Run_B"
 length = 0.6666667
 loop_mode = 1
@@ -26268,7 +26635,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_7r4bu"]
+[sub_resource type="Animation" id="Animation_ntqe2"]
 resource_name = "Neuromancer_Run_BL"
 length = 0.6666667
 loop_mode = 1
@@ -26644,7 +27011,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_ntqe2"]
+[sub_resource type="Animation" id="Animation_q8sic"]
 resource_name = "Neuromancer_Run_BR"
 length = 0.6666667
 loop_mode = 1
@@ -27020,7 +27387,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_q8sic"]
+[sub_resource type="Animation" id="Animation_lctjc"]
 resource_name = "Neuromancer_Run_F"
 length = 0.6
 loop_mode = 1
@@ -27424,7 +27791,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_lctjc"]
+[sub_resource type="Animation" id="Animation_ugm47"]
 resource_name = "Neuromancer_Run_FL"
 length = 0.43333334
 loop_mode = 1
@@ -27800,7 +28167,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_ugm47"]
+[sub_resource type="Animation" id="Animation_70dho"]
 resource_name = "Neuromancer_Run_FR"
 length = 0.43333334
 loop_mode = 1
@@ -28176,7 +28543,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_70dho"]
+[sub_resource type="Animation" id="Animation_0o250"]
 resource_name = "Neuromancer_Run_L"
 length = 0.53333336
 loop_mode = 1
@@ -28552,7 +28919,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45613113, -0.5626066, -0.6449281, 0.24389766)
 
-[sub_resource type="Animation" id="Animation_0o250"]
+[sub_resource type="Animation" id="Animation_h1ppt"]
 resource_name = "Neuromancer_Run_R"
 length = 0.53333336
 loop_mode = 1
@@ -28928,7 +29295,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45613113, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_h1ppt"]
+[sub_resource type="Animation" id="Animation_sm5rl"]
 resource_name = "Neuromancer_Sight_Activate"
 length = 0.56666666
 tracks/0/type = "position_3d"
@@ -29317,7 +29684,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_sm5rl"]
+[sub_resource type="Animation" id="Animation_pjem1"]
 resource_name = "Neuromancer_Sight_Cast"
 length = 0.8333333
 tracks/0/type = "position_3d"
@@ -29706,7 +30073,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_pjem1"]
+[sub_resource type="Animation" id="Animation_j5h40"]
 resource_name = "Neuromancer_Sight_Lower"
 length = 0.5
 tracks/0/type = "position_3d"
@@ -30095,7 +30462,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_j5h40"]
+[sub_resource type="Animation" id="Animation_kxqbt"]
 resource_name = "Neuromancer_Sight_Release"
 length = 0.76666665
 tracks/0/type = "position_3d"
@@ -30484,7 +30851,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_kxqbt"]
+[sub_resource type="Animation" id="Animation_h5vq5"]
 resource_name = "Neuromancer_Sight_Scan"
 length = 3.2
 loop_mode = 1
@@ -30860,7 +31227,374 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.46296483, -0.58094335, -0.62846094, 0.23066269)
 
-[sub_resource type="Animation" id="Animation_h5vq5"]
+[sub_resource type="Animation" id="Animation_bed7s"]
+length = 0.23333333333333334
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/NM_Rig/Skeleton3D:Hips")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 0.0258235, -0.04858107, 0.040309686, 0.99767137, 0.033333335, 1, 0.012021315, -0.02829858, 0.043501567, 0.9985801, 0.06666667, 1, -0.0030348338, 0.00029895082, 0.03800361, 0.99927294, 0.1, 1, -0.04005324, 0.05033661, 0.025751404, 0.9975964, 0.13333334, 1, -0.07072087, 0.086823925, 0.016420648, 0.9935746, 0.16666667, 1, -0.10845989, 0.11896224, 0.014426885, 0.98685175, 0.2, 1, -0.124190964, 0.13013533, 0.015494048, 0.9835657, 0.23333333, 1, -0.13781866, 0.13781866, 0.019369151, 0.9806309)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/NM_Rig/Skeleton3D:LeftUpperLeg")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, 0.7291058, 0.09362916, -0.11976103, 0.6673048, 0.033333335, 1, 0.68242055, 0.096697375, -0.14163905, 0.7105562, 0.06666667, 1, 0.66335887, 0.0845075, -0.13333192, 0.73146164, 0.1, 1, 0.6556028, 0.058236104, -0.10684917, 0.74523604, 0.13333334, 1, 0.6537938, 0.038407817, -0.08614761, 0.7507709, 0.16666667, 1, 0.6555642, 0.01684946, -0.07436692, 0.7512796, 0.2, 1, 0.6572298, 0.008235546, -0.071935065, 0.7502041, 0.23333333, 1, 0.6563986, 0.00019973093, -0.07434939, 0.75074154)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/NM_Rig/Skeleton3D:LeftLowerLeg")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, 0.29358038, -0.047015853, 0.14839523, 0.94317496, 0.033333335, 1, 0.54075134, -0.09186313, 0.14856113, 0.82284784, 0.06666667, 1, 0.65576994, -0.099826716, 0.1215915, 0.73838735, 0.1, 1, 0.735669, -0.089741126, 0.088851094, 0.6654645, 0.13333334, 1, 0.7726339, -0.07777162, 0.0688849, 0.6262933, 0.16666667, 1, 0.7800623, -0.066751316, 0.05890484, 0.6193361, 0.2, 1, 0.77748114, -0.062768, 0.056823317, 0.62318045, 0.23333333, 1, 0.7668048, -0.06173538, 0.057398587, 0.6363201)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/NM_Rig/Skeleton3D:LeftFoot")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, 0.25616792, -0.0010436282, -0.08522516, 0.96286744, 0.033333335, 1, 0.026962819, 0.06972272, -0.12418329, 0.98943937, 0.06666667, 1, -0.061845742, 0.091086626, -0.13104004, 0.9852445, 0.1, 1, -0.09847178, 0.07540127, -0.13477, 0.98308444, 0.13333334, 1, -0.10121715, 0.052638873, -0.1370325, 0.9839748, 0.16666667, 1, -0.053258546, 0.01711028, -0.14486733, 0.98786855, 0.2, 1, -0.025174908, 0.0011920556, -0.14843255, 0.9886011, 0.23333333, 1, 0.016062304, -0.011983642, -0.15350771, 0.9879435)
+tracks/4/type = "rotation_3d"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Model/NM_Rig/Skeleton3D:LeftToes")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = PackedFloat32Array(0, 1, -3.638124e-08, 0.8422405, -0.53910196, 3.4758013e-08, 0.033333335, 1, -3.672603e-08, 0.8422405, -0.53910196, 3.4921484e-08, 0.06666667, 1, -3.7220175e-08, 0.8422405, -0.53910196, 3.503338e-08, 0.1, 1, -3.8911395e-08, 0.8422406, -0.53910196, 3.4927343e-08, 0.13333334, 1, -4.0380595e-08, 0.8422405, -0.53910196, 3.477844e-08, 0.16666667, 1, -4.234862e-08, 0.8422405, -0.53910196, 3.4469043e-08, 0.2, 1, -4.3198558e-08, 0.8422405, -0.53910196, 3.431955e-08, 0.23333333, 1, -4.399433e-08, 0.8422405, -0.53910196, 3.41517e-08)
+tracks/5/type = "rotation_3d"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Model/NM_Rig/Skeleton3D:RightUpperLeg")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = PackedFloat32Array(0, 1, 0.6698116, -0.099340215, 0.02643596, 0.7353808, 0.033333335, 1, 0.7107827, -0.11740886, 0.034910925, 0.6926646, 0.06666667, 1, 0.7793243, -0.1437891, 0.051258523, 0.60774237, 0.1, 1, 0.8723276, -0.1762129, 0.08467175, 0.4481341, 0.13333334, 1, 0.8929323, -0.18888944, 0.12034707, 0.39052433, 0.16666667, 1, 0.94662285, -0.2103884, 0.13099748, 0.20611078, 0.2, 1, 0.9631392, -0.21070613, 0.12161116, 0.114786685, 0.23333333, 1, 0.96866304, -0.212458, 0.1171038, 0.05327516)
+tracks/6/type = "rotation_3d"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Model/NM_Rig/Skeleton3D:RightLowerLeg")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = PackedFloat32Array(0, 1, 0.91039354, 0.033480022, -0.021272559, 0.41183758, 0.033333335, 1, 0.93498504, 0.011449369, -0.009876795, 0.35436466, 0.06666667, 1, 0.94911236, -0.0007759589, -0.0045854147, 0.31490332, 0.1, 1, 0.9512913, 0.010453307, -0.0071876645, 0.308032, 0.13333334, 1, 0.9473746, 0.024696857, -0.011728657, 0.3189574, 0.16666667, 1, 0.95002645, 0.047044564, -0.025993243, 0.30750665, 0.2, 1, 0.9554998, 0.04450113, -0.028923236, 0.29017705, 0.23333333, 1, 0.9747243, 0.03957902, -0.014217144, 0.21941623)
+tracks/7/type = "rotation_3d"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Model/NM_Rig/Skeleton3D:RightFoot")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = PackedFloat32Array(0, 1, -0.48894385, -0.11844307, 0.040637184, 0.86328083, 0.033333335, 1, -0.49379197, -0.10855523, 0.023820838, 0.8624487, 0.06666667, 1, -0.54397464, -0.11069791, 0.0022532037, 0.8317647, 0.1, 1, -0.7027086, -0.13114247, -0.029580835, 0.69866097, 0.13333334, 1, -0.6744613, -0.14920697, -0.025456138, 0.72262806, 0.16666667, 1, -0.71790904, -0.17676108, -0.028864352, 0.67270267, 0.2, 1, -0.7517083, -0.1701114, -0.040968236, 0.6358599, 0.23333333, 1, -0.80610144, -0.1715982, -0.05539564, 0.5636352)
+tracks/8/type = "rotation_3d"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Model/NM_Rig/Skeleton3D:RightToes")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = PackedFloat32Array(0, 1, -3.5404607e-08, -0.8422405, 0.53910196, 3.5366327e-08, 0.033333335, 1, -3.3925573e-08, -0.84224045, 0.53910196, 3.6802792e-08, 0.06666667, 1, -0.0003643064, 0.84568393, -0.533684, 0.0002621975, 0.1, 1, -3.382556e-08, -0.8422406, 0.53910196, 3.748729e-08, 0.13333334, 1, -3.4163055e-08, -0.8422405, 0.53910196, 3.776766e-08, 0.16666667, 1, -3.4468965e-08, -0.8422405, 0.53910196, 3.8179415e-08, 0.2, 1, -3.4579987e-08, -0.8422405, 0.53910196, 3.836247e-08, 0.23333333, 1, -3.4646856e-08, -0.8422405, 0.53910196, 3.854304e-08)
+tracks/9/type = "rotation_3d"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Model/NM_Rig/Skeleton3D:Spine")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = PackedFloat32Array(0, 1, 0.057883695, 0.0035640418, -0.009710705, 0.99826974, 0.033333335, 1, 0.05186063, 0.0024999345, -0.01191812, 0.99858004, 0.06666667, 1, 0.045021553, 0.0012744251, -0.012939601, 0.99890137, 0.1, 1, 0.028545849, 0.0008637999, -0.017507304, 0.99943876, 0.13333334, 1, 0.01498619, 0.0010538761, -0.021685876, 0.9996519, 0.16666667, 1, -0.0015972331, 0.0022217047, -0.029088434, 0.999573, 0.2, 1, -0.008560317, 0.0028283878, -0.03250027, 0.99943084, 0.23333333, 1, -0.014678722, 0.00340214, -0.035982344, 0.99923867)
+tracks/10/type = "rotation_3d"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Model/NM_Rig/Skeleton3D:Chest")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = PackedFloat32Array(0, 1, 0.06128996, 0.0037922293, -0.010253456, 0.9980601, 0.033333335, 1, 0.054914862, 0.0026639386, -0.012603689, 0.99840784, 0.06666667, 1, 0.04766027, 0.0013481284, -0.013655589, 0.9987694, 0.1, 1, 0.030169837, 0.00085692346, -0.018357404, 0.9993759, 0.13333334, 1, 0.015798433, 0.0010329952, -0.022747573, 0.99961585, 0.16666667, 1, -0.001770921, 0.0022490302, -0.030557998, 0.9995288, 0.2, 1, -0.009134768, 0.002895686, -0.034202773, 0.99936885, 0.23333333, 1, -0.015600173, 0.0035132153, -0.037935425, 0.9991522)
+tracks/11/type = "rotation_3d"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Model/NM_Rig/Skeleton3D:UpperChest")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = PackedFloat32Array(0, 1, 0.096405394, 0.012168445, -0.019824762, 0.9950703, 0.033333335, 1, 0.087501965, 0.008188639, -0.021499105, 0.9958987, 0.06666667, 1, 0.077232435, 0.0028067722, -0.020002594, 0.9968085, 0.1, 1, 0.05257524, -0.003767053, -0.020262543, 0.99840426, 0.13333334, 1, 0.032364696, -0.00772008, -0.021478184, 0.9992155, 0.16666667, 1, 0.007723743, -0.009413298, -0.02772268, 0.99954134, 0.2, 1, -0.0025877925, -0.009602729, -0.031174177, 0.9994643, 0.23333333, 1, -0.011656525, -0.009392931, -0.035324886, 0.99926364)
+tracks/12/type = "rotation_3d"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Model/NM_Rig/Skeleton3D:LeftShoulder")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = PackedFloat32Array(0, 1, -0.4781832, -0.5217427, -0.5062632, 0.49277067, 0.033333335, 1, -0.482126, -0.5180915, -0.50510234, 0.49397114, 0.06666667, 1, -0.48898205, -0.51129186, -0.5031656, 0.4962878, 0.1, 1, -0.49716756, -0.50292265, -0.50082934, 0.49906233, 0.13333334, 1, -0.50194585, -0.4979998, -0.49941793, 0.50062805, 0.16666667, 1, -0.5024133, -0.4975526, -0.4992633, 0.5007579, 0.2, 1, -0.50164354, -0.4983618, -0.4994876, 0.5005012, 0.23333333, 1, -0.5, -0.5, -0.5, 0.5)
+tracks/13/type = "rotation_3d"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Model/NM_Rig/Skeleton3D:LeftUpperArm")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = PackedFloat32Array(0, 1, -0.5944153, -0.10353125, 0.07478408, 0.7939516, 0.033333335, 1, -0.5993668, -0.085549705, 0.04512568, 0.7946095, 0.06666667, 1, -0.6073149, -0.06182606, 0.0012009628, 0.79205096, 0.1, 1, -0.6060194, -0.013800085, -0.07036948, 0.79221094, 0.13333334, 1, -0.598571, 0.023449196, -0.12070489, 0.7915764, 0.16666667, 1, -0.5807418, 0.06178557, -0.1612096, 0.79557073, 0.2, 1, -0.57184136, 0.07658463, -0.17424797, 0.7979785, 0.23333333, 1, -0.56300884, 0.08822125, -0.18206847, 0.8013046)
+tracks/14/type = "rotation_3d"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Model/NM_Rig/Skeleton3D:LeftLowerArm")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = PackedFloat32Array(0, 1, -0.7343661, -0.4284742, -0.2652903, 0.45468366, 0.033333335, 1, -0.6899672, -0.4031731, -0.27350032, 0.5353449, 0.06666667, 1, -0.62653327, -0.36817098, -0.28415594, 0.62542915, 0.1, 1, -0.48329327, -0.27807483, -0.27272615, 0.7840424, 0.13333334, 1, -0.35821456, -0.1974779, -0.2469717, 0.87845886, 0.16666667, 1, -0.20392066, -0.09552973, -0.19882363, 0.95381314, 0.2, 1, -0.1376399, -0.05167738, -0.17544156, 0.9734498, 0.23333333, 1, -0.07778686, -0.012166139, -0.15404643, 0.9849217)
+tracks/15/type = "rotation_3d"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Model/NM_Rig/Skeleton3D:LeftHand")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = PackedFloat32Array(0, 1, 0.32405576, 0.5729645, -0.32836854, 0.6774022, 0.033333335, 1, 0.33419132, 0.48521146, -0.32050508, 0.74172956, 0.06666667, 1, 0.34433603, 0.37892014, -0.3084547, 0.80169076, 0.1, 1, 0.34721363, 0.13002509, -0.26724836, 0.88944614, 0.13333334, 1, 0.3324812, -0.07355112, -0.22120199, 0.91384697, 0.16666667, 1, 0.28658092, -0.31694093, -0.15112364, 0.89139295, 0.2, 1, 0.2593063, -0.41445023, -0.11796553, 0.8643352, 0.23333333, 1, 0.22850047, -0.4992085, -0.08622071, 0.8313508)
+tracks/16/type = "rotation_3d"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Model/NM_Rig/Skeleton3D:LeftIndexProximal")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = PackedFloat32Array(0, 1, -0.29442757, -0.038428657, -0.0086060865, 0.9548621, 0.033333335, 1, -0.28231445, -0.038534537, -0.008118851, 0.9585134, 0.06666667, 1, -0.26845607, -0.03864766, -0.0075620455, 0.9624867, 0.1, 1, -0.23507355, -0.038885653, -0.0062235203, 0.97117954, 0.13333334, 1, -0.20753077, -0.039046012, -0.00512199, 0.9774356, 0.16666667, 1, -0.17366858, -0.03919954, -0.0037711689, 0.98401654, 0.2, 1, -0.15945354, -0.039249867, -0.0032052216, 0.98641974, 0.23333333, 1, -0.14695169, -0.0392873, -0.0027080209, 0.98835945)
+tracks/17/type = "rotation_3d"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Model/NM_Rig/Skeleton3D:LeftIndexIntermediate")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = PackedFloat32Array(0, 1, -0.35032687, -0.03098478, -0.0068311533, 0.93608993, 0.033333335, 1, -0.3353723, -0.031089658, -0.006336758, 0.94155127, 0.06666667, 1, -0.3182275, -0.031199552, -0.0057714246, 0.94748324, 0.1, 1, -0.27678755, -0.031420726, -0.004411296, 0.96040714, 0.13333334, 1, -0.24246573, -0.0315577, -0.0032913608, 0.969641, 0.16666667, 1, -0.20013519, -0.031670853, -0.0019180209, 0.97925436, 0.2, 1, -0.18232834, -0.03170045, -0.0013428661, 0.9827257, 0.23333333, 1, -0.16665223, -0.03171782, -0.000837768, 0.9855051)
+tracks/18/type = "rotation_3d"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Model/NM_Rig/Skeleton3D:LeftIndexDistal")
+tracks/18/interp = 1
+tracks/18/loop_wrap = true
+tracks/18/keys = PackedFloat32Array(0, 1, 0.4779439, 0.39102963, 0.58059925, 0.5306318, 0.033333335, 1, 0.4829074, 0.3964664, 0.57690036, 0.52611864, 0.06666667, 1, 0.48851162, 0.4026191, 0.5726234, 0.5209192, 0.1, 1, 0.5016931, 0.41715306, 0.56212366, 0.5082366, 0.13333334, 1, 0.51224095, 0.42884958, 0.5532519, 0.49760383, 0.16666667, 1, 0.5248176, 0.44287878, 0.5420868, 0.4843211, 0.2, 1, 0.5299719, 0.44865617, 0.53731495, 0.47867543, 0.23333333, 1, 0.5344451, 0.4536838, 0.53307664, 0.47367588)
+tracks/19/type = "rotation_3d"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Model/NM_Rig/Skeleton3D:LeftLittleProximal")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = PackedFloat32Array(0, 1, -0.30133876, -0.045664355, -0.009874814, 0.9523719, 0.033333335, 1, -0.28925663, -0.045785718, -0.009295864, 0.95611084, 0.06666667, 1, -0.27543214, -0.04591507, -0.008634319, 0.9601846, 0.1, 1, -0.24212494, -0.046185747, -0.0070443004, 0.9691196, 0.13333334, 1, -0.21463755, -0.04636639, -0.005736114, 0.97557575, 0.16666667, 1, -0.18083532, -0.04653676, -0.0041322447, 0.98240316, 0.2, 1, -0.16664281, -0.04659153, -0.0034604007, 0.9849099, 0.23333333, 1, -0.15415952, -0.046631612, -0.0028702263, 0.98694086)
+tracks/20/type = "rotation_3d"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Model/NM_Rig/Skeleton3D:LeftLittleIntermediate")
+tracks/20/interp = 1
+tracks/20/loop_wrap = true
+tracks/20/keys = PackedFloat32Array(0, 1, -0.35738653, -0.03891192, -0.0076833805, 0.933114, 0.033333335, 1, -0.34247845, -0.039029367, -0.0070626107, 0.93868816, 0.06666667, 1, -0.32538444, -0.039151125, -0.0063530467, 0.9447496, 0.1, 1, -0.28405643, -0.039390057, -0.004647106, 0.9579869, 0.13333334, 1, -0.24981612, -0.03953038, -0.003243673, 0.9674807, 0.16666667, 1, -0.2075724, -0.03963394, -0.0015241983, 0.9774153, 0.2, 1, -0.18979767, -0.03965508, -0.0008045727, 0.98102176, 0.23333333, 1, -0.17414777, -0.039662864, -0.0001728389, 0.98392045)
+tracks/21/type = "rotation_3d"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Model/NM_Rig/Skeleton3D:LeftLittleDistal")
+tracks/21/interp = 1
+tracks/21/loop_wrap = true
+tracks/21/keys = PackedFloat32Array(0, 1, 0.49549195, 0.38915816, 0.5778205, 0.5188133, 0.033333335, 1, 0.5003437, 0.3945689, 0.5741393, 0.51413584, 0.06666667, 1, 0.5058186, 0.40069216, 0.56988275, 0.5087505, 0.1, 1, 0.5186828, 0.4151566, 0.5594333, 0.4956286, 0.13333334, 1, 0.5289625, 0.42679712, 0.55060405, 0.4846423, 0.16666667, 1, 0.5412016, 0.4407592, 0.5394923, 0.47093552, 0.2, 1, 0.5462117, 0.44650894, 0.5347433, 0.46511525, 0.23333333, 1, 0.55055684, 0.45151252, 0.5305253, 0.45996374)
+tracks/22/type = "rotation_3d"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Model/NM_Rig/Skeleton3D:LeftMiddleProximal")
+tracks/22/interp = 1
+tracks/22/loop_wrap = true
+tracks/22/keys = PackedFloat32Array(0, 1, -0.29089698, -0.034754075, -0.007919711, 0.95609015, 0.033333335, 1, -0.2787686, -0.034851562, -0.007479052, 0.9596966, 0.06666667, 1, -0.2648935, -0.03495584, -0.0069754487, 0.96361864, 0.1, 1, -0.23147404, -0.035175785, -0.0057647005, 0.9721878, 0.13333334, 1, -0.20390418, -0.035324667, -0.0047682035, 0.97834176, 0.16666667, 1, -0.17001286, -0.035468206, -0.0035460403, 0.984797, 0.2, 1, -0.15578695, -0.035515673, -0.0030339488, 0.98714733, 0.23333333, 1, -0.14327617, -0.035551243, -0.0025840392, 0.9890406)
+tracks/23/type = "rotation_3d"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("Model/NM_Rig/Skeleton3D:LeftMiddleIntermediate")
+tracks/23/interp = 1
+tracks/23/loop_wrap = true
+tracks/23/keys = PackedFloat32Array(0, 1, -0.34949195, -0.029986087, -0.0068717278, 0.9364342, 0.033333335, 1, -0.334532, -0.030091744, -0.0063932347, 0.9418822, 0.06666667, 1, -0.31738132, -0.030202832, -0.005846005, 0.9477989, 0.1, 1, -0.27592847, -0.030428195, -0.004529084, 0.9606858, 0.13333334, 1, -0.24159734, -0.03057, -0.0034443645, 0.9698889, 0.16666667, 1, -0.19925684, -0.030690737, -0.002113768, 0.97946435, 0.2, 1, -0.18144628, -0.030724052, -0.0015563712, 0.9829196, 0.23333333, 1, -0.16576721, -0.03074495, -0.0010667992, 0.985685)
+tracks/24/type = "rotation_3d"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("Model/NM_Rig/Skeleton3D:LeftMiddleDistal")
+tracks/24/interp = 1
+tracks/24/loop_wrap = true
+tracks/24/keys = PackedFloat32Array(0, 1, 0.47251436, 0.39153463, 0.581349, 0.5342885, 0.033333335, 1, 0.47751248, 0.3969784, 0.57764536, 0.5298263, 0.06666667, 1, 0.48315662, 0.40313905, 0.5733628, 0.52468437, 0.1, 1, 0.49643636, 0.4176918, 0.5628495, 0.51213765, 0.13333334, 1, 0.50706714, 0.4294034, 0.5539664, 0.5016143, 0.16666667, 1, 0.51974815, 0.44345075, 0.5427868, 0.48846275, 0.2, 1, 0.52494717, 0.4492356, 0.53800875, 0.48287112, 0.23333333, 1, 0.52945995, 0.4542697, 0.533765, 0.4779186)
+tracks/25/type = "rotation_3d"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("Model/NM_Rig/Skeleton3D:LeftRingProximal")
+tracks/25/interp = 1
+tracks/25/loop_wrap = true
+tracks/25/keys = PackedFloat32Array(0, 1, -0.29347837, -0.03743925, -0.008424064, 0.9551952, 0.033333335, 1, -0.2813611, -0.03754291, -0.007949369, 0.9588344, 0.06666667, 1, -0.2674982, -0.037653692, -0.007406888, 0.96279395, 0.1, 1, -0.23410563, -0.037886925, -0.0061027636, 0.97145355, 0.13333334, 1, -0.20655549, -0.03804428, -0.0050295084, 0.9776821, 0.16666667, 1, -0.17268535, -0.03819522, -0.003713319, 0.98422927, 0.2, 1, -0.15846735, -0.03824482, -0.0031618676, 0.9866183, 0.23333333, 1, -0.14596306, -0.038281787, -0.002677395, 0.9885455)
+tracks/26/type = "rotation_3d"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("Model/NM_Rig/Skeleton3D:LeftRingIntermediate")
+tracks/26/interp = 1
+tracks/26/loop_wrap = true
+tracks/26/keys = PackedFloat32Array(0, 1, -0.35125607, -0.031960707, -0.007079332, 0.935707, 0.033333335, 1, -0.33630744, -0.032069415, -0.006569361, 0.94118315, 0.06666667, 1, -0.31916916, -0.032183368, -0.005986206, 0.94713223, 0.1, 1, -0.27774358, -0.032412935, -0.004583157, 0.9600973, 0.13333334, 1, -0.24343218, -0.03255539, -0.0034278356, 0.9693653, 0.16666667, 1, -0.20111266, -0.032673523, -0.0020110465, 0.97902095, 0.2, 1, -0.18330988, -0.032704644, -0.0014176774, 0.98251003, 0.23333333, 1, -0.16763708, -0.032723073, -0.0008965746, 0.98530513)
+tracks/27/type = "rotation_3d"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath("Model/NM_Rig/Skeleton3D:LeftRingDistal")
+tracks/27/interp = 1
+tracks/27/loop_wrap = true
+tracks/27/keys = PackedFloat32Array(0, 1, 0.47794393, 0.39102966, 0.5805992, 0.5306318, 0.033333335, 1, 0.48290744, 0.39646643, 0.5769003, 0.52611864, 0.06666667, 1, 0.48851162, 0.40261912, 0.5726233, 0.52091926, 0.1, 1, 0.5016931, 0.4171531, 0.5621236, 0.5082366, 0.13333334, 1, 0.512241, 0.42884958, 0.55325186, 0.49760383, 0.16666667, 1, 0.5248176, 0.4428788, 0.5420867, 0.48432112, 0.2, 1, 0.5299719, 0.4486562, 0.53731483, 0.47867545, 0.23333333, 1, 0.5344451, 0.45368382, 0.5330766, 0.4736759)
+tracks/28/type = "rotation_3d"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath("Model/NM_Rig/Skeleton3D:LeftThumbMetacarpal")
+tracks/28/interp = 1
+tracks/28/loop_wrap = true
+tracks/28/keys = PackedFloat32Array(0, 1, -0.27216148, -0.114582404, -0.26513016, 0.9178807, 0.033333335, 1, -0.27100062, -0.11492428, -0.26549792, 0.9180751, 0.06666667, 1, -0.26967725, -0.11531362, -0.2659165, 0.9182948, 0.1, 1, -0.26650828, -0.11624429, -0.26691574, 0.9188126, 0.13333334, 1, -0.26391125, -0.11700524, -0.2677315, 0.9192282, 0.16666667, 1, -0.2607364, -0.11793331, -0.26872483, 0.9197256, 0.2, 1, -0.25940865, -0.11832074, -0.26913902, 0.91993016, 0.23333333, 1, -0.25824305, -0.118660524, -0.26950198, 0.9201081)
+tracks/29/type = "rotation_3d"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath("Model/NM_Rig/Skeleton3D:LeftThumbProximal")
+tracks/29/interp = 1
+tracks/29/loop_wrap = true
+tracks/29/keys = PackedFloat32Array(0, 1, -0.08905208, 0.02195817, 0.042125486, 0.9948935, 0.033333335, 1, -0.0879491, 0.022004858, 0.04210112, 0.99499166, 0.06666667, 1, -0.086692065, 0.022058025, 0.042073287, 0.9951019, 0.1, 1, -0.08368363, 0.022185106, 0.042006418, 0.9953595, 0.13333334, 1, -0.08121986, 0.022289004, 0.041951388, 0.9955635, 0.16666667, 1, -0.07821005, 0.022415716, 0.041883815, 0.9958044, 0.2, 1, -0.076952, 0.022468608, 0.04185547, 0.9959024, 0.23333333, 1, -0.0758479, 0.022514995, 0.041830532, 0.9959871)
+tracks/30/type = "rotation_3d"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Model/NM_Rig/Skeleton3D:LeftThumbDistal")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = PackedFloat32Array(0, 1, 0.45092335, 0.54897684, 0.65656894, 0.25339663, 0.033333335, 1, 0.45114493, 0.54955125, 0.65608823, 0.25300187, 0.06666667, 1, 0.45139706, 0.5502053, 0.6555398, 0.2525518, 0.1, 1, 0.45199847, 0.5517682, 0.6542249, 0.25147384, 0.13333334, 1, 0.45248896, 0.5530454, 0.65314543, 0.25059015, 0.16666667, 1, 0.45308566, 0.55460256, 0.65182376, 0.2495096, 0.2, 1, 0.45333433, 0.55525243, 0.6512704, 0.24905759, 0.23333333, 1, 0.45355213, 0.5558222, 0.65078413, 0.24866074)
+tracks/31/type = "rotation_3d"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Model/NM_Rig/Skeleton3D:Neck")
+tracks/31/interp = 1
+tracks/31/loop_wrap = true
+tracks/31/keys = PackedFloat32Array(0, 1, -0.16608477, -0.0016763501, 0.010105864, 0.98605824, 0.033333335, 1, -0.1440661, 0.0008496748, 0.01059418, 0.9895109, 0.06666667, 1, -0.11887324, 0.0033074399, 0.010028837, 0.99285334, 0.1, 1, -0.058213506, 0.006485479, 0.012484211, 0.99820507, 0.13333334, 1, -0.008349065, 0.008469584, 0.0153563665, 0.9998113, 0.16666667, 1, 0.0525615, 0.010301961, 0.021366179, 0.99833596, 0.2, 1, 0.07798013, 0.010918289, 0.02429392, 0.9965989, 0.23333333, 1, 0.10024682, 0.011517341, 0.027273871, 0.994522)
+tracks/32/type = "rotation_3d"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Model/NM_Rig/Skeleton3D:Head")
+tracks/32/interp = 1
+tracks/32/loop_wrap = true
+tracks/32/keys = PackedFloat32Array(0, 1, 0.0073535754, 0.00830071, -0.0015635833, 0.9999373, 0.033333335, 1, 0.012054384, 0.008078999, 0.00070106226, 0.99989444, 0.06666667, 1, 0.017250411, 0.007681199, 0.0034770104, 0.99981564, 0.1, 1, 0.02983024, 0.011374573, 0.00938179, 0.99944615, 0.13333334, 1, 0.040174775, 0.01552087, 0.01406199, 0.99897313, 0.16666667, 1, 0.05290598, 0.022485226, 0.01930628, 0.99815965, 0.2, 1, 0.058323435, 0.025291363, 0.021316927, 0.9977495, 0.23333333, 1, 0.06326121, 0.027018232, 0.022801815, 0.99737024)
+tracks/33/type = "rotation_3d"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("Model/NM_Rig/Skeleton3D:RightShoulder")
+tracks/33/interp = 1
+tracks/33/loop_wrap = true
+tracks/33/keys = PackedFloat32Array(0, 1, -0.5217427, 0.4781832, 0.49277067, 0.5062632, 0.033333335, 1, -0.5180915, 0.48212594, 0.49397108, 0.5051023, 0.06666667, 1, -0.51129186, 0.48898205, 0.4962878, 0.5031656, 0.1, 1, -0.50292265, 0.49716753, 0.4990623, 0.50082934, 0.13333334, 1, -0.4979998, 0.50194585, 0.50062805, 0.49941793, 0.16666667, 1, -0.49755263, 0.5024133, 0.50075793, 0.49926332, 0.2, 1, -0.4983618, 0.50164354, 0.5005012, 0.4994876, 0.23333333, 1, -0.5, 0.5, 0.5, 0.5)
+tracks/34/type = "rotation_3d"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath("Model/NM_Rig/Skeleton3D:RightUpperArm")
+tracks/34/interp = 1
+tracks/34/loop_wrap = true
+tracks/34/keys = PackedFloat32Array(0, 1, -0.6045974, 0.02342518, 0.009342235, 0.7961319, 0.033333335, 1, -0.5829504, -0.0008681044, -0.044258095, 0.81130093, 0.06666667, 1, -0.5533276, -0.024309121, -0.11419581, 0.8247406, 0.1, 1, -0.4822815, -0.09224065, -0.2536742, 0.83339405, 0.13333334, 1, -0.41667503, -0.14911127, -0.35739884, 0.8224438, 0.16666667, 1, -0.33620572, -0.22389275, -0.45714125, 0.7923757, 0.2, 1, -0.30201298, -0.2553798, -0.49258682, 0.7751948, 0.23333333, 1, -0.27296954, -0.28372586, -0.51875407, 0.7588684)
+tracks/35/type = "rotation_3d"
+tracks/35/imported = false
+tracks/35/enabled = true
+tracks/35/path = NodePath("Model/NM_Rig/Skeleton3D:RightLowerArm")
+tracks/35/interp = 1
+tracks/35/loop_wrap = true
+tracks/35/keys = PackedFloat32Array(0, 1, -0.6707764, 0.40477684, 0.32108635, 0.5320886, 0.033333335, 1, -0.68315834, 0.40257907, 0.31092033, 0.5239782, 0.06666667, 1, -0.6918638, 0.3969838, 0.30323038, 0.5213249, 0.1, 1, -0.72049403, 0.38946798, 0.27783504, 0.5020064, 0.13333334, 1, -0.7461023, 0.38493353, 0.2537364, 0.4803909, 0.16666667, 1, -0.7757064, 0.38007042, 0.22414947, 0.45120198, 0.2, 1, -0.7874099, 0.37752238, 0.2118445, 0.43884328, 0.23333333, 1, -0.7975577, 0.37440974, 0.20099694, 0.4281549)
+tracks/36/type = "rotation_3d"
+tracks/36/imported = false
+tracks/36/enabled = true
+tracks/36/path = NodePath("Model/NM_Rig/Skeleton3D:RightHand")
+tracks/36/interp = 1
+tracks/36/loop_wrap = true
+tracks/36/keys = PackedFloat32Array(0, 1, 0.32243657, -0.62905526, 0.14619875, 0.69206226, 0.033333335, 1, 0.34358504, -0.63702095, 0.10611212, 0.6818311, 0.06666667, 1, 0.35829437, -0.63491875, 0.058928058, 0.6819316, 0.1, 1, 0.4054298, -0.64179796, -0.05361878, 0.6487272, 0.13333334, 1, 0.44299588, -0.6455008, -0.14542766, 0.60492504, 0.16666667, 1, 0.49210468, -0.64482653, -0.25340995, 0.52708185, 0.2, 1, 0.5122174, -0.6408551, -0.29630694, 0.48901856, 0.23333333, 1, 0.531572, -0.6353426, -0.33124816, 0.4517104)
+tracks/37/type = "rotation_3d"
+tracks/37/imported = false
+tracks/37/enabled = true
+tracks/37/path = NodePath("Model/NM_Rig/Skeleton3D:RightIndexProximal")
+tracks/37/interp = 1
+tracks/37/loop_wrap = true
+tracks/37/keys = PackedFloat32Array(0, 1, -0.26328012, 0.03868774, 0.0073542357, 0.96391535, 0.033333335, 1, -0.2602277, 0.038710825, 0.0072317426, 0.9647439, 0.06666667, 1, -0.25674617, 0.03873666, 0.0070920694, 0.96567625, 0.1, 1, -0.24840191, 0.038796425, 0.0067574796, 0.96785617, 0.13333334, 1, -0.24155614, 0.03884321, 0.006483154, 0.96958745, 0.16666667, 1, -0.23317869, 0.03889772, 0.006147667, 0.9716361, 0.2, 1, -0.22967249, 0.038919643, 0.006007327, 0.97247094, 0.23333333, 1, -0.22659315, 0.038938463, 0.0058841067, 0.97319305)
+tracks/38/type = "rotation_3d"
+tracks/38/imported = false
+tracks/38/enabled = true
+tracks/38/path = NodePath("Model/NM_Rig/Skeleton3D:RightIndexIntermediate")
+tracks/38/interp = 1
+tracks/38/loop_wrap = true
+tracks/38/keys = PackedFloat32Array(0, 1, -0.3118148, 0.031237839, 0.005560371, 0.949613, 0.033333335, 1, -0.3080308, 0.031259734, 0.0054359334, 0.9508472, 0.06666667, 1, -0.30371284, 0.031284083, 0.005294027, 0.95223516, 0.1, 1, -0.29335535, 0.031339724, 0.004954029, 0.9554769, 0.13333334, 1, -0.28484923, 0.031382535, 0.0046752137, 0.95804715, 0.16666667, 1, -0.27442968, 0.031431448, 0.0043341825, 0.96108353, 0.2, 1, -0.27006564, 0.031450793, 0.0041915085, 0.962319, 0.23333333, 1, -0.26623136, 0.031467237, 0.0040662335, 0.96338683)
+tracks/39/type = "rotation_3d"
+tracks/39/imported = false
+tracks/39/enabled = true
+tracks/39/path = NodePath("Model/NM_Rig/Skeleton3D:RightIndexDistal")
+tracks/39/interp = 1
+tracks/39/loop_wrap = true
+tracks/39/keys = PackedFloat32Array(0, 1, 0.49058464, -0.4048989, -0.5710136, 0.51896733, 0.033333335, 1, 0.4918021, -0.4062388, -0.5700612, 0.5178138, 0.06666667, 1, 0.49318606, -0.40776294, -0.568972, 0.51649576, 0.1, 1, 0.4964834, -0.41139805, -0.56634915, 0.513327, 0.13333334, 1, 0.49916798, -0.4143618, -0.5641843, 0.51071686, 0.16666667, 1, 0.5024282, -0.41796613, -0.5615194, 0.5075099, 0.2, 1, 0.50378454, -0.41946733, -0.56039876, 0.5061635, 0.23333333, 1, 0.50497186, -0.42078227, -0.5594121, 0.50497895)
+tracks/40/type = "rotation_3d"
+tracks/40/imported = false
+tracks/40/enabled = true
+tracks/40/path = NodePath("Model/NM_Rig/Skeleton3D:RightLittleProximal")
+tracks/40/interp = 1
+tracks/40/loop_wrap = true
+tracks/40/keys = PackedFloat32Array(0, 1, -0.27026847, 0.04596079, 0.008387473, 0.9616508, 0.033333335, 1, -0.26722318, 0.04598711, 0.00824195, 0.96250147, 0.06666667, 1, -0.2637497, 0.04601654, 0.0080760205, 0.9634591, 0.1, 1, -0.25542432, 0.046084534, 0.007678551, 0.9656996, 0.13333334, 1, -0.24859357, 0.046137646, 0.007352691, 0.96748054, 0.16666667, 1, -0.24023405, 0.04619939, 0.0069542043, 0.9695901, 0.2, 1, -0.23673518, 0.046224177, 0.0067875176, 0.9704504, 0.23333333, 1, -0.23366219, 0.04624543, 0.0066411677, 0.9711948)
+tracks/41/type = "rotation_3d"
+tracks/41/imported = false
+tracks/41/enabled = true
+tracks/41/path = NodePath("Model/NM_Rig/Skeleton3D:RightLittleIntermediate")
+tracks/41/interp = 1
+tracks/41/loop_wrap = true
+tracks/41/keys = PackedFloat32Array(0, 1, -0.3189901, 0.03919318, 0.0060882107, 0.9469277, 0.033333335, 1, -0.31521672, 0.03921711, 0.005932087, 0.94819045, 0.06666667, 1, -0.31091076, 0.039243627, 0.0057540634, 0.9496111, 0.1, 1, -0.30058134, 0.039303795, 0.0053276056, 0.95293117, 0.13333334, 1, -0.2920975, 0.039349608, 0.0049779676, 0.9555657, 0.16666667, 1, -0.2817045, 0.039401334, 0.004550404, 0.958681, 0.2, 1, -0.27735126, 0.03942158, 0.0043715597, 0.95994955, 0.23333333, 1, -0.27352637, 0.039438676, 0.0042145397, 0.9610464)
+tracks/42/type = "rotation_3d"
+tracks/42/imported = false
+tracks/42/enabled = true
+tracks/42/path = NodePath("Model/NM_Rig/Skeleton3D:RightLittleDistal")
+tracks/42/interp = 1
+tracks/42/loop_wrap = true
+tracks/42/keys = PackedFloat32Array(0, 1, 0.50784296, -0.40296105, -0.5682807, 0.5067297, 0.033333335, 1, 0.50903165, -0.40429455, -0.5673328, 0.5055357, 0.06666667, 1, 0.51038265, -0.40581137, -0.5662488, 0.5041716, 0.1, 1, 0.5136007, -0.40942907, -0.5636385, 0.50089294, 0.13333334, 1, 0.5162199, -0.41237867, -0.5614841, 0.4981932, 0.16666667, 1, 0.51939964, -0.41596577, -0.5588319, 0.49487734, 0.2, 1, 0.5207221, -0.4174598, -0.55771667, 0.49348554, 0.23333333, 1, 0.5218796, -0.4187684, -0.55673474, 0.4922613)
+tracks/43/type = "rotation_3d"
+tracks/43/imported = false
+tracks/43/enabled = true
+tracks/43/path = NodePath("Model/NM_Rig/Skeleton3D:RightMiddleProximal")
+tracks/43/interp = 1
+tracks/43/loop_wrap = true
+tracks/43/keys = PackedFloat32Array(0, 1, -0.25971147, 0.034992825, 0.0067874948, 0.9650282, 0.033333335, 1, -0.25665554, 0.035014134, 0.006676699, 0.96584547, 0.06666667, 1, -0.25317007, 0.035037987, 0.0065503623, 0.9667649, 0.1, 1, -0.24481653, 0.035093218, 0.006247714, 0.96891403, 0.13333334, 1, -0.23796335, 0.03513649, 0.005999568, 0.97061986, 0.16666667, 1, -0.22957712, 0.035186965, 0.00569609, 0.97263753, 0.2, 1, -0.22606733, 0.035207286, 0.0055691362, 0.9734594, 0.23333333, 1, -0.22298487, 0.035224732, 0.0054576676, 0.97417)
+tracks/44/type = "rotation_3d"
+tracks/44/imported = false
+tracks/44/enabled = true
+tracks/44/path = NodePath("Model/NM_Rig/Skeleton3D:RightMiddleIntermediate")
+tracks/44/interp = 1
+tracks/44/loop_wrap = true
+tracks/44/keys = PackedFloat32Array(0, 1, -0.31096658, 0.03024167, 0.005641702, 0.94992286, 0.033333335, 1, -0.30718136, 0.030263897, 0.0055212295, 0.9511537, 0.06666667, 1, -0.302862, 0.030288639, 0.00538384, 0.9525378, 0.1, 1, -0.29250127, 0.030345313, 0.005054642, 0.9557702, 0.13333334, 1, -0.28399256, 0.030389056, 0.0047846613, 0.95833296, 0.16666667, 1, -0.27357, 0.030439213, 0.0044544074, 0.96136, 0.2, 1, -0.26920468, 0.030459115, 0.0043162336, 0.9625916, 0.23333333, 1, -0.26536933, 0.030476062, 0.0041949055, 0.96365595)
+tracks/45/type = "rotation_3d"
+tracks/45/imported = false
+tracks/45/enabled = true
+tracks/45/path = NodePath("Model/NM_Rig/Skeleton3D:RightMiddleDistal")
+tracks/45/interp = 1
+tracks/45/loop_wrap = true
+tracks/45/keys = PackedFloat32Array(0, 1, 0.4852447, -0.40542185, -0.57175106, 0.52275383, 0.033333335, 1, 0.48647106, -0.4067635, -0.5707974, 0.5216128, 0.06666667, 1, 0.48786524, -0.40828958, -0.56970674, 0.5203091, 0.1, 1, 0.49118704, -0.41192937, -0.5670805, 0.51717424, 0.13333334, 1, 0.49389192, -0.41489697, -0.5649129, 0.5145918, 0.16666667, 1, 0.49717706, -0.41850597, -0.5622445, 0.5114186, 0.2, 1, 0.49854392, -0.4200091, -0.5611225, 0.51008624, 0.23333333, 1, 0.49974045, -0.42132574, -0.56013453, 0.508914)
+tracks/46/type = "rotation_3d"
+tracks/46/imported = false
+tracks/46/enabled = true
+tracks/46/path = NodePath("Model/NM_Rig/Skeleton3D:RightRingProximal")
+tracks/46/interp = 1
+tracks/46/loop_wrap = true
+tracks/46/keys = PackedFloat32Array(0, 1, -0.26232058, 0.03769295, 0.0072043957, 0.9642174, 0.033333335, 1, -0.25926718, 0.037715565, 0.007085056, 0.9650429, 0.06666667, 1, -0.2557846, 0.037740875, 0.0069489772, 0.9659718, 0.1, 1, -0.24743783, 0.037799448, 0.0066229976, 0.9681435, 0.13333334, 1, -0.24059002, 0.03784531, 0.006355729, 0.96986794, 0.16666667, 1, -0.23221019, 0.037898757, 0.00602887, 0.97190833, 0.2, 1, -0.22870302, 0.03792026, 0.005892138, 0.9727397, 0.23333333, 1, -0.22562282, 0.037938718, 0.005772085, 0.97345865)
+tracks/47/type = "rotation_3d"
+tracks/47/imported = false
+tracks/47/enabled = true
+tracks/47/path = NodePath("Model/NM_Rig/Skeleton3D:RightRingIntermediate")
+tracks/47/interp = 1
+tracks/47/loop_wrap = true
+tracks/47/keys = PackedFloat32Array(0, 1, -0.3127589, 0.03222309, 0.005768486, 0.9492683, 0.033333335, 1, -0.30897623, 0.032245807, 0.0056401235, 0.95050627, 0.06666667, 1, -0.3046598, 0.032271065, 0.0054937406, 0.95189846, 0.1, 1, -0.29430592, 0.032328814, 0.005143015, 0.9551505, 0.13333334, 1, -0.28580263, 0.03237326, 0.0048554004, 0.9577293, 0.16666667, 1, -0.2753865, 0.03242407, 0.004503602, 0.96077603, 0.2, 1, -0.27102384, 0.03244417, 0.0043564225, 0.9620158, 0.23333333, 1, -0.26719075, 0.032461263, 0.0042271907, 0.9630875)
+tracks/48/type = "rotation_3d"
+tracks/48/imported = false
+tracks/48/enabled = true
+tracks/48/path = NodePath("Model/NM_Rig/Skeleton3D:RightRingDistal")
+tracks/48/interp = 1
+tracks/48/loop_wrap = true
+tracks/48/keys = PackedFloat32Array(0, 1, 0.4905846, -0.4048989, -0.57101357, 0.5189674, 0.033333335, 1, 0.49180204, -0.4062388, -0.5700611, 0.5178138, 0.06666667, 1, 0.49318606, -0.40776294, -0.5689719, 0.5164959, 0.1, 1, 0.4964834, -0.41139805, -0.56634897, 0.5133271, 0.13333334, 1, 0.49916798, -0.4143618, -0.5641842, 0.5107169, 0.16666667, 1, 0.5024282, -0.4179662, -0.56151915, 0.50750995, 0.2, 1, 0.50378454, -0.41946736, -0.5603986, 0.50616354, 0.23333333, 1, 0.5049719, -0.42078233, -0.55941194, 0.5049791)
+tracks/49/type = "rotation_3d"
+tracks/49/imported = false
+tracks/49/enabled = true
+tracks/49/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbMetacarpal")
+tracks/49/interp = 1
+tracks/49/loop_wrap = true
+tracks/49/keys = PackedFloat32Array(0, 1, -0.24651018, 0.12153569, 0.36181504, 0.8908152, 0.033333335, 1, -0.24604194, 0.121733785, 0.36150172, 0.89104486, 0.06666667, 1, -0.24550821, 0.12195945, 0.36114448, 0.8913059, 0.1, 1, -0.2442306, 0.1224992, 0.36028892, 0.89192903, 0.13333334, 1, -0.24318394, 0.12294084, 0.35958755, 0.89243704, 0.16666667, 1, -0.24190499, 0.12347991, 0.35873002, 0.89305514, 0.2, 1, -0.24137026, 0.12370508, 0.35837126, 0.8933127, 0.23333333, 1, -0.24090092, 0.12390262, 0.35805634, 0.89353824)
+tracks/50/type = "rotation_3d"
+tracks/50/imported = false
+tracks/50/enabled = true
+tracks/50/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbProximal")
+tracks/50/interp = 1
+tracks/50/loop_wrap = true
+tracks/50/keys = PackedFloat32Array(0, 1, -0.08245178, -0.02223707, -0.04197892, 0.99546224, 0.033333335, 1, -0.081899986, -0.022260334, -0.041966587, 0.9955078, 0.06666667, 1, -0.08127117, -0.022286838, -0.041952524, 0.9955593, 0.1, 1, -0.07976636, -0.022350222, -0.04191879, 0.99568105, 0.13333334, 1, -0.07853414, -0.022402076, -0.041891098, 0.9957788, 0.16666667, 1, -0.07702901, -0.022465367, -0.041857198, 0.9958965, 0.2, 1, -0.07639995, -0.022491802, -0.041842997, 0.9959449, 0.23333333, 1, -0.07584789, -0.022514991, -0.041830525, 0.9959871)
+tracks/51/type = "rotation_3d"
+tracks/51/imported = false
+tracks/51/enabled = true
+tracks/51/path = NodePath("Model/NM_Rig/Skeleton3D:RightThumbDistal")
+tracks/51/interp = 1
+tracks/51/loop_wrap = true
+tracks/51/keys = PackedFloat32Array(0, 1, 0.45224392, -0.5524071, -0.65368557, 0.2510322, 0.033333335, 1, 0.45235375, -0.5526931, -0.65344375, 0.2508343, 0.06666667, 1, 0.45247877, -0.55301887, -0.6531681, 0.25060868, 0.1, 1, 0.45277745, -0.55379784, -0.6525077, 0.25006858, 0.13333334, 1, 0.45302153, -0.5544351, -0.65196633, 0.24962607, 0.16666667, 1, 0.45331907, -0.5552126, -0.65130436, 0.24908535, 0.2, 1, 0.45344323, -0.5555374, -0.6510274, 0.24885927, 0.23333333, 1, 0.45355207, -0.5558222, -0.6507842, 0.2486608)
+
+[sub_resource type="Animation" id="Animation_38skm"]
 resource_name = "Neuromancer_Sprint_B"
 length = 0.53333336
 loop_mode = 1
@@ -31264,7 +31998,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_bed7s"]
+[sub_resource type="Animation" id="Animation_i38jm"]
 resource_name = "Neuromancer_Sprint_BL"
 length = 0.53333336
 loop_mode = 1
@@ -31640,7 +32374,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_38skm"]
+[sub_resource type="Animation" id="Animation_mckt6"]
 resource_name = "Neuromancer_Sprint_BR"
 length = 0.53333336
 loop_mode = 1
@@ -32016,7 +32750,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45613113, -0.5626066, -0.6449281, 0.24389769)
 
-[sub_resource type="Animation" id="Animation_i38jm"]
+[sub_resource type="Animation" id="Animation_2t1yr"]
 resource_name = "Neuromancer_Sprint_F"
 length = 0.5
 loop_mode = 1
@@ -32420,7 +33154,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_mckt6"]
+[sub_resource type="Animation" id="Animation_dpk8a"]
 resource_name = "Neuromancer_Sprint_FL"
 length = 0.36666667
 loop_mode = 1
@@ -32796,7 +33530,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389769)
 
-[sub_resource type="Animation" id="Animation_2t1yr"]
+[sub_resource type="Animation" id="Animation_i8j5b"]
 resource_name = "Neuromancer_Sprint_FR"
 length = 0.36666667
 loop_mode = 1
@@ -33172,7 +33906,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_dpk8a"]
+[sub_resource type="Animation" id="Animation_sfwwx"]
 resource_name = "Neuromancer_Sprint_L"
 length = 0.43333334
 loop_mode = 1
@@ -33548,7 +34282,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_i8j5b"]
+[sub_resource type="Animation" id="Animation_h0tgb"]
 resource_name = "Neuromancer_Sprint_R"
 length = 0.43333334
 loop_mode = 1
@@ -33924,7 +34658,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_sfwwx"]
+[sub_resource type="Animation" id="Animation_dq56j"]
 resource_name = "Neuromancer_Sprint_Slide"
 length = 1.2
 loop_mode = 1
@@ -34314,7 +35048,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_h0tgb"]
+[sub_resource type="Animation" id="Animation_5rvnr"]
 resource_name = "Neuromancer_Stagger"
 length = 1.5
 tracks/0/type = "position_3d"
@@ -34717,7 +35451,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_dq56j"]
+[sub_resource type="Animation" id="Animation_qwv3y"]
 resource_name = "Neuromancer_Stand_To_Crouch"
 length = 0.5
 tracks/0/type = "position_3d"
@@ -35092,7 +35826,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4567681, -0.5642931, -0.64345294, 0.24270266, 0.033333335, 1, 0.45669052, -0.56408745, -0.64363325, 0.2428486, 0.06666667, 1, 0.4564113, -0.56334776, -0.6442807, 0.24337302, 0.1, 1, 0.4558957, -0.5619843, -0.6454704, 0.24433751, 0.13333334, 1, 0.45512047, -0.5599395, -0.64724505, 0.24577847, 0.16666667, 1, 0.4540654, -0.55716693, -0.6496333, 0.24772224, 0.2, 1, 0.45271134, -0.55362535, -0.65265405, 0.25018826, 0.23333333, 1, 0.45224392, -0.5524071, -0.65368557, 0.25103214, 0.5, 1, 0.4522439, -0.5524071, -0.65368557, 0.25103217)
 
-[sub_resource type="Animation" id="Animation_5rvnr"]
+[sub_resource type="Animation" id="Animation_dhw3d"]
 resource_name = "Neuromancer_Start"
 length = 0.5
 tracks/0/type = "position_3d"
@@ -35467,7 +36201,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4567681, -0.5642931, -0.64345294, 0.24270266, 0.36666667, 1, 0.4563926, -0.5632982, -0.644324, 0.24340807, 0.46666667, 1, 0.45614353, -0.56263936, -0.6448995, 0.24387448, 0.5, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_qwv3y"]
+[sub_resource type="Animation" id="Animation_o1jv7"]
 resource_name = "Neuromancer_Stop"
 length = 0.76666665
 tracks/0/type = "position_3d"
@@ -35856,7 +36590,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_dhw3d"]
+[sub_resource type="Animation" id="Animation_lm46g"]
 resource_name = "Neuromancer_Stop_Hard"
 length = 0.9
 tracks/0/type = "position_3d"
@@ -36245,7 +36979,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_o1jv7"]
+[sub_resource type="Animation" id="Animation_oyy0y"]
 resource_name = "Neuromancer_Tablet_Close"
 length = 0.6333333
 tracks/0/type = "position_3d"
@@ -36634,7 +37368,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_lm46g"]
+[sub_resource type="Animation" id="Animation_ltq6u"]
 resource_name = "Neuromancer_Tablet_Idle"
 length = 3.6
 loop_mode = 1
@@ -37010,7 +37744,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45676804, -0.5642931, -0.64345294, 0.24270266)
 
-[sub_resource type="Animation" id="Animation_oyy0y"]
+[sub_resource type="Animation" id="Animation_3rgb7"]
 resource_name = "Neuromancer_Tablet_Open"
 length = 0.7
 tracks/0/type = "position_3d"
@@ -37399,7 +38133,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_ltq6u"]
+[sub_resource type="Animation" id="Animation_i6ert"]
 resource_name = "Neuromancer_Tablet_Run"
 length = 0.53333336
 loop_mode = 1
@@ -37775,7 +38509,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45613113, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_3rgb7"]
+[sub_resource type="Animation" id="Animation_hauw3"]
 resource_name = "Neuromancer_Tablet_Walk"
 length = 0.8
 loop_mode = 1
@@ -38151,7 +38885,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_i6ert"]
+[sub_resource type="Animation" id="Animation_er8mn"]
 resource_name = "Neuromancer_Tendril_Fire"
 length = 2.0
 loop_mode = 1
@@ -38527,7 +39261,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.461139, -0.57598954, -0.6330043, 0.23429164)
 
-[sub_resource type="Animation" id="Animation_hauw3"]
+[sub_resource type="Animation" id="Animation_4sqqi"]
 resource_name = "Neuromancer_Tendril_Idle"
 length = 3.2
 loop_mode = 1
@@ -38903,7 +39637,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4586602, -0.56932926, -0.6390012, 0.23910779)
 
-[sub_resource type="Animation" id="Animation_er8mn"]
+[sub_resource type="Animation" id="Animation_8aonj"]
 resource_name = "Neuromancer_Tendril_React"
 length = 0.6333333
 tracks/0/type = "position_3d"
@@ -39306,7 +40040,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_4sqqi"]
+[sub_resource type="Animation" id="Animation_87q6i"]
 resource_name = "Neuromancer_Tendril_Retract"
 length = 0.76666665
 tracks/0/type = "position_3d"
@@ -39709,7 +40443,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_8aonj"]
+[sub_resource type="Animation" id="Animation_rv75t"]
 resource_name = "Neuromancer_Thruster_Burst"
 length = 0.7
 tracks/0/type = "position_3d"
@@ -40098,7 +40832,7 @@ tracks/53/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_87q6i"]
+[sub_resource type="Animation" id="Animation_k2qrm"]
 resource_name = "Neuromancer_Turn_L"
 length = 0.8333333
 tracks/0/type = "position_3d"
@@ -40473,7 +41207,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4567681, -0.5642931, -0.64345294, 0.24270266)
 
-[sub_resource type="Animation" id="Animation_rv75t"]
+[sub_resource type="Animation" id="Animation_pore3"]
 resource_name = "Neuromancer_Turn_R"
 length = 0.8333333
 tracks/0/type = "position_3d"
@@ -40848,7 +41582,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4567681, -0.5642931, -0.64345294, 0.24270266)
 
-[sub_resource type="Animation" id="Animation_k2qrm"]
+[sub_resource type="Animation" id="Animation_hdtlg"]
 resource_name = "Neuromancer_Vault"
 length = 0.8333333
 tracks/0/type = "position_3d"
@@ -41265,7 +41999,7 @@ tracks/55/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_pore3"]
+[sub_resource type="Animation" id="Animation_loh2s"]
 resource_name = "Neuromancer_Walk_B"
 length = 0.56666666
 loop_mode = 1
@@ -41669,7 +42403,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_hdtlg"]
+[sub_resource type="Animation" id="Animation_8f3i5"]
 resource_name = "Neuromancer_Walk_BL"
 length = 0.56666666
 loop_mode = 1
@@ -42045,7 +42779,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_loh2s"]
+[sub_resource type="Animation" id="Animation_er42r"]
 resource_name = "Neuromancer_Walk_BR"
 length = 0.56666666
 loop_mode = 1
@@ -42421,7 +43155,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.45613113, -0.5626066, -0.6449281, 0.24389766)
 
-[sub_resource type="Animation" id="Animation_8f3i5"]
+[sub_resource type="Animation" id="Animation_3bn5a"]
 resource_name = "Neuromancer_Walk_F"
 length = 0.6
 loop_mode = 1
@@ -42825,7 +43559,7 @@ tracks/54/keys = {
 }]
 }
 
-[sub_resource type="Animation" id="Animation_er42r"]
+[sub_resource type="Animation" id="Animation_be58i"]
 resource_name = "Neuromancer_Walk_FL"
 length = 0.36666667
 loop_mode = 1
@@ -43201,7 +43935,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_3bn5a"]
+[sub_resource type="Animation" id="Animation_utcll"]
 resource_name = "Neuromancer_Walk_FR"
 length = 0.36666667
 loop_mode = 1
@@ -43577,7 +44311,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_be58i"]
+[sub_resource type="Animation" id="Animation_lea2i"]
 resource_name = "Neuromancer_Walk_L"
 length = 0.46666667
 loop_mode = 1
@@ -43953,7 +44687,7 @@ tracks/52/interp = 1
 tracks/52/loop_wrap = true
 tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.24389765)
 
-[sub_resource type="Animation" id="Animation_utcll"]
+[sub_resource type="Animation" id="Animation_xs2pf"]
 resource_name = "Neuromancer_Walk_R"
 length = 0.46666667
 loop_mode = 1
@@ -44331,119 +45065,121 @@ tracks/52/keys = PackedFloat32Array(0, 1, 0.4561312, -0.5626066, -0.6449281, 0.2
 
 [resource]
 _data = {
-&"Neuromancer_Airborne": SubResource("Animation_3ji6a"),
-&"Neuromancer_Climb_Up": SubResource("Animation_ojna1"),
-&"Neuromancer_Cloak_Activate": SubResource("Animation_2f45p"),
-&"Neuromancer_Cloak_Break": SubResource("Animation_0nqeu"),
-&"Neuromancer_Cloak_Move": SubResource("Animation_rdvrm"),
-&"Neuromancer_Cloak_Stun": SubResource("Animation_bahmr"),
-&"Neuromancer_Crouch_B": SubResource("Animation_eyinr"),
-&"Neuromancer_Crouch_BL": SubResource("Animation_gq6g6"),
-&"Neuromancer_Crouch_BR": SubResource("Animation_wd35n"),
-&"Neuromancer_Crouch_Dagger_B": SubResource("Animation_0sikg"),
-&"Neuromancer_Crouch_Dagger_F": SubResource("Animation_q8he7"),
-&"Neuromancer_Crouch_Dagger_Idle": SubResource("Animation_guih7"),
-&"Neuromancer_Crouch_Dagger_L": SubResource("Animation_bdb0s"),
-&"Neuromancer_Crouch_Dagger_R": SubResource("Animation_vlj7r"),
-&"Neuromancer_Crouch_F": SubResource("Animation_7tjlu"),
-&"Neuromancer_Crouch_FL": SubResource("Animation_irg5a"),
-&"Neuromancer_Crouch_FR": SubResource("Animation_jb8wp"),
-&"Neuromancer_Crouch_Idle": SubResource("Animation_rjj56"),
-&"Neuromancer_Crouch_L": SubResource("Animation_08est"),
-&"Neuromancer_Crouch_R": SubResource("Animation_y15g3"),
-&"Neuromancer_Crouch_To_Stand": SubResource("Animation_u5agn"),
-&"Neuromancer_Crouch_Turn_L": SubResource("Animation_oleab"),
-&"Neuromancer_Crouch_Turn_R": SubResource("Animation_i7w5s"),
-&"Neuromancer_Dagger_Backhand": SubResource("Animation_x0l8r"),
-&"Neuromancer_Dagger_Backstab": SubResource("Animation_7h72x"),
-&"Neuromancer_Dagger_Block": SubResource("Animation_7lylx"),
-&"Neuromancer_Dagger_Block_Impact": SubResource("Animation_4oefd"),
-&"Neuromancer_Dagger_Draw": SubResource("Animation_ygnhu"),
-&"Neuromancer_Dagger_Idle": SubResource("Animation_frvyb"),
-&"Neuromancer_Dagger_Jog_B": SubResource("Animation_j0of3"),
-&"Neuromancer_Dagger_Jog_F": SubResource("Animation_s5ghx"),
-&"Neuromancer_Dagger_Jog_L": SubResource("Animation_hxnvv"),
-&"Neuromancer_Dagger_Jog_R": SubResource("Animation_eiqhi"),
-&"Neuromancer_Dagger_Slash": SubResource("Animation_emo80"),
-&"Neuromancer_Dagger_Stab": SubResource("Animation_6s1u3"),
-&"Neuromancer_Dagger_Stow_Forearm": SubResource("Animation_6l5jp"),
-&"Neuromancer_Dagger_Stow_Hip": SubResource("Animation_4k53h"),
-&"Neuromancer_Dagger_Walk_B": SubResource("Animation_3og0n"),
-&"Neuromancer_Dagger_Walk_F": SubResource("Animation_lmyqy"),
-&"Neuromancer_Dagger_Walk_L": SubResource("Animation_avr4r"),
-&"Neuromancer_Dagger_Walk_R": SubResource("Animation_f62uf"),
-&"Neuromancer_Death_Back": SubResource("Animation_bphuy"),
-&"Neuromancer_Death_Front": SubResource("Animation_bdk22"),
-&"Neuromancer_Deck_Deploy": SubResource("Animation_p2kmv"),
-&"Neuromancer_Deck_Flinch": SubResource("Animation_mxr3p"),
-&"Neuromancer_Deck_Stow": SubResource("Animation_pxx5r"),
-&"Neuromancer_Deck_Work": SubResource("Animation_ycdo2"),
-&"Neuromancer_Freefall_Dive": SubResource("Animation_bqt7r"),
-&"Neuromancer_Freefall_Spread": SubResource("Animation_228h1"),
-&"Neuromancer_Get_Up": SubResource("Animation_xsjrd"),
-&"Neuromancer_Hit_Back": SubResource("Animation_vr1f6"),
-&"Neuromancer_Hit_Front": SubResource("Animation_latqk"),
-&"Neuromancer_Idle": SubResource("Animation_d3pga"),
-&"Neuromancer_Jog_B": SubResource("Animation_xnb8j"),
-&"Neuromancer_Jog_BL": SubResource("Animation_7ey8i"),
-&"Neuromancer_Jog_BR": SubResource("Animation_s3ouo"),
-&"Neuromancer_Jog_F": SubResource("Animation_owblq"),
-&"Neuromancer_Jog_FL": SubResource("Animation_hwp6y"),
-&"Neuromancer_Jog_FR": SubResource("Animation_pst5p"),
-&"Neuromancer_Jog_L": SubResource("Animation_pi3ib"),
-&"Neuromancer_Jog_R": SubResource("Animation_h5fg5"),
-&"Neuromancer_Jump_Start": SubResource("Animation_d6iry"),
-&"Neuromancer_Knockdown": SubResource("Animation_1ag36"),
-&"Neuromancer_Land_Hard": SubResource("Animation_1nnxf"),
-&"Neuromancer_Land_Soft": SubResource("Animation_xjmjg"),
-&"Neuromancer_Ledge_Hang_Idle": SubResource("Animation_t4y7p"),
-&"Neuromancer_Mantle": SubResource("Animation_8py0s"),
-&"Neuromancer_Run_B": SubResource("Animation_2igia"),
-&"Neuromancer_Run_BL": SubResource("Animation_7r4bu"),
-&"Neuromancer_Run_BR": SubResource("Animation_ntqe2"),
-&"Neuromancer_Run_F": SubResource("Animation_q8sic"),
-&"Neuromancer_Run_FL": SubResource("Animation_lctjc"),
-&"Neuromancer_Run_FR": SubResource("Animation_ugm47"),
-&"Neuromancer_Run_L": SubResource("Animation_70dho"),
-&"Neuromancer_Run_R": SubResource("Animation_0o250"),
-&"Neuromancer_Sight_Activate": SubResource("Animation_h1ppt"),
-&"Neuromancer_Sight_Cast": SubResource("Animation_sm5rl"),
-&"Neuromancer_Sight_Lower": SubResource("Animation_pjem1"),
-&"Neuromancer_Sight_Release": SubResource("Animation_j5h40"),
-&"Neuromancer_Sight_Scan": SubResource("Animation_kxqbt"),
-&"Neuromancer_Sprint_B": SubResource("Animation_h5vq5"),
-&"Neuromancer_Sprint_BL": SubResource("Animation_bed7s"),
-&"Neuromancer_Sprint_BR": SubResource("Animation_38skm"),
-&"Neuromancer_Sprint_F": SubResource("Animation_i38jm"),
-&"Neuromancer_Sprint_FL": SubResource("Animation_mckt6"),
-&"Neuromancer_Sprint_FR": SubResource("Animation_2t1yr"),
-&"Neuromancer_Sprint_L": SubResource("Animation_dpk8a"),
-&"Neuromancer_Sprint_R": SubResource("Animation_i8j5b"),
-&"Neuromancer_Sprint_Slide": SubResource("Animation_sfwwx"),
-&"Neuromancer_Stagger": SubResource("Animation_h0tgb"),
-&"Neuromancer_Stand_To_Crouch": SubResource("Animation_dq56j"),
-&"Neuromancer_Start": SubResource("Animation_5rvnr"),
-&"Neuromancer_Stop": SubResource("Animation_qwv3y"),
-&"Neuromancer_Stop_Hard": SubResource("Animation_dhw3d"),
-&"Neuromancer_Tablet_Close": SubResource("Animation_o1jv7"),
-&"Neuromancer_Tablet_Idle": SubResource("Animation_lm46g"),
-&"Neuromancer_Tablet_Open": SubResource("Animation_oyy0y"),
-&"Neuromancer_Tablet_Run": SubResource("Animation_ltq6u"),
-&"Neuromancer_Tablet_Walk": SubResource("Animation_3rgb7"),
-&"Neuromancer_Tendril_Fire": SubResource("Animation_i6ert"),
-&"Neuromancer_Tendril_Idle": SubResource("Animation_hauw3"),
-&"Neuromancer_Tendril_React": SubResource("Animation_er8mn"),
-&"Neuromancer_Tendril_Retract": SubResource("Animation_4sqqi"),
-&"Neuromancer_Thruster_Burst": SubResource("Animation_8aonj"),
-&"Neuromancer_Turn_L": SubResource("Animation_87q6i"),
-&"Neuromancer_Turn_R": SubResource("Animation_rv75t"),
-&"Neuromancer_Vault": SubResource("Animation_k2qrm"),
-&"Neuromancer_Walk_B": SubResource("Animation_pore3"),
-&"Neuromancer_Walk_BL": SubResource("Animation_hdtlg"),
-&"Neuromancer_Walk_BR": SubResource("Animation_loh2s"),
-&"Neuromancer_Walk_F": SubResource("Animation_8f3i5"),
-&"Neuromancer_Walk_FL": SubResource("Animation_er42r"),
-&"Neuromancer_Walk_FR": SubResource("Animation_3bn5a"),
-&"Neuromancer_Walk_L": SubResource("Animation_be58i"),
-&"Neuromancer_Walk_R": SubResource("Animation_utcll")
+&"Neuromancer_Air_Entry": SubResource("Animation_3ji6a"),
+&"Neuromancer_Airborne": SubResource("Animation_ojna1"),
+&"Neuromancer_Climb_Up": SubResource("Animation_2f45p"),
+&"Neuromancer_Cloak_Activate": SubResource("Animation_0nqeu"),
+&"Neuromancer_Cloak_Break": SubResource("Animation_rdvrm"),
+&"Neuromancer_Cloak_Move": SubResource("Animation_bahmr"),
+&"Neuromancer_Cloak_Stun": SubResource("Animation_eyinr"),
+&"Neuromancer_Crouch_B": SubResource("Animation_gq6g6"),
+&"Neuromancer_Crouch_BL": SubResource("Animation_wd35n"),
+&"Neuromancer_Crouch_BR": SubResource("Animation_0sikg"),
+&"Neuromancer_Crouch_Dagger_B": SubResource("Animation_q8he7"),
+&"Neuromancer_Crouch_Dagger_F": SubResource("Animation_guih7"),
+&"Neuromancer_Crouch_Dagger_Idle": SubResource("Animation_bdb0s"),
+&"Neuromancer_Crouch_Dagger_L": SubResource("Animation_vlj7r"),
+&"Neuromancer_Crouch_Dagger_R": SubResource("Animation_7tjlu"),
+&"Neuromancer_Crouch_F": SubResource("Animation_irg5a"),
+&"Neuromancer_Crouch_FL": SubResource("Animation_jb8wp"),
+&"Neuromancer_Crouch_FR": SubResource("Animation_rjj56"),
+&"Neuromancer_Crouch_Idle": SubResource("Animation_08est"),
+&"Neuromancer_Crouch_L": SubResource("Animation_y15g3"),
+&"Neuromancer_Crouch_R": SubResource("Animation_u5agn"),
+&"Neuromancer_Crouch_To_Stand": SubResource("Animation_oleab"),
+&"Neuromancer_Crouch_Turn_L": SubResource("Animation_i7w5s"),
+&"Neuromancer_Crouch_Turn_R": SubResource("Animation_x0l8r"),
+&"Neuromancer_Dagger_Backhand": SubResource("Animation_7h72x"),
+&"Neuromancer_Dagger_Backstab": SubResource("Animation_7lylx"),
+&"Neuromancer_Dagger_Block": SubResource("Animation_4oefd"),
+&"Neuromancer_Dagger_Block_Impact": SubResource("Animation_ygnhu"),
+&"Neuromancer_Dagger_Draw": SubResource("Animation_frvyb"),
+&"Neuromancer_Dagger_Idle": SubResource("Animation_j0of3"),
+&"Neuromancer_Dagger_Jog_B": SubResource("Animation_s5ghx"),
+&"Neuromancer_Dagger_Jog_F": SubResource("Animation_hxnvv"),
+&"Neuromancer_Dagger_Jog_L": SubResource("Animation_eiqhi"),
+&"Neuromancer_Dagger_Jog_R": SubResource("Animation_emo80"),
+&"Neuromancer_Dagger_Slash": SubResource("Animation_6s1u3"),
+&"Neuromancer_Dagger_Stab": SubResource("Animation_6l5jp"),
+&"Neuromancer_Dagger_Stow_Forearm": SubResource("Animation_4k53h"),
+&"Neuromancer_Dagger_Stow_Hip": SubResource("Animation_3og0n"),
+&"Neuromancer_Dagger_Walk_B": SubResource("Animation_lmyqy"),
+&"Neuromancer_Dagger_Walk_F": SubResource("Animation_avr4r"),
+&"Neuromancer_Dagger_Walk_L": SubResource("Animation_f62uf"),
+&"Neuromancer_Dagger_Walk_R": SubResource("Animation_bphuy"),
+&"Neuromancer_Death_Back": SubResource("Animation_bdk22"),
+&"Neuromancer_Death_Front": SubResource("Animation_p2kmv"),
+&"Neuromancer_Deck_Deploy": SubResource("Animation_mxr3p"),
+&"Neuromancer_Deck_Flinch": SubResource("Animation_pxx5r"),
+&"Neuromancer_Deck_Stow": SubResource("Animation_ycdo2"),
+&"Neuromancer_Deck_Work": SubResource("Animation_bqt7r"),
+&"Neuromancer_Freefall_Dive": SubResource("Animation_228h1"),
+&"Neuromancer_Freefall_Spread": SubResource("Animation_xsjrd"),
+&"Neuromancer_Get_Up": SubResource("Animation_vr1f6"),
+&"Neuromancer_Hit_Back": SubResource("Animation_latqk"),
+&"Neuromancer_Hit_Front": SubResource("Animation_d3pga"),
+&"Neuromancer_Idle": SubResource("Animation_xnb8j"),
+&"Neuromancer_Jog_B": SubResource("Animation_7ey8i"),
+&"Neuromancer_Jog_BL": SubResource("Animation_s3ouo"),
+&"Neuromancer_Jog_BR": SubResource("Animation_owblq"),
+&"Neuromancer_Jog_F": SubResource("Animation_hwp6y"),
+&"Neuromancer_Jog_FL": SubResource("Animation_pst5p"),
+&"Neuromancer_Jog_FR": SubResource("Animation_pi3ib"),
+&"Neuromancer_Jog_L": SubResource("Animation_h5fg5"),
+&"Neuromancer_Jog_R": SubResource("Animation_d6iry"),
+&"Neuromancer_Jump_Start": SubResource("Animation_1ag36"),
+&"Neuromancer_Knockdown": SubResource("Animation_1nnxf"),
+&"Neuromancer_Land_Hard": SubResource("Animation_xjmjg"),
+&"Neuromancer_Land_Soft": SubResource("Animation_t4y7p"),
+&"Neuromancer_Ledge_Hang_Idle": SubResource("Animation_8py0s"),
+&"Neuromancer_Mantle": SubResource("Animation_2igia"),
+&"Neuromancer_Run_B": SubResource("Animation_7r4bu"),
+&"Neuromancer_Run_BL": SubResource("Animation_ntqe2"),
+&"Neuromancer_Run_BR": SubResource("Animation_q8sic"),
+&"Neuromancer_Run_F": SubResource("Animation_lctjc"),
+&"Neuromancer_Run_FL": SubResource("Animation_ugm47"),
+&"Neuromancer_Run_FR": SubResource("Animation_70dho"),
+&"Neuromancer_Run_L": SubResource("Animation_0o250"),
+&"Neuromancer_Run_R": SubResource("Animation_h1ppt"),
+&"Neuromancer_Sight_Activate": SubResource("Animation_sm5rl"),
+&"Neuromancer_Sight_Cast": SubResource("Animation_pjem1"),
+&"Neuromancer_Sight_Lower": SubResource("Animation_j5h40"),
+&"Neuromancer_Sight_Release": SubResource("Animation_kxqbt"),
+&"Neuromancer_Sight_Scan": SubResource("Animation_h5vq5"),
+&"Neuromancer_Slide_Entry": SubResource("Animation_bed7s"),
+&"Neuromancer_Sprint_B": SubResource("Animation_38skm"),
+&"Neuromancer_Sprint_BL": SubResource("Animation_i38jm"),
+&"Neuromancer_Sprint_BR": SubResource("Animation_mckt6"),
+&"Neuromancer_Sprint_F": SubResource("Animation_2t1yr"),
+&"Neuromancer_Sprint_FL": SubResource("Animation_dpk8a"),
+&"Neuromancer_Sprint_FR": SubResource("Animation_i8j5b"),
+&"Neuromancer_Sprint_L": SubResource("Animation_sfwwx"),
+&"Neuromancer_Sprint_R": SubResource("Animation_h0tgb"),
+&"Neuromancer_Sprint_Slide": SubResource("Animation_dq56j"),
+&"Neuromancer_Stagger": SubResource("Animation_5rvnr"),
+&"Neuromancer_Stand_To_Crouch": SubResource("Animation_qwv3y"),
+&"Neuromancer_Start": SubResource("Animation_dhw3d"),
+&"Neuromancer_Stop": SubResource("Animation_o1jv7"),
+&"Neuromancer_Stop_Hard": SubResource("Animation_lm46g"),
+&"Neuromancer_Tablet_Close": SubResource("Animation_oyy0y"),
+&"Neuromancer_Tablet_Idle": SubResource("Animation_ltq6u"),
+&"Neuromancer_Tablet_Open": SubResource("Animation_3rgb7"),
+&"Neuromancer_Tablet_Run": SubResource("Animation_i6ert"),
+&"Neuromancer_Tablet_Walk": SubResource("Animation_hauw3"),
+&"Neuromancer_Tendril_Fire": SubResource("Animation_er8mn"),
+&"Neuromancer_Tendril_Idle": SubResource("Animation_4sqqi"),
+&"Neuromancer_Tendril_React": SubResource("Animation_8aonj"),
+&"Neuromancer_Tendril_Retract": SubResource("Animation_87q6i"),
+&"Neuromancer_Thruster_Burst": SubResource("Animation_rv75t"),
+&"Neuromancer_Turn_L": SubResource("Animation_k2qrm"),
+&"Neuromancer_Turn_R": SubResource("Animation_pore3"),
+&"Neuromancer_Vault": SubResource("Animation_hdtlg"),
+&"Neuromancer_Walk_B": SubResource("Animation_loh2s"),
+&"Neuromancer_Walk_BL": SubResource("Animation_8f3i5"),
+&"Neuromancer_Walk_BR": SubResource("Animation_er42r"),
+&"Neuromancer_Walk_F": SubResource("Animation_3bn5a"),
+&"Neuromancer_Walk_FL": SubResource("Animation_be58i"),
+&"Neuromancer_Walk_FR": SubResource("Animation_utcll"),
+&"Neuromancer_Walk_L": SubResource("Animation_lea2i"),
+&"Neuromancer_Walk_R": SubResource("Animation_xs2pf")
 }

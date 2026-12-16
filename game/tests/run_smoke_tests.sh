@@ -73,6 +73,12 @@ step shipping gate res://tests/shipping_test.tscn
 step audio gate res://tests/audio_test.tscn
 step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+# The seams: every animation transition in the four graphs is stepped through and each joint's travel
+# per frame compared with the recorded baseline (tests/data/transition_baseline.json). A pop is a
+# discontinuity in that series, not a fast move; the gate fails on a regression against the table
+# published in docs/animation-seams.md.
+step transitions gate res://tests/transition_smoothness.tscn
+
 # The VFX library: every shader and scene loads and plays clean, the per-effect particle budget holds,
 # and the frame staging is exactly what docs/vfx-references/frame-studies.md promises (a two-frame
 # muzzle flash stays two frames, the blast's shockwave outlives its fireball, wet sparks die sooner).
@@ -82,6 +88,13 @@ step vfx_timing gate res://tests/vfx_timing_test.tscn
 # scales, and the facility map against the level it draws (rooms, marker, gates, checkpointed fog).
 step hud_layout gate res://tests/hud_layout_test.tscn
 step facility_map gate res://tests/facility_map_test.tscn
+
+# The rendered half of the same contract: every effect played in a dark room, a lit room and a night
+# exterior, every frame of it measured for white clipping, peak, shadow lift and duration. Needs a
+# renderer, so it brings up Xvfb itself and skips (green) on a machine without a display.
+echo "== vfx frame"
+tests/run_vfx_frame_smoke.sh | tee "$LOG_DIR/vfx_frame.log"
+[ "${PIPESTATUS[0]}" -eq 0 ] || status=1
 
 # The locomotion gate: every gait of every character, measured off the exported .glb - stride
 # against the speed the controller plays it at, foot contact time, how far a planted sole corner

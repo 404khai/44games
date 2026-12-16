@@ -94,6 +94,9 @@ var tablet_out := false
 var sight_on := false
 var cloaked := false
 var dagger_drawn := false
+var _airborne := false
+## The procedural settle layer: cloth trailing, weapon lag and the landing dip.
+var _settle: SecondaryMotion
 var _crouch_dagger_ready := false
 ## Held guard: the blade is up and waiting, which is a state rather than a swing.
 var blocking := false
@@ -148,6 +151,7 @@ func _ready() -> void:
 		for child in model_root.find_children("*", "Skeleton3D", true, false):
 			skeleton = child as Skeleton3D
 			break
+	_settle = SecondaryMotion.attach_to(self)
 	_measure_left_axis()
 	_crouch_dagger_ready = _tree.get(&"parameters/crouch_dagger/move/blend_position") != null
 	_tree.active = true
@@ -208,8 +212,16 @@ func _physics_process(_delta: float) -> void:
 			return
 		if not c.is_on_floor():
 			_set_param(AIR_BLEND_PATH, clampf(c.velocity.y / maxf(c.jump_velocity, 0.1), 0.0, 1.0))
+			# the authored handover, once per airtime (see the catalogue note on Air_Entry)
+			if not _airborne and c.get_horizontal_speed() > 1.2 and _state_exists(&"air_entry"):
+				# a state handover: the entry advances itself into `air` (ADVANCE_MODE_AUTO)
+				_airborne = true
+				_playback.travel(&"air_entry")
+				return
+			_airborne = true
 			_travel(&"air")
 			return
+		_airborne = false
 		_update_direction(c)
 	elif _busy != &"":
 		return
@@ -392,6 +404,8 @@ func _base_state() -> StringName:
 		return &"hang"
 	if controller and not controller.is_on_floor():
 		return &"air"
+	if controller and controller.is_sliding:
+		return &"slide"
 	if decked:
 		return &"deck"
 	if tablet_out:
@@ -422,10 +436,13 @@ func _on_locomotion_state(state: StringName) -> void:
 		&"mantle":
 			play(&"mantle")
 		&"slide":
-			play(&"slide")
+			# the entry clip hands over to the slide loop on its own last frame
+			_playback.travel(String(&"slide_entry" if _state_exists(&"slide_entry") else &"slide"))
 
 
 func _on_landed(fall_speed: float) -> void:
+	if _settle != null:
+		_settle.land(fall_speed)
 	if _busy != &"":
 		return
 	if fall_speed > 12.0:

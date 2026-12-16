@@ -201,6 +201,7 @@ size = Vector2(0.16, 0.16)
 [node name="muzzle_flash_pistol" type="Node3D" unique_id=884188428]
 script = ExtResource("1_8v3mb")
 light_energy = 10.0
+light_frames = 2.0
 core_collapse = 0.42
 duration = 0.8166666666666667
 
