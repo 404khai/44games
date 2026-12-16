@@ -28,6 +28,8 @@ const PLATE_MESH_HINTS := {
 }
 
 var health: HealthComponent
+## Hard-shell runner (a WARDEN): rounds spark off its plate. Unarmoured bodies bleed instead.
+@export var armoured := true
 var skeleton: Skeleton3D
 var hitboxes: Array[Hitbox] = []
 var model: Node3D
@@ -62,6 +64,9 @@ func build(target_model: Node3D, target_health: HealthComponent, height_scale :=
 		box.size = size * height_scale
 		var zone := Hitbox.new()
 		zone.name = "Zone_%s" % bone
+		# What a round or a blade struck: hard-shell runners spark off their plate, everything else
+		# bleeds. VfxBridge.surface_for() reads this.
+		zone.set_meta(&"vfx_surface", VFX.Surface.ARMOR if armoured else VFX.Surface.FLESH)
 		zone.bone = bone
 		zone.zone = entry[&"zone"]
 		zone.health = health

@@ -142,3 +142,36 @@ including the exact figure and page number for the two doctrine plates, is in
 - **No measured elbow-angle reference.** No photograph in this set is annotated with joint angles, and
   no source in the list states an elbow angle in degrees; the ranges in `weapon-hold.md` §5 are our own
   `[call]`, sized from the hand positions the photographs do show.
+
+## Sources added for the sword grip (`sword-grip.md`)
+
+Ids `S1`–`S20` are cited only in `sword-grip.md`; the `W`-numbered sources above belong to
+`weapon-hold.md`.
+
+| # | Source | Link | What we took from it |
+|---|---|---|---|
+| S1 | HEMA 101, *Beginner's Guide to Fencing with the Longsword* (2024) | https://www.hema101.com/post/beginner-s-guide-to-fencing-with-the-longsword | The common grip, written as instructions: lead hand just below the crossguard, **index finger nearly touching** the underside of the cross, small of the thumb **25–50 mm** from the guard, **rear hand on or just in front of the pommel** held with the last three fingers, index forward. Also the thumb grip (rotate the sword 90°, thumb on the flat). |
+| S2 | Academy of Historical Fencing, *Gripping the sword — Joachim Meyer's Longsword (1570)* | https://swordfight.uk/gripping-the-sword/ | Meyer's *verschränkte Hände*: lead hand below the crossguard with the thumb lightly touching the ricasso, rear hand on or just above the pommel, **last three fingers strong, index and thumb relaxed**, wrists naturally extended, no sharp angles. |
+| S3 | Grandy, B., *Call to Arms: The German Longsword*, myArmoury | https://myarmoury.com/feature_arms_gls.html | Dominant hand near the guard; off-hand near or on the pommel; the Döbringer quote on grip versus pommel; the thumb on the flat for some techniques; and the **long edge faces the second knuckles, short edge the forearm**. |
+| S4 | Scholar Victoria, *Back to Basics 2: Some Guards and Cuts* (2016) | https://scholarvictoria.com/2016/02/25/back-to-basics-2-guards-and-cuts/ | Grip with the last three fingers, index and thumb loose, grip angled so the wrist aligns with the arm — "if your wrist is bent at a sharp angle … chances are you're doing it wrong". |
+| S5 | Snohomish Dueling Society, *Lesson 1: How to Hold a Sword* | https://www.snohodueling.com/getting-started/online-presence-4bdpp-epfz7 | Dominant hand just below the crossguard, thumb along the flat or wrapped; the "secure not clenched" pressure rule. |
+| S6 | Higgins Museum, *Introduction to Historic Combat — longsword* handout | https://www.annarborsword.com/PDF/Higgins_Museum_longsword_handout.pdf | Main hand next to the crossbar, secondary hand on the pommel; fist grip versus thumb grip and what each is for. |
+| S8 | Wikipedia, *Half-sword* | https://en.wikipedia.org/wiki/Half-sword | The definition: gripping the **central part of the blade** with the left hand for more forceful thrusts. |
+| S9 | myArmoury, *The German Longsword* — going to the half-sword | https://myarmoury.com/feature_arms_gls.html | Blade grabbed **firmly, pressure on the flats not the edges**, "thumb sides of the hands facing each other, the way one grasps a bar to lift weights", dominant hand stays on the hilt. |
+| S10 | HEMA Penzance, *Half-Swording: Fiore's Armoured Grip Explained* (2026) | https://hemapenzance.com/blog/half-swording-fiores-armoured-grip | Forward hand on the flat, rear hand on the grip, sword as a short spear; cuts are poor in this grip. |
+| S11 | theARMA, *A Brief Introduction to Armoured Longsword Combat* | https://thearma.org/essays/armoredlongsword.html | Fiore's own strong-guard words: *"I hold my blade at the middle with my left hand."* |
+| S12 | Godinho, D., *Arte de Esgrima* (1599), p. 99, quoted in Rossis, *Can You Carry Your Sword(s) on Your Back?* | https://nicholasrossis.me/2023/08/10/can-you-carry-your-swords-on-your-back/ | The drawn-sword carry: *"the montante in the left hand, tilted diagonally, and not on the back as many carry it."* |
+| S13 | New Zealand Schools of European Martial Arts, FAQ | https://www.swordsmanship.co.nz/faq.html | Back sheaths cannot be drawn from: "a bio-mechanical nightmare … swords were sheathed just below the hip for a good reason". |
+| S14 | myArmoury forum, *Longswords on a Belt?* | https://myarmoury.com/talk/viewtopic.php?p=318958 | Period art shows two-handers **braced over the shoulder**, not in back scabbards. |
+| S15 | Gordon, C.C. et al., *2010–2011 Anthropometric Survey of the US Army and Marine Corps* (ANSUR II), NATICK/TR-15/007 | https://mreed.umtri.umich.edu/Anthro/ANSUR%20II%20Measurement%20Definitions.pdf | Adult male hand length **193 mm (50th)**, breadth **88 mm**, circumference **212 mm** — the scale check on the rig's 182 mm hand. |
+| S16 | CCOHS hand-tool ergonomics, in *Hand size chart* (Made Good Designs) | https://madegooddesigns.com/tools/hand-size-chart/ | Power-grip handle diameter **30–50 mm, about 40 mm**; handle length ≥ 100 mm. |
+| S17 | Kong, Y.-K. & Lowe, B.D. (2005), optimal cylindrical handle diameter, cited in the same chart | https://madegooddesigns.com/tools/hand-size-chart/ | Comfortable handle diameter ≈ **19.7 % of hand length** (38 mm for a 193 mm hand). |
+| S18 | *The Brescia Spadona*, Wikimedia Commons (CC BY) | https://commons.wikimedia.org/wiki/File:The_Brescia_Spadona_01.jpg | Hilt proportions on a real longsword: grip length against a hand. |
+| S19 | *French — Hand and a Half Sword*, Walters Art Museum 51.479 (public domain) | https://commons.wikimedia.org/wiki/File:French_-_Hand_and_a_Half_Sword_-_Walters_51479.jpg | The hand-and-a-half proportion the 0.31 m hilt is in. |
+| S20 | Meyer, J., *Gründtliche Beschreibung der Kunst des Fechtens* (1570), plate 155; Fiore dei Liberi, *Flos Duellatorum*, Getty MS Ludwig XV 13, 23r and 29v; Codex Palatinus Germanicus 359, 46v (all public domain) | Wikimedia Commons, see `images/CREDITS.md` | The engraved and drawn holds: index under the cross, rear hand at the pommel, the half-sword rear hand on the blade. |
+
+### Reference images
+
+| Image group | Where it came from |
+|---|---|
+| `images/sword-grip/` | Wikimedia Commons: the Getty Fiore plates (*Ms. Ludwig XV 13*, 23r and 29v, public domain), Meyer 1570 plate 155 (public domain), *Cpg 359* 46v (public domain), *The Brescia Spadona 01* (CC BY), and the Walters 51.479 hand-and-a-half (public domain). All resized to ≤1400 px wide and re-checked with `file(1)`. |

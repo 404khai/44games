@@ -17,16 +17,16 @@ shader_parameter/ring = 0.35
 [sub_resource type="QuadMesh" id="QuadMesh_0425k"]
 size = Vector2(1.5, 1.5)
 
-[node name="BombGlow" type="Node3D" unique_id=1789582552]
+[node name="BombGlow" type="Node3D" unique_id=873797510]
 script = ExtResource("1_6efiq")
 
-[node name="Halo" type="MeshInstance3D" parent="." unique_id=183179715]
+[node name="Halo" type="MeshInstance3D" parent="." unique_id=1583828289]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 material_override = SubResource("ShaderMaterial_ob7ks")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_0425k")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=1388549656]
+[node name="Light" type="OmniLight3D" parent="." unique_id=1747828177]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 visible = false
 light_color = Color(0.24705882, 0.7607843, 0.92156863, 1)

@@ -121,6 +121,6 @@ func resolve_strike() -> Array[Hitbox]:
 		Hitstop.freeze(HITSTOP)
 		recoil_hint.emit(0.7)
 		var at: Vector3 = applied[0].global_position
-		VfxBridge.impact(at, (origin - at).normalized(), VfxBridge.MUZZLE_COLOR)
+		VfxBridge.impact(at, (origin - at).normalized(), VfxBridge.MUZZLE_COLOR, applied[0])
 	strike_resolved.emit(applied, kills)
 	return applied

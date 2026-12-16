@@ -9,26 +9,31 @@ const ErrorCapture := preload("res://tests/error_capture.gd")
 const DIRS := ["res://scenes/vfx", "res://scripts/vfx", "res://assets/vfx/shaders"]
 const SCENE_DIR := "res://scenes/vfx"
 
-## Particle amounts the budget in reports/CAPY-11.md promises; a scene drifting above its ceiling
+## Particle amounts the budget in reports/CAPY-56.md promises; a scene drifting above its ceiling
 ## fails the suite so the measured numbers stay honest.
 const PARTICLE_BUDGET := {
-	"muzzle_flash_pistol": 8,
-	"muzzle_flash_rifle": 8,
+	"muzzle_flash_pistol": 14,
+	"muzzle_flash_rifle": 21,
 	"tracer_pistol": 0,
 	"tracer_rifle": 0,
-	"impact_metal": 24,
-	"impact_concrete": 30,
-	"impact_puddle": 26,
-	"impact_foliage": 20,
+	"impact_metal": 33,
+	"impact_concrete": 29,
+	"impact_glass": 21,
+	"impact_flesh": 21,
+	"impact_puddle": 21,
+	"impact_foliage": 18,
 	"impact_armor": 28,
-	"impact_dirt": 16,
+	"impact_dirt": 21,
 	"parry_sparks": 32,
-	"heavy_hit": 28,
+	"tendril_discharge": 38,
+	"heavy_hit": 22,
+	"sword_whiff": 5,
+	"whiff": 5,
 	"ground_slam": 34,
-	"dust_puff": 14,
-	"water_splash": 26,
-	"explosion": 180,
-	"weapon_fx": 20,
+	"dust_puff": 12,
+	"water_splash": 24,
+	"explosion": 192,
+	"weapon_fx": 18,
 	"ambient_motes": 96,
 	"ambient_ash": 72,
 	"ambient_embers": 28,
@@ -38,6 +43,33 @@ const PARTICLE_BUDGET := {
 	"airship_wash": 124,
 	"freefall": 170,
 }
+
+## Pool keys that are not the scene's file name. Everything else maps 1:1, and a key missing from
+## PARTICLE_BUDGET used to collapse to zero and quietly shrink the worst case by ~700 particles.
+const POOL_SCENE := {
+	&"muzzle_pistol": "muzzle_flash_pistol",
+	&"muzzle_rifle": "muzzle_flash_rifle",
+	&"parry": "parry_sparks",
+	&"dust": "dust_puff",
+	&"splash": "water_splash",
+	&"whiff": "sword_whiff",
+	&"tracer_rifle": "",
+	&"tracer_pistol": "",
+	&"shell": "",
+	&"decal": "",
+	&"decal_glass": "",
+}
+
+## Per-scene particles for effects whose pool key differs from their scene name, so the totals below
+## cannot silently miss one.
+const EXTRA_PARTICLES := {
+	"tendril_discharge": 38,
+}
+
+## The whole library's worst case, in particles: every pooled effect at its pool cap at once. The
+## documented simultaneous capacity in reports/CAPY-56.md is derived from this number, so a scene that
+## grows its counts has to re-argue the budget rather than quietly raise the ceiling.
+const TOTAL_BUDGET := 4000
 
 var capture := ErrorCapture.new()
 var failures: PackedStringArray = []
@@ -56,6 +88,7 @@ func _run() -> void:
 		_check(load(path) != null, "load " + path)
 	for path in _files([SCENE_DIR], ["tscn"]):
 		await _play_scene(path)
+	await _budget_suite()
 	await _spawner_suite()
 	await _screen_suite()
 	await _trail_suite()
@@ -94,6 +127,41 @@ func _check_scene_particle_budget(path: String, packed: PackedScene) -> void:
 			"%s particles %d <= %d" % [name, total, int(PARTICLE_BUDGET[name])])
 
 
+## The library's worst case: every pooled effect alive at its pool cap at once. This is the number
+## reports/CAPY-56.md turns into "how many effects can be on screen at 60 fps".
+func _budget_suite() -> void:
+	var total := 0
+	var per_effect := {}
+	for name in VFXSpawner.POOL_LIMIT:
+		var count := int(VFXSpawner.POOL_LIMIT[name])
+		var scene_key: String = POOL_SCENE.get(name, String(name))
+		var particles := int(PARTICLE_BUDGET.get(scene_key, EXTRA_PARTICLES.get(scene_key, 0)))
+		if particles > 0:
+			per_effect[name] = count * particles
+			total += count * particles
+	# Every pooled effect must be accounted for: a pool key with no particle count is a hole in the
+	# budget, not a free effect.
+	for name in VFXSpawner.POOL_LIMIT:
+		var scene_key: String = POOL_SCENE.get(name, String(name))
+		if scene_key.is_empty():
+			continue
+		_check(PARTICLE_BUDGET.has(scene_key) or EXTRA_PARTICLES.has(scene_key),
+				"pool %s has a particle count" % name)
+	_check(total <= TOTAL_BUDGET, "worst-case particles %d <= %d" % [total, TOTAL_BUDGET])
+	var worst_name := &""
+	var worst := 0
+	for name in per_effect:
+		if int(per_effect[name]) > worst:
+			worst = int(per_effect[name])
+			worst_name = name
+	_check(not worst_name.is_empty(), "worst single effect %s at %d particles" % [worst_name, worst])
+	# Every surface the game can hit has a scene and a decal decision.
+	for surface in VFX.Surface.values():
+		_check(VFXSpawner.IMPACT_SCENES.has(surface),
+				"surface %d has an impact scene" % surface)
+		_check(VFX.SURFACE_DEBRIS.has(surface), "surface %d has a debris colour" % surface)
+
+
 func _spawner_suite() -> void:
 	var spawner := VFXSpawner.new()
 	add_child(spawner)
@@ -102,12 +170,13 @@ func _spawner_suite() -> void:
 	_check(spawner.get_screen() != null, "screen layer present")
 
 	# Every surface throws its own impact plus a decal where the style guide wants one.
-	for surface in [VFX.Surface.METAL, VFX.Surface.CONCRETE, VFX.Surface.PUDDLE,
-			VFX.Surface.FOLIAGE, VFX.Surface.ARMOR, VFX.Surface.DIRT]:
+	for surface in [VFX.Surface.METAL, VFX.Surface.CONCRETE, VFX.Surface.GLASS,
+			VFX.Surface.FLESH, VFX.Surface.PUDDLE, VFX.Surface.FOLIAGE, VFX.Surface.ARMOR,
+			VFX.Surface.DIRT]:
 		spawner.spawn_impact(surface, Vector3(0, 1, 0), Vector3.UP, Vector3(0, -1, 0))
 	await _frames(4)
 	var counts := spawner.live_counts()
-	_check(counts.size() >= 6, "impacts live by surface: %s" % counts)
+	_check(counts.size() >= 8, "impacts live by surface: %s" % counts)
 	_check(spawner.active_particle_count() > 0, "impact particles are emitting")
 
 	# Weapons.

@@ -450,10 +450,18 @@ class Foot:
 
 
 class Hand:
-    __slots__ = ("pos", "fingers", "palm", "grip", "thumb", "elbow", "twist")
+    """One authored hand: a wrist target, an orientation, and how hard it closes.
+
+    `grasp` is the weapon grip: when it is above zero the hand closes on the hilt the pose is
+    carrying instead of on the authored finger curl, and `station` moves the fist along that
+    hilt (0 = the dominant hand's `Grip`, -0.148 m = the rear hand at `Grip_Support`, +0.432 m =
+    the half-sword grip on the blade).
+    """
+
+    __slots__ = ("pos", "fingers", "palm", "grip", "thumb", "elbow", "twist", "grasp", "station")
 
     def __init__(self, side, pos, fingers=(0, 0, -1), palm=(0, -1, 0), grip=0.35, thumb=0.3,
-                 elbow=None):
+                 elbow=None, grasp=0.0, station=None):
         s = 1.0 if side == "L" else -1.0
         self.pos = np.array(pos, float)
         self.fingers = np.array(fingers, float)
@@ -461,6 +469,8 @@ class Hand:
         self.grip = grip
         self.thumb = thumb
         self.elbow = np.array(elbow if elbow is not None else (0.45 * s, 1.0, 0.05), float)
+        self.grasp = grasp
+        self.station = station
 
 
 class Body:
@@ -479,6 +489,7 @@ class Body:
             "L": Hand("L", (0.245, 0.01, 0.98), fingers=(0.1, 0.25, -1), palm=(-1, 0, 0)),
             "R": Hand("R", (-0.245, 0.01, 0.98), fingers=(-0.1, 0.25, -1), palm=(1, 0, 0)),
         }
+        self.hilt = None                    # the weapon's hilt frame once the hand closes on it
         self.cape_wind = np.array([0.0, 0.0, 0.0])
         self.cape_stiff = 0.0
         self.cape_lift = 0.0
@@ -544,19 +555,48 @@ def apply_body(poser, rig, body):
         if abs(f.toe) > 1e-6:
             poser.bend(toes, pitch=f.toe)
 
-    # arms
-    for side in ("L", "R"):
+    # arms: the dominant hand first, because a weapon's second hand is placed off the hilt the
+    # first one is already holding
+    for side in ("R", "L"):
         s = 1.0 if side == "L" else -1.0
         upper, lower, hand_b = ("%sUpperArm" % ("Left" if s > 0 else "Right"),
                                 "%sLowerArm" % ("Left" if s > 0 else "Right"),
                                 "%sHand" % ("Left" if s > 0 else "Right"))
         h = body.hand[side]
-        poser.ik2(upper, lower, clamp_reach(poser, rig, upper, lower, h.pos, 0.985), h.elbow,
+        target = h.pos
+        hand_world = None
+        if h.grasp > 0.0 and h.station is not None and body.hilt is not None:
+            # this hand is the second on a weapon: solve it onto the hilt at its own station
+            from grip_solve import hand_frame_from_hilt, hilt_in_hand
+
+            hilt = body.hilt.copy()
+            hilt[:3, 3] = hilt[:3, 3] + hilt[:3, 2] * float(h.station)
+            hand_world = hand_frame_from_hilt(hilt, side)
+            target = hand_world[:3, 3]
+        poser.ik2(upper, lower, clamp_reach(poser, rig, upper, lower, target, 0.985), h.elbow,
                   twist=rig.axis(upper, 0))
         # the wrist follows the forearm's real tail so an over-reach never detaches the hand
         wrist = poser.head(lower) + norm(poser.world(lower)[:3, 1]) * rig.length.get(lower, 0.0)
-        poser.set_world(hand_b, poser.hand_frame(wrist, h.fingers, h.palm))
-        curl_fingers(poser, side, h.grip, h.thumb)
+        if hand_world is not None:
+            hand_world = hand_world.copy()
+            hand_world[:3, 3] = wrist
+        poser.set_world(hand_b, hand_world if hand_world is not None
+                        else poser.hand_frame(wrist, h.fingers, h.palm))
+        if side == "R" and h.grasp > 0.0:
+            from grip_solve import grasp, hilt_in_hand
+
+            body.hilt = poser.world(hand_b) @ hilt_in_hand("R")
+            grasp(poser, rig, "R", body.hilt, wrap=min(h.grasp, 1.0), thumb_wrap=h.thumb)
+        elif h.grasp > 0.0 and body.hilt is not None:
+            from grip_solve import grasp, section_at_station
+
+            hilt = body.hilt.copy()
+            hilt[:3, 3] = hilt[:3, 3] + hilt[:3, 2] * float(h.station or 0.0)
+            # the rear hand may be on the blade (half-sword), so it closes on that section
+            grasp(poser, rig, "L", hilt, wrap=min(h.grasp, 1.0), thumb_wrap=h.thumb,
+                  section=section_at_station(h.station))
+        else:
+            curl_fingers(poser, side, h.grip, h.thumb)
 
     # neck and head ride on the chest
     poser.rotate_about_head("Neck", rx(body.neck[0]) @ ry(body.neck[1]) @ rz(body.neck[2]))
@@ -583,36 +623,31 @@ def curl_fingers(poser, side, amount, thumb=0.3):
 
 # --- sword frames ------------------------------------------------------------
 
-# The sword's local axes: +Y points at the tip, +X is the blade thickness, +Z is the edge width.
-# Grip frame in RightHand bone space: blade runs out of the index side of the fist.
-GRIP_ROT = np.array([[0.0, -1.0, 0.0], [0.0, 0.0, -1.0], [1.0, 0.0, 0.0]])
-GRIP_POS = np.array([0.0, 0.062, 0.016])
+# The sword's rig-space axes: +Y points at the tip, +X is the blade thickness, +Z is the edge
+# width, and the knuckle bow sits on -Z. The grip contract itself (where the hilt sits in the
+# hand, and how the fingers close on it) lives in `grip_solve`, so the animation, the render
+# bridge and Godot's BoneAttachment3D all read the same numbers.
 
 
-def grip_transform(side="R"):
-    """Sword-origin transform in hand-bone space (same numbers in Godot's BoneAttachment3D)."""
-    m = np.eye(4)
-    m[:3, :3] = GRIP_ROT
-    p = GRIP_POS.copy()
-    if side == "L":
-        p[0] = -p[0]
-    m[:3, 3] = p
-    return m
+def grip_transform(side="R", marker="Grip"):
+    """The sword root in hand-bone space, for the render bridge and Godot's BoneAttachment3D."""
+    from grip_solve import sword_in_hand
+
+    return sword_in_hand(side, marker)
 
 
 def sword_frame(hand_world, side="R"):
-    g = grip_transform(side)
-    if side == "L":
-        flip = np.eye(4)
-        flip[:3, :3] = rz(0.0)
-        g = flip @ g
-    return hand_world @ g
+    return hand_world @ grip_transform(side)
 
 
-# Sheathed sword: hilt above the right shoulder, blade angled down across the back.
-SHEATH_GRIP = np.array([-0.170, 0.300, 1.600])
+# Sheathed sword: hilt above the right shoulder, blade raked down across the back and outside the
+# mantle. A back scabbard cannot be drawn on a blade longer than the arm -- that is why period
+# fighters wore the sword on the hip (docs/animation-references/sword-grip.md, S19-S21) -- but
+# Sentinel has no scabbard mesh in the reference and the cape owns the hip line, so the back mount
+# is kept as the design call and the draw is authored as an over-the-shoulder pull.
+SHEATH_GRIP = np.array([-0.175, 0.345, 1.585])
 SHEATH_BLADE = norm(np.array([0.520, 0.050, -0.850]))
-SHEATH_FLAT = norm(project(np.array([0.0, 1.0, 0.0]), SHEATH_BLADE))
+SHEATH_FLAT = norm(project(np.array([1.0, 0.0, 0.0]), SHEATH_BLADE))
 SHEATH_EDGE = norm(np.cross(SHEATH_FLAT, SHEATH_BLADE))
 
 # The sword model is authored with its blade along local +Z (width on X, flat on Y);
@@ -623,18 +658,24 @@ SWORD_AXIS_FIX = np.array(
 )
 
 
-def hand_from_sword(wrist, blade, edge):
-    """Hand world matrix that puts the blade along `blade` with its width along `edge`."""
-    y_s = norm(vec(blade))
-    z_s = project(vec(edge), y_s)
-    if np.linalg.norm(z_s) < 1e-6:
-        z_s = project(np.array([0.0, 0.0, 1.0]), y_s)
-    z_s = norm(z_s)
-    x_s = np.cross(y_s, z_s)
-    sword = frame(norm(x_s), y_s, z_s, (0, 0, 0))
-    hand = sword @ np.linalg.inv(grip_transform("R"))
-    hand[:3, 3] = vec(wrist)
-    return hand
+def sheathed_frame():
+    """The sheathed sword's rig-space frame, placing the sword's `Sheathe` marker on the throat."""
+    from grip_solve import MARKERS, marker_frame
+
+    y_s = SHEATH_BLADE
+    z_s = project(SHEATH_EDGE, y_s)
+    x_s = np.cross(y_s, norm(z_s))
+    sword = frame(norm(x_s), y_s, norm(z_s), (0.0, 0.0, 0.0))
+    # Sheathe the blade so the scabbard's throat sits where the blade leaves the hip mount.
+    throat = SHEATH_GRIP - y_s * 0.02
+    return frame(norm(x_s), y_s, norm(z_s), throat) @ np.linalg.inv(marker_frame("Sheathe"))
+
+
+def hand_from_sword(grip_point, blade, edge):
+    """Hand world matrix that closes on a hilt at `grip_point` with the blade and edge given."""
+    from grip_solve import hand_frame_from_hilt, hilt_frame
+
+    return hand_frame_from_hilt(hilt_frame(grip_point, blade, edge), "R")
 
 
 # --- cape simulation ---------------------------------------------------------
@@ -679,9 +720,31 @@ class CapeSim:
             self.pos[chain[0]] = nodes
             self.prev[chain[0]] = [n.copy() for n in nodes]
 
+    def sword_capsules(self, poser, body):
+        """The sword as a capsule the cloth has to lie over, in the hand or on the hip.
+
+        Without this the cape is simulated through a metre of steel: the blade passes silently
+        through the mantle in every swing, which is exactly the sort of thing that reads as a
+        game rather than a place.
+        """
+        from grip_solve import MARKERS
+
+        if body.hilt is not None:
+            sword = poser.world("RightHand") @ grip_transform("R")
+        else:
+            sword = poser.world("Hips") @ np.linalg.inv(self.rig.rest["Hips"]) @ sheathed_frame()
+        base = (sword @ np.array([0.0, MARKERS["Grip"], 0.0, 1.0]))[:3]
+        tip = (sword @ np.array([0.0, MARKERS["Tip"], 0.0, 1.0]))[:3]
+        hand = base + (tip - base) * 0.0
+        # The cloth's own chords are a quarter of a metre apart, so the collider has to stand off
+        # further than the clearance the validator asks for, or a straight chord between two
+        # correctly pushed particles still cuts inside the blade.
+        return [(hand, base + (tip - base) * 0.18, 0.085), (base + (tip - base) * 0.18, tip, 0.070)]
+
     def step(self, poser, body, dt=1.0 / FPS, warm=False):
         """Verlet with distance constraints. Inertia comes from the chest's acceleration, so the
         cloth lags the body instead of being kicked by its velocity."""
+        self.obstacles = self.sword_capsules(poser, body)
         g = np.array([0.0, 0.0, -9.81])
         wind = vec(body.cape_wind)
         damp = 0.92
@@ -743,6 +806,14 @@ class CapeSim:
         d = float(np.linalg.norm(off))
         if d < 0.30 and d > 1e-6:
             p = head_c + off * (0.30 / d)
+        for a, b, r in getattr(self, "obstacles", ()):
+            ab = b - a
+            t = clamp(float(np.dot(p - a, ab)) / max(float(np.dot(ab, ab)), 1e-9), 0.0, 1.0)
+            closest = a + ab * t
+            off = p - closest
+            d = float(np.linalg.norm(off))
+            if d < r and d > 1e-6:
+                p = closest + off * (r / d)
         return p
 
     def _apply(self, poser):
