@@ -12,9 +12,12 @@ None — landed on `main` through Graft and pushed (`318f6d3`, `fdfbf6b`, `a79ed
 
 ## Needs
 
-A decision on the rifle optic: the independent review measured that the optic's screen is 2 cm off the
-sight line and carries no reticle — model work on `rifle.glb` (`art/scripts/weapons/wp_sights.py`),
-not animation or camera work. Same class of item for the pistol's 0.40 m eye relief. Details below.
+Nothing from this lane. The rifle optic — its screen 2 cm off the sight line, with no reticle in its
+material — and the pistol's 0.40 m eye relief are **routed to the art lane and land separately**, on
+`rifle.glb` / `pistol.blend` through `art/scripts/weapons/wp_sights.py`. Deliberately not patched on
+the Godot side: the `.blend` is the source of truth, and a runtime override would be erased by the
+next export. Measurements for that thread are in the review section below; the picture is honest
+until it lands (the shot is where the centre pixel is), it is the framing that is not yet Khai's.
 
 ## Cost
 
