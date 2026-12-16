@@ -305,12 +305,12 @@ of the table above, checked frame by frame instead of per still:
 
 | Energy | Frame mean, dark room | Peak | White-clipped | Darkest 2% |
 |---|---|---|---|---|
-| 6.0 (a practical's cap) | 0.264 | 0.886 | 0.00% | 0.000 |
-| 16.0 (rifle flash) | 0.413 | 0.886 | 0.00% | 0.000 |
-| 24.0 | 0.490 | 0.886 | 0.00% | 0.015 |
-| **28.0** | **0.523** | **0.886** | **0.00%** | **0.029** |
-| 29.0 | 0.531 | 0.886 | 0.00% | 0.032 |
-| 30.0 | 0.539 | 0.886 | 0.00% | 0.037 |
+| 6.0 (a practical's cap) | 0.267 | 0.886 | 0.00% | 0.000 |
+| 16.0 (rifle flash) | 0.414 | 0.886 | 0.00% | 0.001 |
+| 24.0 | 0.490 | 0.886 | 0.00% | 0.016 |
+| **28.0** | **0.523** | **0.886** | **0.00%** | **0.028** |
+| 29.0 | 0.531 | 0.886 | 0.00% | 0.033 |
+| 30.0 | 0.539 | 0.886 | 0.00% | 0.038 |
 
 The last energy that keeps the frame's darkest 2% at or under the 0.03 floor is 28.0; 29.0 is the first
 that fails. So a transient light may run to **28.0** and no further, and the wall it is pointed at is
