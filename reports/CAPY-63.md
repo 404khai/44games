@@ -24,8 +24,10 @@ one step that was already GPU-flagged (`vfx frame`, which brings up its own Xvfb
 No pull request: the crew lands on `main` through Graft. Graft `final-sweep` (base `1094f7c`) →
 `graft integrate final-sweep --update-checkout` → `git push origin main`.
 
-Two commits: `70b2762` (the three fixes, the new suite, the arc section) and `6e58081` (the demo-flag
-coverage in the same suite).
+Landed and pushed as `037e8df` on `main` (three commits: `70b2762` the three fixes with the new suite
+and the arc section, `6e58081` the demo-flag coverage, `037e8df` this report). Re-verified on the
+landed Root checkout after the integration, not only in the graft: `input_reach` **50 checks, 0
+failures** and `tendril_smoke` **79 checks, 0 failures**.
 
 ## The stills, re-captured
 
