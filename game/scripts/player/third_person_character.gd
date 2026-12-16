@@ -875,7 +875,13 @@ func _update_aim_offset(delta: float) -> void:
 	## The stance is smoothed before it is used: during the blend into the aim clip it swings 12
 	## degrees, and feeding that straight into the blade swings the body past the target before
 	## the clip has finished arriving.
-	var stance := wrapf(sights.yaw() - model_root.rotation.y, -PI, PI)
+	## Measured against the facing the body has been *told* to take (`target_yaw` is the gaze plus
+	## this blade), not the facing it has reached yet. The blade turns the body, so measuring against
+	## the actual yaw folded the blade's own turn back into the stance it was there to cancel: with a
+	## lagging turn rate the estimate climbed with the blade, pinned it against its clamp and rang the
+	## loop at a degree and a half instead of settling. Against the commanded facing the stance is the
+	## clip's own angle whatever the blade is doing, and the blade's target stops depending on it.
+	var stance := wrapf(sights.yaw() - camera_rig.get_yaw() - _aim_blade, -PI, PI)
 	## The per-frame step is capped at half. `sharpness * delta` reaches 1 on a stalled frame — a
 	## shader compile, a scene load — and a full-gain step on both the stance estimate and the blade
 	## hands the loop a bang it can ring on: measured as the pistol diverging at 30 degrees of gaze

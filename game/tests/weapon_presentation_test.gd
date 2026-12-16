@@ -179,16 +179,30 @@ func _aim_case(player: ThirdPersonCharacter, combat: PlayerCombat, camera_rig: S
 	Input.action_press(&"aim")
 	var frames := -1
 	var worst_blade := 0.0
+	var rose := false
+	var flashed := false
 	for i in CONVERGE_FRAMES + 40:
 		await get_tree().physics_frame
 		await get_tree().process_frame
 		worst_blade = absf(player._aim_blade)
 		if frames < 0 and camera_rig.sight_error_degrees() <= CONVERGE_DEG:
 			frames = i + 1
+		# the handover is one-way on the way in: the servo crosses the gate through the blend, and a
+		# view that took the picture and gave it back a frame later reads as a flash
+		if camera_rig.sight_picture >= 0.5:
+			rose = true
+		elif rose and camera_rig.sight_picture <= 0.05:
+			flashed = true
 		if frames >= 0 and camera_rig.sight_picture > 0.99:
 			break
+	## The loop leaves the moment the blend crosses 0.99, which is one or two frames short of the
+	## seat: the sight camera is still easing from the shoulder onto the optics, and the markers are
+	## read live while the camera is seated on the frame before. Measure the picture the player
+	## actually sits in, not the frame it arrives.
+	await _settle_frames(8)
 	var label := "%s at %+.0f deg" % [weapon, pitch_deg]
-	_check(start > 20.0, "%s: the hip stance is off the aim to begin with (%.1f deg)" % [label, start])
+	_check(start > 10.0, "%s: the hip stance is off the aim to begin with (%.1f deg)" % [label, start])
+	_check(not flashed, "%s: the view takes the sight picture and keeps it" % label)
 	_check(frames > 0 and frames <= CONVERGE_FRAMES,
 			"%s: the sights converge in %d frames (limit %d)" % [label, frames, CONVERGE_FRAMES])
 	_check(camera_rig.sight_error_degrees() <= CONVERGE_DEG,

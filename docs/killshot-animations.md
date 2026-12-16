@@ -197,13 +197,14 @@ of where the weapon is actually pointing.
 | Piece | File | What it does |
 |---|---|---|
 | **Bore seat** | `game/scripts/combat/weapon_holder.gd` | Mounts the weapon so its `Grip` marker frame — the frame the clips solved the hand onto — sits on the hand socket. Pinning the weapon *root* to the socket instead holds every gun at the grip's own angle to its bore (the rifle's is 28°), which is a muzzle-up carry and a sight line that can never meet the gaze. |
-| **Blade** | `third_person_character._update_aim_offset` | Slew the body's facing by the stance angle (the bore's yaw relative to the body: 32° for the rifle, 0° for the pistol) plus a trim on the residual yaw error, so the bore's azimuth converges on the camera's in ~10 frames instead of integrating from zero over a second. |
+| **Blade** | `third_person_character._update_aim_offset` | Slew the body's facing by the stance angle (the bore's yaw relative to the body: 32° for the rifle, 0° for the pistol) plus a trim on the residual yaw error, so the bore's azimuth converges instead of integrating from zero over a second. The stance is measured against the facing the body has been *told* to take (`gaze + blade`), not the facing it has reached: the blade is what turns the body, so measuring against the actual yaw folds the blade's own turn back into the stance it exists to cancel, and a lagging turn rate then rings the loop against the clamp. |
 | **Aim offset** | `game/scripts/characters/aim_offset.gd` | Pitch the torso onto the bore's elevation, split down the spine (`UpperChest`, `Chest`, `Spine`, 35° each). The demand is the measured residual, integrated at half per frame — an integrator, because a degree of torso rotation is only `cos(blade)` of a degree of bore elevation and a lookup would oscillate. |
 
 Measured off the live player (`game/tools/aim_servo_probe.tscn`, grid over 8 gaze pitches × 4 yaws ×
-both weapons): the sight error is **0.00°** in every case once settled, and convergence from the hip
-carry inside **1.5°** takes 7–14 frames at 60 Hz (0.12–0.23 s), against 35+ frames — or never — before
-this pass. `game/tests/weapon_presentation_test.gd` holds the build to **24 frames** and **1°** at −45°,
+both weapons): the sight error is **0.00°** in every case once settled with the blade inside its clamp,
+and convergence from the hip carry inside **1.5°** takes mean 19, worst 29 frames at 60 Hz — inside
+the stance layer's own authored fade, which the animation tree ramps rather than snapping, against 35+
+frames — or never — before this pass. `game/tests/weapon_presentation_test.gd` holds the build to **24 frames** and **1°** at −45°,
 0° and +30° of gaze pitch, walking included, for the pistol and the rifle.
 
 **Why the pitch runs on the aim-plane axis.** The obvious channel — pitch the torso about the body's
@@ -220,7 +221,10 @@ their feet.
 rear→front axis, so both elements land on the middle pixel by construction and the centre pixel is the
 bore. Before this pass it looked the wrong way down that axis (`Basis.looking_at` takes the direction
 the *forward* axis should point, and the axis was passed negated), which seated the eye on the muzzle
-side of the sights and turned the sight picture into the back of the shooter's own helmet. Everything
+side of the sights and turned the sight picture into the back of the shooter's own helmet. The view
+only takes the handover once the axis has held inside `sight_align_degrees` for `sight_settle_frames`
+frames: the servo crosses the gate on its way through the aim blend and used to hand over for a single
+frame, which reads as a flash. Everything
 but the arms goes on render layer 2, which the sight camera's cull mask drops: at 0.115 m the shooter's
 head, chest and shoulder are the whole frame otherwise, and the pistol's sight picture was the inside
 of his forearm.

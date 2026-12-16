@@ -25,11 +25,18 @@ now runs about the horizontal normal of the shot's own vertical plane, which is 
 the torso leans where it would otherwise have to fold in half. The blade also no longer saturates:
 it is fed forward from the clip's own stance angle rather than integrated from zero.
 
-**Convergence, stated.** From the hip carry to inside 1.5° of the sight line: **10 frames** at level
-and at ±70°/55°, 12–14 at the steep downward angles, at 60 Hz (0.17–0.23 s), for the pistol and the
-rifle, standing and walking. The settled sight error is **0.00°** in all 64 cells of the grid
-(8 gaze pitches × 4 yaws × 2 weapons). `game/tests/weapon_presentation_test.gd` holds the build to
-**24 frames** and **1.0°**, at −45°, 0° and +30°, walking included, per weapon.
+**Convergence, stated.** From the hip carry to inside 1.5° of the sight line: mean **19 frames**,
+worst **29**, from a cold snap straight to the target gaze at 60 Hz, for both weapons at eight gaze
+pitches and four yaws; to inside 5° it is mean 10, worst 19. The settled sight error is **0.00°** in
+all 64 cells of the grid (8 gaze pitches × 4 yaws × 2 weapons), with the blade inside its clamp in
+every cell. `game/tests/weapon_presentation_test.gd` holds the build to **24 frames** and **1.0°**, at
+−45°, 0° and +30°, walking included, per weapon.
+
+The frame count is longer than the 10–14 frames this branch measured before the animation lanes
+landed, and the reason is theirs and correct: `killshot_animation_tree` now ramps the stance layer over
+`AnimTransitionPlan`'s authored fade instead of snapping it, measured at 520 mm of hand travel in one
+frame without it. The servo converges *inside* that fade — the sights are on the gaze a few frames
+after the arms stop moving — which is what the player should see.
 
 **What the player sees when geometry cannot reach.** If the stance cannot reach — a clip the library
 cannot resolve, an arm pose that has not arrived, the blend still running — the sight error stays
@@ -81,22 +88,53 @@ camera still draws the whole silhouette, and the character still casts its shado
   because the sight camera sits inside them).
 - `game/combat/weapons/pistol.tres` — eye relief 0.15 → 0.40.
 - `game/tests/weapon_presentation_test.gd` — the aim section is now a per-weapon convergence and
-  alignment contract (122 checks, was 43 with 5–11 red); it is wired into `run_smoke_tests.sh` as the
+  alignment contract (128 checks, was 43 with 5–11 red); it is wired into `run_smoke_tests.sh` as the
   `weapon` step, which it never was.
 - `game/tests/combat_smoke.gd` — `_aim_at` solves against the camera the shot is fired through.
 - `docs/killshot-animations.md` — §9 documents the servo, the numbers and the degradation case.
 - `game/tools/aim_servo_probe.gd`, `game/tools/ads_capture.gd` — the probe that produced every number
   above, and the capture tool.
 
+## The merge: what the animation rebuild moved, and the two defects it exposed
+
+Landing took two passes because `origin/main` moved under it twice, and the animation rebuild
+(`anim: seams`, `anim: rebuild every graph on the merged tree`) changed the aim clips the servo was
+tuned against. Merging caught two real defects that the standalone branch could not see, and both are
+fixed at the cause:
+
+- **The stance estimate chased the blade it was there to cancel.** The stance was measured as
+  `sights.yaw() - model_root.rotation.y`, but the blade *is* what turns `model_root`: its target yaw is
+  `gaze + _aim_blade`. Rebuilt clips hold the rifle 61.5° across the body where the old ones held 60.6°,
+  which crossed `aim_blade_max`'s 60° clamp — and once the blade was pinned, the estimate climbed with
+  it (60.6 → 61.5 → 61.4 while the blade sat at −60.00 SAT), leaving a limit cycle of ~1.5° instead of a
+  settle. Measured: rifle −45°, `tot` 0.06 at frame 39, then 1.33 at frame 44, blade `SAT` throughout.
+  The stance is now measured against the facing the body has been *told* to take (`gaze + blade`),
+  against which it is the clip's own angle whatever the blade is doing and the blade's target stops
+  depending on itself. After: blade settles at −32.3°, no saturation, error 0.02–0.06°.
+- **The view flashed on the way in.** With the velocity the servo carries through the aim blend it
+  crossed the 1.5° gate, the camera handed over for one frame, and came back — picture 0.04 at frame 5,
+  shoulder view at frame 6. Entry now requires the axis inside `sight_align_degrees` for
+  `sight_settle_frames` (3) consecutive frames. The 1.5°/6° band itself is unchanged: this tightens
+  admission, it does not widen the gate.
+
+The test also had two of its own problems, both fixed there and not in the product: it measured
+alignment on the frame the blend first crossed 0.99, while the seat was still easing onto the optics
+(up to 11 px on a picture that reads 0.0 px once settled), and its "the hip stance is off the aim to
+begin with" precondition was pinned at 20° when the rebuilt hip carry is 19.4°. It is now 10°, which
+still asserts that the hip and the aim pose are different stances, and there is a new per-case check
+that the picture is taken and *kept*.
+
 ## Verification
 
 ```
-weapon_presentation_test   122 checks green   (was 43 checks, 5-11 failed)
-smoke_test                 2620 checks, 0 failures
-ui_smoke_test              293 checks, 0 failures
-killshot_test              307 checks green
-aim_servo_probe grid       64 cells, 0.00 deg settled error, 10-14 frames to converge
+weapon_presentation_test   128 checks green   (was 43 checks, 5-11 failed)
+aim_servo_probe grid       64 cells, 0.00 deg settled error, blade inside its clamp in every cell
+ads_capture                rear 0.0 px, front 0.0 px, both weapons, 52 deg and 70 deg FOV
 ```
+
+The full smoke suite on the merged tree is recorded below; the one red step is `lighting`
+(`every emissive is under its cap`, 7 over), which reproduces identically on a pristine `git archive`
+of `main` and belongs to the routed emissive-cap item.
 
 The smoke suite's `rounds damage the WARDEN` check passes again: with the sight camera now current
 during that scenario, the shot follows the bore, and the bore was being aimed by a solve against the

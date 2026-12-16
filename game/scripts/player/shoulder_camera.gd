@@ -36,6 +36,12 @@ var sights: WeaponSights
 ## only get in when the stance is genuinely on the target, so a clip the library cannot resolve
 ## never turns into a first-person view down a gun pointing somewhere else.
 @export var sight_align_degrees := 1.5
+## Frames the optical axis has to hold inside `sight_align_degrees` before the view hands over.
+## The servo crosses the gate on its way through the aim blend and swings back across it a frame
+## later — measured at 0.04 of the picture at frame 5 and back to the shoulder view at frame 6 — and
+## a one-frame dip is a visible flash. Three frames is under a twentieth of a second and no honest
+## stance ever fails it.
+@export var sight_settle_frames := 3
 ## Degrees the servo may drift to and keep the sight picture. Once the eye is behind the sights the
 ## view is honest at any angle — the camera is on the optical axis, so the centre pixel is the bore —
 ## and a hard 1.5 degree gate would throw the player back to the shoulder rig every time they
@@ -68,6 +74,7 @@ var input_enabled := true
 var sight_picture := 0.0
 var _sight_camera: Camera3D
 var _sight_blend := 0.0
+var _sight_aligned := 0
 ## Horizontal speed the rig uses for gait framing and bob (the controller writes it each frame).
 var gait_speed := 0.0
 var airborne := false
@@ -172,8 +179,11 @@ func _step_sight_picture(delta: float) -> void:
 	# happens to point and every round would miss. Below this angle the shoulder view keeps the ray
 	# on the aim, as it did before the sight camera existed.
 	var gate := sight_hold_degrees if _sight_blend > 0.5 else sight_align_degrees
-	var wanted := aiming and sights != null and sights.valid() \
+	var aligned := aiming and sights != null and sights.valid() \
 			and sight_error_degrees() <= gate
+	_sight_aligned = _sight_aligned + 1 if aligned else 0
+	var settled := _sight_blend > 0.5 or _sight_aligned >= sight_settle_frames
+	var wanted := aligned and settled
 	var step := delta / maxf(sight_time, 0.01)
 	_sight_blend = move_toward(_sight_blend, 1.0 if wanted else 0.0, step)
 	sight_picture = _sight_blend

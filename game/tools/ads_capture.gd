@@ -92,6 +92,8 @@ func _shot(weapon: String, label: String, pitch_deg: float, fov: float, aiming: 
 			weapon, label, fov, pitch_deg, rig.sight_picture, rig.sight_error_degrees(),
 			rear.distance_to(centre), front.distance_to(centre), rear.distance_to(front),
 			_ray_error()])
+	if opts.has("save"):
+		await _save("%s_%s" % [weapon, label])
 
 
 ## Where the eye sits relative to the body it is looking through: an eye inside the shoulder reads as
