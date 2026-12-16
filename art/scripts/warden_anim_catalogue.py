@@ -90,14 +90,25 @@ class Profile:
         self.support = 0.125
         self.death_style = "collapse"
         self.extra_clips = ()      # archetype-only clip builders
+        # where the game keeps the numbers this profile has to agree with: the speed caps on the
+        # archetype resource and the gait blend points in the animation tree
+        self.definition = None
+        self.tree = None
+        self.speeds = {}
         for k, v in kw.items():
             setattr(self, k, v)
+        if self.definition:
+            self.speeds = L.game_speeds(self.definition, self.tree)
+            self.walk_speed = self.speeds["Walk"]
+            self.jog_speed = self.speeds["Jog"]
+            self.run_speed = self.speeds["Run"]
 
 
 PROFILES = {
     "scout": Profile(
         "Scout", "scout",
-        scale=0.97, walk_speed=2.4, jog_speed=3.6, run_speed=5.0,
+        scale=0.97, definition="game/combat/archetypes/scout.tres",
+        tree="game/scenes/enemies/scout_animation_tree.tres",
         walk_frames=18, jog_frames=14, run_frames=12,
         hips_drop=0.022, stance=0.148, foot_yaw=9.0, spine_bias=4.0, chest_bias=2.0,
         neck_bias=-3.0, hunch=3.0,
@@ -110,7 +121,8 @@ PROFILES = {
     ),
     "gunner": Profile(
         "Gunner", "gunner",
-        scale=1.04, walk_speed=2.0, jog_speed=3.0, run_speed=3.8,
+        scale=1.04, definition="game/combat/archetypes/gunner.tres",
+        tree="game/scenes/enemies/gunner_animation_tree.tres",
         walk_frames=22, jog_frames=18, run_frames=16,
         duty={"walk": 0.60, "jog": 0.48, "run": 0.38},
         lift={"walk": 0.055, "jog": 0.10, "run": 0.16},
@@ -130,7 +142,8 @@ PROFILES = {
     ),
     "marksman": Profile(
         "Marksman", "marksman",
-        scale=1.02, walk_speed=2.2, jog_speed=3.3, run_speed=4.4,
+        scale=1.02, definition="game/combat/archetypes/marksman.tres",
+        tree="game/scenes/enemies/marksman_animation_tree.tres",
         walk_frames=20, jog_frames=16, run_frames=14,
         hips_drop=0.016, stance=0.152, foot_yaw=6.0, spine_bias=1.0, chest_bias=1.0,
         neck_bias=-2.0, head_bias=-1.0,
@@ -143,7 +156,8 @@ PROFILES = {
     ),
     "id_officer": Profile(
         "Officer", "id_officer",
-        scale=1.06, walk_speed=2.2, jog_speed=3.4, run_speed=4.6,
+        scale=1.06, definition="game/combat/archetypes/id_officer.tres",
+        tree="game/scenes/enemies/id_officer_animation_tree.tres",
         walk_frames=20, jog_frames=16, run_frames=14,
         hips_drop=0.014, stance=0.150, foot_yaw=10.0, spine_bias=-2.0, chest_bias=-3.0,
         neck_bias=-1.0, head_bias=-2.0, shoulder_bias=-2.0,
@@ -358,18 +372,19 @@ class Gait:
         self.dir = EIGHT[direction]
         self.crouch = crouch
         base = "Crouch" if crouch else style.capitalize()
-        # a crouched WARDEN moves at its walk speed (the AI's cover state), so the crouch cycle is
-        # authored at that speed and its feet plant when the agent moves that fast
         # the archetype carries a body scale, and the rig applies it to every exported bone
         # position, so a stride authored at the published speed comes out at scale x that speed
-        # and skates by exactly the scale. Author it in the rig's units instead.
-        speed = (p.walk_speed if crouch else L_GUN_SPEED(p, style)) / p.scale
+        # and skates by exactly the scale. Author it in the rig's units instead. The speed itself
+        # comes from the game - the archetype's own caps and the graph's own blend points - so the
+        # clip cannot disagree with the controller that plays it (see `L.game_speeds`).
+        speed = p.speeds["Crouch" if crouch else style.capitalize()] / p.scale
         duty = p.duty[style]
         self.g = L.GaitSpec(
-            base=base, direction=direction, speed=speed, duty=duty, side_x=p.stance,
+            base=base, direction=direction, speed=speed, duty=duty,
             personality=p.key, crouch=crouch, crouch_drop=p.crouch_drop * (1.0 if crouch else 0.0),
-            hip=p.hip, ankle=p.ankle, leg=p.leg, hip_x=p.hip_x,
-            name="%s_%s_%s" % (p.key, style, direction))
+            name="%s_%s_%s" % (p.key, style, direction), yaw=p.foot_yaw,
+            **L.rig_spec(p.scale, leg=p.leg, hip=p.hip, ankle=p.ankle, hip_x=p.hip_x,
+                         side_x=p.stance))
         self.track = L.Track(self.g)
         self.frames = self.g.frames
         self.duty = self.g.duty
@@ -398,8 +413,7 @@ class Gait:
         for side in ("L", "R"):
             f = smp.foot[side]
             set_feet(st, side, f.x, f.y, pitch=f.pitch,
-                     lift=f.z - ankle_height(f.pitch), yaw=p.foot_yaw * (1.0)
-                     if side == "L" else -p.foot_yaw, toe=f.toe)
+                     lift=f.z - ankle_height(f.pitch), yaw=f.yaw, toe=f.toe)
         carry(st, self._carried(smp))
         st["lmode"] = "support"
         return st

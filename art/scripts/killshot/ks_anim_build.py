@@ -18,6 +18,10 @@ exec(open(os.path.join(REPO, "art/scripts/killshot/ks_anim_legs.py")).read())
 
 KS_SPEEDS = {"Walk": 1.8, "Jog": 3.0, "Run": 4.2, "Sprint": 6.6, "Crouch": 1.7}
 KS_RIG = dict(hip=1.031, ankle=0.192, leg=0.839, hip_x=0.114)
+# his rig plants both boots dead ahead (the Foot->Toes rest line is square to the body), so the
+# stance is solved at 0 deg rather than the standard's 4 deg: a plant solved four degrees off the
+# axis the boot actually sits on rolls its contact corner across the floor
+KS_YAW = 0.0
 KS_SOLE = sole_for(KS_RIG["ankle"])   # his boot is 0.192 m under the ankle, not the shared 0.23
 
 TAU = math.tau
@@ -27,7 +31,8 @@ def osc(t, amp, phase=0.0): return amp*math.sin(TAU*t + phase)
 def ks_gait(base="Walk", direction="F", crouch=False):
     g = GaitSpec(base="Crouch" if crouch else base, direction=direction,
                  speed=KS_SPEEDS["Crouch" if crouch else base], side_x=0.114,
-                 personality="Killshot", crouch=crouch, sole_depth=KS_RIG["ankle"], **KS_RIG)
+                 personality="Killshot", crouch=crouch, sole_depth=KS_RIG["ankle"],
+                 yaw=KS_YAW, **KS_RIG)
     return g, Track(g)
 
 

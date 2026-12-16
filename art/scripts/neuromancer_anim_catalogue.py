@@ -178,6 +178,19 @@ def set_feet(st, side, x, y, pitch=0.0, lift=0.0, yaw=None, toe=0.0):
     st[pre + "t"] = toe
 
 
+def hold_foot(st, src, side, lift=0.0, yaw=0.0):
+    """Keep one foot exactly where `src` has it, optionally lifted and turned about its own ankle.
+
+    A turn in place pivots on a planted foot: a foot that changes its yaw or its pitch while it is
+    carrying weight drags its sole across the floor, which is 640 mm of slide on a crouched turn."""
+    pre = "fl" if side == "L" else "fr"
+    for k in ("x", "y", "z", "p", "yaw", "t"):
+        st[pre + k] = src[pre + k]
+    st[pre + "z"] = src[pre + "z"] + lift
+    st[pre + "yaw"] = src[pre + "yaw"] + yaw
+    return st
+
+
 def set_hand(st, side, pos, fingers, palm, grip=0.3, thumb=0.3):
     pre = "hl" if side == "L" else "hr"
     st[pre + "x"], st[pre + "y"], st[pre + "z"] = pos
@@ -555,20 +568,19 @@ def crouch_clips():
         out.append(Clip("Neuromancer_Crouch_Dagger_%s" % d, loc.frames, loop=True, tag="combat",
                         fn=fn))
 
-    # crouched turns
+    # crouched turns: the pivot foot is bolted to the floor and the other one steps round it
     for side, sign in (("L", 1.0), ("R", -1.0)):
+        pivot = "L" if side == "L" else "R"
+        other = "R" if side == "L" else "L"
         k0 = crouch_pose(armed=True)
         k1 = with_(k0, hips_yaw=-11.0 * sign, spine_yaw=9.0 * sign, head_yaw=22.0 * sign,
                    hips_z=k0["hips_z"] - 0.018)
-        set_feet(k1, "L" if side == "L" else "R", 0.150 * sign, -0.165, pitch=5.0,
-                 yaw=17.0 * sign)
         k2 = with_(k0, hips_yaw=-24.0 * sign, spine_yaw=15.0 * sign, head_yaw=32.0 * sign,
                    hips_z=k0["hips_z"] - 0.032, hips_x=0.018 * sign)
-        set_feet(k2, "L" if side == "L" else "R", 0.150 * sign, -0.15, pitch=13.0,
-                 yaw=25.0 * sign)
-        set_feet(k2, "R" if side == "L" else "L", -0.14 * sign, 0.13, pitch=2.0, lift=0.04,
-                 yaw=-8.0 * sign)
+        hold_foot(k2, k0, other, lift=0.045, yaw=+18.0 * sign)
         k3 = with_(k0, hips_yaw=-4.0 * sign, head_yaw=7.0 * sign)
+        for k in (k1, k2, k3):
+            hold_foot(k, k0, pivot)
         out.append(keys_clip("Neuromancer_Crouch_Turn_%s" % side, 24,
                              [(0.0, k0), (0.26, k1, "smooth"), (0.55, k2, "in"),
                               (0.80, k3, "out"), (1.0, k0, "smooth")], tag="locomotion"))
@@ -1041,17 +1053,11 @@ def tablet_clips():
 
     out.append(Clip("Neuromancer_Tablet_Idle", 108, loop=True, tag="devices", fn=tab_idle))
 
-    for style, frames, speed in (("Walk", 24, 2.0), ("Run", 16, 4.5)):
-        loc = Locomotion("Walk" if style == "Walk" else "Jog", "F", hands="tablet")
-        loc.p["frames"] = frames
-        loc.p["speed"] = speed
-        if style == "Run":
-            loc.p["duty"] = 0.42
-            loc.p["lift"] = 0.115
-            loc.p["lean"] = 8.5
-            loc.p["bob"] = 0.028
-        T = frames / FPS
-        loc.s = speed * loc.p["duty"] * T
+    # The tablet set is his walk and his run with the slab up, so it is the standard's walk and run
+    # at the speeds the graph plays them (its blend points are the walk and run points of the main
+    # set). Authored by hand it was 25 % slow, which is a 200 mm skate on every step.
+    for style, gait in (("Walk", "Walk"), ("Run", "Run")):
+        loc = Locomotion(gait, "F", hands="tablet")
 
         def fn(t, loc=loc, held=held):
             st = loc.state(t)
@@ -1066,7 +1072,7 @@ def tablet_clips():
             st["head_yaw"] += 3.0 * math.sin(2.0 * math.pi * t)
             return st
 
-        out.append(Clip("Neuromancer_Tablet_%s" % style, frames, loop=True, tag="devices",
+        out.append(Clip("Neuromancer_Tablet_%s" % style, loc.frames, loop=True, tag="devices",
                         fn=fn))
 
     out.append(keys_clip("Neuromancer_Tablet_Close", 20,
@@ -1268,16 +1274,13 @@ def dagger_clips():
 
     out.append(Clip("Neuromancer_Dagger_Idle", 96, loop=True, tag="combat", fn=d_idle))
 
-    for style, frames, speed in (("Walk", 22, 1.7), ("Jog", 16, 3.0)):
-        loc = Locomotion("Walk" if style == "Walk" else "Jog", "F", hands="dagger")
-        loc.p["frames"] = frames
-        loc.p["speed"] = speed
-        T = frames / FPS
-        loc.s = speed * loc.p["duty"] * T
+    # The dagger set is the same walk and jog with the blade live, so it goes through the standard
+    # like they do: one cycle per direction, at the speed the game plays that direction at. It used
+    # to be authored once forward and copied onto the three strafes, which is a full forward stride
+    # in a 0.82-of-speed strafe - 130-260 mm of skate a step.
+    for style in ("Walk", "Jog"):
         for d in ("F", "B", "L", "R"):
-            ld = Locomotion("Walk" if style == "Walk" else "Jog", d, hands="dagger")
-            ld.p = dict(loc.p)
-            ld.s = loc.s
+            ld = Locomotion(style, d, hands="dagger")
 
             def fn(t, ld=ld):
                 st = ld.state(t)
@@ -1285,7 +1288,7 @@ def dagger_clips():
                 st["spine_yaw"] += 3.0
                 return st
 
-            out.append(Clip("Neuromancer_Dagger_%s_%s" % (style, d), frames, loop=True,
+            out.append(Clip("Neuromancer_Dagger_%s_%s" % (style, d), ld.frames, loop=True,
                             tag="combat", fn=fn))
 
     # slash: a tight horizontal cut off the hip, blade leading

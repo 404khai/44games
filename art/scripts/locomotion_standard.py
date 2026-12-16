@@ -39,9 +39,111 @@ travel back under it at exactly the published speed, which is what keeps them pl
 """
 
 import math
+import os
+import re
 
 DEG = math.pi / 180.0
 FPS = 30
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+# --- the speeds the game actually plays ---------------------------------------
+
+
+def _tres_values(path, keys):
+    """The scalar fields of a Godot `.tres`, by name. Pure text: no Godot, no parser."""
+    out = {}
+    with open(path) as f:
+        for line in f:
+            m = re.match(r"\s*(\w+)\s*=\s*(-?[\d.]+)\s*$", line)
+            if m and m.group(1) in keys:
+                out[m.group(1)] = float(m.group(2))
+    return out
+
+
+def _blend_points(path):
+    """{gait name: position} from the first 1D speed blend space in an animation tree."""
+    with open(path) as f:
+        text = f.read()
+    for block in re.findall(r"\[sub_resource type=\"AnimationNodeBlendSpace1D\".*?(?=\n\[)",
+                            text, re.S):
+        names = dict(re.findall(r"blend_point_(\d+)/name = &\"(\w+)\"", block))
+        pos = dict(re.findall(r"blend_point_(\d+)/pos = (-?[\d.]+)", block))
+        points = {names[i]: float(pos[i]) for i in names if i in pos}
+        if "walk" in points and "run" in points:
+            return points
+    return {}
+
+
+def game_speeds(definition, tree=None, crouch="walk"):
+    """The speed each gait clip is played at, read from the shipped resources.
+
+    A stride is only planted if it matches the speed the controller actually moves at, and that
+    number is not a property of the animation: it lives in two shipped files. `walk_speed`,
+    `run_speed`, `sprint_speed` and `crouch_speed` sit on the character or archetype `.tres`; the
+    gait's own blend point sits in the animation tree, because the graph's speed parameter is the
+    body's speed over its cap and a blend point at 0.525 is only 2.1 m/s once it is multiplied by
+    that cap. Reading both means a catalogue cannot drift from the controller again - the WARDEN
+    cast was authored at a jog speed 0.1 m/s off its own tree and skated 20-50 mm a step for it.
+
+    `crouch="walk"` is for the archetypes whose crouched state is the AI's cover move, which the
+    brain drives at walk speed.
+    """
+    definition = definition if os.path.isabs(definition) else os.path.join(ROOT, definition)
+    fields = _tres_values(definition, {"walk_speed", "run_speed", "sprint_speed",
+                                       "crouch_speed"})
+    walk = fields.get("walk_speed", 2.0)
+    run = fields.get("run_speed", 4.5)
+    sprint = fields.get("sprint_speed")
+    out = {"Walk": walk, "Run": run}
+    if sprint:
+        out["Sprint"] = sprint
+    out["Jog"] = 0.5 * (walk + run)
+    if tree:
+        tree = tree if os.path.isabs(tree) else os.path.join(ROOT, tree)
+        points = _blend_points(tree)
+        if points:
+            # the graph's parameter is speed over a cap; pick the cap whose walk point lands on the
+            # published walk speed, which is the one the runner holds when that state dominates
+            best = None
+            for cap in (sprint, run):
+                if not cap:
+                    continue
+                err = abs(points["walk"] * cap - walk)
+                if best is None or err < best[0]:
+                    best = (err, cap)
+            cap = best[1]
+            out["Walk"] = points["walk"] * cap
+            out["Run"] = points["run"] * cap
+            out["Jog"] = points["jog"] * cap if "jog" in points else 0.5 * (walk + run)
+    if "crouch_speed" in fields:
+        out["Crouch"] = fields["crouch_speed"]
+    elif crouch == "walk":
+        out["Crouch"] = out["Walk"]
+    else:
+        out["Crouch"] = float(crouch)
+    return out
+
+
+def rig_spec(scale=1.0, boot=0.23, **rig):
+    """A rig's own numbers, converted into the units a catalogue authors poses in.
+
+    The catalogues build every pose for the standard body and `state_to_body` scales the result
+    onto the archetype's rig, which is why a cycle's stride is authored at `speed / scale`. The
+    reach budget, the hip socket and the boot have to be divided by that same scale: a 0.97 body
+    budgeted with a 1.0 body's stride takes one frame too many for the step it is asked to take,
+    plants late and skates - the reason the whole WARDEN cast failed by 3-6 % of its own stride
+    while every one of its clips was internally consistent.
+
+    Pass the numbers as the rig exports them (metres, `leg` = thigh + shin, `hip` = the Hips bone's
+    rest height, `ankle` = the Foot bone's rest height, i.e. the sole stack, `hip_x`/`side_x` = the
+    hip socket's and the boot's lateral offsets) and this returns what `GaitSpec` wants.
+    """
+    out = {k: v / scale for k, v in rig.items()}
+    out["sole_depth"] = (rig.get("ankle", boot)) / scale
+    return out
+
 
 # Sole corners in foot space (y, z) - shared by all three runners and the WARDENs, because the boot
 # is the same construction on every rig. +y points behind the ankle, -y toward the toe; the sole sits
@@ -125,6 +227,12 @@ def ankle_above(corner, pitch):
     """Ankle offset (dy, dz) that puts `corner` on the ground for a foot pitched by `pitch`."""
     dy, dz = rotate_corner(corner[0], corner[1], pitch)
     return (-dy, -dz)
+
+def _cy(corner, pitch):
+    """A sole corner's fore-aft coordinate, along the boot's own axis, for a foot at `pitch`."""
+    y, z = rotate_corner(corner[0], corner[1], pitch)
+    return y
+
 
 def ankle_height(pitch, sole=SOLE):
     """Ankle height that keeps the lowest sole corner on z = 0 (the rigs' own helper)."""
@@ -215,8 +323,9 @@ class GaitSpec:
     def __init__(self, base="Walk", direction="F", speed=None, frames=None, duty=None,
                  side_x=0.132, personality=None, scale=None, crouch=False, stride=None,
                  crouch_drop=None, leg=0.73, hip=0.96, ankle=0.23, hip_x=0.132, name="",
-                 sole_depth=None):
+                 sole_depth=None, yaw=None):
         self.name = name
+        self.scale = scale
         # the boot this character stands on: his own stack under the ankle, not the shared one
         self.sole = sole_for(sole_depth) if sole_depth is not None else SOLE
         self.heel = self.sole[0]
@@ -276,7 +385,12 @@ class GaitSpec:
         self.bob_at = p["bob_at"]
         self.double_support = max(0.0, 2.0 * self.duty - 1.0)
 
-        self.yaw = (4.0 + self.dir * 0.06)
+        # The boot's yaw. It is a property of the body's stance - the WARDENs stand with their toes
+        # 6-13 deg out, Sentinel 4 - and it has to be the *same* number the plant is solved with: a
+        # foot placed 9 deg off the axis its stance was pinned on swings its contact corner out of
+        # the line of travel as the ankle rolls, which reads as 15-35 mm of slide a step on a boot
+        # that never actually moved.
+        self.yaw = (yaw if yaw is not None else 4.0 + self.dir * 0.06)
         # How much of the boot's own fore-aft axis lies along the line of travel, signed. A backpedal
         # rolls its boot the "wrong" way, so the roll *costs* the ankle reach instead of adding it,
         # and the two feet of a strafe disagree - the budget takes the worse of the two.
@@ -287,9 +401,13 @@ class GaitSpec:
         self.proj = min(self.ps.values())
         self.roll_proj = self.roll_span() * self.proj
         if frames is None:
-            # rounded *down*, so the cycle never asks for a step past the leg's reach
+            # rounded *down*, so the cycle never asks for a step past the leg's reach, and down to
+            # an even count: the two feet are half a cycle apart, so an odd cycle hands one foot
+            # one more frame of ground contact than the other and the body reads as limping
+            # (the gunner's crouch strafe measured 433 ms on one boot against 333 ms on the other)
             frames = int(max(6, FPS * self.stride_budget()
                              / max(1e-3, self.speed * self.factor * duty_v)))
+            frames = max(6, frames - (frames % 2))
         self.frames = frames
         self.T = frames / FPS
         self.stride = (stride if stride is not None
@@ -513,6 +631,12 @@ class Track:
             corner = g.ball
         dy, dz = ankle_above(corner, pitch)
         back = (g.heel_to_ball if corner is g.heel else 0.0)
+        # A foot that stands with its toes turned out is rolled about an axis that is not the line
+        # of travel, so the part of the boot that is touching the floor swings across that line as
+        # the ankle pitches - 7 mm a step on the WARDENs' 13 deg stance, on a boot that never
+        # moved. The roll is compensated here against the *same* corner's contact pose, so each
+        # phase of the roll starts exactly where it did and only the drift inside it is taken out.
+        # (The toe-off is not compensated: the weight is already leaving that corner.)
         ax = g.d_dx * r + fwd[0] * (flat - back - dy)
         ay = g.d_dy * r + fwd[1] * (flat - back - dy)
         return ax, ay, dz, pitch, corner, u

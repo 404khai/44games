@@ -35,7 +35,8 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
-from locomotion_standard import dir_factor  # noqa: E402  (the controller's own speed share)
+import locomotion_standard as L  # noqa: E402  (the controller's own speed share, the game's speeds)
+from locomotion_standard import dir_factor  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -65,45 +66,55 @@ THRESHOLDS = dict(
     speed_tolerance=0.03,       # relative error allowed between implied and published speed
     hip_range_min=0.010,        # the pelvis has to move, or the walk is a skate
     hip_range_max=0.115,        # and it must not pogo
+    planted_mm=1.5,             # a sole this close to the floor is carrying weight, not arriving
+    penetration_mm=8.0,         # how far a boot may dent into the floor while it carries weight
+    ground_offset_mm=25.0,      # the clip's own floor against the rig's origin
     crouch_capsule_slack=0.02,  # head may sit this far over the crouch capsule height
 )
 
-# The gaits each character is expected to ship, and the speed the controller plays each one at.
-# Speed comes from `game/characters/*.tres` and `game/combat/archetypes/*.tres`; the jog point is the
-# graph's midpoint between walk and run (see the blend space in each *_animation_tree.tres).
+
+# The cast, and where each one's numbers live. Nothing in this file invents a speed or a limb: the
+# gait speeds come from the shipped definition plus the graph's own blend points (`game_speeds`),
+# and the leg, the hip socket and the boot come out of the exported rig's rest skeleton. A character
+# only has to be named here.
+#
+# `crouch_height` is the capsule the crouch has to fit inside. The runners ship one on their
+# definition; a WARDEN's crouch is the AI's cover pose, whose mover is the archetype itself, so the
+# capsule is the body's crouched height as the cover query measures it.
 CHARS = {
     "sentinel": dict(
         kind="runner", glb="game/assets/characters/sentinel/animations/sentinel_animations.glb",
-        prefix="Sentinel", definition="game/characters/sentinel.tres", leg=0.730, crouch_height=1.12,
-        gaits={"Walk": 2.0, "Jog": 3.1, "Run": 4.6, "Sprint": 7.4, "Crouch": 2.0}),
+        definition="game/characters/sentinel.tres",
+        tree="game/scenes/characters/sentinel_animation_tree.tres"),
     "neuromancer": dict(
         kind="runner",
         glb="game/assets/characters/neuromancer/animations/neuromancer_animations.glb",
-        prefix="Neuromancer", definition="game/characters/neuromancer.tres", leg=0.730, crouch_height=1.14,
-        gaits={"Walk": 2.0, "Jog": 3.0, "Run": 4.5, "Sprint": 7.2, "Crouch": 2.1}),
+        definition="game/characters/neuromancer.tres",
+        tree="game/scenes/characters/neuromancer_animation_tree.tres"),
     "killshot": dict(
         kind="runner", glb="game/assets/characters/killshot/killshot.glb",
-        prefix="KS", definition="game/characters/killshot.tres", leg=0.839, crouch_height=1.2,
-        gaits={"Walk": 1.8, "Jog": 3.0, "Run": 4.2, "Sprint": 6.6, "Crouch": 1.7}),
+        definition="game/characters/killshot.tres",
+        tree="game/scenes/characters/killshot_animation_tree.tres"),
     "scout": dict(
         kind="warden", glb="game/assets/characters/enemies/scout/animations/scout_animations.glb",
-        prefix="Scout", definition="game/combat/archetypes/scout.tres", leg=0.709, crouch_height=1.12,
-        gaits={"Walk": 2.4, "Jog": 3.7, "Run": 5.0, "Crouch": 2.4}),
+        definition="game/combat/archetypes/scout.tres",
+        tree="game/scenes/enemies/scout_animation_tree.tres", crouch_height=1.12),
     "gunner": dict(
         kind="warden", glb="game/assets/characters/enemies/gunner/animations/gunner_animations.glb",
-        prefix="Gunner", definition="game/combat/archetypes/gunner.tres", leg=0.760, crouch_height=1.16,
-        gaits={"Walk": 2.0, "Jog": 2.9, "Run": 3.8, "Crouch": 2.0}),
+        definition="game/combat/archetypes/gunner.tres",
+        tree="game/scenes/enemies/gunner_animation_tree.tres", crouch_height=1.16),
     "marksman": dict(
         kind="warden",
         glb="game/assets/characters/enemies/marksman/animations/marksman_animations.glb",
-        prefix="Marksman", definition="game/combat/archetypes/marksman.tres", leg=0.745, crouch_height=1.14,
-        gaits={"Walk": 2.2, "Jog": 3.3, "Run": 4.4, "Crouch": 2.2}),
+        definition="game/combat/archetypes/marksman.tres",
+        tree="game/scenes/enemies/marksman_animation_tree.tres", crouch_height=1.14),
     "id_officer": dict(
         kind="warden",
         glb="game/assets/characters/enemies/id_officer/animations/id_officer_animations.glb",
-        prefix="Officer", definition="game/combat/archetypes/id_officer.tres", leg=0.774, crouch_height=1.18,
-        gaits={"Walk": 2.1, "Jog": 3.1, "Run": 4.0, "Crouch": 2.2}),
+        definition="game/combat/archetypes/id_officer.tres",
+        tree="game/scenes/enemies/id_officer_animation_tree.tres", crouch_height=1.18),
 }
+
 
 
 # --- a very small glTF reader --------------------------------------------------------------
@@ -381,7 +392,13 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
     `u` is the movement direction in glTF space, (dx, dz). Because the clip is in place, a sole
     corner that is truly planted travels at exactly -speed*u in body space; anything else is slide.
     A corner only counts while it is the same corner and it is on the floor, so the heel-to-ball
-    switch of the roll is not mistaken for a skid."""
+    switch of the roll is not mistaken for a skid.
+
+    The floor is the clip's own ground plane, taken as the 10th percentile of the lowest corner per
+    frame rather than the minimum. A single frame that dents 6 mm into the floor used to drag that
+    reference down with it and declare every real contact of the foot to be in the air - which read
+    as a stance of 4 % of the cycle and an implied speed of zero. A dent is a defect in its own
+    right, so it is reported as `penetration_mm` instead of corrupting the contact test."""
     clip = Clip(skin, name)
     frames = max(2, int(round(clip.duration * FPS)))
     feet = _foot_bones(skin)
@@ -407,10 +424,22 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
                                  "floor": min(p[1] for p in corners)}
         samples.append(row)
 
+    lows = sorted(min(r["foot"][s]["floor"] for s in feet) for r in samples)
+    ground = lows[max(0, min(len(lows) - 1, int(round(0.10 * (len(lows) - 1)))))]
     res = {"clip": name, "frames": frames, "duration": clip.duration, "speed": speed,
            "feet": {}}
     for side in feet:
-        floor = min(r["foot"][side]["floor"] for r in samples)
+        # Contact, frame-rate fair: the foot is on the floor when its lowest corner is within 5 mm
+        # of the ground, and the frame it was still landing on counts as contact too. A 30 fps
+        # sample almost never lands on the instant of touchdown - the last frame of the swing is
+        # still 10-20 mm up - so without this every stance measures a frame or two short of the
+        # share it was authored with, and which foot loses the frame depends on where the grid
+        # fell. Only the arrival side is bridged: a foot leaving the floor has genuinely left it.
+        clear = [(r["foot"][side]["floor"] - ground) for r in samples]
+        on_floor = [c <= 0.005 for c in clear]
+        for i in range(len(clear) - 1):
+            if on_floor[i + 1] and not on_floor[i] and clear[i] <= 0.025:
+                on_floor[i] = True
         # Which point of the boot carries the weight: the heel while it is heel-down, the toe while
         # it rolls off the front, the ball while it is flat. Choosing by the measured corner heights
         # instead of "the lowest point" keeps the reference stable when a flat sole puts four
@@ -421,12 +450,16 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
         contact = 0
         steps = []
         prev_c = None
-        for r in samples:
+        penetration = 0.0
+        worst_mark = [0.0, None]
+        trace = []
+        for i, r in enumerate(samples):
             f = r["foot"][side]
-            if (f["floor"] - floor) > 0.005:
+            if not on_floor[i]:
                 prev = None
                 prev_c = None
                 continue
+            penetration = max(penetration, ground - f["floor"])
             contact += 1
             if prev_c is not None:
                 steps.append(-((f["centre"][0] - prev_c[0]) * u[0]
@@ -440,12 +473,23 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
             else:
                 key = 2
             pos = f["corners"][key]
+            if (f["floor"] - ground) > THRESHOLDS["planted_mm"] / 1000.0:
+                # the touchdown frame: the sole is still a millimetre off the floor and the foot is
+                # decelerating into the plant, so its travel that frame is short by however much of
+                # the swing had still to run. Slip is what happens *after* the weight is on it.
+                prev = None
+                continue
             if prev is not None and prev[0] == key:
                 dx = pos[0] - prev[1][0]
                 dz = pos[2] - prev[1][2]
                 err = math.hypot(dx + speed * dt * u[0], dz + speed * dt * u[1])
                 slide += err
                 worst = max(worst, err)
+                trace.append((i, err * 1000.0))
+                if worst_mark[0] < worst:
+                    worst_mark[0] = worst
+                    worst_mark[1] = (i, key, err, math.degrees(math.atan2(dz + speed * dt * u[1],
+                                                                         dx + speed * dt * u[0])))
             prev = (key, (pos[0], 0.0, pos[2]))
         contact_time = contact / FPS
         implied = 0.0
@@ -454,14 +498,17 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
             implied = steps[len(steps) // 2] * FPS
         res["feet"][side] = {"implied_speed": implied,
                              "slide_mm": slide * 1000.0, "worst_mm": worst * 1000.0,
+                             "penetration_mm": penetration * 1000.0,
+                             "worst_at": worst_mark[1],
+                             "trace": trace,
                              "contact_frames": contact,
                              "duty": contact_time / clip.duration if clip.duration else 0.0,
                              "contact_time": contact_time}
 
     lowest = [min(min(p[1] for p in r["foot"][side]["corners"]) for side in feet)
               for r in samples]
-    res["ground"] = min(lowest)
-    both_up = sum(1 for v in lowest if v > (min(lowest) + 0.012))
+    res["ground"] = ground
+    both_up = sum(1 for v in lowest if v > (ground + 0.012))
     res["airborne_frames"] = both_up
     res["support"] = "flight" if both_up else "double"
     hip_ys = [r["hips_y"] for r in samples]
@@ -492,6 +539,96 @@ GLTF_DIR = {"F": (0.0, 1.0), "B": (0.0, -1.0), "L": (1.0, 0.0), "R": (-1.0, 0.0)
             "BR": (-0.7071, -0.7071)}
 
 
+# --- the clip matrix -----------------------------------------------------------
+
+GAITS = ("Walk", "Jog", "Run", "Sprint", "Crouch")
+ARMED = ("Combat", "Dagger", "Tablet", "Pistol")
+ONESHOT = ("Idle", "Start", "Stop", "Slide", "Flank", "Settle")
+# stance changes: the feet are *supposed* to move, into and out of the crouch, so they are not
+# cycles and have no stride to hold. They are checked by the pose suites instead.
+TRANSITIONS = ("_To_Stand", "Stand_To_")
+DIRS = ("F", "B", "L", "R", "FL", "FR", "BL", "BR")
+
+
+def clips_for(skin):
+    """Every locomotion cycle and turn-in-place clip the glb ships, by gait and direction.
+
+    Discovered from the clip names rather than listed, so a character that grows a new strafe is
+    measured instead of quietly skipped: the cast's three naming schemes (`Sentinel_Walk_FL`,
+    `KS_Loco_Strafe_Walk_FL`, `Scout_Walk_FL`) all parse as "the first gait word plus the last
+    direction word".
+    """
+    out = []
+    for anim in skin.js.get("animations", []):
+        name = anim.get("name", "")
+        tokens = name.split("_")
+        words = [t for t in tokens if t in GAITS]
+        if not words:
+            continue
+        if any(t in ONESHOT for t in tokens):
+            continue
+        if any(pat in name for pat in TRANSITIONS):
+            continue
+        gait = words[0]
+        armed = any(t in ARMED for t in tokens)
+        turn = "Turn" in tokens
+        direction = tokens[-1] if tokens[-1] in DIRS else "F"
+        if turn and direction not in ("L", "R"):
+            direction = "L"
+        out.append(dict(clip=name, gait=gait, dir=direction, armed=armed,
+                        kind="turn" if turn else "cycle"))
+    order = {g: i for i, g in enumerate(GAITS)}
+    out.sort(key=lambda c: (c["kind"], order[c["gait"]], c["armed"],
+                            DIRS.index(c["dir"])))
+    return out
+
+
+def rig_of(skin):
+    """The numbers the gait is built from, measured off this rig's rest skeleton.
+
+    `leg` is thigh + shin, `hip` the Hips bone's height, `ankle` the boot's own stack under the
+    ankle (which is the sole depth the roll has to be solved for), `hip_x` the hip socket's lateral
+    offset and `side_x` the boot's. A body that is scaled at export gives scaled numbers here, and
+    the standard is measured against those - which is the whole point: the stride belongs to the
+    body that plants it, not to a shared default.
+    """
+    def world(name):
+        i = skin.index(name)
+        if i is None:
+            return None
+        m = _trs_matrix(*skin.rest[i])
+        p = skin.parent.get(i)
+        while p is not None:
+            m = _mat_mul(_trs_matrix(*skin.rest[p]), m)
+            p = skin.parent.get(p)
+        return (m[0][3], m[1][3], m[2][3])
+
+    hips = world("Hips")
+    upper = world("LeftUpperLeg")
+    lower = world("LeftLowerLeg")
+    foot = world("LeftFoot")
+    toes = world("LeftToes")
+    if not (hips and upper and lower and foot):
+        return None
+    grow = lambda a, b: math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(3)))
+    return dict(
+        hip=hips[1], leg=grow(upper, lower) + grow(lower, foot), ankle=foot[1],
+        hip_x=abs(upper[0]), side_x=abs(foot[0]),
+        ball=toes[2] - foot[2] if toes else None)
+
+
+def _rig_check(path, rig, leg):
+    if not path:
+        return
+    spec = {"leg": leg}
+    for k, v in spec.items():
+        if rig[k] <= 0.0:
+            raise ValueError("rig %s has no %s" % (path, k))
+
+
+# --- main ----------------------------------------------------------------------
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--character", default="all")
@@ -499,9 +636,30 @@ def main(argv):
     ap.add_argument("--md")
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--no-fail", action="store_true")
+    ap.add_argument("--derive", action="store_true",
+                    help="print the per-character rig and speed table and exit")
     args = ap.parse_args(argv)
 
     names = list(CHARS) if args.character == "all" else [args.character]
+    for n in names:
+        if n not in CHARS:
+            raise SystemExit("unknown character %r (have: %s)" % (n, ", ".join(CHARS)))
+
+    if args.derive:
+        print("%-12s %-6s %5s %5s %5s %5s %5s   %s"
+              % ("character", "scale", "hip", "leg", "sole", "hip_x", "foot_x", "gaits m/s"))
+        for name in names:
+            spec = CHARS[name]
+            skin = Skin(os.path.join(ROOT, spec["glb"]))
+            rig = rig_of(skin)
+            speeds = L.game_speeds(spec["definition"], spec["tree"])
+            scale = rig["hip"] / 0.960
+            print("%-12s %-6.3f %5.3f %5.3f %5.3f %5.3f %5.3f   %s"
+                  % (name, scale, rig["hip"], rig["leg"], rig["ankle"], rig["hip_x"],
+                     rig["side_x"],
+                     "  ".join("%s %.2f" % (g, v) for g, v in speeds.items())))
+        return 0
+
     rows = []
     failures = []
     for name in names:
@@ -511,90 +669,47 @@ def main(argv):
             failures.append("%s: missing %s" % (name, spec["glb"]))
             continue
         skin = Skin(path)
-        for gait, speed in spec["gaits"].items():
-            for direction in ("F", "B", "L", "R"):
-                clip_name = _clip_name(spec, gait, direction)
-                if clip_name is None:
-                    continue
-                dx, dz = GLTF_DIR[direction]
-                share = dir_factor(math.degrees(math.atan2(dx, dz)))
-                try:
-                    m = measure_clip(skin, clip_name, speed * share,
-                                    GLTF_DIR[direction])
-                    m["published"] = speed
-                    m["share"] = share
-                except KeyError:
-                    failures.append("%s: clip %s missing from the glb" % (name, clip_name))
-                    continue
-                if m is None:
-                    failures.append("%s: no foot bones in %s" % (name, spec["glb"]))
-                    break
-                m["gait"] = gait
-                m["dir"] = direction
-                m["character"] = name
-                rows.append(m)
-    legs = {}
-    for name in names:
-        legs[name] = CHARS[name].get("leg", 0.73)
-    for r in rows:
-        want, tol = DUTY[r["gait"]]
-        for side, f in r["feet"].items():
-            if f["slide_mm"] > THRESHOLDS["slide_mm_per_step"]:
-                failures.append("%s %s: %s foot slides %.1f mm per step (limit %.0f)"
-                                % (r["character"], r["clip"], side, f["slide_mm"],
-                                   THRESHOLDS["slide_mm_per_step"]))
-            if f["worst_mm"] > THRESHOLDS["slide_mm_per_frame"]:
-                failures.append("%s %s: %s foot pops %.1f mm in one frame"
-                                % (r["character"], r["clip"], side, f["worst_mm"]))
-            # the measured contact includes the roll at either end (the sole is within 5 mm of the
-            # floor while the foot pivots), so only a *short* contact is a failure: the foot has
-            # to be down for at least its authored stance
-            if (f["implied_speed"] > 0.0
-                    and abs(f["implied_speed"] - r["speed"]) > THRESHOLDS["speed_tolerance"]
-                    * r["speed"]):
-                failures.append("%s %s: %s foot implies %.2f m/s against %.2f played - the clip "
-                                "and the speed disagree" % (r["character"], r["clip"], side,
-                                                            f["implied_speed"], r["speed"]))
-            if f["duty"] < want - tol or f["duty"] > want + 0.22:
-                failures.append("%s %s: %s foot on the ground %.0f%% of the cycle, expected "
-                                "%.0f%% or more" % (r["character"], r["clip"], side,
-                                                    f["duty"] * 100, (want - tol) * 100))
-        # A crouch that stands up inside its own capsule clips the camera and the ceiling. The Head
-        # bone sits ~0.22 m under the crown on every rig in the cast, so the gate is bone + 0.22.
-        capsule = CHARS[r["character"]].get("crouch_height")
-        if capsule and r["gait"] == "Crouch" and r.get("head_max") is not None:
-            r["head_crown"] = r["head_max"] + 0.22
-            if r["head_crown"] > capsule + THRESHOLDS["crouch_capsule_slack"]:
-                r["capsule_note"] = "crouch crown %.2f m over the %.2f m capsule" % (
-                    r["head_crown"], capsule)
-        if not (THRESHOLDS["hip_range_min"] <= r["hip_range"] <= THRESHOLDS["hip_range_max"]):
-            failures.append("%s %s: hip travel %.1f mm outside %.0f-%.0f"
-                            % (r["character"], r["clip"], r["hip_range"] * 1000,
-                               THRESHOLDS["hip_range_min"] * 1000,
-                               THRESHOLDS["hip_range_max"] * 1000))
-        # The gate is on the *stance* travel, not the step: a sprint's step includes the flight
-        # between contacts, when the body covers ground with neither foot on it, so comparing a
-        # 1.97 m step against a 0.73 m leg is a category error. What the leg has to own is the
-        # distance one foot covers while it is planted.
-        stance_travel = r["step"] * 2.0 * max(0.05, sum(f["duty"] for f in r["feet"].values()) / 2.0)
-        if stance_travel > 2.6 * legs.get(r["character"], 0.73):
-            failures.append("%s %s: %.2f m of stance travel is past what a %.2f m leg can stride"
-                            % (r["character"], r["clip"], stance_travel,
-                               legs.get(r["character"], 0.73)))
-        if r["gait"] in ("Walk",) and r["airborne_frames"] > 0:
-            failures.append("%s %s: a walk with %.0f%% of its frames airborne"
-                            % (r["character"], r["clip"],
-                               r["airborne_frames"] * 100.0 / max(1, r["frames"])))
-        if r["gait"] in ("Run", "Sprint") and r["airborne_frames"] == 0:
-            failures.append("%s %s: a %s with no flight phase at all"
-                            % (r["character"], r["clip"], r["gait"].lower()))
+        rig = rig_of(skin)
+        if rig is None:
+            failures.append("%s: no humanoid legs in %s" % (name, spec["glb"]))
+            continue
+        speeds = L.game_speeds(spec["definition"], spec["tree"])
+        for item in clips_for(skin):
+            gait = item["gait"]
+            published = speeds.get(gait)
+            if published is None:
+                # a clip the cast has no published speed for (the scout's flank sprint is a state
+                # of its own, played at whatever the AI's flank move runs at): still measured, but
+                # against its own measured travel, and excluded from the implied-speed gate
+                published = speeds.get("Run", 2.0)
+            share = 1.0 if item["kind"] == "turn" else L.dir_factor(
+                math.degrees(math.atan2(*reversed(GLTF_DIR[item["dir"]]))) * 0.0
+                + {"F": 0.0, "B": 180.0, "L": 90.0, "R": -90.0, "FL": 45.0, "FR": -45.0,
+                   "BL": 135.0, "BR": -135.0}[item["dir"]])
+            speed = 0.0 if item["kind"] == "turn" else published * share
+            dx, dz = GLTF_DIR[item["dir"]] if item["kind"] == "turn" else GLTF_DIR[item["dir"]]
+            m = measure_clip(skin, item["clip"], speed, (dx, dz))
+            if m is None:
+                failures.append("%s: no foot bones in %s" % (name, spec["glb"]))
+                break
+            m.update(item)
+            m["character"] = name
+            m["published"] = published
+            m["share"] = share
+            m["scored"] = gait in speeds
+            m["rig"] = rig
+            m["leg"] = rig["leg"]
+            m["capsule"] = spec.get("crouch_height") or _crouch_capsule(spec)
+            rows.append(m)
 
-    table = _table(rows)
-    print(table)
+    _gate(rows, failures)
+    print(_table(rows))
     if failures:
         print("\n%d FAILURES" % len(failures))
-        for f in failures[:60]:
+        for f in failures[:80]:
             print("  " + f)
+        if len(failures) > 80:
+            print("  ... and %d more" % (len(failures) - 80))
     else:
         print("\nall locomotion clips within the standard")
     if args.md:
@@ -602,59 +717,112 @@ def main(argv):
     if args.json:
         slim = [{k: v for k, v in r.items() if k != "samples"} for r in rows]
         with open(args.json, "w") as f:
-            json.dump({"thresholds": THRESHOLDS, "rows": slim, "failures": failures}, f, indent=1)
+            json.dump({"thresholds": THRESHOLDS, "rows": slim, "failures": failures}, f,
+                      indent=1)
     return 1 if (failures and not args.no_fail) else 0
 
 
-def _clip_name(spec, gait, direction):
-    """Killshot names his gaits differently from the rest of the cast."""
-    p = spec["prefix"]
-    if spec["kind"] == "runner" and p == "KS":
-        if gait == "Crouch":
-            # the forward creep is his canonical one and carries no direction suffix; the rest are
-            # strafes, the way his standing set names them
-            if direction not in ("F", "B", "L", "R"):
-                return None
-            return "KS_Loco_Crouch_Walk" if direction == "F" else "KS_Loco_Crouch_Strafe_%s" % direction
-        if gait in ("Walk", "Run"):
-            # he names his strafes, so the side and back rows measure the clip that direction plays
-            # rather than the forward cycle four times over
-            return ("KS_Loco_%s" % gait if direction == "F"
-                    else "KS_Loco_Strafe_%s_%s" % (gait, direction))
-        if gait in ("Jog", "Sprint"):
-            return "KS_Loco_%s" % gait if direction == "F" else None
-        return None
-    if spec["kind"] == "warden":
-        if gait == "Crouch":
-            return "%s_Crouch_%s" % (p, direction)
-        return "%s_%s_%s" % (p, gait, direction)
-    return "%s_%s_%s" % (p, gait, direction)
+def _crouch_capsule(spec):
+    fields = L._tres_values(os.path.join(ROOT, spec["definition"]), {"crouch_height"})
+    return fields.get("crouch_height")
+
+
+def _gate(rows, failures):
+    """Every clip against the standard. One table, one threshold, no character exempt."""
+    worst = {}
+    for r in rows:
+        feet = r["feet"]
+        tag = "%s %s" % (r["character"], r["clip"])
+        slide = max(f["slide_mm"] for f in feet.values())
+        worst[r["character"]] = max(worst.get(r["character"], 0.0), slide)
+        for side, f in feet.items():
+            if f["slide_mm"] > THRESHOLDS["slide_mm_per_step"]:
+                failures.append("%s: %s foot slides %.1f mm per step (limit %.0f)"
+                                % (tag, side, f["slide_mm"],
+                                   THRESHOLDS["slide_mm_per_step"]))
+            if f["worst_mm"] > THRESHOLDS["slide_mm_per_frame"]:
+                failures.append("%s: %s foot pops %.1f mm in one frame" % (tag, side,
+                                                                           f["worst_mm"]))
+            if f["penetration_mm"] > THRESHOLDS["penetration_mm"]:
+                failures.append("%s: %s foot %.1f mm into the floor" % (tag, side,
+                                                                        f["penetration_mm"]))
+        if r["kind"] == "turn":
+            # a turn in place keeps one foot planted while the other steps around it: no flight,
+            # and the pivot corner does not travel
+            if r["airborne_frames"] > 0:
+                failures.append("%s: a turn in place with both feet off the floor for %.0f%% of it"
+                                % (tag, r["airborne_frames"] * 100.0 / max(1, r["frames"])))
+            if min(f["duty"] for f in feet.values()) < 0.40:
+                failures.append("%s: no foot is down through %.0f%% of the turn"
+                                % (tag, min(f["duty"] for f in feet.values()) * 100))
+            continue
+        want, tol = DUTY[r["gait"]]
+        # the contact test counts a frame whose sole is within 5 mm of the floor, so at 30 fps a
+        # short cycle can lose one frame per end to the roll and still be planted; the band has to
+        # allow that (a jog at 17 frames is 0.059 of the cycle per frame, more than the 0.06 band)
+        tol = max(tol, 2.0 / max(1, r["frames"]))
+        for side, f in feet.items():
+            if f["duty"] < want - tol or f["duty"] > want + 0.22:
+                failures.append("%s: %s foot on the ground %.0f%% of the cycle, expected %.0f%% "
+                                "or more" % (tag, side, f["duty"] * 100, (want - tol) * 100))
+            if r["scored"] and f["implied_speed"] > 0.0 and abs(
+                    f["implied_speed"] - r["speed"]) > THRESHOLDS["speed_tolerance"] * r["speed"]:
+                failures.append("%s: %s foot implies %.2f m/s against %.2f played - the clip and "
+                                "the speed disagree" % (tag, side, f["implied_speed"], r["speed"]))
+        if not (THRESHOLDS["hip_range_min"] <= r["hip_range"] <= THRESHOLDS["hip_range_max"]):
+            failures.append("%s: hip travel %.1f mm outside %.0f-%.0f"
+                            % (tag, r["hip_range"] * 1000, THRESHOLDS["hip_range_min"] * 1000,
+                               THRESHOLDS["hip_range_max"] * 1000))
+        stance_travel = r["step"] * 2.0 * max(
+            0.05, sum(f["duty"] for f in feet.values()) / 2.0)
+        if stance_travel > 2.6 * r["leg"]:
+            failures.append("%s: %.2f m of stance travel is past what a %.2f m leg can stride"
+                            % (tag, stance_travel, r["leg"]))
+        if r["gait"] == "Walk" and r["airborne_frames"] > 0:
+            failures.append("%s: a walk with %.0f%% of its frames airborne"
+                            % (tag, r["airborne_frames"] * 100.0 / max(1, r["frames"])))
+        if r["gait"] in ("Run", "Sprint") and r["airborne_frames"] == 0:
+            failures.append("%s: a %s with no flight phase at all" % (tag, r["gait"].lower()))
+        capsule = r.get("capsule")
+        if r["gait"] == "Crouch" and capsule and r.get("head_max") is not None:
+            r["head_crown"] = r["head_max"] + 0.22
+            if r["head_crown"] > capsule + THRESHOLDS["crouch_capsule_slack"]:
+                r["capsule_note"] = "crouch crown %.2f m over the %.2f m capsule" % (
+                    r["head_crown"], capsule)
+    return worst
 
 
 def _table(rows):
-    head = ("%-12s %-7s %-2s %5s %4s %6s %6s %7s %8s %8s %7s"
-            % ("character", "gait", "d", "speed", "frm", "duty", "contact", "step", "slide_L",
-               "slide_R", "hip_mm"))
+    head = ("%-12s %-6s %-3s %5s %4s %6s %6s %6s %8s %8s %7s %6s"
+            % ("character", "gait", "dir", "speed", "frm", "duty", "contact", "step",
+               "slide_L", "slide_R", "hip_mm", "pen_mm"))
     out = [head, "-" * len(head)]
     for r in rows:
         f = r["feet"]["L"]
-        out.append("%-12s %-7s %-2s %5.2f %4d %6.2f %5dms %6.2f %8.1f %8.1f %7.0f"
-                   % (r["character"], r["gait"], r["dir"], r["speed"], r["frames"], f["duty"],
+        gait = r["gait"] + ("*" if r["armed"] else "") + ("~" if r["kind"] == "turn" else "")
+        out.append("%-12s %-6s %-3s %5.2f %4d %6.2f %5dms %6.2f %8.1f %8.1f %7.0f %6.1f"
+                   % (r["character"], gait, r["dir"], r["speed"], r["frames"], f["duty"],
                       int(f["contact_time"] * 1000), r["step"], f["slide_mm"],
-                      r["feet"]["R"]["slide_mm"], r["hip_range"] * 1000))
+                      r["feet"]["R"]["slide_mm"], r["hip_range"] * 1000,
+                      max(f["penetration_mm"], r["feet"]["R"]["penetration_mm"])))
+    out.append("")
+    out.append("* armed variant (the same gait with the weapon up).  ~ turn in place, played at 0.")
     return "\n".join(out)
 
 
 def _write_md(path, rows):
     lines = ["| character | gait | dir | speed m/s | frames | duty | contact ms | step m | "
-             "stride m | foot slide mm/step | hip range mm |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
+             "stride m | foot slide mm/step | penetration mm | hip range mm |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         f = r["feet"]["L"]
-        lines.append("| %s | %s | %s | %.2f | %d | %.2f | %d | %.2f | %.2f | %.1f | %.0f |"
-                     % (r["character"], r["gait"], r["dir"], r["speed"], r["frames"], f["duty"],
+        gait = r["gait"] + (" (armed)" if r["armed"] else "") + (" (turn)" if r["kind"] == "turn"
+                                                                 else "")
+        lines.append("| %s | %s | %s | %.2f | %d | %.2f | %d | %.2f | %.2f | %.1f | %.1f | %.0f |"
+                     % (r["character"], gait, r["dir"], r["speed"], r["frames"], f["duty"],
                         int(f["contact_time"] * 1000), r["step"], r["stride"],
                         max(f["slide_mm"], r["feet"]["R"]["slide_mm"]),
+                        max(f["penetration_mm"], r["feet"]["R"]["penetration_mm"]),
                         r["hip_range"] * 1000))
     with open(path, "w") as f:
         f.write("\n".join(lines) + "\n")

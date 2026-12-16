@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" font-family="Inter, Helvetica, Arial, sans-serif">
+<rect width="1280" height="760" fill="#12141a"/>
+<text x="48" y="40" fill="#eef1f6" font-size="23" font-weight="600">gunner Gunner_Walk_F  (after)</text>
+<text x="48" y="66" fill="#9aa3b2" font-size="15">Walk, F - the boot's trace over one cycle and the slip of the planted corner</text>
+<line x1="92" y1="389.4" x2="964" y2="389.4" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="393.4" fill="#68707e" font-size="11" text-anchor="end">0</text>
+<line x1="92" y1="352.8" x2="964" y2="352.8" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="356.8" fill="#68707e" font-size="11" text-anchor="end">10</text>
+<line x1="92" y1="316.1" x2="964" y2="316.1" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="320.1" fill="#68707e" font-size="11" text-anchor="end">20</text>
+<line x1="92" y1="279.5" x2="964" y2="279.5" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="283.5" fill="#68707e" font-size="11" text-anchor="end">30</text>
+<line x1="92" y1="242.8" x2="964" y2="242.8" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="246.8" fill="#68707e" font-size="11" text-anchor="end">40</text>
+<line x1="92" y1="206.2" x2="964" y2="206.2" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="210.2" fill="#68707e" font-size="11" text-anchor="end">50</text>
+<line x1="92" y1="169.5" x2="964" y2="169.5" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="173.5" fill="#68707e" font-size="11" text-anchor="end">60</text>
+<line x1="92" y1="132.9" x2="964" y2="132.9" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="136.9" fill="#68707e" font-size="11" text-anchor="end">70</text>
+<line x1="92" y1="96.2" x2="964" y2="96.2" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="100.2" fill="#68707e" font-size="11" text-anchor="end">80</text>
+<line x1="92" y1="389.4" x2="964" y2="389.4" stroke="#4b5262" stroke-width="2"/>
+<text x="92" y="80.0" fill="#9aa3b2" font-size="12">sole clearance above the floor, mm</text>
+<polyline points="113.8,386.8 157.4,389.0 201.0,389.4 244.6,389.4 288.2,389.4 331.8,389.4 375.4,389.4 419.0,389.4 462.6,389.0 506.2,385.3 549.8,378.6 593.4,372.4 637.0,369.9 680.6,249.5 724.2,180.6 767.8,139.8 811.4,130.8 855.0,153.9 898.6,208.8 942.2,298.7 985.8,386.8" fill="none" stroke="#69a7ff" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="982" y="98" fill="#69a7ff" font-size="13">L foot     0.1 mm / step   466 ms down</text>
+<polyline points="113.8,378.6 157.4,372.4 201.0,369.9 244.6,249.5 288.2,180.6 331.8,139.8 375.4,130.8 419.0,153.9 462.6,208.8 506.2,298.7 549.8,386.8 593.4,389.0 637.0,389.4 680.6,389.4 724.2,389.4 767.8,389.4 811.4,389.4 855.0,389.4 898.6,389.0 942.2,385.3 985.8,378.6" fill="none" stroke="#ffb454" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="982" y="126" fill="#ffb454" font-size="13">R foot     0.1 mm / step   466 ms down</text>
+<line x1="92" y1="568.7" x2="964" y2="568.7" stroke="#22262f" stroke-width="1"/>
+<line x1="92" y1="673.7" x2="964" y2="673.7" stroke="#1b1f27" stroke-width="1"/>
+<text x="82" y="677.7" fill="#68707e" font-size="11" text-anchor="end">-5</text>
+<line x1="92" y1="621.2" x2="964" y2="621.2" stroke="#1b1f27" stroke-width="1"/>
+<text x="82" y="625.2" fill="#68707e" font-size="11" text-anchor="end">-2</text>
+<line x1="92" y1="516.2" x2="964" y2="516.2" stroke="#1b1f27" stroke-width="1"/>
+<text x="82" y="520.2" fill="#68707e" font-size="11" text-anchor="end">+2</text>
+<line x1="92" y1="463.8" x2="964" y2="463.8" stroke="#1b1f27" stroke-width="1"/>
+<text x="82" y="467.8" fill="#68707e" font-size="11" text-anchor="end">+5</text>
+<rect x="143.4" y="567.7" width="27.9" height="1.0" fill="#69a7ff" opacity="0.75"/>
+<rect x="230.6" y="568.7" width="27.9" height="0.0" fill="#69a7ff" opacity="0.75"/>
+<rect x="274.2" y="568.7" width="27.9" height="0.0" fill="#69a7ff" opacity="0.75"/>
+<rect x="317.8" y="568.7" width="27.9" height="0.0" fill="#69a7ff" opacity="0.75"/>
+<rect x="361.4" y="568.7" width="27.9" height="0.0" fill="#69a7ff" opacity="0.75"/>
+<rect x="405.0" y="568.7" width="27.9" height="0.0" fill="#69a7ff" opacity="0.75"/>
+<rect x="492.2" y="567.5" width="27.9" height="1.2" fill="#69a7ff" opacity="0.75"/>
+<rect x="579.4" y="567.7" width="27.9" height="1.0" fill="#ffb454" opacity="0.75"/>
+<rect x="666.6" y="568.7" width="27.9" height="0.0" fill="#ffb454" opacity="0.75"/>
+<rect x="710.2" y="568.7" width="27.9" height="0.0" fill="#ffb454" opacity="0.75"/>
+<rect x="753.8" y="568.7" width="27.9" height="0.0" fill="#ffb454" opacity="0.75"/>
+<rect x="797.4" y="568.7" width="27.9" height="0.0" fill="#ffb454" opacity="0.75"/>
+<rect x="841.0" y="568.7" width="27.9" height="0.0" fill="#ffb454" opacity="0.75"/>
+<rect x="928.2" y="567.5" width="27.9" height="1.2" fill="#ffb454" opacity="0.75"/>
+<text x="92" y="435.4" fill="#9aa3b2" font-size="12">slip per frame, mm (the bar is the error, the line is zero)</text>
+<text x="92" y="718" fill="#9aa3b2" font-size="11" text-anchor="middle">frame 0</text>
+<text x="964" y="718" fill="#9aa3b2" font-size="11" text-anchor="middle">20</text>
+<text x="92" y="744" fill="#6ee7a0" font-size="15" font-weight="600">within the standard</text>
+<text x="412" y="744" fill="#68707e" font-size="12">played at 2.00 m/s  ·  0.667 s cycle  ·  20 frames  ·  duty 0.70</text>
+</svg>

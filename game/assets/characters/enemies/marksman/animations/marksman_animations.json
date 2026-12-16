@@ -60,8 +60,8 @@
   "arch": "marksman",
   "name": "Marksman_Walk_L",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "walk",
   "events": [
@@ -70,7 +70,7 @@
     "footstep"
    ],
    [
-    11,
+    10,
     "footstep"
    ]
   ]
@@ -79,8 +79,8 @@
   "arch": "marksman",
   "name": "Marksman_Walk_R",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "walk",
   "events": [
@@ -89,7 +89,7 @@
     "footstep"
    ],
    [
-    11,
+    10,
     "footstep"
    ]
   ]
@@ -174,8 +174,8 @@
   "arch": "marksman",
   "name": "Marksman_Jog_F",
   "group": "locomotion",
-  "frames": 21,
-  "duration": 0.7,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -250,8 +250,8 @@
   "arch": "marksman",
   "name": "Marksman_Jog_FL",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -260,7 +260,7 @@
     "footstep"
    ],
    [
-    11,
+    10,
     "footstep"
    ]
   ]
@@ -269,8 +269,8 @@
   "arch": "marksman",
   "name": "Marksman_Jog_FR",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -279,7 +279,7 @@
     "footstep"
    ],
    [
-    11,
+    10,
     "footstep"
    ]
   ]
@@ -326,8 +326,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_F",
   "group": "locomotion",
-  "frames": 21,
-  "duration": 0.7,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -345,8 +345,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_B",
   "group": "locomotion",
-  "frames": 23,
-  "duration": 0.767,
+  "frames": 22,
+  "duration": 0.733,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -355,7 +355,7 @@
     "footstep"
    ],
    [
-    17,
+    16,
     "footstep"
    ]
   ]
@@ -364,8 +364,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_L",
   "group": "locomotion",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -374,7 +374,7 @@
     "footstep"
    ],
    [
-    14,
+    13,
     "footstep"
    ]
   ]
@@ -383,8 +383,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_R",
   "group": "locomotion",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -393,7 +393,7 @@
     "footstep"
    ],
    [
-    14,
+    13,
     "footstep"
    ]
   ]
@@ -402,8 +402,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_FL",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -412,7 +412,7 @@
     "footstep"
    ],
    [
-    11,
+    10,
     "footstep"
    ]
   ]
@@ -421,8 +421,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_FR",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -431,7 +431,7 @@
     "footstep"
    ],
    [
-    11,
+    10,
     "footstep"
    ]
   ]
@@ -440,8 +440,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_BL",
   "group": "locomotion",
-  "frames": 23,
-  "duration": 0.767,
+  "frames": 22,
+  "duration": 0.733,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -450,7 +450,7 @@
     "footstep"
    ],
    [
-    17,
+    16,
     "footstep"
    ]
   ]
@@ -459,8 +459,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_BR",
   "group": "locomotion",
-  "frames": 23,
-  "duration": 0.767,
+  "frames": 22,
+  "duration": 0.733,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -469,7 +469,7 @@
     "footstep"
    ],
    [
-    17,
+    16,
     "footstep"
    ]
   ]
@@ -493,8 +493,8 @@
   "arch": "marksman",
   "name": "Marksman_Crouch_F",
   "group": "locomotion",
-  "frames": 17,
-  "duration": 0.567,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "crouch",
   "events": [
@@ -512,8 +512,8 @@
   "arch": "marksman",
   "name": "Marksman_Crouch_B",
   "group": "locomotion",
-  "frames": 21,
-  "duration": 0.7,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "crouch",
   "events": [

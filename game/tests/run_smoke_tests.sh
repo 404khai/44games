@@ -80,20 +80,16 @@ step facility_map gate res://tests/facility_map_test.tscn
 
 # The locomotion gate: every gait of every character, measured off the exported .glb - stride
 # against the speed the controller plays it at, foot contact time, how far a planted sole corner
-# slips while it is on the floor, and the crouch crown against the capsule. Pure stdlib, ~1 s.
-# Sentinel is the reference implementation of the standard and gates the build; the rest are
-# measured and printed (their remaining failures are listed in the locomotion pass report - gating
-# all seven today would land a permanently red build).
+# slips while it is on the floor, and the crouch crown against the capsule. Pure stdlib, ~4 s.
+# All seven characters gate the build at the standard's 25 mm per step, over the full matrix: walk,
+# jog, run and sprint in eight directions, the crouch walk, the armed variants and the turns in
+# place. A clip that skates fails here instead of shipping.
 echo "== locomotion"
-python3 ../art/scripts/validate_locomotion.py --character sentinel --md "$LOG_DIR/locomotion.md" \
+python3 ../art/scripts/validate_locomotion.py --md "$LOG_DIR/locomotion.md" \
 	>"$LOG_DIR/locomotion.log" 2>&1
 if [ $? -ne 0 ]; then
-	echo "   Sentinel locomotion thresholds exceeded"; status=1
+	echo "   locomotion: a clip is outside the standard (see $LOG_DIR/locomotion.log)"; status=1
 fi
-for c in neuromancer killshot scout gunner marksman id_officer; do
-	python3 ../art/scripts/validate_locomotion.py --character $c --no-fail \
-		>>"$LOG_DIR/locomotion.log" 2>&1
-done
 grep -aE "^[a-z]+ +[A-Z]|FAILURES|within the standard" "$LOG_DIR/locomotion.log" | head -140
 step tendril gate res://tests/tendril_smoke.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"

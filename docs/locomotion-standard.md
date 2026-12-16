@@ -25,6 +25,19 @@ animators actually use, measured against research saved in
 | **Thorax** | The shoulder girdle counter-rotates 7-11° against the pelvis, with two frames of lag, and the head cancels the sum so the sight line holds down the line of travel. | Counter-rotation section of the breakdown |
 | **Arms and weapons** | A free arm swings against its leg with the elbow closing as speed rises. A two-handed weapon kills that swing and replaces it with a *pump* that lags the chest - which is what reads as mass in a carry. | Weapon-carry section, anchored on Infinity Ward's note that a carried gun "travels behind" the body |
 
+## Where the numbers come from now
+
+Every one of those quantities is read from the shipped resources at build time, so a catalogue
+cannot hold an opinion of its own about them:
+
+| Number | Read from | Why it matters |
+|---|---|---|
+| **Play speed per gait** | `walk_speed` / `run_speed` / `sprint_speed` / `crouch_speed` on the character or archetype `.tres`, multiplied by that gait's own blend point in `*_animation_tree.tres` | The graph's speed parameter is the body's speed *over its cap*, so a blend point at 0.525 is only 2.1 m/s once it is multiplied by 4.0. The WARDEN profiles carried their own jog and run numbers and had drifted from the archetypes: id_officer was authored at 4.6 m/s and played at 4.0, which is 82-95 mm of skate on every backpedal step |
+| **Leg, hip socket, boot, foot spacing** | The exported rig's rest skeleton (`rig_of` in the validator, `rig_spec` in the catalogues) | `leg` is thigh + shin, `hip` the hip joint the IK actually hangs the leg from (0.960 on the runners, 1.031 on Killshot, whose Hips bone sits 107 mm above his sockets), `ankle` the boot's own stack, `hip_x` and `side_x` the socket's and the boot's lateral offsets |
+| **Boot yaw** | The character's own stance | `GaitSpec(yaw=...)`. The stance is pinned over one sole corner, and that pinning is only on the line of travel if the boot is rolled about the axis it actually stands on: solved at a shared 4 deg and placed at 13, the corner swings across the floor as the ankle pitches - 15-35 mm a step on a boot that never moved |
+| **Sole depth** | The rig's own ankle height, passed as `sole_depth` | A boot 0.192 m deep planted with the shared 0.23 m stack floats flat and skates `(0.23 - 0.192) * sin(pitch)` through every roll |
+| **Cycle length** | Derived from the speed, the duty and the reach budget, then rounded **down to an even frame count** | The two feet are half a cycle apart, so an odd cycle gives one boot a frame more ground contact than the other. The gunner's crouch strafe measured 433 ms on one foot against 333 ms on the other and read as a limp |
+
 ## Why the cadence is derived rather than authored
 
 The first version of this pass shipped a defect worth naming: Sentinel's boot floated **12 cm** above
@@ -99,14 +112,42 @@ solves each leg with two-bone IK onto the surface it found, keeping the clip's f
 strikes and toe-offs still read. Feet that are genuinely in the air - a flight phase, a jump, a vault -
 are left alone.
 
+## Turning in place
+
+A turn is a pivot, not a scaled step: one boot stays bolted to the floor and the other steps round
+it while the pelvis turns and the head leads. The pivot foot's yaw and pitch are held constant for
+the whole clip - a foot that changes either under load drags its sole, which measured 638-668 mm on
+the crouched turns before this rule - and the stepping foot leaves the floor before it changes
+anything and lands back where it started, because the turn the player sees is the controller's yaw
+and the clip is the shuffle underneath it.
+
 ## Measuring it
 
 `art/scripts/validate_locomotion.py` reads the shipped `.glb` back and reports stride against the
-published speed, contact time, foot slide in millimetres per step and hip height range, and fails the
-build past a stated threshold. It runs in the smoke suite. The current table is in
-[locomotion-metrics.md](locomotion-metrics.md).
+speed the graph plays the clip at, contact time, foot slide in millimetres per step, how far a boot
+dents into the floor and the hip height range, and fails the build past the standard's 25 mm per
+step. It runs in the smoke suite for **every** character over the **whole** matrix - walk, jog, run
+and sprint in eight directions, the crouch walk, the armed variants and the turns in place, 272
+clips in about four seconds - so a regression in any of them fails the build. The current table is
+in [locomotion-metrics.md](locomotion-metrics.md).
+
+It measures against the clip's own ground plane (the 10th percentile of the lowest corner per
+frame, not the minimum: one 6 mm dent used to drag the reference down and declare every real
+contact of that foot to be in the air), skips the touchdown frame it is still arriving on, and
+reads the rig, the speeds and the capsule out of the shipped resources rather than a table in the
+script.
 
 ```sh
 python3 art/scripts/validate_locomotion.py                    # every character, table + exit code
+python3 art/scripts/validate_locomotion.py --derive           # the rig and speed table it measures against
 python3 art/scripts/validate_locomotion.py --character gunner --md /tmp/gunner.md
+```
+
+`art/scripts/render_foot_contact.py` draws the measurement: one SVG per clip with each boot's
+clearance over the cycle, the planted corner's slip frame by frame against the line it should hold,
+and the verdict.
+
+```sh
+python3 art/scripts/render_foot_contact.py --out renders/CAPY-99 \
+    --clip gunner:Gunner_Walk_F:Walk:F
 ```
