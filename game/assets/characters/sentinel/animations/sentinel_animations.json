@@ -2,150 +2,6 @@
  {
   "name": "Sentinel_Walk_F",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    10,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Walk_B",
-  "group": "locomotion",
-  "frames": 17,
-  "duration": 0.567,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    8,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Walk_L",
-  "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    7,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Walk_R",
-  "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    7,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Walk_FL",
-  "group": "locomotion",
-  "frames": 12,
-  "duration": 0.4,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    6,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Walk_FR",
-  "group": "locomotion",
-  "frames": 12,
-  "duration": 0.4,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    6,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Walk_BL",
-  "group": "locomotion",
-  "frames": 17,
-  "duration": 0.567,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    8,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Walk_BR",
-  "group": "locomotion",
-  "frames": 17,
-  "duration": 0.567,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    8,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Jog_F",
-  "group": "locomotion",
   "frames": 22,
   "duration": 0.733,
   "loop": true,
@@ -162,10 +18,10 @@
   ]
  },
  {
-  "name": "Sentinel_Jog_B",
+  "name": "Sentinel_Walk_B",
   "group": "locomotion",
-  "frames": 23,
-  "duration": 0.767,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -174,7 +30,151 @@
     "footstep"
    ],
    [
-    12,
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Walk_L",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Walk_R",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Walk_FL",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    7,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Walk_FR",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    7,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Walk_BL",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Walk_BR",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Jog_F",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Jog_B",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    10,
     "footstep"
    ]
   ]
@@ -182,8 +182,8 @@
  {
   "name": "Sentinel_Jog_L",
   "group": "locomotion",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -192,7 +192,7 @@
     "footstep"
    ],
    [
-    10,
+    8,
     "footstep"
    ]
   ]
@@ -200,8 +200,8 @@
  {
   "name": "Sentinel_Jog_R",
   "group": "locomotion",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -210,7 +210,7 @@
     "footstep"
    ],
    [
-    10,
+    8,
     "footstep"
    ]
   ]
@@ -218,8 +218,8 @@
  {
   "name": "Sentinel_Jog_FL",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -228,7 +228,7 @@
     "footstep"
    ],
    [
-    8,
+    6,
     "footstep"
    ]
   ]
@@ -236,6 +236,96 @@
  {
   "name": "Sentinel_Jog_FR",
   "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    6,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Jog_BL",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Jog_BR",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Run_F",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Run_B",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Run_L",
+  "group": "locomotion",
   "frames": 16,
   "duration": 0.533,
   "loop": true,
@@ -252,100 +342,10 @@
   ]
  },
  {
-  "name": "Sentinel_Jog_BL",
-  "group": "locomotion",
-  "frames": 23,
-  "duration": 0.767,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    12,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Jog_BR",
-  "group": "locomotion",
-  "frames": 23,
-  "duration": 0.767,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    12,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Run_F",
-  "group": "locomotion",
-  "frames": 19,
-  "duration": 0.633,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    10,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Run_B",
-  "group": "locomotion",
-  "frames": 21,
-  "duration": 0.7,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    10,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Run_L",
-  "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    9,
-    "footstep"
-   ]
-  ]
- },
- {
   "name": "Sentinel_Run_R",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -354,7 +354,7 @@
     "footstep"
    ],
    [
-    9,
+    8,
     "footstep"
    ]
   ]
@@ -362,8 +362,8 @@
  {
   "name": "Sentinel_Run_FL",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -372,7 +372,7 @@
     "footstep"
    ],
    [
-    7,
+    6,
     "footstep"
    ]
   ]
@@ -380,8 +380,8 @@
  {
   "name": "Sentinel_Run_FR",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -390,7 +390,7 @@
     "footstep"
    ],
    [
-    7,
+    6,
     "footstep"
    ]
   ]
@@ -398,8 +398,8 @@
  {
   "name": "Sentinel_Run_BL",
   "group": "locomotion",
-  "frames": 21,
-  "duration": 0.7,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -408,7 +408,7 @@
     "footstep"
    ],
    [
-    10,
+    9,
     "footstep"
    ]
   ]
@@ -416,8 +416,8 @@
  {
   "name": "Sentinel_Run_BR",
   "group": "locomotion",
-  "frames": 21,
-  "duration": 0.7,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -426,7 +426,7 @@
     "footstep"
    ],
    [
-    10,
+    9,
     "footstep"
    ]
   ]
@@ -452,8 +452,8 @@
  {
   "name": "Sentinel_Sprint_B",
   "group": "locomotion",
-  "frames": 17,
-  "duration": 0.567,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -506,8 +506,8 @@
  {
   "name": "Sentinel_Sprint_FL",
   "group": "locomotion",
-  "frames": 11,
-  "duration": 0.367,
+  "frames": 10,
+  "duration": 0.333,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -516,7 +516,7 @@
     "footstep"
    ],
    [
-    6,
+    5,
     "footstep"
    ]
   ]
@@ -524,8 +524,8 @@
  {
   "name": "Sentinel_Sprint_FR",
   "group": "locomotion",
-  "frames": 11,
-  "duration": 0.367,
+  "frames": 10,
+  "duration": 0.333,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -534,7 +534,7 @@
     "footstep"
    ],
    [
-    6,
+    5,
     "footstep"
    ]
   ]
@@ -542,8 +542,8 @@
  {
   "name": "Sentinel_Sprint_BL",
   "group": "locomotion",
-  "frames": 17,
-  "duration": 0.567,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -560,8 +560,8 @@
  {
   "name": "Sentinel_Sprint_BR",
   "group": "locomotion",
-  "frames": 17,
-  "duration": 0.567,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -601,8 +601,8 @@
  {
   "name": "Sentinel_Crouch_F",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -611,7 +611,7 @@
     "footstep"
    ],
    [
-    8,
+    7,
     "footstep"
    ]
   ]
@@ -673,8 +673,8 @@
  {
   "name": "Sentinel_Crouch_FL",
   "group": "locomotion",
-  "frames": 13,
-  "duration": 0.433,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -691,8 +691,8 @@
  {
   "name": "Sentinel_Crouch_FR",
   "group": "locomotion",
-  "frames": 13,
-  "duration": 0.433,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -754,8 +754,8 @@
  {
   "name": "Sentinel_Crouch_Combat_F",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "combat",
   "events": [
@@ -764,7 +764,7 @@
     "footstep"
    ],
    [
-    8,
+    7,
     "footstep"
    ]
   ]
@@ -1230,78 +1230,6 @@
  {
   "name": "Sentinel_Combat_Walk_F",
   "group": "combat",
-  "frames": 20,
-  "duration": 0.667,
-  "loop": true,
-  "tag": "combat",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    10,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Combat_Walk_B",
-  "group": "combat",
-  "frames": 17,
-  "duration": 0.567,
-  "loop": true,
-  "tag": "combat",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    8,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Combat_Walk_L",
-  "group": "combat",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "combat",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    7,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Combat_Walk_R",
-  "group": "combat",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "combat",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    7,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Sentinel_Combat_Jog_F",
-  "group": "combat",
   "frames": 22,
   "duration": 0.733,
   "loop": true,
@@ -1318,10 +1246,10 @@
   ]
  },
  {
-  "name": "Sentinel_Combat_Jog_B",
+  "name": "Sentinel_Combat_Walk_B",
   "group": "combat",
-  "frames": 23,
-  "duration": 0.767,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "combat",
   "events": [
@@ -1330,7 +1258,79 @@
     "footstep"
    ],
    [
-    12,
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Combat_Walk_L",
+  "group": "combat",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "combat",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Combat_Walk_R",
+  "group": "combat",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "combat",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Combat_Jog_F",
+  "group": "combat",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "combat",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Sentinel_Combat_Jog_B",
+  "group": "combat",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "combat",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    10,
     "footstep"
    ]
   ]
@@ -1338,8 +1338,8 @@
  {
   "name": "Sentinel_Combat_Jog_L",
   "group": "combat",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "combat",
   "events": [
@@ -1348,7 +1348,7 @@
     "footstep"
    ],
    [
-    10,
+    8,
     "footstep"
    ]
   ]
@@ -1356,8 +1356,8 @@
  {
   "name": "Sentinel_Combat_Jog_R",
   "group": "combat",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "combat",
   "events": [
@@ -1366,7 +1366,7 @@
     "footstep"
    ],
    [
-    10,
+    8,
     "footstep"
    ]
   ]
@@ -1374,8 +1374,8 @@
  {
   "name": "Sentinel_Combat_Run_F",
   "group": "combat",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "combat",
   "events": [
@@ -1384,7 +1384,7 @@
     "footstep"
    ],
    [
-    10,
+    9,
     "footstep"
    ]
   ]
@@ -1392,8 +1392,8 @@
  {
   "name": "Sentinel_Combat_Run_B",
   "group": "combat",
-  "frames": 21,
-  "duration": 0.7,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "combat",
   "events": [
@@ -1402,7 +1402,7 @@
     "footstep"
    ],
    [
-    10,
+    9,
     "footstep"
    ]
   ]
@@ -1410,8 +1410,8 @@
  {
   "name": "Sentinel_Combat_Run_L",
   "group": "combat",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "combat",
   "events": [
@@ -1420,7 +1420,7 @@
     "footstep"
    ],
    [
-    9,
+    8,
     "footstep"
    ]
   ]
@@ -1428,8 +1428,8 @@
  {
   "name": "Sentinel_Combat_Run_R",
   "group": "combat",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "combat",
   "events": [
@@ -1438,7 +1438,7 @@
     "footstep"
    ],
    [
-    9,
+    8,
     "footstep"
    ]
   ]

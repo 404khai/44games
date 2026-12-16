@@ -19,9 +19,12 @@ import sys
 import bpy
 from mathutils import Vector
 
-# the researched instants, as a fraction of one cycle: heel strike, the down pose just after it,
-# the passing pose where the swing knee comes level, and the up pose at the top of the rise
-POSES = (("contact", 0.0), ("down", 0.15), ("passing", 0.42), ("up", 0.62))
+# The researched instants, as a fraction of one cycle, straight off the reference breakdown's own
+# spacing (contact 1, down 4, passing 7, up 10 of a 24-frame cycle): heel strike, the down pose where
+# the pelvis is lowest, the passing pose where the swing knee comes level, and the up pose at the top
+# of the rise. 0.42 and 0.62 are not those instants - they are a quarter cycle late, so two of the
+# four sheets were showing a different pose than they claimed.
+POSES = (("contact", 0.0), ("down", 0.125), ("passing", 0.25), ("up", 0.375))
 
 
 def setup_scene(scene, samples=8, res=(440, 620)):

@@ -320,8 +320,12 @@ def crouch_base():
 # The shared locomotion standard, dressed in his body. Measured off his own rest skeleton
 # (neuromancer.glb: Hips, LeftUpperLeg, LeftFoot), so the cadence of every cycle is derived from
 # what his leg can actually reach at the speed the controller plays it at.
-SPEEDS = {"Walk": 2.0, "Jog": 3.0, "Run": 4.5, "Sprint": 7.2, "Crouch": 2.1}
+# his caps come off `game/characters/neuromancer.tres` and his gait shares off the blend points in
+# his animation tree, the same reads the controller does - not a second copy to drift from
+SPEEDS = L.game_speeds("game/characters/neuromancer.tres",
+                       "game/scenes/characters/neuromancer_animation_tree.tres")
 RIG = dict(hip=0.960, ankle=0.230, leg=0.730, hip_x=0.132)
+BOOT_X = 0.156
 
 DIRECTIONS = L.DIRECTIONS
 
@@ -339,7 +343,7 @@ class Locomotion:
         self.g = L.GaitSpec(
             base="Crouch" if crouch else style, direction=direction,
             speed=speed if speed is not None else SPEEDS["Crouch" if crouch else style],
-            frames=frames, duty=duty, side_x=0.142, personality="Neuromancer",
+            frames=frames, duty=duty, side_x=BOOT_X, personality="Neuromancer",
             name="Neuromancer_%s_%s" % (style, direction), **RIG)
         self.track = L.Track(self.g)
         self.frames = self.g.frames
@@ -611,13 +615,17 @@ def turn_clips():
         k0 = stand()
         k1 = with_(k0, hips_yaw=-13.0 * sign, spine_yaw=7.0 * sign, head_yaw=24.0 * sign,
                    hips_z=-0.055, spine_pitch=5.0)
-        set_feet(k1, pivot, 0.14 * sign, 0.0, pitch=9.0, yaw=15.0 * sign)
-        set_feet(k1, other, -0.14 * sign, 0.0, pitch=2.0, yaw=-6.0 * sign)
-        k2 = with_(k1, hips_yaw=-32.0 * sign, spine_yaw=13.0 * sign, head_yaw=37.0 * sign,
+        k2 = with_(k0, hips_yaw=-32.0 * sign, spine_yaw=13.0 * sign, head_yaw=37.0 * sign,
                    hips_z=-0.092, spine_pitch=9.0, head_pitch=3.0)
-        set_feet(k2, pivot, 0.14 * sign, -0.02, pitch=22.0, yaw=21.0 * sign)
-        set_feet(k2, other, -0.145 * sign, 0.095, pitch=0.0, lift=0.055, yaw=-2.0 * sign)
+        # the pivot boot stays bolted; the other lifts out of its own stance and lands back in it,
+        # so the turn is a shuffle over a planted foot rather than both boots dragging round it
+        set_feet(k2, other, k0["frx" if other == "R" else "flx"],
+                 k0["fry" if other == "R" else "fly"],
+                 pitch=k0["frp" if other == "R" else "flp"], lift=0.055,
+                 yaw=k0["fryaw" if other == "R" else "flyaw"] + 24.0 * sign)
         k3 = with_(k0, hips_yaw=-5.0 * sign, head_yaw=5.0 * sign)
+        for k in (k1, k2, k3):
+            hold_foot(k, k0, pivot)
         out.append(keys_clip("Neuromancer_Turn_%s" % side, 26,
                              [(0.0, k0), (0.30, k1, "smooth"), (0.55, k2, "in"),
                               (0.78, k3, "out"), (1.0, k0, "smooth")],

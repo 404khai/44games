@@ -126,6 +126,32 @@ def game_speeds(definition, tree=None, crouch="walk"):
     return out
 
 
+def measure_rig(rig, hips="Hips", side="L"):
+    """The numbers a gait is budgeted from, measured off a live armature.
+
+    Typed copies of these drift: the catalogues carried a leg 1 % short of the rig's own and a boot
+    offset that was really the hip socket's, so the lateral reach was costed against the wrong
+    distance. Anything that builds clips has the armature in hand, so it measures the rig it is
+    about to animate instead of trusting a constant.
+
+    `hip` is the socket the leg swings from - the upper-leg bone's head, not the pelvis bone's own
+    origin, which sits `hips` taller and collapses the stride budget to nothing on a rig with long
+    thighs (Killshot's run came out 8 frames instead of 19).
+
+    Returns `dict(hip, ankle, leg, hip_x, boot_x)` in the armature's own metres.
+    """
+    pre = "Left" if side == "L" else "Right"
+    bones = rig.data.bones
+    upper = bones[pre + "UpperLeg"]
+    lower = bones[pre + "LowerLeg"]
+    foot = bones[pre + "Foot"]
+    return dict(hip=upper.head_local.z,
+                ankle=foot.head_local.z,
+                leg=upper.length + lower.length,
+                hip_x=abs(upper.head_local.x),
+                boot_x=abs(foot.head_local.x))
+
+
 def rig_spec(scale=1.0, boot=0.23, **rig):
     """A rig's own numbers, converted into the units a catalogue authors poses in.
 
@@ -227,12 +253,6 @@ def ankle_above(corner, pitch):
     """Ankle offset (dy, dz) that puts `corner` on the ground for a foot pitched by `pitch`."""
     dy, dz = rotate_corner(corner[0], corner[1], pitch)
     return (-dy, -dz)
-
-def _cy(corner, pitch):
-    """A sole corner's fore-aft coordinate, along the boot's own axis, for a foot at `pitch`."""
-    y, z = rotate_corner(corner[0], corner[1], pitch)
-    return y
-
 
 def ankle_height(pitch, sole=SOLE):
     """Ankle height that keeps the lowest sole corner on z = 0 (the rigs' own helper)."""
@@ -416,18 +436,22 @@ class GaitSpec:
         # axis; a pure strafe rolls sideways and gains nothing
         self.half_stride = 0.5 * (self.stride - self.roll_proj)
 
-    def hips_z_at_contact(self):
-        """The pelvis height the contact frame actually has.
-
-        The budget used to assume the pelvis was at its lowest at contact, which is true of a walk
-        (`bob_at="contact"`) and false of the three speed gaits, where the pelvis is *highest* at
-        contact and the inverted bob puts the low at mid-stance. Reading the lowest height there
-        asked the jog for 54 mm more stride than the leg owns, and the IK clamp answered by leaving
-        the boot 36 mm in the air at its own heel strike.
-        """
+    def hips_z_base(self):
+        """The pelvis height the bob rides on, i.e. `hips_z` with the bob's own phase term removed."""
         bob_drop = (0.0 if self.crouch else self.drop)
         return (-bob_drop - self.crouch_drop
                 - self.bob * math.cos(2.0 * math.pi * 2.0 * (0.0 - self.bob_low_phase())) * -1.0)
+
+    def hips_z_at_contact(self):
+        """The pelvis height the contact frame actually has.
+
+        `state()` puts the pelvis `drop + crouch_drop` under its standing height on frame 0 and
+        rides the bob on top of that, so the contact height is that figure whatever phase the bob's
+        low point sits at. Measuring the reach against the bob's own value instead was up to 23 mm
+        short: it read the hip as lower than the frame places it, handed the stride reach the leg
+        does not own, and the ankle target then sat outside `leg*0.985` at every contact.
+        """
+        return -(0.0 if self.crouch else self.drop) - self.crouch_drop
 
     def roll_span(self):
         """How much longer the stance travel is than the ankle's own travel, because the foot rolls
@@ -630,6 +654,10 @@ class Track:
             pitch = lerp(0.0, g.p["toe_pitch"], smooth((u - 0.62) / 0.38) ** 1.25)
             corner = g.ball
         dy, dz = ankle_above(corner, pitch)
+        # The whole sole has to clear the floor, not just the corner the roll pivots about: a
+        # shallow contact (a run strikes at -2 deg, where the heel hangs 9 mm under the ball) leaves
+        # the boot 9 mm in the ground for a frame if only the pivot corner is kept on it.
+        dz = max(dz, ankle_height(pitch, g.sole))
         back = (g.heel_to_ball if corner is g.heel else 0.0)
         # A foot that stands with its toes turned out is rolled about an axis that is not the line
         # of travel, so the part of the boot that is touching the floor swings across that line as
@@ -690,7 +718,7 @@ class Track:
         px, py = self.pelvis_offset(t)
         st.hips_x = px
         st.hips_y = py
-        st.hips_z = g.hips_z_at_contact() + g.bob * math.cos(
+        st.hips_z = g.hips_z_base() + g.bob * math.cos(
             2.0 * math.pi * 2.0 * (t - g.bob_low_phase())) * -1.0
         st.hips_pitch = g.lean * 0.22 + (2.0 if g.crouch else 0.0)
         # pelvic list: the hip on the swing side drops. Left swing starts at the left toe-off.

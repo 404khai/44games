@@ -68,7 +68,6 @@ THRESHOLDS = dict(
     hip_range_max=0.115,        # and it must not pogo
     planted_mm=1.5,             # a sole this close to the floor is carrying weight, not arriving
     penetration_mm=8.0,         # how far a boot may dent into the floor while it carries weight
-    ground_offset_mm=25.0,      # the clip's own floor against the rig's origin
     crouch_capsule_slack=0.02,  # head may sit this far over the crouch capsule height
 )
 
@@ -424,8 +423,17 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
                                  "floor": min(p[1] for p in corners)}
         samples.append(row)
 
-    lows = sorted(min(r["foot"][s]["floor"] for s in feet) for r in samples)
-    ground = lows[max(0, min(len(lows) - 1, int(round(0.10 * (len(lows) - 1)))))]
+    def _level(vals):
+        vals = sorted(vals)
+        return vals[max(0, min(len(vals) - 1, int(round(0.10 * (len(vals) - 1)))))]
+
+    # Each boot keeps its own floor level, the 10th percentile of its own lowest corner. One
+    # clip-wide plane puts a boot that plants 3 mm above the other boot's deepest dip permanently
+    # in the air: every frame then fails the `planted_mm` test, the slip trace comes out empty and
+    # the clip reports zero slide - a boot that skates the whole stance reads as 0.0 mm
+    # (Scout_Walk_F did). The slip test itself does not care about height, only corner travel.
+    ground_side = {s: _level([r["foot"][s]["floor"] for r in samples]) for s in feet}
+    ground = min(ground_side.values())
     res = {"clip": name, "frames": frames, "duration": clip.duration, "speed": speed,
            "feet": {}}
     for side in feet:
@@ -435,7 +443,8 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
         # still 10-20 mm up - so without this every stance measures a frame or two short of the
         # share it was authored with, and which foot loses the frame depends on where the grid
         # fell. Only the arrival side is bridged: a foot leaving the floor has genuinely left it.
-        clear = [(r["foot"][side]["floor"] - ground) for r in samples]
+        g = ground_side[side]
+        clear = [(r["foot"][side]["floor"] - g) for r in samples]
         on_floor = [c <= 0.005 for c in clear]
         for i in range(len(clear) - 1):
             if on_floor[i + 1] and not on_floor[i] and clear[i] <= 0.025:
@@ -459,7 +468,7 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
                 prev = None
                 prev_c = None
                 continue
-            penetration = max(penetration, ground - f["floor"])
+            penetration = max(penetration, g - f["floor"])
             contact += 1
             if prev_c is not None:
                 steps.append(-((f["centre"][0] - prev_c[0]) * u[0]
@@ -473,7 +482,7 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
             else:
                 key = 2
             pos = f["corners"][key]
-            if (f["floor"] - ground) > THRESHOLDS["planted_mm"] / 1000.0:
+            if (f["floor"] - g) > THRESHOLDS["planted_mm"] / 1000.0:
                 # the touchdown frame: the sole is still a millimetre off the floor and the foot is
                 # decelerating into the plant, so its travel that frame is short by however much of
                 # the swing had still to run. Slip is what happens *after* the weight is on it.
@@ -508,6 +517,7 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
     lowest = [min(min(p[1] for p in r["foot"][side]["corners"]) for side in feet)
               for r in samples]
     res["ground"] = ground
+    res["grounds"] = ground_side
     both_up = sum(1 for v in lowest if v > (ground + 0.012))
     res["airborne_frames"] = both_up
     res["support"] = "flight" if both_up else "double"
@@ -537,6 +547,9 @@ def measure_clip(skin, name, speed, u, dt=1.0 / FPS):
 GLTF_DIR = {"F": (0.0, 1.0), "B": (0.0, -1.0), "L": (1.0, 0.0), "R": (-1.0, 0.0),
             "FL": (0.7071, 0.7071), "FR": (-0.7071, 0.7071), "BL": (0.7071, -0.7071),
             "BR": (-0.7071, -0.7071)}
+# the same eight, as the heading the controller steers
+YAW = {"F": 0.0, "B": 180.0, "L": 90.0, "R": -90.0, "FL": 45.0, "FR": -45.0,
+       "BL": 135.0, "BR": -135.0}
 
 
 # --- the clip matrix -----------------------------------------------------------
@@ -563,21 +576,25 @@ def clips_for(skin):
         name = anim.get("name", "")
         tokens = name.split("_")
         words = [t for t in tokens if t in GAITS]
-        if not words:
+        turn = "Turn" in tokens
+        if not words and not turn:
             continue
         if any(t in ONESHOT for t in tokens):
             continue
         if any(pat in name for pat in TRANSITIONS):
             continue
-        gait = words[0]
+        # A standing turn in place carries no gait word in its name (`Sentinel_Turn_L`,
+        # `KS_Loco_Turn_L`): the body does not travel under it, the controller's yaw does, so it is
+        # measured at speed zero and gated on the planted foot not sliding. Only the crouched turns
+        # used to be picked up, because those names carry the `Crouch` word.
+        gait = words[0] if words else "Turn"
         armed = any(t in ARMED for t in tokens)
-        turn = "Turn" in tokens
         direction = tokens[-1] if tokens[-1] in DIRS else "F"
         if turn and direction not in ("L", "R"):
             direction = "L"
         out.append(dict(clip=name, gait=gait, dir=direction, armed=armed,
                         kind="turn" if turn else "cycle"))
-    order = {g: i for i, g in enumerate(GAITS)}
+    order = {g: i for i, g in enumerate(GAITS + ("Turn",))}
     out.sort(key=lambda c: (c["kind"], order[c["gait"]], c["armed"],
                             DIRS.index(c["dir"])))
     return out
@@ -678,16 +695,18 @@ def main(argv):
             gait = item["gait"]
             published = speeds.get(gait)
             if published is None:
-                # a clip the cast has no published speed for (the scout's flank sprint is a state
-                # of its own, played at whatever the AI's flank move runs at): still measured, but
-                # against its own measured travel, and excluded from the implied-speed gate
+                # a turn in place is played at zero and has no cap of its own; a *cycle* whose gait
+                # the cast publishes no speed for cannot be measured against anything, so it fails
+                if item["kind"] == "cycle":
+                    failures.append("%s: %s is a %s cycle and the cast publishes no %s speed"
+                                    % (name, item["clip"], gait, gait))
                 published = speeds.get("Run", 2.0)
+            # a turn in place is played at zero: the controller turns the body, the clip is the
+            # shuffle under it, so the planted boot has to stay put while the other one steps round
             share = 1.0 if item["kind"] == "turn" else L.dir_factor(
-                math.degrees(math.atan2(*reversed(GLTF_DIR[item["dir"]]))) * 0.0
-                + {"F": 0.0, "B": 180.0, "L": 90.0, "R": -90.0, "FL": 45.0, "FR": -45.0,
-                   "BL": 135.0, "BR": -135.0}[item["dir"]])
+                YAW[item["dir"]])
             speed = 0.0 if item["kind"] == "turn" else published * share
-            dx, dz = GLTF_DIR[item["dir"]] if item["kind"] == "turn" else GLTF_DIR[item["dir"]]
+            dx, dz = GLTF_DIR[item["dir"]]
             m = measure_clip(skin, item["clip"], speed, (dx, dz))
             if m is None:
                 failures.append("%s: no foot bones in %s" % (name, spec["glb"]))
@@ -696,7 +715,7 @@ def main(argv):
             m["character"] = name
             m["published"] = published
             m["share"] = share
-            m["scored"] = gait in speeds
+            m["scored"] = True
             m["rig"] = rig
             m["leg"] = rig["leg"]
             m["capsule"] = spec.get("crouch_height") or _crouch_capsule(spec)
@@ -733,9 +752,17 @@ def _gate(rows, failures):
     for r in rows:
         feet = r["feet"]
         tag = "%s %s" % (r["character"], r["clip"])
-        slide = max(f["slide_mm"] for f in feet.values())
+        if r["kind"] == "turn":
+            # Only the pivot boot is gated on slide. The other boot is *supposed* to travel - it is
+            # stepping round the planted one - so counting its arc as slip measured the turn's
+            # shape rather than its hold, and the worst row in the table was that artefact.
+            r["pivot"] = max(feet, key=lambda s: feet[s]["contact_frames"])
+        slide = max(f["slide_mm"] for f in (([feet[r["pivot"]]] if r.get("pivot")
+                                             else list(feet.values()))))
         worst[r["character"]] = max(worst.get(r["character"], 0.0), slide)
-        for side, f in feet.items():
+        planted = ([(r["pivot"], feet[r["pivot"]])] if r.get("pivot")
+                   else list(feet.items()))
+        for side, f in planted:
             if f["slide_mm"] > THRESHOLDS["slide_mm_per_step"]:
                 failures.append("%s: %s foot slides %.1f mm per step (limit %.0f)"
                                 % (tag, side, f["slide_mm"],
@@ -743,6 +770,7 @@ def _gate(rows, failures):
             if f["worst_mm"] > THRESHOLDS["slide_mm_per_frame"]:
                 failures.append("%s: %s foot pops %.1f mm in one frame" % (tag, side,
                                                                            f["worst_mm"]))
+        for side, f in feet.items():
             if f["penetration_mm"] > THRESHOLDS["penetration_mm"]:
                 failures.append("%s: %s foot %.1f mm into the floor" % (tag, side,
                                                                         f["penetration_mm"]))
@@ -821,7 +849,10 @@ def _write_md(path, rows):
         lines.append("| %s | %s | %s | %.2f | %d | %.2f | %d | %.2f | %.2f | %.1f | %.1f | %.0f |"
                      % (r["character"], gait, r["dir"], r["speed"], r["frames"], f["duty"],
                         int(f["contact_time"] * 1000), r["step"], r["stride"],
-                        max(f["slide_mm"], r["feet"]["R"]["slide_mm"]),
+                        # a turn is gated on its pivot boot, so the table reports that boot rather
+                        # than the other one's deliberate arc
+                        (r["feet"][r["pivot"]]["slide_mm"] if r.get("pivot")
+                         else max(f["slide_mm"], r["feet"]["R"]["slide_mm"])),
                         max(f["penetration_mm"], r["feet"]["R"]["penetration_mm"]),
                         r["hip_range"] * 1000))
     with open(path, "w") as f:

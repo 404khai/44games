@@ -2,6 +2,96 @@
  {
   "name": "Neuromancer_Walk_F",
   "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Neuromancer_Walk_B",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Neuromancer_Walk_L",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Walk_R",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Walk_FL",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Walk_FR",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Walk_BL",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Walk_BR",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Jog_F",
+  "group": "locomotion",
   "frames": 18,
   "duration": 0.6,
   "loop": true,
@@ -18,10 +108,82 @@
   ]
  },
  {
-  "name": "Neuromancer_Walk_B",
+  "name": "Neuromancer_Jog_B",
   "group": "locomotion",
-  "frames": 17,
-  "duration": 0.567,
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "locomotion",
+  "events": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    9,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "name": "Neuromancer_Jog_L",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Jog_R",
+  "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Jog_FL",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Jog_FR",
+  "group": "locomotion",
+  "frames": 12,
+  "duration": 0.4,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Jog_BL",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Jog_BR",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "locomotion",
+  "events": []
+ },
+ {
+  "name": "Neuromancer_Run_F",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -36,151 +198,7 @@
   ]
  },
  {
-  "name": "Neuromancer_Walk_L",
-  "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Walk_R",
-  "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Walk_FL",
-  "group": "locomotion",
-  "frames": 11,
-  "duration": 0.367,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Walk_FR",
-  "group": "locomotion",
-  "frames": 11,
-  "duration": 0.367,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Walk_BL",
-  "group": "locomotion",
-  "frames": 17,
-  "duration": 0.567,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Walk_BR",
-  "group": "locomotion",
-  "frames": 17,
-  "duration": 0.567,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Jog_F",
-  "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    10,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Neuromancer_Jog_B",
-  "group": "locomotion",
-  "frames": 21,
-  "duration": 0.7,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    10,
-    "footstep"
-   ]
-  ]
- },
- {
-  "name": "Neuromancer_Jog_L",
-  "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Jog_R",
-  "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Jog_FL",
-  "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Jog_FR",
-  "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Jog_BL",
-  "group": "locomotion",
-  "frames": 21,
-  "duration": 0.7,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Jog_BR",
-  "group": "locomotion",
-  "frames": 21,
-  "duration": 0.7,
-  "loop": true,
-  "tag": "locomotion",
-  "events": []
- },
- {
-  "name": "Neuromancer_Run_F",
+  "name": "Neuromancer_Run_B",
   "group": "locomotion",
   "frames": 18,
   "duration": 0.6,
@@ -198,28 +216,10 @@
   ]
  },
  {
-  "name": "Neuromancer_Run_B",
-  "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
-  "loop": true,
-  "tag": "locomotion",
-  "events": [
-   [
-    0,
-    "footstep"
-   ],
-   [
-    10,
-    "footstep"
-   ]
-  ]
- },
- {
   "name": "Neuromancer_Run_L",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "locomotion",
   "events": []
@@ -227,8 +227,8 @@
  {
   "name": "Neuromancer_Run_R",
   "group": "locomotion",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "locomotion",
   "events": []
@@ -236,8 +236,8 @@
  {
   "name": "Neuromancer_Run_FL",
   "group": "locomotion",
-  "frames": 13,
-  "duration": 0.433,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "locomotion",
   "events": []
@@ -245,8 +245,8 @@
  {
   "name": "Neuromancer_Run_FR",
   "group": "locomotion",
-  "frames": 13,
-  "duration": 0.433,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "locomotion",
   "events": []
@@ -254,8 +254,8 @@
  {
   "name": "Neuromancer_Run_BL",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "locomotion",
   "events": []
@@ -263,8 +263,8 @@
  {
   "name": "Neuromancer_Run_BR",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "locomotion",
   "events": []
@@ -272,8 +272,8 @@
  {
   "name": "Neuromancer_Sprint_F",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -308,8 +308,8 @@
  {
   "name": "Neuromancer_Sprint_L",
   "group": "locomotion",
-  "frames": 13,
-  "duration": 0.433,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "locomotion",
   "events": []
@@ -317,8 +317,8 @@
  {
   "name": "Neuromancer_Sprint_R",
   "group": "locomotion",
-  "frames": 13,
-  "duration": 0.433,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "locomotion",
   "events": []
@@ -326,8 +326,8 @@
  {
   "name": "Neuromancer_Sprint_FL",
   "group": "locomotion",
-  "frames": 11,
-  "duration": 0.367,
+  "frames": 10,
+  "duration": 0.333,
   "loop": true,
   "tag": "locomotion",
   "events": []
@@ -335,8 +335,8 @@
  {
   "name": "Neuromancer_Sprint_FR",
   "group": "locomotion",
-  "frames": 11,
-  "duration": 0.367,
+  "frames": 10,
+  "duration": 0.333,
   "loop": true,
   "tag": "locomotion",
   "events": []
@@ -403,8 +403,8 @@
  {
   "name": "Neuromancer_Crouch_B",
   "group": "locomotion",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -413,7 +413,7 @@
     "footstep"
    ],
    [
-    10,
+    9,
     "footstep"
    ]
   ]
@@ -421,8 +421,8 @@
  {
   "name": "Neuromancer_Crouch_L",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -431,7 +431,7 @@
     "footstep"
    ],
    [
-    8,
+    7,
     "footstep"
    ]
   ]
@@ -439,8 +439,8 @@
  {
   "name": "Neuromancer_Crouch_R",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -449,7 +449,7 @@
     "footstep"
    ],
    [
-    8,
+    7,
     "footstep"
    ]
   ]
@@ -493,8 +493,8 @@
  {
   "name": "Neuromancer_Crouch_BL",
   "group": "locomotion",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -503,7 +503,7 @@
     "footstep"
    ],
    [
-    10,
+    9,
     "footstep"
    ]
   ]
@@ -511,8 +511,8 @@
  {
   "name": "Neuromancer_Crouch_BR",
   "group": "locomotion",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "locomotion",
   "events": [
@@ -521,7 +521,7 @@
     "footstep"
    ],
    [
-    10,
+    9,
     "footstep"
    ]
   ]
@@ -547,8 +547,8 @@
  {
   "name": "Neuromancer_Crouch_Dagger_B",
   "group": "locomotion",
-  "frames": 19,
-  "duration": 0.633,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "combat",
   "events": []
@@ -556,8 +556,8 @@
  {
   "name": "Neuromancer_Crouch_Dagger_L",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "combat",
   "events": []
@@ -565,8 +565,8 @@
  {
   "name": "Neuromancer_Crouch_Dagger_R",
   "group": "locomotion",
-  "frames": 15,
-  "duration": 0.5,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "combat",
   "events": []
@@ -903,8 +903,8 @@
  {
   "name": "Neuromancer_Tablet_Walk",
   "group": "devices",
-  "frames": 24,
-  "duration": 0.8,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "devices",
   "events": []
@@ -1132,8 +1132,8 @@
  {
   "name": "Neuromancer_Dagger_Walk_F",
   "group": "combat",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "combat",
   "events": []
@@ -1141,8 +1141,8 @@
  {
   "name": "Neuromancer_Dagger_Walk_B",
   "group": "combat",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "combat",
   "events": []
@@ -1150,8 +1150,8 @@
  {
   "name": "Neuromancer_Dagger_Walk_L",
   "group": "combat",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "combat",
   "events": []
@@ -1159,8 +1159,8 @@
  {
   "name": "Neuromancer_Dagger_Walk_R",
   "group": "combat",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "combat",
   "events": []
@@ -1168,8 +1168,8 @@
  {
   "name": "Neuromancer_Dagger_Jog_F",
   "group": "combat",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "combat",
   "events": []
@@ -1177,8 +1177,8 @@
  {
   "name": "Neuromancer_Dagger_Jog_B",
   "group": "combat",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "combat",
   "events": []
@@ -1186,8 +1186,8 @@
  {
   "name": "Neuromancer_Dagger_Jog_L",
   "group": "combat",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "combat",
   "events": []
@@ -1195,8 +1195,8 @@
  {
   "name": "Neuromancer_Dagger_Jog_R",
   "group": "combat",
-  "frames": 16,
-  "duration": 0.533,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "combat",
   "events": []

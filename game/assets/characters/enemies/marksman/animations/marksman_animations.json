@@ -22,8 +22,8 @@
   "arch": "marksman",
   "name": "Marksman_Walk_F",
   "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
+  "frames": 22,
+  "duration": 0.733,
   "loop": true,
   "tag": "walk",
   "events": [
@@ -32,7 +32,7 @@
     "footstep"
    ],
    [
-    15,
+    16,
     "footstep"
    ]
   ]
@@ -41,17 +41,17 @@
   "arch": "marksman",
   "name": "Marksman_Walk_B",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    4,
+    5,
     "footstep"
    ],
    [
-    13,
+    15,
     "footstep"
    ]
   ]
@@ -60,17 +60,17 @@
   "arch": "marksman",
   "name": "Marksman_Walk_L",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    3,
+    4,
     "footstep"
    ],
    [
-    10,
+    12,
     "footstep"
    ]
   ]
@@ -79,17 +79,17 @@
   "arch": "marksman",
   "name": "Marksman_Walk_R",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "walk",
   "events": [
    [
-    3,
+    4,
     "footstep"
    ],
    [
-    10,
+    12,
     "footstep"
    ]
   ]
@@ -98,8 +98,8 @@
   "arch": "marksman",
   "name": "Marksman_Walk_FL",
   "group": "locomotion",
-  "frames": 12,
-  "duration": 0.4,
+  "frames": 14,
+  "duration": 0.467,
   "loop": true,
   "tag": "walk",
   "events": [
@@ -108,7 +108,7 @@
     "footstep"
    ],
    [
-    9,
+    10,
     "footstep"
    ]
   ]
@@ -117,10 +117,143 @@
   "arch": "marksman",
   "name": "Marksman_Walk_FR",
   "group": "locomotion",
+  "frames": 14,
+  "duration": 0.467,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    3,
+    "footstep"
+   ],
+   [
+    10,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Walk_BL",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    15,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Walk_BR",
+  "group": "locomotion",
+  "frames": 20,
+  "duration": 0.667,
+  "loop": true,
+  "tag": "walk",
+  "events": [
+   [
+    5,
+    "footstep"
+   ],
+   [
+    15,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_F",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_B",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_L",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_R",
+  "group": "locomotion",
+  "frames": 16,
+  "duration": 0.533,
+  "loop": true,
+  "tag": "jog",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Jog_FL",
+  "group": "locomotion",
   "frames": 12,
   "duration": 0.4,
   "loop": true,
-  "tag": "walk",
+  "tag": "jog",
   "events": [
    [
     3,
@@ -134,143 +267,10 @@
  },
  {
   "arch": "marksman",
-  "name": "Marksman_Walk_BL",
-  "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
-  "loop": true,
-  "tag": "walk",
-  "events": [
-   [
-    4,
-    "footstep"
-   ],
-   [
-    13,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "marksman",
-  "name": "Marksman_Walk_BR",
-  "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
-  "loop": true,
-  "tag": "walk",
-  "events": [
-   [
-    4,
-    "footstep"
-   ],
-   [
-    13,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "marksman",
-  "name": "Marksman_Jog_F",
-  "group": "locomotion",
-  "frames": 20,
-  "duration": 0.667,
-  "loop": true,
-  "tag": "jog",
-  "events": [
-   [
-    5,
-    "footstep"
-   ],
-   [
-    15,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "marksman",
-  "name": "Marksman_Jog_B",
-  "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
-  "loop": true,
-  "tag": "jog",
-  "events": [
-   [
-    5,
-    "footstep"
-   ],
-   [
-    16,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "marksman",
-  "name": "Marksman_Jog_L",
-  "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
-  "loop": true,
-  "tag": "jog",
-  "events": [
-   [
-    4,
-    "footstep"
-   ],
-   [
-    13,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "marksman",
-  "name": "Marksman_Jog_R",
-  "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
-  "loop": true,
-  "tag": "jog",
-  "events": [
-   [
-    4,
-    "footstep"
-   ],
-   [
-    13,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "marksman",
-  "name": "Marksman_Jog_FL",
-  "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
-  "loop": true,
-  "tag": "jog",
-  "events": [
-   [
-    3,
-    "footstep"
-   ],
-   [
-    10,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "marksman",
   "name": "Marksman_Jog_FR",
   "group": "locomotion",
-  "frames": 14,
-  "duration": 0.467,
+  "frames": 12,
+  "duration": 0.4,
   "loop": true,
   "tag": "jog",
   "events": [
@@ -279,7 +279,7 @@
     "footstep"
    ],
    [
-    10,
+    9,
     "footstep"
    ]
   ]
@@ -288,17 +288,17 @@
   "arch": "marksman",
   "name": "Marksman_Jog_BL",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    5,
+    4,
     "footstep"
    ],
    [
-    16,
+    13,
     "footstep"
    ]
   ]
@@ -307,17 +307,17 @@
   "arch": "marksman",
   "name": "Marksman_Jog_BR",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 18,
+  "duration": 0.6,
   "loop": true,
   "tag": "jog",
   "events": [
    [
-    5,
+    4,
     "footstep"
    ],
    [
-    16,
+    13,
     "footstep"
    ]
   ]
@@ -325,6 +325,25 @@
  {
   "arch": "marksman",
   "name": "Marksman_Run_F",
+  "group": "locomotion",
+  "frames": 18,
+  "duration": 0.6,
+  "loop": true,
+  "tag": "sprint",
+  "events": [
+   [
+    4,
+    "footstep"
+   ],
+   [
+    13,
+    "footstep"
+   ]
+  ]
+ },
+ {
+  "arch": "marksman",
+  "name": "Marksman_Run_B",
   "group": "locomotion",
   "frames": 20,
   "duration": 0.667,
@@ -343,29 +362,10 @@
  },
  {
   "arch": "marksman",
-  "name": "Marksman_Run_B",
-  "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
-  "loop": true,
-  "tag": "sprint",
-  "events": [
-   [
-    5,
-    "footstep"
-   ],
-   [
-    16,
-    "footstep"
-   ]
-  ]
- },
- {
-  "arch": "marksman",
   "name": "Marksman_Run_L",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -374,7 +374,7 @@
     "footstep"
    ],
    [
-    13,
+    12,
     "footstep"
    ]
   ]
@@ -383,8 +383,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_R",
   "group": "locomotion",
-  "frames": 18,
-  "duration": 0.6,
+  "frames": 16,
+  "duration": 0.533,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -393,7 +393,7 @@
     "footstep"
    ],
    [
-    13,
+    12,
     "footstep"
    ]
   ]
@@ -440,8 +440,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_BL",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -450,7 +450,7 @@
     "footstep"
    ],
    [
-    16,
+    15,
     "footstep"
    ]
   ]
@@ -459,8 +459,8 @@
   "arch": "marksman",
   "name": "Marksman_Run_BR",
   "group": "locomotion",
-  "frames": 22,
-  "duration": 0.733,
+  "frames": 20,
+  "duration": 0.667,
   "loop": true,
   "tag": "sprint",
   "events": [
@@ -469,7 +469,7 @@
     "footstep"
    ],
    [
-    16,
+    15,
     "footstep"
    ]
   ]

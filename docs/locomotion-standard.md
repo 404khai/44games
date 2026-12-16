@@ -18,7 +18,7 @@ animators actually use, measured against research saved in
 | Part | What the standard does | Where the number comes from |
 |---|---|---|
 | **Contact and roll** | The foot is driven from its ground contact corner, not from its ankle. Heel at a walk and a jog, ball at a run and a sprint, ball-first for the Neuromancer. The corner is pinned to one point on the ground for its phase and the ankle rolls over it. | The four walk poses (contact, down, passing, up) and the foot-roll table in the breakdown; ankle 0-5° plantarflexed at contact, 10° dorsiflexed at heel-off, 15-20° plantarflexed at toe-off |
-| **Sole depth** | The roll, the pinning and the ankle heights are solved for the boot the character actually stands on: `GaitSpec(sole_depth=...)` takes the rig's own stack under the ankle. Everything but Killshot's 0.192 m boot uses the shared 0.23 m, so their numbers are unchanged. | Measured off each rest skeleton; with the shared constant a short boot is planted correctly only flat and skates by `(0.23 - depth) * sin(pitch)` through every roll |
+| **Sole depth** | The roll, the pinning and the ankle heights are solved for the boot the character actually stands on: `GaitSpec(sole_depth=...)` takes the rig's own stack under the ankle - 0.192 m on Killshot, 0.223 / 0.239 / 0.235 / 0.244 m on the four WARDENs, 0.230 m on the three who share the standard body. | Measured off each rest skeleton; with the shared constant a short boot is planted correctly only flat and skates by `(0.23 - depth) * sin(pitch)` through every roll |
 | **Stride and cadence** | The step is the longest the leg can actually plant at the contact instant, given the pelvis height, the socket offset and the boot's own lateral gap; the frame count is then derived from the published speed. Nothing is picked by eye. | [movement-tuning.md](movement-tuning.md) for the speeds; the reach is measured off each rig's rest skeleton |
 | **Duty factor** | Stance share of the cycle: 0.60 walk, 0.45 jog, 0.35 run, 0.26 sprint, 0.66 crouch. Measured off the exported Sentinel clips (what the validator reports, including the roll at either end of the stance) that is 466 / 300 / 266 / 200 / 366 ms of ground contact. | Research table; elite sprint ground contact is 80-110 ms and ours measures 200 ms because the sprint is authored at 7.4 m/s with a 16-frame cycle - a 20% longer stance than the band, left as a known gap rather than shortening the cadence past what the leg can plant |
 | **Pelvis path** | Lowest at double support and highest over the stance leg in a walk, **inverted** in a run (lowest at mid-stance, highest in the float). Lateral shift over the stance foot, 5-11° list, 7-11° rotation with the forward leg. | The walk/run bob phase flip and the pelvic determinants |
@@ -127,15 +127,24 @@ and the clip is the shuffle underneath it.
 speed the graph plays the clip at, contact time, foot slide in millimetres per step, how far a boot
 dents into the floor and the hip height range, and fails the build past the standard's 25 mm per
 step. It runs in the smoke suite for **every** character over the **whole** matrix - walk, jog, run
-and sprint in eight directions, the crouch walk, the armed variants and the turns in place, 272
-clips in about four seconds - so a regression in any of them fails the build. The current table is
-in [locomotion-metrics.md](locomotion-metrics.md).
+and sprint in eight directions, the crouch walk, the armed variants and the **standing** as well as
+the crouched turn in place - so a regression in any of them fails the build. The clip set is
+discovered from the shipped clip names, not listed, so a character that grows a strafe or a turn is
+measured instead of quietly skipped; the standing turns used to be skipped exactly that way, because
+their names carry no gait word. The current table is in
+[locomotion-metrics.md](locomotion-metrics.md).
 
-It measures against the clip's own ground plane (the 10th percentile of the lowest corner per
-frame, not the minimum: one 6 mm dent used to drag the reference down and declare every real
-contact of that foot to be in the air), skips the touchdown frame it is still arriving on, and
-reads the rig, the speeds and the capsule out of the shipped resources rather than a table in the
-script.
+It measures against each boot's own floor level (the 10th percentile of that boot's lowest corner
+per frame, not the minimum: one 6 mm dent used to drag a shared reference down and declare every
+real contact of that foot to be in the air, and one boot planting 3 mm above the other's deepest dip
+read as a boot that never landed at all - an empty slip trace and a 0.0 mm verdict on a foot that
+skated). It skips the touchdown frame the foot is still arriving on, and reads the rig, the speeds
+and the capsule out of the shipped resources rather than a table in the script.
+
+A turn in place is gated on its **pivot** boot - the one carrying the weight - because the other
+boot is supposed to travel: it is stepping round the planted one. Counting that arc as slip measured
+the shape of the turn rather than its hold, and put a turn at the top of the worst-offenders table
+on every character that turned well.
 
 ```sh
 python3 art/scripts/validate_locomotion.py                    # every character, table + exit code

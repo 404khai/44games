@@ -16,8 +16,14 @@ def osc(t, amp, phase=0.0): return amp*math.sin(TAU*t + phase)
 exec(open(os.path.join(REPO, "art/scripts/locomotion_standard.py")).read())
 exec(open(os.path.join(REPO, "art/scripts/killshot/ks_anim_legs.py")).read())
 
-KS_SPEEDS = {"Walk": 1.8, "Jog": 3.0, "Run": 4.2, "Sprint": 6.6, "Crouch": 1.7}
-KS_RIG = dict(hip=1.031, ankle=0.192, leg=0.839, hip_x=0.114)
+# his caps come off `game/characters/killshot.tres` and his gait shares off the blend points in his
+# animation tree, the same two reads the controller does
+KS_SPEEDS = game_speeds(os.path.join(REPO, "game/characters/killshot.tres"),
+                       os.path.join(REPO, "game/scenes/characters/killshot_animation_tree.tres"))
+# measured off the rig this build is about to animate, in its own metres
+_m = measure_rig(RIG)
+KS_RIG = dict(hip=_m["hip"], ankle=_m["ankle"], leg=_m["leg"], hip_x=_m["hip_x"])
+KS_BOOT_X = _m["boot_x"]
 # his rig plants both boots dead ahead (the Foot->Toes rest line is square to the body), so the
 # stance is solved at 0 deg rather than the standard's 4 deg: a plant solved four degrees off the
 # axis the boot actually sits on rolls its contact corner across the floor
@@ -30,7 +36,7 @@ def osc(t, amp, phase=0.0): return amp*math.sin(TAU*t + phase)
 
 def ks_gait(base="Walk", direction="F", crouch=False):
     g = GaitSpec(base="Crouch" if crouch else base, direction=direction,
-                 speed=KS_SPEEDS["Crouch" if crouch else base], side_x=0.114,
+                 speed=KS_SPEEDS["Crouch" if crouch else base], side_x=KS_BOOT_X,
                  personality="Killshot", crouch=crouch, sole_depth=KS_RIG["ankle"],
                  yaw=KS_YAW, **KS_RIG)
     return g, Track(g)
@@ -112,16 +118,58 @@ clip("KS_Loco_Idle_Aim_Rifle", [(1, merge(RIFLE_AIM, legs(l_thigh=-6, l_knee=10)
 clip("KS_Loco_Idle_Aim_Pistol", [(1, merge(PISTOL_AIM, legs(l_thigh=-6, l_knee=10)), (0, 0, -0.03)),
                                  (24, merge(PISTOL_AIM, legs(l_thigh=-7, l_knee=11), {"Head": [(X, 5), (Z, -8)]}), (0, 0, -0.036)),
                                  (48, merge(PISTOL_AIM, legs(l_thigh=-6, l_knee=10)), (0, 0, -0.03))])
-# turns in place (left / right) and starts/stops
+# turns in place (left / right): the pivot boot is solved onto the floor and stays there while the
+# body shuffles round over it and the other boot lifts out of its stance and lands back in it.
+# The earlier pass rotated both thighs on a sine through FK: nothing in it knew where the floor was,
+# so both boots left the ground for a fifth of the clip and the pivot's sole came round with the
+# hips, which the standard reads - correctly - as a boot being dragged.
+def _ramp(t, a, b):
+    if t <= a: return 0.0
+    if t >= b: return 1.0
+    u = (t - a) / (b - a)
+    return u * u * (3.0 - 2.0 * u)
+
 def turn(name, sign):
-    keys = []
-    for i, t in enumerate((0.0, 0.25, 0.5, 0.75, 1.0)):
-        a = sign*90*t
-        s = math.sin(TAU*t)
-        keys.append((1 + i*8, merge(RIFLE_LOW, legs(l_thigh=-s*10, r_thigh=s*10, l_knee=12 + 8*abs(s), r_knee=12 + 8*abs(s)),
-                                    {"Hips": [(Z, a*0.45)], "Spine": [(Z, a*0.25)], "UpperChest": [(Z, a*0.2)], "Head": [(Z, a*0.35)]}),
-                     (0, 0, -0.03 - 0.02*abs(s))))
-    clip(name, keys, loop=False)
+    pivot = "L" if sign > 0 else "R"
+    other = "R" if pivot == "L" else "L"
+    base = merge(RIFLE_LOW, legs())
+    apply(base, (0, 0, -0.03))
+    rest = {s: RIG.pose.bones[("Left" if s == "L" else "Right") + "Foot"].head.copy()
+            for s in ("L", "R")}
+    ankle_z = KS_RIG["ankle"]
+    pv = rest[pivot]
+    dx, dy = rest[other].x - pv.x, rest[other].y - pv.y
+    frames = 32
+    act = new_action(name)
+    for i in range(frames + 1):
+        t = i / float(frames)
+        w = math.sin(math.pi * t)
+        torso = {"Hips": [(Z, sign * 26.0 * w * 0.45)],
+                 "Spine": [(Z, sign * 26.0 * w * 0.25)],
+                 "UpperChest": [(Z, sign * 26.0 * w * 0.20)],
+                 "Head": [(Z, sign * 26.0 * w * 0.35)]}
+        spec = merge(base, torso)
+        apply(spec, (0, 0, -0.03 - 0.02 * abs(w)))
+        # the stepping boot arcs about the pivot only while it is off the floor; the plateaus are
+        # where it is planted, and a planted boot that does not move does not skate
+        f = _ramp(t, 0.18, 0.34) * (1.0 - _ramp(t, 0.62, 0.78))
+        if t < 0.34:
+            lift = 0.05 * math.sin(math.pi * _ramp(t, 0.18, 0.34))
+        elif t > 0.62:
+            lift = 0.05 * math.sin(math.pi * (1.0 - _ramp(t, 0.62, 0.78)))
+        else:
+            lift = 0.0
+        a = math.radians(sign * 18.0 * f)
+        c, sn = math.cos(a), math.sin(a)
+        q = Vector((pv.x + dx * c - dy * sn, pv.y + dx * sn + dy * c, ankle_z + lift))
+        leg_ik(RIG, pivot, (pv.x, pv.y, ankle_z), 0.0, 0.0)
+        leg_ik(RIG, other, (q.x, q.y, q.z), 0.0, 0.0)
+        key_all(i + 1)
+    polish(act, 'BEZIER')
+    act.use_frame_range = True
+    act.frame_start = 1; act.frame_end = frames + 1
+    act["loop"] = False
+    return act
 turn("KS_Loco_Turn_L", 1); turn("KS_Loco_Turn_R", -1)
 for tag, cad, stride in (("Walk", 20, 14), ("Run", 16, 26), ("Sprint", 14, 34)):
     s = stride

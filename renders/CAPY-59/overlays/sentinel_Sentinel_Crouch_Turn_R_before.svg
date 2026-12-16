@@ -4,80 +4,67 @@
 <text x="48" y="66" fill="#9aa3b2" font-size="15">Crouch, R - the boot's trace over one cycle and the slip of the planted corner</text>
 <line x1="92" y1="389.4" x2="964" y2="389.4" stroke="#22262f" stroke-width="1"/>
 <text x="82" y="393.4" fill="#68707e" font-size="11" text-anchor="end">0</text>
-<line x1="92" y1="358.9" x2="964" y2="358.9" stroke="#22262f" stroke-width="1"/>
-<text x="82" y="362.9" fill="#68707e" font-size="11" text-anchor="end">5</text>
-<line x1="92" y1="328.3" x2="964" y2="328.3" stroke="#22262f" stroke-width="1"/>
-<text x="82" y="332.3" fill="#68707e" font-size="11" text-anchor="end">10</text>
-<line x1="92" y1="297.7" x2="964" y2="297.7" stroke="#22262f" stroke-width="1"/>
-<text x="82" y="301.7" fill="#68707e" font-size="11" text-anchor="end">15</text>
-<line x1="92" y1="267.2" x2="964" y2="267.2" stroke="#22262f" stroke-width="1"/>
-<text x="82" y="271.2" fill="#68707e" font-size="11" text-anchor="end">20</text>
-<line x1="92" y1="236.6" x2="964" y2="236.6" stroke="#22262f" stroke-width="1"/>
-<text x="82" y="240.6" fill="#68707e" font-size="11" text-anchor="end">25</text>
-<line x1="92" y1="206.1" x2="964" y2="206.1" stroke="#22262f" stroke-width="1"/>
-<text x="82" y="210.1" fill="#68707e" font-size="11" text-anchor="end">30</text>
-<line x1="92" y1="175.5" x2="964" y2="175.5" stroke="#22262f" stroke-width="1"/>
-<text x="82" y="179.5" fill="#68707e" font-size="11" text-anchor="end">35</text>
-<line x1="92" y1="144.9" x2="964" y2="144.9" stroke="#22262f" stroke-width="1"/>
-<text x="82" y="148.9" fill="#68707e" font-size="11" text-anchor="end">40</text>
-<line x1="92" y1="114.4" x2="964" y2="114.4" stroke="#22262f" stroke-width="1"/>
-<text x="82" y="118.4" fill="#68707e" font-size="11" text-anchor="end">45</text>
+<line x1="92" y1="358.6" x2="964" y2="358.6" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="362.6" fill="#68707e" font-size="11" text-anchor="end">5</text>
+<line x1="92" y1="327.7" x2="964" y2="327.7" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="331.7" fill="#68707e" font-size="11" text-anchor="end">10</text>
+<line x1="92" y1="296.8" x2="964" y2="296.8" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="300.8" fill="#68707e" font-size="11" text-anchor="end">15</text>
+<line x1="92" y1="265.9" x2="964" y2="265.9" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="269.9" fill="#68707e" font-size="11" text-anchor="end">20</text>
+<line x1="92" y1="235.1" x2="964" y2="235.1" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="239.1" fill="#68707e" font-size="11" text-anchor="end">25</text>
+<line x1="92" y1="204.2" x2="964" y2="204.2" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="208.2" fill="#68707e" font-size="11" text-anchor="end">30</text>
+<line x1="92" y1="173.3" x2="964" y2="173.3" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="177.3" fill="#68707e" font-size="11" text-anchor="end">35</text>
+<line x1="92" y1="142.4" x2="964" y2="142.4" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="146.4" fill="#68707e" font-size="11" text-anchor="end">40</text>
+<line x1="92" y1="111.6" x2="964" y2="111.6" stroke="#22262f" stroke-width="1"/>
+<text x="82" y="115.6" fill="#68707e" font-size="11" text-anchor="end">45</text>
 <line x1="92" y1="389.4" x2="964" y2="389.4" stroke="#4b5262" stroke-width="2"/>
 <text x="92" y="80.0" fill="#9aa3b2" font-size="12">sole clearance above the floor, mm</text>
-<polyline points="109.4,386.8 144.3,386.8 179.2,386.8 214.1,386.8 249.0,386.8 283.8,386.8 318.7,386.8 353.6,385.9 388.5,376.6 423.4,355.3 458.2,320.6 493.1,271.5 528.0,212.1 562.9,159.0 597.8,130.8 632.6,197.3 667.5,263.4 702.4,321.4 737.3,360.0 772.2,381.0 807.0,386.8 841.9,386.8 876.8,386.8 911.7,386.8 946.6,386.8 981.4,386.8" fill="none" stroke="#69a7ff" stroke-width="2.4" stroke-linejoin="round"/>
-<text x="982" y="98" fill="#69a7ff" font-size="13">L foot   710.8 mm / step   600 ms down</text>
-<polyline points="109.4,386.8 144.3,387.3 179.2,388.3 214.1,389.0 249.0,388.7 283.8,387.8 318.7,387.0 353.6,386.9 388.5,387.3 423.4,388.2 458.2,389.3 493.1,390.3 528.0,390.7 562.9,389.4 597.8,386.9 632.6,387.1 667.5,387.1 702.4,387.0 737.3,386.9 772.2,386.8 807.0,386.8 841.9,386.8 876.8,386.8 911.7,386.8 946.6,386.8 981.4,386.8" fill="none" stroke="#ffb454" stroke-width="2.4" stroke-linejoin="round"/>
-<text x="982" y="126" fill="#ffb454" font-size="13">R foot   1632.0 mm / step   866 ms down</text>
+<polyline points="109.4,389.4 144.3,389.4 179.2,389.4 214.1,389.4 249.0,389.4 283.8,389.4 318.7,389.4 353.6,388.5 388.5,379.1 423.4,357.5 458.2,322.5 493.1,272.9 528.0,213.0 562.9,159.3 597.8,130.8 632.6,198.0 667.5,264.8 702.4,323.3 737.3,362.4 772.2,383.6 807.0,389.4 841.9,389.4 876.8,389.4 911.7,389.4 946.6,389.4 981.4,389.4" fill="none" stroke="#69a7ff" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="982" y="98" fill="#69a7ff" font-size="13">L foot     6.8 mm / step   600 ms down</text>
+<polyline points="109.4,386.8 144.3,387.3 179.2,388.3 214.1,388.9 249.0,388.7 283.8,387.8 318.7,386.9 353.6,386.8 388.5,387.3 423.4,388.1 458.2,389.3 493.1,390.3 528.0,390.7 562.9,389.4 597.8,386.9 632.6,387.0 667.5,387.0 702.4,387.0 737.3,386.9 772.2,386.8 807.0,386.8 841.9,386.8 876.8,386.8 911.7,386.8 946.6,386.8 981.4,386.8" fill="none" stroke="#ffb454" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="982" y="126" fill="#ffb454" font-size="13">R foot   667.8 mm / step   866 ms down</text>
 <line x1="92" y1="568.7" x2="964" y2="568.7" stroke="#22262f" stroke-width="1"/>
 <line x1="92" y1="673.7" x2="964" y2="673.7" stroke="#1b1f27" stroke-width="1"/>
-<text x="82" y="677.7" fill="#68707e" font-size="11" text-anchor="end">-117</text>
+<text x="82" y="677.7" fill="#68707e" font-size="11" text-anchor="end">-100</text>
 <line x1="92" y1="621.2" x2="964" y2="621.2" stroke="#1b1f27" stroke-width="1"/>
-<text x="82" y="625.2" fill="#68707e" font-size="11" text-anchor="end">-59</text>
+<text x="82" y="625.2" fill="#68707e" font-size="11" text-anchor="end">-50</text>
 <line x1="92" y1="516.2" x2="964" y2="516.2" stroke="#1b1f27" stroke-width="1"/>
-<text x="82" y="520.2" fill="#68707e" font-size="11" text-anchor="end">+59</text>
+<text x="82" y="520.2" fill="#68707e" font-size="11" text-anchor="end">+50</text>
 <line x1="92" y1="463.8" x2="964" y2="463.8" stroke="#1b1f27" stroke-width="1"/>
-<text x="82" y="467.8" fill="#68707e" font-size="11" text-anchor="end">+117</text>
-<rect x="133.2" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="168.0" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="202.9" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="237.8" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="272.7" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="307.6" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="342.4" y="519.7" width="22.3" height="49.0" fill="#69a7ff" opacity="0.75"/>
-<rect x="795.9" y="519.7" width="22.3" height="49.0" fill="#69a7ff" opacity="0.75"/>
-<rect x="830.8" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="865.6" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="900.5" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="935.4" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="970.3" y="519.8" width="22.3" height="48.9" fill="#69a7ff" opacity="0.75"/>
-<rect x="133.2" y="514.6" width="22.3" height="54.1" fill="#ffb454" opacity="0.75"/>
-<rect x="168.0" y="496.7" width="22.3" height="72.0" fill="#ffb454" opacity="0.75"/>
-<rect x="202.9" y="483.9" width="22.3" height="84.8" fill="#ffb454" opacity="0.75"/>
-<rect x="237.8" y="481.2" width="22.3" height="87.5" fill="#ffb454" opacity="0.75"/>
-<rect x="272.7" y="489.2" width="22.3" height="79.5" fill="#ffb454" opacity="0.75"/>
-<rect x="307.6" y="505.6" width="22.3" height="63.1" fill="#ffb454" opacity="0.75"/>
-<rect x="342.4" y="519.0" width="22.3" height="49.7" fill="#ffb454" opacity="0.75"/>
-<rect x="377.3" y="519.5" width="22.3" height="49.2" fill="#ffb454" opacity="0.75"/>
-<rect x="412.2" y="519.1" width="22.3" height="49.7" fill="#ffb454" opacity="0.75"/>
-<rect x="447.1" y="518.6" width="22.3" height="50.1" fill="#ffb454" opacity="0.75"/>
-<rect x="482.0" y="518.2" width="22.3" height="50.6" fill="#ffb454" opacity="0.75"/>
-<rect x="516.8" y="517.8" width="22.3" height="50.9" fill="#ffb454" opacity="0.75"/>
-<rect x="551.7" y="517.5" width="22.3" height="51.2" fill="#ffb454" opacity="0.75"/>
-<rect x="586.6" y="512.4" width="22.3" height="56.3" fill="#ffb454" opacity="0.75"/>
-<rect x="621.5" y="484.9" width="22.3" height="83.9" fill="#ffb454" opacity="0.75"/>
-<rect x="656.4" y="497.3" width="22.3" height="71.5" fill="#ffb454" opacity="0.75"/>
-<rect x="691.2" y="507.7" width="22.3" height="61.1" fill="#ffb454" opacity="0.75"/>
-<rect x="726.1" y="515.3" width="22.3" height="53.4" fill="#ffb454" opacity="0.75"/>
-<rect x="761.0" y="519.5" width="22.3" height="49.3" fill="#ffb454" opacity="0.75"/>
-<rect x="795.9" y="520.2" width="22.3" height="48.5" fill="#ffb454" opacity="0.75"/>
-<rect x="830.8" y="519.8" width="22.3" height="48.9" fill="#ffb454" opacity="0.75"/>
-<rect x="865.6" y="519.8" width="22.3" height="48.9" fill="#ffb454" opacity="0.75"/>
-<rect x="900.5" y="519.8" width="22.3" height="48.9" fill="#ffb454" opacity="0.75"/>
-<rect x="935.4" y="519.8" width="22.3" height="48.9" fill="#ffb454" opacity="0.75"/>
-<rect x="970.3" y="519.8" width="22.3" height="48.9" fill="#ffb454" opacity="0.75"/>
+<text x="82" y="467.8" fill="#68707e" font-size="11" text-anchor="end">+100</text>
+<rect x="133.2" y="546.3" width="22.3" height="22.4" fill="#ffb454" opacity="0.75"/>
+<rect x="168.0" y="511.9" width="22.3" height="56.9" fill="#ffb454" opacity="0.75"/>
+<rect x="202.9" y="492.9" width="22.3" height="75.9" fill="#ffb454" opacity="0.75"/>
+<rect x="237.8" y="489.3" width="22.3" height="79.5" fill="#ffb454" opacity="0.75"/>
+<rect x="272.7" y="500.9" width="22.3" height="67.8" fill="#ffb454" opacity="0.75"/>
+<rect x="307.6" y="527.6" width="22.3" height="41.1" fill="#ffb454" opacity="0.75"/>
+<rect x="342.4" y="563.0" width="22.3" height="5.7" fill="#ffb454" opacity="0.75"/>
+<rect x="377.3" y="567.0" width="22.3" height="1.7" fill="#ffb454" opacity="0.75"/>
+<rect x="412.2" y="564.9" width="22.3" height="3.8" fill="#ffb454" opacity="0.75"/>
+<rect x="447.1" y="562.5" width="22.3" height="6.2" fill="#ffb454" opacity="0.75"/>
+<rect x="482.0" y="559.9" width="22.3" height="8.8" fill="#ffb454" opacity="0.75"/>
+<rect x="516.8" y="557.2" width="22.3" height="11.5" fill="#ffb454" opacity="0.75"/>
+<rect x="551.7" y="554.4" width="22.3" height="14.3" fill="#ffb454" opacity="0.75"/>
+<rect x="586.6" y="531.4" width="22.3" height="37.4" fill="#ffb454" opacity="0.75"/>
+<rect x="621.5" y="481.2" width="22.3" height="87.5" fill="#ffb454" opacity="0.75"/>
+<rect x="656.4" y="499.5" width="22.3" height="69.2" fill="#ffb454" opacity="0.75"/>
+<rect x="691.2" y="517.2" width="22.3" height="51.5" fill="#ffb454" opacity="0.75"/>
+<rect x="726.1" y="534.2" width="22.3" height="34.6" fill="#ffb454" opacity="0.75"/>
+<rect x="761.0" y="549.9" width="22.3" height="18.8" fill="#ffb454" opacity="0.75"/>
+<rect x="795.9" y="563.5" width="22.3" height="5.2" fill="#ffb454" opacity="0.75"/>
+<rect x="830.8" y="568.7" width="22.3" height="0.0" fill="#ffb454" opacity="0.75"/>
+<rect x="865.6" y="568.7" width="22.3" height="0.0" fill="#ffb454" opacity="0.75"/>
+<rect x="900.5" y="568.7" width="22.3" height="0.0" fill="#ffb454" opacity="0.75"/>
+<rect x="935.4" y="568.7" width="22.3" height="0.0" fill="#ffb454" opacity="0.75"/>
+<rect x="970.3" y="568.7" width="22.3" height="0.0" fill="#ffb454" opacity="0.75"/>
 <text x="92" y="435.4" fill="#9aa3b2" font-size="12">slip per frame, mm (the bar is the error, the line is zero)</text>
 <text x="92" y="718" fill="#9aa3b2" font-size="11" text-anchor="middle">frame 0</text>
 <text x="964" y="718" fill="#9aa3b2" font-size="11" text-anchor="middle">25</text>
-<text x="92" y="744" fill="#ff6b6b" font-size="15" font-weight="600">OUTSIDE the 25 mm standard</text>
-<text x="412" y="744" fill="#68707e" font-size="12">played at 1.64 m/s  ·  0.833 s cycle  ·  25 frames  ·  duty 0.72</text>
+<text x="92" y="744" fill="#ff6b6b" font-size="15" font-weight="600">OUTSIDE the 25 mm standard (turn: pivot boot R)</text>
+<text x="412" y="744" fill="#68707e" font-size="12">played at 0.00 m/s  ·  0.833 s cycle  ·  25 frames  ·  duty 0.72</text>
 </svg>

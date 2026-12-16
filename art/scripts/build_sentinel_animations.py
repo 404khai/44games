@@ -29,6 +29,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
+import locomotion_standard as L  # noqa: E402
+import sentinel_anim_catalogue as cat  # noqa: E402
 from sentinel_anim_catalogue import all_clips, ankle_height, state_to_body  # noqa: E402
 from sentinel_anim_rig import (  # noqa: E402
     CapeSim,
@@ -314,6 +316,11 @@ def main(argv):
     arm.select_set(True)
     bpy.context.view_layer.objects.active = arm
     rig = rig_from_armature(arm)
+
+    # the gait is budgeted from the rig it is about to animate, not from a typed copy of it
+    _m = L.measure_rig(arm)
+    cat.RIG.update(hip=_m["hip"], ankle=_m["ankle"], leg=_m["leg"], hip_x=_m["hip_x"])
+    cat.BOOT_X = _m["boot_x"]
 
     groups = all_clips()
     summary = {}

@@ -43,8 +43,11 @@ def measure(glb, character, clip, gait, direction):
     dx, dz = V.GLTF_DIR[direction]
     share = L.dir_factor({"F": 0.0, "B": 180.0, "L": 90.0, "R": -90.0, "FL": 45.0, "FR": -45.0,
                           "BL": 135.0, "BR": -135.0}[direction])
-    speed = published * share
+    # a turn in place is played at zero, exactly as the gate measures it
+    speed = 0.0 if "Turn" in clip.split("_") else published * share
     m = V.measure_clip(skin, clip, speed, (dx, dz))
+    m["turn"] = "Turn" in clip.split("_")
+    m["pivot"] = max(m["feet"], key=lambda s: m["feet"][s]["contact_frames"])
     return m, speed
 
 
@@ -59,7 +62,8 @@ def svg(m, speed, title, subtitle):
     # per foot: clearance and the corner travel
     traces = {}
     for side in ("L", "R"):
-        clear = [(r["foot"][side]["floor"] - m["ground"]) * 1000.0 for r in samples]
+        level = m["grounds"][side] if m.get("grounds") else m["ground"]
+        clear = [(r["foot"][side]["floor"] - level) * 1000.0 for r in samples]
         damp = 0.0
         for c in clear[1:]:
             damp = max(damp, abs(c))
@@ -117,7 +121,10 @@ def svg(m, speed, title, subtitle):
     ph = py1 - py0
     # the slip series the validator itself accumulated - the picture and the number are the same
     # measurement, not two readings of the same clip
-    slips = [(i, side, e) for side in ("L", "R") for i, e in m["feet"][side]["trace"]]
+    # a turn is gated on its pivot boot: the other one is stepping round it, and its arc is the
+    # shape of the turn, not slip
+    shown = (m["pivot"],) if m.get("turn") else ("L", "R")
+    slips = [(i, side, e) for side in shown for i, e in m["feet"][side]["trace"]]
     errs = [abs(s[2]) for s in slips] or [0.0]
     emax = max(5.0, max(errs) * 1.2)
 
@@ -141,8 +148,10 @@ def svg(m, speed, title, subtitle):
                '</text>' % (PAD_L, H - 42))
     out.append('<text x="%d" y="%d" fill="#9aa3b2" font-size="11" text-anchor="middle">%d</text>'
                % (PAD_L + plot_w, H - 42, frames))
-    verdict = "within the standard" if max(m["feet"][s]["slide_mm"] for s in "LR") <= 25.0 \
-        else "OUTSIDE the 25 mm standard"
+    gated = max(m["feet"][s]["slide_mm"] for s in shown)
+    verdict = ("within the standard" if gated <= 25.0 else "OUTSIDE the 25 mm standard")
+    if m.get("turn"):
+        verdict += " (turn: pivot boot %s)" % m["pivot"]
     colour = "#6ee7a0" if verdict.startswith("within") else "#ff6b6b"
     out.append('<text x="%d" y="%d" fill="%s" font-size="15" font-weight="600">%s</text>'
                % (PAD_L, H - 16, colour, verdict))
