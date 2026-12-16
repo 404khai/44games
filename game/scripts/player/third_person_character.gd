@@ -876,10 +876,16 @@ func _update_aim_offset(delta: float) -> void:
 	## degrees, and feeding that straight into the blade swings the body past the target before
 	## the clip has finished arriving.
 	var stance := wrapf(sights.yaw() - model_root.rotation.y, -PI, PI)
-	_aim_stance = lerp_angle(_aim_stance, stance, clampf(aim_blade_sharpness * delta, 0.0, 1.0))
+	## The per-frame step is capped at half. `sharpness * delta` reaches 1 on a stalled frame — a
+	## shader compile, a scene load — and a full-gain step on both the stance estimate and the blade
+	## hands the loop a bang it can ring on: measured as the pistol diverging at 30 degrees of gaze
+	## with the blade against its clamp, on a machine running two Godot instances, where the same
+	## case converges to 0.00 degrees on an idle one.
+	var step := clampf(aim_blade_sharpness * delta, 0.0, 0.5)
+	_aim_stance = lerp_angle(_aim_stance, stance, step)
 	var err := wrapf(atan2(-look.x, -look.z) - sights.yaw(), -PI, PI)
 	var goal := clampf(-_aim_stance + err * 0.15, deg_to_rad(-aim_blade_max), deg_to_rad(aim_blade_max))
-	_aim_blade = lerp_angle(_aim_blade, goal, clampf(aim_blade_sharpness * delta, 0.0, 1.0))
+	_aim_blade = lerp_angle(_aim_blade, goal, step)
 	if _aim_offset:
 		_aim_offset.weight = 1.0
 		_aim_offset.axis = _aim_pitch_axis(look)
