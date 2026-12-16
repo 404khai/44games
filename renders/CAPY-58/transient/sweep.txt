@@ -1,0 +1,23 @@
+# Transient ceiling calibration: the rifle flash's light swept through the dark room.
+# godot --path game --resolution 320x180 --fixed-fps 60 res://tools/vfx_frame_audit.tscn -- room=dark effect=muzzle_rifle energy=<E> frames=10
+
+energy=6  muzzle_rifle       dark  mean 0.008 -> 0.267 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.000/0.030  wall x29.0  ok
+energy=9  muzzle_rifle       dark  mean 0.008 -> 0.323 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.000/0.030  wall x35.1  ok
+energy=12  muzzle_rifle       dark  mean 0.008 -> 0.367 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.000/0.030  wall x39.6  ok
+energy=16  muzzle_rifle       dark  mean 0.008 -> 0.414 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.001/0.030  wall x44.1  ok
+energy=20  muzzle_rifle       dark  mean 0.008 -> 0.452 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.005/0.030  wall x47.7  ok
+energy=22  muzzle_rifle       dark  mean 0.008 -> 0.470 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.009/0.030  wall x49.3  ok
+energy=24  muzzle_rifle       dark  mean 0.008 -> 0.490 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.016/0.030  wall x50.9  ok
+energy=26  muzzle_rifle       dark  mean 0.008 -> 0.506 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.021/0.030  wall x52.3  ok
+energy=27  muzzle_rifle       dark  mean 0.008 -> 0.515 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.024/0.030  wall x53.0  ok
+energy=28  muzzle_rifle       dark  mean 0.008 -> 0.523 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.028/0.030  wall x53.7  ok
+energy=29  muzzle_rifle       dark  mean 0.008 -> 0.531 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.033/0.030  wall x54.3  ok
+energy=30  muzzle_rifle       dark  mean 0.008 -> 0.539 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.038/0.030  wall x54.9  ok
+
+# The same sweep in the lit room and the night exterior, at the ends of the range.
+lit energy=16  muzzle_rifle       lit   mean 0.003 -> 0.410 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.000/0.030  wall x121.3  ok
+lit energy=28  muzzle_rifle       lit   mean 0.003 -> 0.522 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.028/0.030  wall x148.2  ok
+lit energy=30  muzzle_rifle       lit   mean 0.003 -> 0.538 (1/10 over band)  peak 0.886  white 0.0000%  shadow 0.037/0.030  wall x151.6  ok
+night energy=16  muzzle_rifle       night mean 0.128 -> 0.207 (0/10 over band)  peak 0.910  white 0.0000%  shadow 0.072/0.067  wall x1.7  ok
+night energy=28  muzzle_rifle       night mean 0.128 -> 0.228 (1/10 over band)  peak 0.910  white 0.0000%  shadow 0.072/0.067  wall x1.9  ok
+night energy=30  muzzle_rifle       night mean 0.128 -> 0.239 (1/10 over band)  peak 0.914  white 0.0000%  shadow 0.074/0.067  wall x2.0  ok

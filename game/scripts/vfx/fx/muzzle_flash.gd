@@ -18,6 +18,9 @@ extends VFXEffect
 
 ## Peak light energy at the muzzle. High enough to paint a wall two metres away.
 @export var light_energy := 14.0
+## Frames the light is up for. Set from VFXTiming by build_vfx, and what the lighting audit reads to
+## class this scene as a transient rather than as a practical.
+@export var light_frames := float(VFXTiming.FLASH_LIGHT_FRAMES)
 ## Set by build_vfx: how far the core collapses at the end of its two frames.
 @export var core_collapse := 0.45
 
@@ -45,7 +48,7 @@ func _on_play() -> void:
 	var cross := _flash.get_node_or_null(^"Cross") as MeshInstance3D
 	if cross:
 		cross.visible = true
-	pulse_light(_light, light_energy, VFXTiming.FLASH_LIGHT_FRAMES, 1.6)
+	pulse_light(_light, light_energy, light_frames, 1.6)
 	# The wisp waits for the light to be out: a flash with smoke in the same frame reads as a puff,
 	# not a gunshot.
 	_smoke_started = false

@@ -78,6 +78,7 @@ func _muzzle(name: String, kind: VFX.Weapon) -> void:
 	root.set_script(load(FX + "muzzle_flash.gd"))
 	root.set("duration", TIMING.frames(TIMING.FLASH_CONE_FRAMES + TIMING.MUZZLE_SMOKE_FRAMES))
 	root.set("light_energy", 16.0 if rifle else 10.0)
+	root.set("light_frames", float(TIMING.FLASH_LIGHT_FRAMES))
 	root.set("core_collapse", 0.42)
 	var flash := _node(root, root, "Flash", Node3D.new())
 	var core_size := 0.62 if rifle else 0.42
@@ -638,7 +639,8 @@ func _explosion() -> void:
 	root.name = "Explosion"
 	root.set_script(load(FX + "explosion.gd"))
 	root.set("duration", TIMING.frames(TIMING.BLAST_TOTAL_FRAMES))
-	root.set("flash_energy", 30.0)
+	root.set("flash_energy", 26.0)
+	root.set("light_frames", float(TIMING.BLAST_LIGHT_FRAMES))
 	root.set("core_size", 1.7)
 	root.set("ring_reach", 26.0)
 	root.set("secondary_reach", 15.0)

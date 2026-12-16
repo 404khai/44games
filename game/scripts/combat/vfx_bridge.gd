@@ -17,6 +17,9 @@ extends RefCounted
 const MUZZLE_COLOR := Color("#ff6a1a")
 const TRACER_COLOR := Color("#ffd21f")
 const BLADE_COLOR := Color("#e6e8e3")
+## How long a fallback flash takes to fade out. It is a transient, and naming the time lets
+## `tools/audit_lighting.gd` class its emission as one instead of as a glowing surface.
+const GLOW_DURATION := 0.06
 
 static var _spawner: Node
 static var _fallback_enabled := true
@@ -203,8 +206,8 @@ static func _flash(at: Vector3, forward: Vector3, color: Color) -> void:
 	light.omni_range = 4.0
 	holder.add_child(light)
 	var tween := holder.create_tween()
-	tween.tween_property(material, "emission_energy_multiplier", 0.0, 0.06)
-	tween.parallel().tween_property(light, "light_energy", 0.0, 0.06)
+	tween.tween_property(material, "emission_energy_multiplier", 0.0, GLOW_DURATION)
+	tween.parallel().tween_property(light, "light_energy", 0.0, GLOW_DURATION)
 	tween.tween_callback(holder.queue_free)
 
 
