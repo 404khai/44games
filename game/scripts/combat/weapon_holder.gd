@@ -6,6 +6,8 @@ extends Node3D
 
 @export var grip_bone: StringName = &"RightHand_Grip"
 @export var fallback_grip_bone: StringName = &"RightHand"
+## The weapon model's own grip marker: the frame the animation clips solved the hand onto.
+const GRIP_MARKER := &"Grip"
 ## Bone-local rotation that turns the weapon's Grip marker into the hand's hold.
 @export var hold_rotation_deg := Vector3.ZERO
 @export var hold_offset := Vector3.ZERO
@@ -69,10 +71,16 @@ func equip(scene: PackedScene, model_scale := 1.0) -> Node3D:
 	current_model = scene.instantiate() as Node3D
 	current_scale = model_scale
 	if hold_basis.is_equal_approx(Basis.IDENTITY):
+		## The clips solve the *hand* onto the weapon's `Grip` marker, so the hand socket carries the
+		## marker's frame — and a hard-surface weapon's grip is rarely square to its own bore (the
+		## rifle's is 28 degrees off). Pinning the weapon's root to the socket (identity) therefore
+		## holds every gun at the marker's angle instead of the bore's, which is a muzzle-up carry and
+		## a sight line that cannot meet the gaze. Seating the marker on the socket reproduces the
+		## pose the clip was authored against.
+		var mount := Transform3D(Basis.from_euler(Vector3(deg_to_rad(hold_rotation_deg.x),
+				deg_to_rad(hold_rotation_deg.y), deg_to_rad(hold_rotation_deg.z))), hold_offset)
+		current_model.transform = mount * grip_mount(current_model)
 		current_model.scale = Vector3.ONE * model_scale
-		current_model.rotation = Vector3(
-			deg_to_rad(hold_rotation_deg.x), deg_to_rad(hold_rotation_deg.y),
-			deg_to_rad(hold_rotation_deg.z))
 	else:
 		current_model.basis = hold_basis.scaled(Vector3.ONE * model_scale)
 	current_model.position = hold_offset
@@ -81,6 +89,21 @@ func equip(scene: PackedScene, model_scale := 1.0) -> Node3D:
 			(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	socket.add_child(current_model)
 	return current_model
+
+
+## The weapon's `Grip` marker frame relative to its own root, inverted: applied as the weapon's local
+## transform, it puts the marker — not the model root — in the hand socket. Identity for a model
+## without a `Grip` marker, which keeps a plain prop hanging exactly where it always hung.
+func grip_mount(weapon: Node3D) -> Transform3D:
+	var grip := weapon.find_child(GRIP_MARKER, true, false) as Node3D
+	if grip == null:
+		return Transform3D.IDENTITY
+	var frame := Transform3D.IDENTITY
+	var node: Node3D = grip
+	while node != null and node != weapon:
+		frame = node.transform * frame
+		node = node.get_parent() as Node3D
+	return frame.affine_inverse()
 
 
 func _reparent_current() -> void:

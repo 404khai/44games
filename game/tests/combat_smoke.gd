@@ -134,7 +134,10 @@ func _release(action: StringName) -> void:
 ## other would report a miss the player cannot make.
 func _aim_at(player: ThirdPersonCharacter, point: Vector3) -> void:
 	var rig := player.camera_rig
-	for i in 4:
+	## Solved against the camera the shot is fired through: aiming down the sights means the bore owns
+	## the aim, and the sight camera sits a shoulder's width from the chase view, so a solve against the
+	## chase camera sends the shot about 8 degrees past a target six metres away.
+	for i in 6:
 		var camera := rig.active_camera()
 		var to := point - camera.global_position
 		var flat := Vector2(to.x, to.z).length()
@@ -143,7 +146,8 @@ func _aim_at(player: ThirdPersonCharacter, point: Vector3) -> void:
 		if absf(error_yaw) < 0.0005 and absf(error_pitch) < 0.0005:
 			break
 		rig.snap_to(rig.get_yaw() + error_yaw, rig.get_pitch() + error_pitch)
-		await _frames(2)
+		player._update_aim_offset(1.0 / 60.0)
+		await _frames(1)
 
 
 # --- 1. A gun fires a real round and damages a target ----------------------------------------
