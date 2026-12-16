@@ -17,6 +17,7 @@ shader_parameter/near_fade = 1.6
 shader_parameter/lit = null
 shader_parameter/fog_mix = null
 shader_parameter/densify = null
+shader_parameter/soft_distance = null
 
 [sub_resource type="Gradient" id="Gradient_q1n4d"]
 offsets = PackedFloat32Array(0, 0.2, 1)
@@ -44,13 +45,13 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="QuadMesh" id="QuadMesh_f8h5o"]
 size = Vector2(0.04, 0.1)
 
-[node name="AmbientField" type="Node3D" unique_id=1991778374]
+[node name="AmbientField" type="Node3D" unique_id=2088715588]
 script = ExtResource("1_icf3s")
 box = Vector3(14, 5, 14)
 snap = 2.0
 follow_offset = Vector3(0, 2.5, 0)
 
-[node name="Field" type="GPUParticles3D" parent="." unique_id=336924944]
+[node name="Field" type="GPUParticles3D" parent="." unique_id=758679874]
 material_override = SubResource("ShaderMaterial_d2e1l")
 cast_shadow = 0
 amount = 90

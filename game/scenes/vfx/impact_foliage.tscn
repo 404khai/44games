@@ -27,7 +27,7 @@ shader_parameter/spin_max = 700.0
 shader_parameter/hold_fraction = null
 
 [sub_resource type="BoxMesh" id="BoxMesh_dasi3"]
-size = Vector3(0.05, 0.006, 0.028)
+size = Vector3(0.075, 0.008, 0.042)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_alwsq"]
 resource_local_to_scene = true
@@ -43,6 +43,7 @@ shader_parameter/near_fade = 0.8
 shader_parameter/lit = null
 shader_parameter/fog_mix = null
 shader_parameter/densify = 0.0
+shader_parameter/soft_distance = null
 
 [sub_resource type="Gradient" id="Gradient_0mmtn"]
 offsets = PackedFloat32Array(0, 0.16, 1)
@@ -73,14 +74,14 @@ turbulence_noise_scale = 2.0
 turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_g40ws"]
-size = Vector2(0.08, 0.18)
+size = Vector2(0.18, 0.18)
 
-[node name="impact_foliage" type="Node3D" unique_id=1410337222]
+[node name="impact_foliage" type="Node3D" unique_id=709741233]
 script = ExtResource("1_t5eut")
 duration = 0.7666666666666666
 wet_sensitive = true
 
-[node name="Shreds" type="GPUParticles3D" parent="." unique_id=848174825]
+[node name="Shreds" type="GPUParticles3D" parent="." unique_id=606863731]
 material_override = SubResource("StandardMaterial3D_6q1vv")
 cast_shadow = 0
 emitting = false
@@ -96,7 +97,7 @@ process_material = SubResource("ShaderMaterial_nsmfp")
 draw_pass_1 = SubResource("BoxMesh_dasi3")
 metadata/wet = true
 
-[node name="Sap" type="GPUParticles3D" parent="." unique_id=869948691]
+[node name="Sap" type="GPUParticles3D" parent="." unique_id=751492206]
 material_override = SubResource("ShaderMaterial_alwsq")
 cast_shadow = 0
 emitting = false

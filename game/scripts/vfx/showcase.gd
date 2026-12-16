@@ -146,6 +146,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_0: _cycle_rig()
 
 
+## Fires one shot in one rig, for a capture tool that walks the whole set inside a single process
+## (each launch costs more than every frame in it on a software renderer over a FUSE-mounted tree).
+func apply_shot(id: String, rig_name: String) -> void:
+	rig = rig_name
+	_apply_rig()
+	# Clear the pool between shots: smoke from the previous effect drifting through the next one's
+	# frame made the capture set lie about what each effect looks like on its own.
+	if spawner:
+		spawner.clear()
+	_set_shot(id)
+
+
 func _set_shot(id: String) -> void:
 	_shot = id
 	_demo = false

@@ -33,12 +33,12 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="QuadMesh" id="QuadMesh_5q3nf"]
 size = Vector2(0.01, 0.32)
 
-[node name="AmbientField" type="Node3D" unique_id=1689812100]
+[node name="AmbientField" type="Node3D" unique_id=1518751798]
 script = ExtResource("1_tggka")
 box = Vector3(9, 4, 9)
 snap = 2.0
 
-[node name="Field" type="GPUParticles3D" parent="." unique_id=1899099086]
+[node name="Field" type="GPUParticles3D" parent="." unique_id=656032051]
 material_override = SubResource("ShaderMaterial_ocimy")
 cast_shadow = 0
 amount = 220

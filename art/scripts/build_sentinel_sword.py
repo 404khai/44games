@@ -1,8 +1,10 @@
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix, Euler
 
-GRAFT_DIR = "/Users/admin/Library/Application Support/graft/roots/6ada5cd5d934485c84816ba422ee0e06/mounts/sentinel-v2"
-RDIR = os.path.expanduser("~/.capy/artifacts/captain-andre/renders/CAPY-6")
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+GRAFT_DIR = os.environ.get("GRAFT_DIR", REPO)
+RDIR = os.environ.get("SWORD_RENDER_DIR", os.path.expanduser("~/.capy/artifacts/captain-andre/renders"))
 os.makedirs(RDIR, exist_ok=True)
 os.makedirs(os.path.join(GRAFT_DIR, "art/blender"), exist_ok=True)
 os.makedirs(os.path.join(GRAFT_DIR, "game/assets/weapons/sword"), exist_ok=True)
@@ -62,9 +64,26 @@ def finish(name, bm, mat, bev=0.0014, segs=2):
 root = bpy.data.objects.new("SentinelSword_Root", None)
 root.empty_display_type = 'PLAIN_AXES'; root.empty_display_size = 0.06
 col.objects.link(root)
-grip = bpy.data.objects.new("Grip", None)
-grip.empty_display_type = 'ARROWS'; grip.empty_display_size = 0.05
-grip.parent = root; col.objects.link(grip)
+
+# --- grip markers -------------------------------------------------------------
+# Every hand on this weapon is solved onto one of these, and the engine mounts the sword with
+# the same frames (art/scripts/grip_solve.py). The marker rotation is the hilt frame: +Y up the
+# hilt toward the guard, +Z the side the knuckle bow covers, +X across the blade's thickness.
+MARKERS = (("Grip", 0.030), ("Grip_Support", -0.118), ("Grip_Blade", 0.520),
+           ("Sheathe", 0.200), ("Tip", 1.124))
+MARKER_ROT = Matrix(((1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, 1.0, 0.0)))
+marks = []
+for name, y in MARKERS:
+    m = bpy.data.objects.new(name, None)
+    m.empty_display_type = 'ARROWS'; m.empty_display_size = 0.05
+    m.parent = root
+    # model space is Z-up with the blade along +Z; the shipped .glb is Y-up, where this is
+    # translation (0, y, 0) and a rotation whose columns are the hilt frame's axes
+    m.location = (0.0, 0.0, y)
+    m.rotation_euler = Matrix(((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))).to_euler()
+    col.objects.link(m)
+    marks.append(m)
+grip = marks[0]
 
 L = 1.26
 Z0 = -0.136
@@ -249,7 +268,7 @@ def ovr():
 glb = os.path.join(GRAFT_DIR, "game/assets/weapons/sword/sword.glb")
 with bpy.context.temp_override(**ovr()):
     bpy.ops.object.select_all(action='DESELECT')
-    for o in OBJS + [root, grip]:
+    for o in OBJS + [root] + marks:
         o.select_set(True)
     bpy.context.view_layer.objects.active = OBJS[0]
     bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True, export_yup=True,

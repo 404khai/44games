@@ -18,6 +18,7 @@ shader_parameter/near_fade = 1.2
 shader_parameter/lit = null
 shader_parameter/fog_mix = null
 shader_parameter/densify = null
+shader_parameter/soft_distance = null
 
 [sub_resource type="Gradient" id="Gradient_uyyyi"]
 offsets = PackedFloat32Array(0, 0.25, 1)
@@ -76,10 +77,10 @@ shader_parameter/alpha = 0.5
 [sub_resource type="QuadMesh" id="QuadMesh_ofyj6"]
 size = Vector2(1.4, 2.2)
 
-[node name="AirshipWash" type="Node3D" unique_id=418855979]
+[node name="AirshipWash" type="Node3D" unique_id=782003676]
 script = ExtResource("1_ftc32")
 
-[node name="Wash" type="GPUParticles3D" parent="." unique_id=380689142]
+[node name="Wash" type="GPUParticles3D" parent="." unique_id=339520352]
 material_override = SubResource("ShaderMaterial_3yh3m")
 cast_shadow = 0
 amount = 120
@@ -91,21 +92,21 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_mb7py")
 draw_pass_1 = SubResource("QuadMesh_rppog")
 
-[node name="Haze" type="Node3D" parent="." unique_id=1145940433]
+[node name="Haze" type="Node3D" parent="." unique_id=755702222]
 
-[node name="Haze0" type="MeshInstance3D" parent="Haze" unique_id=1700212770]
+[node name="Haze0" type="MeshInstance3D" parent="Haze" unique_id=589670531]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.4, 0)
 material_override = SubResource("ShaderMaterial_rgcth")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_7ol6l")
 
-[node name="Haze1" type="MeshInstance3D" parent="Haze" unique_id=1045901813]
+[node name="Haze1" type="MeshInstance3D" parent="Haze" unique_id=1828590319]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.2, 0)
 material_override = SubResource("ShaderMaterial_fu17t")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_ofyj6")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=631190481]
+[node name="Light" type="OmniLight3D" parent="." unique_id=309904974]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.8, 0)
 light_color = Color(0.49803922, 0.78431374, 0.84705883, 1)
 light_energy = 2.4

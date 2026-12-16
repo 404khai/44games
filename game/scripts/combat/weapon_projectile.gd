@@ -38,5 +38,5 @@ func _physics_process(delta: float) -> void:
 	damage.normal = hit.get("normal", -direction)
 	if collider is Hitbox:
 		(collider as Hitbox).take_hit(damage)
-	VfxBridge.impact(damage.position, damage.normal, Color("#ffd21f"))
+	VfxBridge.impact(damage.position, damage.normal, Color("#ffd21f"), collider, direction)
 	queue_free()

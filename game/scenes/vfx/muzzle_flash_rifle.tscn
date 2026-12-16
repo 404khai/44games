@@ -12,14 +12,14 @@ resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("2_ju77a")
 shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/intensity = 14.0
+shader_parameter/intensity = 10.5
 shader_parameter/spikes = 0.0
 shader_parameter/spike_sharpness = null
 shader_parameter/core_radius = 0.52
 shader_parameter/reach = 0.62
 shader_parameter/stretch = null
 shader_parameter/hot = 1.0
-shader_parameter/corona = 2.2
+shader_parameter/corona = 1.3
 shader_parameter/fog_response = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_1ols6"]
@@ -164,6 +164,7 @@ shader_parameter/near_fade = 0.7
 shader_parameter/lit = 0.0
 shader_parameter/fog_mix = 0.55
 shader_parameter/densify = 0.0
+shader_parameter/soft_distance = null
 
 [sub_resource type="Gradient" id="Gradient_x7616"]
 offsets = PackedFloat32Array(0, 0.18, 1)
@@ -194,39 +195,39 @@ turbulence_noise_scale = 2.0
 turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_5hvp7"]
-size = Vector2(0.05, 0.16)
+size = Vector2(0.16, 0.16)
 
-[node name="muzzle_flash_rifle" type="Node3D" unique_id=1102658047]
+[node name="muzzle_flash_rifle" type="Node3D" unique_id=624446874]
 script = ExtResource("1_seog6")
 light_energy = 16.0
 core_collapse = 0.42
 duration = 0.8166666666666667
 
-[node name="Flash" type="Node3D" parent="." unique_id=275731447]
+[node name="Flash" type="Node3D" parent="." unique_id=2005342440]
 
-[node name="FlashCore" type="MeshInstance3D" parent="Flash" unique_id=464800315]
+[node name="FlashCore" type="MeshInstance3D" parent="Flash" unique_id=577384857]
 material_override = SubResource("ShaderMaterial_i2e0c")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_1ols6")
 
-[node name="Star" type="MeshInstance3D" parent="Flash" unique_id=1741533249]
+[node name="Star" type="MeshInstance3D" parent="Flash" unique_id=772557624]
 material_override = SubResource("ShaderMaterial_0hdpa")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_fxgy6")
 
-[node name="Cross" type="MeshInstance3D" parent="Flash" unique_id=1014897859]
+[node name="Cross" type="MeshInstance3D" parent="Flash" unique_id=2062303249]
 transform = Transform3D(0.7073882, -0.7068252, 0, 0.7068252, 0.7073882, 0, 0, 0, 1, 0, 0, 0.012)
 material_override = SubResource("ShaderMaterial_6qy3a")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_2m2ga")
 
-[node name="Cone" type="MeshInstance3D" parent="Flash" unique_id=1598611193]
+[node name="Cone" type="MeshInstance3D" parent="Flash" unique_id=2055737170]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0)
 material_override = SubResource("ShaderMaterial_rrekh")
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_c3vjf")
 
-[node name="Flicker" type="GPUParticles3D" parent="." unique_id=1343882043]
+[node name="Flicker" type="GPUParticles3D" parent="." unique_id=1566197617]
 material_override = SubResource("ShaderMaterial_eerwe")
 cast_shadow = 0
 emitting = false
@@ -240,7 +241,7 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_i5vxq")
 draw_pass_1 = SubResource("QuadMesh_tj3na")
 
-[node name="Powder" type="GPUParticles3D" parent="." unique_id=158491981]
+[node name="Powder" type="GPUParticles3D" parent="." unique_id=1840313975]
 material_override = SubResource("ShaderMaterial_g4ud0")
 cast_shadow = 0
 emitting = false
@@ -257,7 +258,7 @@ process_material = SubResource("ShaderMaterial_n4j5v")
 draw_pass_1 = SubResource("QuadMesh_ckgv4")
 metadata/wet = true
 
-[node name="Smoke" type="GPUParticles3D" parent="." unique_id=586642863]
+[node name="Smoke" type="GPUParticles3D" parent="." unique_id=2061972760]
 material_override = SubResource("ShaderMaterial_o80j1")
 cast_shadow = 0
 emitting = false
@@ -270,7 +271,7 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_oruyt")
 draw_pass_1 = SubResource("QuadMesh_5hvp7")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=1559475035]
+[node name="Light" type="OmniLight3D" parent="." unique_id=508933872]
 visible = false
 light_color = Color(1, 0.7882353, 0.5411765, 1)
 light_energy = 16.0

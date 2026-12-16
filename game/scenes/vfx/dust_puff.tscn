@@ -17,6 +17,7 @@ shader_parameter/near_fade = 0.8
 shader_parameter/lit = null
 shader_parameter/fog_mix = null
 shader_parameter/densify = 0.6
+shader_parameter/soft_distance = null
 
 [sub_resource type="Gradient" id="Gradient_3tds8"]
 offsets = PackedFloat32Array(0, 0.16, 1)
@@ -47,13 +48,13 @@ turbulence_noise_scale = 2.0
 turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_ubunv"]
-size = Vector2(0.12, 0.34)
+size = Vector2(0.34, 0.34)
 
-[node name="DustPuff" type="Node3D" unique_id=526190938]
+[node name="DustPuff" type="Node3D" unique_id=1269131298]
 script = ExtResource("1_40hx0")
 duration = 0.7
 
-[node name="Dust" type="GPUParticles3D" parent="." unique_id=1992056258]
+[node name="Dust" type="GPUParticles3D" parent="." unique_id=1383240402]
 material_override = SubResource("ShaderMaterial_eqlcp")
 cast_shadow = 0
 emitting = false

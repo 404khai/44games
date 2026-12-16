@@ -39,13 +39,13 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="QuadMesh" id="QuadMesh_hk6ph"]
 size = Vector2(0.014, 0.03)
 
-[node name="AmbientField" type="Node3D" unique_id=903650814]
+[node name="AmbientField" type="Node3D" unique_id=736185009]
 script = ExtResource("1_vtybv")
 box = Vector3(3, 2.5, 3)
 snap = 2.0
 follow_offset = Vector3(0, 1.25, 0)
 
-[node name="Field" type="GPUParticles3D" parent="." unique_id=1109803948]
+[node name="Field" type="GPUParticles3D" parent="." unique_id=614749194]
 material_override = SubResource("ShaderMaterial_jhtmw")
 cast_shadow = 0
 amount = 26

@@ -119,6 +119,8 @@ func _build_nodes() -> void:
 
 	hitboxes = HitboxRig.new()
 	hitboxes.name = "HitboxRig"
+	# The runner is soft: a round that lands on him throws fluid, not plate sparks.
+	hitboxes.armoured = false
 	player.add_child(hitboxes)
 
 	takedown = TakedownSystem.new()

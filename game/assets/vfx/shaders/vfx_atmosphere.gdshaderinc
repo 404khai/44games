@@ -33,7 +33,9 @@ float vfx_fog_absorption(float dist) {
 // is exactly the halo a real flare wears in mist; capped so a mid-screen tracer cannot wash out.
 float vfx_fog_scatter(float dist) {
 	float d = vfx_fog();
-	return clamp(d * (0.55 + dist * 0.035) * (1.0 + vfx_atmo.z * 0.35), 0.0, 2.2);
+	// Small at the lens (a flash two metres from the camera should not double in brightness) and
+	// growing with path length, capped so a mid-screen tracer cannot wash the frame out.
+	return clamp(d * (0.12 + dist * 0.030) * (1.0 + vfx_atmo.z * 0.35), 0.0, 1.35);
 }
 
 // Combined additive weight for a lit card: direct light attenuated plus the scattered halo.
