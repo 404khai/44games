@@ -39,14 +39,17 @@ func _ready() -> void:
 			continue
 		print("== %s (%s)" % [runner, SCENES[runner]])
 		for spec: Dictionary in AnimSeams.for_runner(runner):
-			var seam: Dictionary = spec.get("seam", {})
-			var gap: Dictionary = {}
-			if not seam.is_empty():
-				gap = probe.seam_gap(seam["from_clip"], seam["to_clip"],
-						float(seam.get("from_at", 0.0)), float(seam.get("to_at", 0.0)))
+			# sample the static clip gap *after* stepping the seam: `seam_gap` deactivates and
+			# reactivates the tree, and doing that before the measurement perturbs the series it is
+			# meant to describe (the gate never does it, so the two disagreed by 1.6-5x)
 			var copy := spec.duplicate()
-			copy["seam_gap"] = gap
 			var result: Dictionary = await probe.measure(copy)
+			var seam: Dictionary = spec.get("seam", {})
+			if not seam.is_empty():
+				result["seam_gap"] = probe.seam_gap(seam["from_clip"], seam["to_clip"],
+						float(seam.get("from_at", 0.0)), float(seam.get("to_at", 0.0)))
+			else:
+				result["seam_gap"] = {}
 			rows.append(result)
 			if _verbose:
 				var series: Array = result["deltas"][result["worst_joint"]]

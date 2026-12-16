@@ -72,7 +72,7 @@ func _run() -> void:
 	for name in REQUIRED:
 		_check(clips.has(name), "clip present: " + name)
 	_clip_quality(player, clips)
-	_tree_contract(tree)
+	await _tree_contract(tree)
 	_sockets_and_slot(ch, model, player)
 	_shared_tree(ch, player)
 	print("checks: %d" % checks)
@@ -170,23 +170,36 @@ func _clip_quality(player: AnimationPlayer, clips: PackedStringArray) -> void:
 	_check(off_grid == 0, "all clip keys sit on the 30 fps grid (%d off)" % off_grid)
 	_check(dead.is_empty(), "every clip moves a pose: %s" % str(dead))
 
+## The tree ramps its stance layers on the physics clock (a condition flip is not a pose flip), so
+## every weight assertion has to let the ramp land first — reading on the same line the condition was
+## set reads the ramp's first frame, which is 0.
+func _settle(tree: AnimationTree, frames := 30) -> void:
+	for i in frames:
+		await tree.get_tree().physics_frame
+
+
 ## The character-agnostic controller writes these paths; Killshot's tree script translates them.
 func _tree_contract(tree: AnimationTree) -> void:
 	tree.set("parameters/locomotion/blend_position", 0.85)
 	_check(is_equal_approx(tree.get("parameters/locomotion/blend_position"), 0.85), "loco blend_position is answered")
 	_check(is_equal_approx(tree.get("parameters/blend/loco_rifle/blend_position"), 0.85), "loco blend_position reaches the rifle blend space")
 	tree.set("parameters/conditions/aiming", true)
+	await _settle(tree)
 	_check(is_equal_approx(tree.get("parameters/blend/stance/blend_amount"), 1.0), "aiming drives the stance blend")
 	tree.set("parameters/conditions/crouching", true)
+	await _settle(tree)
 	_check(is_equal_approx(tree.get("parameters/blend/crouch/blend_amount"), 1.0), "crouching drives the crouch blend")
 	tree.set("parameters/conditions/airborne", true)
+	await _settle(tree)
 	_check(is_equal_approx(tree.get("parameters/blend/air/blend_amount"), 1.0), "airborne drives the air blend")
 	tree.set("parameters/conditions/vaulting", true)
+	await _settle(tree)
 	_check(is_equal_approx(tree.get("parameters/blend/vault/blend_amount"), 1.0), "vaulting drives the vault blend")
 	tree.set_weapon(true)
 	_check(is_equal_approx(tree.get("parameters/blend/weapon/blend_amount"), 1.0), "weapon swap selects the pistol clips")
 	tree.set_weapon(false)
 	_check(is_equal_approx(tree.get("parameters/blend/weapon/blend_amount"), 0.0), "weapon swap selects the rifle clips")
+
 
 func _sockets_and_slot(ch: Node3D, model: Node3D, player: AnimationPlayer) -> void:
 	for side in ["Left", "Right"]:

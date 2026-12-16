@@ -359,24 +359,38 @@ func _build_tree() -> AnimationNodeStateMachine:
 	]:
 		_add_transition(sm, chain[0], chain[1])
 	# an entry clip is a one-shot chapter: it hands over on its own last frame, whatever the model is
-	# doing, so a model that re-asserts its base state every frame cannot wedge it
+	# doing, so a model that re-asserts its base state every frame cannot wedge it — but only onto its
+	# own destination. Making every outgoing transition AUTO left five candidates with equal priority,
+	# and Godot then picked whichever it saw first (crouch_combat, not air).
 	for entry: StringName in [&"air_entry", &"slide_entry"]:
+		var onto: String = "air" if entry == &"air_entry" else "slide"
 		if not sm.has_node(String(entry)):
 			continue
 		for i in sm.get_transition_count():
-			if sm.get_transition_from(i) == String(entry):
-				sm.get_transition(i).advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
+			if sm.get_transition_from(i) != String(entry):
+				continue
+			var t := sm.get_transition(i)
+			if sm.get_transition_to(i) == onto:
+				t.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
+				t.priority = 2
+			elif t.advance_mode == AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO:
+				t.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
 	return sm
 
 
-func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName) -> void:
+## A chapter that ends in a held base state hands over on its own last frame. Without this the graph
+## only settles if the model happens to travel on the very next frame, which is why
+## `tendril_retract` could sit there after a retract instead of reaching `tendril_idle`.
+func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName) \
+		-> AnimationNodeStateMachineTransition:
 	if not sm.has_node(String(from)) or not sm.has_node(String(to)):
-		return
+		return null
 	if from == to:
-		return
+		return null
 	for i in sm.get_transition_count():
 		if sm.get_transition_from(i) == String(from) and sm.get_transition_to(i) == String(to):
-			return
+			return sm.get_transition(i)
 	var t := AnimationNodeStateMachineTransition.new()
 	AnimTransitionPlan.apply(t, from, to)
 	sm.add_transition(String(from), String(to), t)
+	return t
