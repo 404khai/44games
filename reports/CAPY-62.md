@@ -8,9 +8,9 @@ The macOS bundle is rebuilt from the merged tree and the game is filmed: three p
 | | |
 | --- | --- |
 | Package | `~/.capy/artifacts/captain-andre/handoffs/CAPY-62/sector44-macos.zip` |
-| Size | 121,212,884 bytes (115.6 MiB) |
-| SHA-256 | `4a9c8bafb04763f818abb12e5103de4cd2ff5fa6969f9028ef1856af75f3a871` |
-| Built from | `b2841e0` (`chore: integrate graft rifle-optic`) by `scripts/build_macos_cloud.sh` |
+| Size | 121,213,444 bytes (115.6 MiB) |
+| SHA-256 | `1ee2a46ec6551df85bc975152c9fab54603bdac8e56b19e7e9e7f27956a9ab82` |
+| Built from | `c79518e` by `scripts/build_macos_cloud.sh` |
 | Footage | `killshot.mp4` 12.8 s · `sentinel.mp4` 13.6 s · `neuromancer.mp4` 14.6 s, 1280x720, 48 kHz stereo |
 | Stills | `stills/01…10` — aerial compound under the ringed planet, works interior, firefight, sight picture, thermal, scan pulse, runner select, cyber sight, fence walkway, cold start |
 
@@ -50,7 +50,11 @@ Nothing blocks the release. Not finished, plainly:
 - **Takes are shot at 1600x900 and delivered at 1280x720** (Movie Maker fixes its output size from
   `window_width_override` before a tool can resize the window), so the 720p is a lanczos downscale of
   a larger render.
-- **The suite** — [[SUITE]].
+- **No independent suite run**: `run_smoke_tests.sh` was started on the merged tree as a control and
+  stopped after 75 minutes still inside its `transitions` step — this box has no GPU and runs the
+  suite several times slower than the Mac. The packaged README's sentence claiming a green suite was
+  replaced with the one claim the build host can prove (the pack boots out of the bundle), which is
+  the `c79518e` rerun behind this hash.
 
 ## Cost
 
