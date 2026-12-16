@@ -18,7 +18,7 @@ The bundle is a universal Mach-O with both slices, `CFBundleName`/`CFBundleDispl
 bundle id `com.44games.sector44`, ad-hoc signed (`ADHOC | RUNTIME`), the pack carries 2,297 files
 including the project's `run/main_scene`, and the packaged `.pck` boots clean under the Linux engine.
 
-Since the previous bundle (`6416702`) the tree moved 103 commits over 896 files: combat and AI,
+Since the previous bundle (`6416702`) the tree moved 105 commits over 901 files: combat and AI,
 mission systems, the UI shell, the three runners' rebuilt animation sets on one locomotion standard,
 the VFX library rebuilt against the references, the Neuromancer's hacking layer, the vision modes, the
 ammo economy, and Killshot's sight picture — the rifle's optic on the sight line with a real reticle,
