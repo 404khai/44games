@@ -12,17 +12,6 @@ clip("KS_Trav_Airborne", [
     (1, merge(RIFLE_LOW, legs(l_thigh=-18, r_thigh=10, l_knee=40, r_knee=26), {"Spine": [(X, 4)]}), (0, 0, 0.02)),
     (12, merge(RIFLE_LOW, legs(l_thigh=-24, r_thigh=14, l_knee=48, r_knee=32), {"Spine": [(X, 6)], "Head": [(X, -4)]}), (0, 0, 0.03)),
     (24, merge(RIFLE_LOW, legs(l_thigh=-18, r_thigh=10, l_knee=40, r_knee=26), {"Spine": [(X, 4)]}), (0, 0, 0.02))])
-clip("KS_Trav_Land_Soft", [
-    (1, merge(RIFLE_LOW, legs(l_thigh=-16, r_thigh=8, l_knee=34, r_knee=24)), (0, 0, 0.02)),
-    (6, merge(RIFLE_LOW, legs(l_thigh=-30, r_thigh=-14, l_knee=64, r_knee=56), {"Spine": [(X, 16)]}), (0, 0, -0.13)),
-    (14, merge(RIFLE_LOW, legs(l_knee=20, r_knee=18)), (0, 0, -0.05)),
-    (22, merge(RIFLE_LOW, legs()), (0, 0, -0.02))], loop=False)
-clip("KS_Trav_Land_Hard", [
-    (1, merge(RIFLE_LOW, legs(l_thigh=-24, r_thigh=10, l_knee=40, r_knee=30)), (0, 0, 0.04)),
-    (5, merge(RIFLE_LOW, legs(l_thigh=-40, r_thigh=-22, l_knee=88, r_knee=76), {"Spine": [(X, 26)], "Neck": [(X, -12)]}), (0, 0, -0.24)),
-    (12, merge(RIFLE_LOW, legs(l_thigh=-30, r_thigh=-16, l_knee=66, r_knee=58), {"Spine": [(X, 18)]}), (0, 0, -0.17)),
-    (22, merge(RIFLE_LOW, legs(l_knee=26, r_knee=22), {"Spine": [(X, 8)]}), (0, 0, -0.06)),
-    (32, merge(RIFLE_LOW, legs()), (0, 0, -0.02))], loop=False)
 clip("KS_Trav_Vault", [
     (1, merge(RIFLE_LOW, legs(l_thigh=-10, l_knee=16)), (0, 0, -0.04)),
     # plant: lead hand down-forward onto the obstacle, chest pitched over it, weight loading
@@ -38,7 +27,7 @@ clip("KS_Trav_Vault", [
                            "Head": [(X, -12)]},
                legs(l_thigh=-46, r_thigh=-30, l_knee=64, r_knee=52)), (0, -0.04, 0.06)),
     (32, merge(RIFLE_LOW, {"Spine": [(X, 10)]}, legs(l_thigh=-18, l_knee=34)), (0, 0, -0.06)),
-    (40, merge(RIFLE_LOW, legs()), (0, 0, -0.02))], loop=False)
+    (40, STAND_KEY, STAND_HIPS)], loop=False)
 clip("KS_Trav_Mantle", [
     # hands on the ledge above the head, body hanging, feet off the wall
     (1, merge(RIFLE_LOW, {"Spine": [(X, 6)], "LeftUpperArm": [(Z, 150), (Y, -18)], "LeftLowerArm": [(Z, 12)],

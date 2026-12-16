@@ -125,6 +125,29 @@ table folds these eighteen clips in under the shared names. `game/tests/killshot
 shared machine resolves every clip from his library with nothing stood in — the alias table this pass
 deleted had thirteen lines in it, and an alias is invisible in the graph.
 
+## 4b. The landings are solved, not posed
+
+`KS_Trav_Land_Soft` and `KS_Trav_Land_Hard` live in `ks_anim_landings.py` and are authored with
+`planted()`: every key pins the sole target and `leg_ik` puts the leg on it, rather than `legs()` FK
+plus a hips offset. The distinction is not stylistic. A landing is the one clip where the **feet do
+not move** and everything else does — the boots stay where the runner arrived while the pelvis drops,
+the knees fold and the torso comes over them. FK legs cannot express that: the hips offset moves the
+whole leg with the pelvis, so the boots went through the plate. His hard landing sank them 12 cm at the
+absorb frame, which `game/tests/landing_pose_test.gd` now measures.
+
+| Clip | Pelvis at the absorb | Boots (planted, both) | What the torso does |
+|---|---|---|---|
+| `KS_Trav_Land_Soft` | −0.145 m | ±0.152 m (0.304 m apart), 9 cm stagger | spine 17°, neck back up |
+| `KS_Trav_Land_Hard` | −0.270 m, 30 mm back | ±0.188 m (0.376 m apart), 26 cm stagger | spine 27°, chest 8°, neck −14° |
+
+Both end on `idle_stand_key()`: the idle clip's own first frame, read off `KS_Loco_Idle` at build time
+rather than authored by hand. The graph hands over to locomotion from exactly that pose, so nothing
+snaps at the end of a landing — a hand-authored "standing" pose is a few degrees away from the idle
+on the shoulders and the support elbow, and that is the pop.
+
+`ks_anim_landings_rebuild.py` rebuilds just these two Actions and re-exports the GLB in about a
+minute, for iterating on the landing without baking every gait.
+
 ## 5. Rebuilding
 
 ```sh

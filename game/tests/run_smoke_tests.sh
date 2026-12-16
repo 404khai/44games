@@ -67,6 +67,7 @@ step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
 # The interface's own geometry: every HUD cluster at both supported resolutions and all five UI
 # scales, and the facility map against the level it draws (rooms, marker, gates, checkpointed fog).
+step landing_pose gate res://tests/landing_pose_test.tscn
 step hud_layout gate res://tests/hud_layout_test.tscn
 step facility_map gate res://tests/facility_map_test.tscn
 
@@ -106,6 +107,7 @@ grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio
 grep -E "^  FAIL|^checks:|^VEGETATION TESTS|^  buffer:" "$LOG_DIR/vegetation.log"
 grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
 grep -E "^  FAIL|^checks:|^TENDRIL SMOKE" "$LOG_DIR/tendril.log"
+grep -E "^  FAIL|^LANDING POSE" "$LOG_DIR/landing_pose.log"
 grep -E "^  FAIL|^checks:|^HUD LAYOUT" "$LOG_DIR/hud_layout.log"
 grep -E "^  FAIL|^checks:|^FACILITY MAP" "$LOG_DIR/facility_map.log"
 

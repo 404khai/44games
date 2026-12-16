@@ -271,6 +271,13 @@ func _set_global_rot(bone: int, global_basis: Basis) -> void:
 		skeleton.force_update_all_bone_transforms()
 
 
+## The frame the weapon would have to sit at for its grip marker to land in `hand` — which is how a
+## hold is read back off a clip: pose the skeleton on the clip's frame, take the hand's global
+## transform, and ask what weapon placement that implies.
+func frame_from_hand(hand: Transform3D) -> Transform3D:
+	return hand * (_rides as Transform3D) * _grip_local.affine_inverse()
+
+
 ## Where the weapon's own sights point in the runner's frame, for the intro's checks.
 func sight_axis() -> Vector3:
 	if weapon == null:

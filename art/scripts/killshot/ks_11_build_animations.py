@@ -26,7 +26,8 @@ ex("art/scripts/killshot/ks_04_weapons.py")
 for _a in [a.name for a in bpy.data.actions if a.name.startswith("KS_")]:
     bpy.data.actions.remove(bpy.data.actions[_a])
 
-for part in ("ks_anim_build.py", "ks_anim_crouch.py", "ks_anim_build2.py", "ks_anim_build3.py"):
+for part in ("ks_anim_build.py", "ks_anim_crouch.py", "ks_anim_landings.py",
+             "ks_anim_build2.py", "ks_anim_build3.py"):
     ex("art/scripts/killshot/" + part)
 
 names = sorted(a.name for a in bpy.data.actions if a.name.startswith("KS_"))
