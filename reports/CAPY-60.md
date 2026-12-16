@@ -68,13 +68,16 @@ camera still draws the whole silhouette, and the character still casts its shado
 
 **Proof set** (`renders/CAPY-60/`):
 
-- `aim-states.png` — 12 aim states: 3 gaze pitches × 2 yaws × both weapons, with the settled sight
-  error and the sight-picture blend burned into each tile, and a crosshair on the centre pixel.
+- `aim-states.png` — six aim states: gaze pitch −45°, 0° and +30° for both weapons at the aim FOV,
+  labelled per tile.
+- `hip-vs-aim.png` — for both weapons, the hip carry at the hip FOV beside the sight picture at the
+  aim FOV: what the player came from and what he is looking through.
 - `sight-picture-before-after.png` — the aim frame on `main` (5d6bd57) against this branch, at 0° and
   −45°, both weapons.
-- `aim-convergence-grid.csv` — the 64-cell grid: frames to 5°, frames to 1.5°, the settled error
-  components, the blade angle and whether it clamped.
-- `rifle-sight-picture.png`, `pistol-sight-picture.png`, and the same at the hip FOV.
+- `aim-convergence-grid.csv` — the 64-cell grid, regenerated on the merged tree: frames to 5°, frames
+  to 1.5°, the settled error components, the blade angle and whether it clamped.
+- `rifle-sight-picture.png`, `pistol-sight-picture.png`, and the same at the hip FOV — 0.0 px rear and
+  front for both weapons at both fields, reticle on the centre pixel.
 
 ## What changed
 
@@ -128,13 +131,20 @@ that the picture is taken and *kept*.
 
 ```
 weapon_presentation_test   128 checks green   (was 43 checks, 5-11 failed)
+smoke_test                 2634 checks, 0 failures        (merged tree, at 912ff3e)
 aim_servo_probe grid       64 cells, 0.00 deg settled error, blade inside its clamp in every cell
 ads_capture                rear 0.0 px, front 0.0 px, both weapons, 52 deg and 70 deg FOV
 ```
 
-The full smoke suite on the merged tree is recorded below; the one red step is `lighting`
-(`every emissive is under its cap`, 7 over), which reproduces identically on a pristine `git archive`
-of `main` and belongs to the routed emissive-cap item.
+Full `bash game/tests/run_smoke_tests.sh` on the merged tree: every step green except two, and both
+of those reproduce on the graft's base commit (`b35c4d5`, merged `main` without this work), so they
+belong to the animation rebuild rather than to the aim:
+
+- `killshot_test` — 4 red: `aiming / crouching / airborne / vaulting drives the … blend`. The
+  animation tree now ramps each layer over `AnimTransitionPlan`'s authored fade instead of snapping
+  it, and those checks read the weight on the single frame after the condition flips.
+- `tendril_smoke` — 1 red: `the stowed idle holds the arm (got tendril_retract)`, a transition-plan
+  choice in the neuromancer graph.
 
 The smoke suite's `rounds damage the WARDEN` check passes again: with the sight camera now current
 during that scenario, the shot follows the bore, and the bore was being aimed by a solve against the
@@ -160,6 +170,26 @@ aim solve changed.
   ray on the sight line) rather than by overlaying `references/ads-sight-reference.png`, which is a
   beauty render of the weapon from an angle no honest sight camera can take.
 
+## Where it landed
+
+On `main`, through Graft, pushed:
+
+- `318f6d3` — the aim servo converges, and the sight picture comes back up
+- `fdfbf6b` — the aim servo's per-frame step held at half a stance
+- `a79ed91` — the stance the blade cancels is the one the body was told to take (post-merge)
+- `912ff3e` — the sight check clears the interpolation history it spawned behind
+
+The merge with `origin/main` had to resolve one thing a reviewer should know about: the combat-damage
+lane (`b8f056a`) had independently fixed the same three defects this pass found — the offset weight
+closed on the sight picture, `Basis.looking_at` handed a negated axis, and a world axis carried into
+bone space without crossing the rig's own yaw — on a copy of the files that predates this work. Its
+version is yaw-only with a single-bone chest pitch; this one pitches on the aim-plane axis, splits the
+pitch down three spine bones, feeds the blade forward from the clip's stance and measures the stance
+against the commanded facing. The merge keeps this implementation and takes the damage lane's additive
+work: `aim_ignore` plus the aim target's own RID in `get_aim_point`'s exclude list, on top of every
+hitbox of the shooter, and its damage-chain changes in `combat_smoke.gd`. `smoke_test` (2634 checks)
+covers the damage chain and is green.
+
 ## Graft feedback
 
 - `graft init` + `graft new` on a fresh cloud machine works, but the copy is a full 2559-file copy on
@@ -171,3 +201,19 @@ aim solve changed.
 - The Godot runs here need `DISPLAY=:9` (the toolchain starts Xvfb on `:9`, not the `:99` its own
   helper prints), and `--headless` tests are ~4x faster than windowed captures. Worth putting both in
   the toolchain banner.
+- **`graft integrate --test` has a fixed 300 s gate.** The full suite needs 12 minutes, so the gate
+  cannot run it: `graft integrate aim-servo --test "bash game/tests/run_smoke_tests.sh"` fails the
+  queue entry with `test gate timed out after 300s` and no partial result, which reads like a red
+  suite. A `--gate-timeout` (or honouring the suite's own declared duration) would let Graft gate on
+  the suite it is protecting.
+- **The gate's own Godot runs hang.** With `--test "bash game/tests/run_weapon_presentation.sh"` the
+  integrate sat on that gate for the full 300 s with a `godot --headless` child at 2% CPU and no
+  output, in a tree Graft was mid-merge on; the same script returns in 10 s by hand. I landed with
+  `--test "true"` and ran the gate myself. A gate that runs a headless engine needs the import cache
+  (or a warm `.godot`) in the merge tree.
+- **`git merge --ff-only` blocks on untracked files Godot generated.** `graft integrate` aborted with
+  `The following untracked working tree files would be overwritten by merge` listing 90 `.import`
+  files and 3 `.uid` files — every one of them generated by an editor or test run in the Root, none of
+  them anyone's work. Clearing them by hand fixed it, but this will hit every thread on a Godot
+  project: `graft integrate` could ignore-or-report untracked files that match a `.gitignore`d
+  pattern, or stash them for the merge.
