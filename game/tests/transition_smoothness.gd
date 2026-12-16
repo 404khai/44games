@@ -5,7 +5,8 @@
 ##   godot --headless --path game res://tests/transition_smoothness.tscn -- --record
 ##
 ## A seam fails when a joint's travel changes by more than 25 % (plus 20 mm) of what it did when the
-## baseline was recorded. That is a *regression* gate rather than a promise that every seam is
+## baseline was recorded, and the run *reports* every seam whose jerk is past `TransitionProbe`'s
+## limits — the count is printed so a pass cannot be mistaken for "all seams are smooth". That is a *regression* gate rather than a promise that every seam is
 ## perfect: the published table in docs/animation-seams.md is where the remaining pops are named,
 ## and `--record` rewrites the baseline only when a graft deliberately changes a seam's timing.
 ##
@@ -27,6 +28,7 @@ const SCENES := {
 func _ready() -> void:
 	var record := "--record" in OS.get_cmdline_user_args()
 	var measured := {}
+	var over_limit := {}
 	var failures := 0
 	var seams := 0
 	for runner: String in AnimSeams.runners():
@@ -38,13 +40,14 @@ func _ready() -> void:
 			failures += 1
 			continue
 		for spec: Dictionary in AnimSeams.for_runner(runner):
-			var copy: Dictionary = spec.duplicate()
-			copy["lead"] = 8
-			copy["frames"] = 8
-			var result: Dictionary = await probe.measure(copy)
+			# the catalogue's own lead and frames: the gate has to measure the seams the published
+			# table measures, or its numbers are a different experiment
+			var result: Dictionary = await probe.measure(spec)
 			var key := "%s|%s" % [runner, spec["label"]]
 			measured[key] = snappedf(float(result["worst_jerk"]) * 1000.0, 0.1)
 			seams += 1
+			if over_limit.has(key) == false and bool(result["over_limit"]):
+				over_limit[key] = String(result["worst_jerk_joint"])
 		probe.shut()
 	if record:
 		_write_baseline(measured)
@@ -61,7 +64,8 @@ func _ready() -> void:
 		if float(measured[key]) > allowed:
 			printerr("  FAIL %s: %.0f mm/frame² (baseline %.0f)" % [key, measured[key], was])
 			failures += 1
-	print("smoothness: %d seams measured, %d over baseline" % [seams, failures])
+	print("smoothness: %d seams measured, %d pop a joint, %d over baseline" % [
+		seams, over_limit.size(), failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
 

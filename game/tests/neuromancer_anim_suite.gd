@@ -73,13 +73,17 @@ func run(check: Callable) -> void:
 	# --- every state is reachable ---------------------------------------------
 	var states := model.all_states()
 	check.call(states.size() >= 40, "state machine exposes %d states" % states.size())
+	var machine := tree_node.tree_root as AnimationNodeStateMachine
 	for state: StringName in states:
+		var chain := _chain_target(machine, state)
 		model.review(state)
 		for i in 3:
 			await tree.process_frame
 		await tree.physics_frame
-		if not check.call(model.current_state() == state,
-				"tree reaches state %s (got %s)" % [state, model.current_state()]):
+		var landed: StringName = chain if chain != &"" else state
+		if not check.call(model.current_state() == landed,
+				("tree hands %s over to %s (got %s)" if chain != &"" else "tree reaches state %s (got %s)")
+						% ([state, landed, model.current_state()] if chain != &"" else [state, model.current_state()])):
 			break
 
 	# --- the kit rides the right mounts ---------------------------------------
@@ -244,4 +248,23 @@ func _manifest() -> Array:
 	if data is Dictionary:
 		for group: String in data:
 			out.append_array(data[group])
+	return out
+
+## The state a chained state hands over to: a state whose outgoing transitions all advance on their
+## own (ADVANCE_MODE_AUTO) is a chapter, not a pose — `air_entry` plays its clip and goes to `air`.
+## The suite asserts those land where they chain instead of expecting them to stay put, which is a
+## stronger check than "the machine can be put in it".
+func _chain_target(sm: AnimationNodeStateMachine, state: StringName) -> StringName:
+	var out: StringName = &""
+	for i in sm.get_transition_count():
+		if sm.get_transition_from(i) != String(state):
+			continue
+		var t := sm.get_transition(i)
+		# a conditioned transition is a *choice* the graph makes when the condition says so, not a
+		# chapter end: `air` has several of those and still stays in `air`
+		if t.advance_mode != AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO:
+			continue
+		if String(t.advance_condition) != "":
+			continue
+		out = StringName(sm.get_transition_to(i))
 	return out

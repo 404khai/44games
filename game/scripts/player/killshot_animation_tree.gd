@@ -60,10 +60,11 @@ func _physics_process(delta: float) -> void:
 		if float(state["progress"]) >= 1.0:
 			_weights[layer] = target
 			_motion.erase(layer)
-	var aim_target := 1.0 if _conditions["aiming"] else 0.0
-	if not is_equal_approx(_aim, aim_target):
-		# the sights ride the same timed weight as the stance they are part of
-		_aim = _weights["stance"] if aim_target > 0.5 else 1.0 - _weights["stance"]
+	# the sights ride the very same timed weight as the stance they are part of, in both directions:
+	# 0 is the hip carry and 1 the sight picture, so the aim space is the stance weight, not its
+	# mirror image (mirroring walked the arms the wrong way while lowering)
+	if not is_equal_approx(_aim, _weights["stance"]):
+		_aim = _weights["stance"]
 	for layer: String in LAYERS:
 		_set_param(String(LAYERS[layer][0]), _weights[layer])
 	for path: String in AIM_LAYERS:
@@ -118,7 +119,7 @@ func _recompute_targets(snap: bool) -> void:
 			"curve": AnimTransitionPlan.curve_name(pair[0], pair[1]) if target > 0.5
 					else AnimTransitionPlan.curve_name(pair[1], pair[0]),
 		}
-	_aim = 1.0 if _conditions["aiming"] else 0.0
+	_aim = _weights["stance"]
 	for layer: String in LAYERS:
 		_set_param(String(LAYERS[layer][0]), _weights[layer])
 	for path: String in AIM_LAYERS:

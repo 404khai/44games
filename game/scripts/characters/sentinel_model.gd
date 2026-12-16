@@ -81,6 +81,8 @@ var _crouch_combat_ready := false
 ## True while the runner is off the floor, so an air entry is authored once per airtime rather than
 ## replayed every frame the model re-asserts its base state.
 var _airborne := false
+## The procedural settle layer: cloth trailing, weapon lag and the landing dip.
+var _settle: SecondaryMotion
 @onready var hip_attachment: BoneAttachment3D = find_child("SwordHip", true, false) as BoneAttachment3D
 @onready var sword_hand: Node3D = hand_attachment.get_node_or_null("Sword") if hand_attachment else null
 @onready var sword_hip: Node3D = hip_attachment.get_node_or_null("Sword") if hip_attachment else null
@@ -104,6 +106,7 @@ func _ready() -> void:
 		for child in model_root.find_children("*", "Skeleton3D", true, false):
 			skeleton = child as Skeleton3D
 			break
+	_settle = SecondaryMotion.attach_to(self)
 	_measure_left_axis()
 	_crouch_combat_ready = _tree.get(&"parameters/crouch_combat/move/blend_position") != null
 	_tree.active = true
@@ -172,12 +175,21 @@ func _physics_process(_delta: float) -> void:
 		# run's own push-off frame): a 60 ms fade from a contact pose to the airborne pose teleports
 		# the hands half a metre, the clip does it in the time a body takes
 		if not _airborne and c.get_horizontal_speed() > 1.2 and _state_exists(&"air_entry"):
-			play(&"air_entry")
+			# a state handover, not a one-shot: `play()` would take the model busy and the travel
+			# issued for `air` on the next line would overwrite the one for the entry
+			_airborne = true
+			_playback.travel(&"air_entry")
+			return
 		_airborne = true
 		_travel(&"air")
 		return
 	_airborne = false
 	_update_direction(c)
+	# the slide is a held state, not a one-shot: the controller keeps `is_sliding` for its whole
+	# duration while `is_crouching` turns on underneath it, so this has to come first
+	if c.is_sliding and _state_exists(&"slide"):
+		_travel(&"slide")
+		return
 	if c.is_crouching:
 		# crouched with the sword up has its own blend space: the guard owns the hands, so it cannot
 		# be the walk crouch with a sword pasted on top
@@ -330,6 +342,9 @@ func _on_locomotion_state(state: StringName) -> void:
 
 
 func _on_landed(fall_speed: float) -> void:
+	# the rig absorbs the impact a beat behind the clip (scripts/characters/secondary_motion.gd)
+	if _settle != null:
+		_settle.land(fall_speed)
 	if _busy != &"":
 		return
 	if fall_speed > 12.0:

@@ -20,10 +20,7 @@ extends SkeletonModifier3D
 ## exactly zero when the body is still and the springs are at rest.
 ##
 ## Cost: one pass over the chain bones plus two hands per frame, no allocation in the hot path.
-@export var enabled := true:
-	set(value):
-		enabled = value
-		set_physics_process(value)
+@export var enabled := true
 
 ## Prefixes of the bone chains that trail, in root-first order within each chain.
 @export var chain_prefixes: Array[StringName] = [&"Cape_L_", &"Cape_R_", &"Cape_OuterL_",
@@ -61,8 +58,28 @@ var _dip_velocity := 0.0
 var _weapon := {}
 
 
-func _ready() -> void:
-	set_physics_process(true)
+## `SkeletonModifier3D` runs this after the animation has posed the skeleton and before the skeleton
+## is drawn, which is the only place an offset is not overwritten by the mixer. `_physics_process`
+## only advances the springs, so the offsets are integrated on a fixed clock while the pose they are
+## added to arrives at whatever rate the game runs.
+func _process_modification() -> void:
+	if not enabled or not _ensure():
+		return
+	_apply()
+
+
+## Apply the offsets to the pose the animation just produced.
+func _apply() -> void:
+	var sk := get_skeleton()
+	var hips: int = _idx.get(hips_bone, -1)
+	if hips >= 0 and not is_zero_approx(_dip):
+		var pose := sk.get_bone_pose(hips)
+		pose.origin.y += _dip
+		sk.set_bone_pose(hips, pose)
+	for chain: Dictionary in _chains:
+		_apply_chain(chain)
+	if not weapon_hands.is_empty():
+		_apply_weapon()
 
 
 ## Tell the rig it has just landed, with the speed it arrived at. The dip is proportional to that
@@ -74,6 +91,10 @@ func land(impact_speed: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_integrate(delta)
+
+
+func _integrate(delta: float) -> void:
 	if not enabled or not _ensure():
 		return
 	var sk := get_skeleton()
@@ -91,19 +112,33 @@ func _physics_process(delta: float) -> void:
 	_accel = (velocity - _velocity) / maxf(delta, 0.0001)
 	_velocity = velocity
 	_prev = now
-	# the landing spring, a critically damped pull back to zero
+	# the landing spring: a damped pull back to zero (zeta ~ 0.6, so one small overshoot and done)
 	_dip_velocity += (-_dip * landing_stiffness - _dip_velocity * landing_damping) * delta
 	_dip += _dip_velocity * delta
-	if absf(_dip) < 0.00001 and _dip_velocity == 0.0:
+	if absf(_dip) < 0.00001 and absf(_dip_velocity) < 0.00001:
 		_dip = 0.0
-	if not is_zero_approx(_dip):
-		var pose := sk.get_bone_pose(hips)
-		pose.origin.y += _dip
-		sk.set_bone_pose(hips, pose)
+		_dip_velocity = 0.0
+	# the cloth's deflection follows the body's speed, and springs back when it stops
+	var motion := Vector3.ZERO
+	if trail_axes & 1:
+		motion.z = _velocity.z
+	if trail_axes & 2:
+		motion.x = _velocity.x
 	for chain: Dictionary in _chains:
-		_integrate_chain(chain, delta)
-	if not weapon_hands.is_empty():
-		_integrate_weapon(delta)
+		var angles: Array = chain["angles"]
+		for i in angles.size():
+			var looseness := float(i + 1) / float(angles.size())
+			var target := clampf(motion.length() * trail_gain * looseness, 0.0, trail_limit)
+			angles[i] = float(angles[i]) + (target - float(angles[i])) \
+					* clampf(trail_response * (0.6 + 0.8 * looseness) * delta, 0.0, 1.0)
+	# the weapon is late: it leans against the body's acceleration, not with it
+	var want := Vector3(
+		clampf(_accel.z * weapon_gain, -weapon_limit, weapon_limit),
+		clampf(_accel.y * weapon_gain, -weapon_limit, weapon_limit),
+		0.0)
+	for hand: StringName in weapon_hands:
+		var state: Vector3 = _weapon.get(hand, Vector3.ZERO)
+		_weapon[hand] = state.lerp(want, clampf(weapon_response * delta, 0.0, 1.0))
 
 
 func _ensure() -> bool:
@@ -147,50 +182,58 @@ func _chain_of(sk: Skeleton3D, prefix: StringName) -> Array[int]:
 ## Each chain bone holds an *angle* it is deflected by, not a rate: the body's own speed says how far
 ## (0.075 rad per m/s, so a 7 m/s sprint swings the tip about 30° before the cap), and the spring
 ## rate says how quickly it gets there and how it comes back when the runner stops.
-func _integrate_chain(chain: Dictionary, delta: float) -> void:
+func _apply_chain(chain: Dictionary) -> void:
 	var sk := get_skeleton()
 	var bones: Array = chain["bones"]
-	var rates: Array = chain["angles"]
-	var swing_axis := Vector3.ZERO
+	var angles: Array = chain["angles"]
+	# the cloth hangs down and is dragged *against* the travel: the rotation axis runs across the
+	# motion (up x velocity), not along it, or the cape rolls sideways instead of trailing behind
+	var motion := Vector3.ZERO
 	if trail_axes & 1:
-		swing_axis.z -= _velocity.z
+		motion.z = _velocity.z
 	if trail_axes & 2:
-		swing_axis.x -= _velocity.x
+		motion.x = _velocity.x
+	if motion.length_squared() < 0.000001:
+		return
+	var axis := Vector3.UP.cross(motion).normalized()
 	for i in bones.size():
-		# the tip answers the body's motion most; the root only what the shoulders do
-		var looseness := float(i + 1) / float(bones.size())
-		var target := clampf(swing_axis.length() * trail_gain * looseness, 0.0, trail_limit)
-		var angle: float = rates[i]
-		angle += (target - angle) * clampf(trail_response * (0.6 + 0.8 * looseness) * delta, 0.0, 1.0)
-		rates[i] = angle
-		if angle < 0.0005 or swing_axis.length_squared() < 0.000001:
+		var angle := float(angles[i])
+		if angle < 0.0005:
 			continue
 		var pose := sk.get_bone_pose(int(bones[i]))
-		pose.basis = pose.basis * Basis(swing_axis.normalized(), angle)
+		pose.basis = pose.basis * Basis(axis, angle)
 		sk.set_bone_pose(int(bones[i]), pose)
 
 
-## The carried object is late: the hand bone is pushed by the body's own acceleration, scaled by how
-## much gun or blade that hand holds (all of it, here — the object is a child of the bone).
-func _integrate_weapon(delta: float) -> void:
+func _apply_weapon() -> void:
 	var sk := get_skeleton()
-	var want := Vector3(
-		clampf(_accel.z * weapon_gain, -weapon_limit, weapon_limit),
-		clampf(_accel.y * weapon_gain, -weapon_limit, weapon_limit),
-		0.0)
 	for hand: StringName in weapon_hands:
 		var bone: int = _idx.get(hand, -1)
 		if bone < 0:
 			continue
 		var state: Vector3 = _weapon.get(hand, Vector3.ZERO)
-		state = state.lerp(want, clampf(weapon_response * delta, 0.0, 1.0))
-		_weapon[hand] = state
 		var angle := state.length()
 		if angle < 0.0005:
 			continue
 		var pose := sk.get_bone_pose(bone)
 		pose.basis = pose.basis * Basis(state.normalized(), angle)
 		sk.set_bone_pose(bone, pose)
+
+
+## Attach one to a model that has no such node in its scene. The modifier has to be a child of the
+## skeleton it modifies, and the skeleton lives at a different path in every character's import, so
+## the model attaches it once at runtime rather than each scene hardcoding a path into a glb.
+static func attach_to(root: Node) -> SecondaryMotion:
+	var existing := root.find_child("SecondaryMotion", true, false) as SecondaryMotion
+	if existing != null:
+		return existing
+	var sk := root.find_child("Skeleton3D", true, false) as Skeleton3D
+	if sk == null:
+		return null
+	var settle := SecondaryMotion.new()
+	settle.name = "SecondaryMotion"
+	sk.add_child(settle)
+	return settle
 
 
 ## Inspection helpers for the smoke suite.

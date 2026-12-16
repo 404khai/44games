@@ -205,11 +205,16 @@ func measure(spec: Dictionary) -> Dictionary:
 	if not _ready_done:
 		return {}
 	# every measurement starts from a known stance: conditions a previous seam switched on would
-	# otherwise still be on, and a seam measured from the wrong corner of the graph reads as smooth
+	# otherwise still be on, and a seam measured from the wrong corner of the graph reads as smooth.
+	# The blend positions are reset for the same reason — a seam that inherits the previous seam's
+	# gait measures a different seam.
 	for prop in tree.get_property_list():
 		var name := String(prop.get("name", ""))
 		if name.begins_with("parameters/conditions/"):
 			tree.set(StringName(name), false)
+		elif name.ends_with("/blend_position"):
+			var current: Variant = tree.get(StringName(name))
+			tree.set(StringName(name), Vector2.ZERO if current is Vector2 else 0.0)
 	if playback != null:
 		playback.start(String(spec.get("from", &"locomotion")), true)
 	for key: StringName in spec.get("base", {}):
@@ -292,7 +297,8 @@ func _series(spec: Dictionary, samples: Array[Dictionary], frames: int) -> Dicti
 		for i in range(1, series.size()):
 			jerk.append(absf(series[i] - series[i - 1]))
 		jerks[joint] = jerk
-		var limit: float = JERK_LIMIT[fam] / 1000000.0
+		# JERK_LIMIT is millimetres per frame per frame; the series is in metres
+		var limit: float = JERK_LIMIT[fam] / 1000.0
 		var joint_worst := 0.0
 		var joint_frame := -1
 		for i in range(0, pop_end):
@@ -355,16 +361,6 @@ func _percentile(values: Array, p: float) -> float:
 	sorted.sort()
 	var idx := clampi(int(round(p * float(sorted.size() - 1))), 0, sorted.size() - 1)
 	return sorted[idx]
-
-
-func _median_all(deltas: Dictionary) -> float:
-	var all: Array[float] = []
-	for joint: StringName in deltas:
-		all.append_array(deltas[joint])
-	if all.is_empty():
-		return 0.0
-	all.sort()
-	return all[all.size() / 2]
 
 
 func _write(path: StringName, value: Variant) -> void:

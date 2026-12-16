@@ -178,6 +178,7 @@ func _build_library() -> AnimationLibrary:
 
 func _direction_space(style: String, dirs: Dictionary) -> AnimationNodeBlendSpace2D:
 	var space := AnimationNodeBlendSpace2D.new()
+	space.sync = true
 	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
 	space.x_label = "left / right"
 	space.y_label = "forward / back"
@@ -196,6 +197,9 @@ func _eight_way(style: String) -> AnimationNodeBlendSpace2D:
 func _locomotion_tree(idle_clip: StringName) -> AnimationNodeBlendTree:
 	var tree := AnimationNodeBlendTree.new()
 	var speed := AnimationNodeBlendSpace1D.new()
+	# walk, jog, run and sprint are one stride at four cadences: the blend hands the cycle over at
+	# the phase it is at instead of restarting each neighbour at frame 0
+	speed.sync = true
 	tree.add_node("speed", speed, Vector2(380, 0))
 	tree.connect_node("output", 0, "speed")
 	speed.add_blend_point(_clip(idle_clip), 0.0, -1, "idle")
@@ -223,6 +227,7 @@ func _crouch_tree() -> AnimationNodeBlendTree:
 func _crouch_dagger_tree() -> AnimationNodeBlendTree:
 	var tree := AnimationNodeBlendTree.new()
 	var space := AnimationNodeBlendSpace2D.new()
+	space.sync = true
 	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
 	tree.add_node("move", space, Vector2(150, 0))
 	tree.connect_node("output", 0, "move")

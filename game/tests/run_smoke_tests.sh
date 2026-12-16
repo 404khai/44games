@@ -65,6 +65,11 @@ step shipping gate res://tests/shipping_test.tscn
 step audio gate res://tests/audio_test.tscn
 step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+# The seams: every animation transition in the four graphs is stepped through and each joint's travel
+# per frame compared with the recorded baseline (tests/data/transition_baseline.json). A pop is a
+# discontinuity in that series, not a fast move; the gate fails on a regression against the table
+# published in docs/animation-seams.md.
+step transitions gate res://tests/transition_smoothness.tscn
 # The interface's own geometry: every HUD cluster at both supported resolutions and all five UI
 # scales, and the facility map against the level it draws (rooms, marker, gates, checkpointed fog).
 step hud_layout gate res://tests/hud_layout_test.tscn

@@ -45,10 +45,10 @@ static var FADE_MS := {
 	# Stance changes are made of weight.
 	[Kind.LOCO, Kind.CROUCH]: 220,
 	[Kind.CROUCH, Kind.LOCO]: 240,
-	[Kind.LOCO, Kind.AIM]: 380,
-	[Kind.AIM, Kind.LOCO]: 380,
-	[Kind.CROUCH, Kind.AIM]: 340,
-	[Kind.AIM, Kind.CROUCH]: 340,
+	[Kind.LOCO, Kind.AIM]: 260,
+	[Kind.AIM, Kind.LOCO]: 280,
+	[Kind.CROUCH, Kind.AIM]: 240,
+	[Kind.AIM, Kind.CROUCH]: 260,
 	# Armed actions read out of the aim. A shot leaves at once, but the *body* still has to travel
 	# from the ready pose, so the fade is short rather than instant.
 	[Kind.AIM, Kind.ACTION]: 150,
@@ -112,8 +112,8 @@ const OVERRIDES_MS := {
 	# handover only has to not lift the rig
 	"freefall->air": 120,
 	# warden aim
-	"locomotion->aim": 240,
-	"aim->locomotion": 240,
+	"locomotion->aim": 260,
+	"aim->locomotion": 280,
 	"aim->fire": 150,
 	"fire->aim": 200,
 	"aim->raise": 120,
@@ -279,6 +279,13 @@ static func curve_for(from: StringName, to: StringName) -> Curve:
 	return curve(curve_name(from, to))
 
 
+## True for the destinations that play once and hand control back: their clock has to start at zero
+## every time they are entered.
+static func is_one_shot(kind: Kind) -> bool:
+	return kind == Kind.LAND or kind == Kind.ACTION or kind == Kind.REACTION \
+			or kind == Kind.DEATH or kind == Kind.TRAVERSAL
+
+
 ## True when the two states are variations of the same cycle, where the graph should hand over at the
 ## same point of the cycle rather than at the same instant.
 static func is_synced(from: StringName, to: StringName) -> bool:
@@ -290,10 +297,14 @@ static func is_synced(from: StringName, to: StringName) -> bool:
 static func apply(t: AnimationNodeStateMachineTransition, from: StringName, to: StringName) -> void:
 	t.xfade_time = fade(from, to)
 	t.xfade_curve = curve_for(from, to)
-	# reset = false keeps the incoming state's time running through the fade. With reset on, Godot
-	# restarts the destination at frame 0 *and* applies it at full weight for the frame the handover
-	# lands on, which is the one-frame spike this pass exists to remove.
-	t.reset = false
+	# "snap" is a cut, and a cut has no length: an impact that fades is not an impact
+	if curve_name(from, to) == &"snap":
+		t.xfade_time = 0.0
+	# A transition into a base state keeps the incoming state's clock running through the fade, so a
+	# gait change does not restart the cycle. A transition into a *one-shot* resets it: a second
+	# landing, attack or death has to start on its own impact frame, not at whatever time the last
+	# one left on the node.
+	t.reset = is_one_shot(kind_of(to))
 	# Always an immediate switch: SWITCH_MODE_SYNC matches the two states' playback positions instead
 	# of crossfading them, which is right for two variants of one clip and wrong here, where the two
 	# ends are different cycles. The gait handover is phase-aligned inside the blend spaces (their
