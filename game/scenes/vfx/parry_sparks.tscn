@@ -92,7 +92,7 @@ shader_parameter/fog_response = null
 [sub_resource type="QuadMesh" id="QuadMesh_gdkcm"]
 size = Vector2(0.34, 0.34)
 
-[node name="ParrySparks" type="Node3D" unique_id=141410924]
+[node name="ParrySparks" type="Node3D" unique_id=222045019]
 script = ExtResource("1_b16es")
 light_energy = 9.0
 light_frames = 2.0
@@ -100,7 +100,7 @@ flash_frames = 2.0
 duration = 0.5666666666666667
 wet_sensitive = true
 
-[node name="Sparks" type="GPUParticles3D" parent="." unique_id=190994531]
+[node name="Sparks" type="GPUParticles3D" parent="." unique_id=1540367073]
 material_override = SubResource("ShaderMaterial_elvf0")
 cast_shadow = 0
 emitting = false
@@ -116,7 +116,7 @@ process_material = SubResource("ShaderMaterial_woa83")
 draw_pass_1 = SubResource("QuadMesh_ag7ur")
 metadata/wet = true
 
-[node name="Streaks" type="GPUParticles3D" parent="." unique_id=1877037374]
+[node name="Streaks" type="GPUParticles3D" parent="." unique_id=323562788]
 material_override = SubResource("ShaderMaterial_7tium")
 cast_shadow = 0
 emitting = false
@@ -132,12 +132,12 @@ process_material = SubResource("ShaderMaterial_urdei")
 draw_pass_1 = SubResource("QuadMesh_4dpkn")
 metadata/wet = true
 
-[node name="Flash" type="MeshInstance3D" parent="." unique_id=1894738492]
+[node name="Flash" type="MeshInstance3D" parent="." unique_id=1770201340]
 material_override = SubResource("ShaderMaterial_t82cw")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_gdkcm")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=835932080]
+[node name="Light" type="OmniLight3D" parent="." unique_id=112943052]
 visible = false
 light_color = Color(1, 0.9647059, 0.89411765, 1)
 light_energy = 9.0

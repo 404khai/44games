@@ -1,0 +1,57 @@
+VFX TIMING blast: lit frames 10, strong wall frames 10, peak hot pixels 6124, base wall 0.0135
+  f000  mean 0.7377  wall 0.8610  LIT  env 0.7282  hot 6124
+  f001  mean 0.6925  wall 0.8463  LIT  env 0.6803  hot 5143
+  f002  mean 0.7077  wall 0.8413  LIT  env 0.6968  hot 5857
+  f003  mean 0.6180  wall 0.7316  LIT  env 0.6029  hot 2318
+  f004  mean 0.4814  wall 0.5404  LIT  env 0.4632  hot 291
+  f005  mean 0.3131  wall 0.4210  LIT  env 0.2929  hot 13
+  f006  mean 0.2307  wall 0.2998  LIT  env 0.2160  hot 6
+  f007  mean 0.2769  wall 0.2434  LIT  env 0.2732  hot 4
+  f008  mean 0.0797  wall 0.0451  LIT  env 0.0812  hot 1
+  f009  mean 0.0807  wall 0.0241  LIT  env 0.0816  hot 3
+  f010  mean 0.0164  wall 0.0144  env 0.0132  hot 0
+  f011  mean 0.0163  wall 0.0142  env 0.0126  hot 0
+  f012  mean 0.0166  wall 0.0143  env 0.0128  hot 1
+  f013  mean 0.0171  wall 0.0142  env 0.0129  hot 2
+  f014  mean 0.0172  wall 0.0142  env 0.0131  hot 0
+  f015  mean 0.0183  wall 0.0142  env 0.0138  hot 0
+  f016  mean 0.0183  wall 0.0140  env 0.0139  hot 0
+  f017  mean 0.0195  wall 0.0140  env 0.0147  hot 0
+  f018  mean 0.0199  wall 0.0141  env 0.0153  hot 1
+  f019  mean 0.0210  wall 0.0142  env 0.0161  hot 0
+  f020  mean 0.0213  wall 0.0141  env 0.0167  hot 0
+  f021  mean 0.0227  wall 0.0140  env 0.0178  hot 0
+  f022  mean 0.0227  wall 0.0140  env 0.0182  hot 1
+  f023  mean 0.0238  wall 0.0139  env 0.0193  hot 0
+  f024  mean 0.0239  wall 0.0139  env 0.0197  hot 0
+  f025  mean 0.0251  wall 0.0138  env 0.0207  hot 0
+  f026  mean 0.0251  wall 0.0140  env 0.0211  hot 0
+  f027  mean 0.0260  wall 0.0140  env 0.0220  hot 0
+  f028  mean 0.0263  wall 0.0137  env 0.0225  hot 0
+  f029  mean 0.0271  wall 0.0138  env 0.0232  hot 0
+  f030  mean 0.0269  wall 0.0138  env 0.0233  hot 1
+  f031  mean 0.0276  wall 0.0138  env 0.0238  hot 0
+  f032  mean 0.0273  wall 0.0146  env 0.0240  hot 0
+  f033  mean 0.0277  wall 0.0139  env 0.0243  hot 0
+  f034  mean 0.0275  wall 0.0138  env 0.0241  hot 2
+  f035  mean 0.0276  wall 0.0139  env 0.0244  hot 0
+  f036  mean 0.0272  wall 0.0137  env 0.0241  hot 1
+  f037  mean 0.0274  wall 0.0138  env 0.0242  hot 0
+  f038  mean 0.0269  wall 0.0137  env 0.0240  hot 0
+  f039  mean 0.0267  wall 0.0137  env 0.0239  hot 0
+  f040  mean 0.0266  wall 0.0137  env 0.0238  hot 0
+  f041  mean 0.0260  wall 0.0138  env 0.0235  hot 0
+  f042  mean 0.0257  wall 0.0137  env 0.0233  hot 0
+  f043  mean 0.0250  wall 0.0137  env 0.0228  hot 0
+  f044  mean 0.0248  wall 0.0138  env 0.0226  hot 1
+  f045  mean 0.0240  wall 0.0148  env 0.0220  hot 1
+  f046  mean 0.0234  wall 0.0137  env 0.0216  hot 0
+  f047  mean 0.0229  wall 0.0136  env 0.0212  hot 0
+  f048  mean 0.0225  wall 0.0136  env 0.0209  hot 0
+  f049  mean 0.0219  wall 0.0139  env 0.0204  hot 0
+  f050  mean 0.0216  wall 0.0137  env 0.0200  hot 0
+  f051  mean 0.0209  wall 0.0136  env 0.0195  hot 0
+  f052  mean 0.0205  wall 0.0136  env 0.0191  hot 0
+  f053  mean 0.0199  wall 0.0137  env 0.0185  hot 0
+  f054  mean 0.0196  wall 0.0136  env 0.0183  hot 1
+  f055  mean 0.0189  wall 0.0135  env 0.0177  hot 0

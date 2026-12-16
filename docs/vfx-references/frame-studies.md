@@ -30,7 +30,7 @@ returns to its unlit value within 3 frames of the shot.
 | Element | Frames | Behaviour |
 |---|---|---|
 | Head | 3 | Clipped white cap, travelling at 460 m/s (rifle) / 300 m/s (pistol) |
-| Tail | 5 | 0.033 s of travel hanging behind the head, tapering to nothing |
+| Tail | 2 frames of travel (0.033 s, ~15 m at 460 m/s) hanging behind the head |
 | Fade | 2 | The whole streak dims over its last two frames so no bright stub is left at the impact |
 
 Why: a real rifle round crosses 30 m in two frames, which the eye cannot follow, so the head runs at
@@ -82,8 +82,8 @@ is the length of a real cut; longer history turns the arc into a fan and reads a
 | F0–F10 | Fireball core swells to 1.5x and cools white → orange → soot |
 | F0–F12 | Two shockwave rings accelerate out (26 m and 15 m reach), thinning to nothing |
 | F0–F6 | The first smoke comes out *lit* by the fireball, then goes cold |
-| F0–F100 | 84 tumbling debris chunks, 40 hot shards, 34 embers |
-| F0–F150 | 34-particle smoke column, rising and drifting; the last thing on screen |
+| F0–F100 | 84 tumbling debris chunks, 40 hot shards, 26 embers (embers live 96 frames) |
+| F0–F150 | 30-particle smoke column, rising and drifting; the last thing on screen |
 
 Why: the proportions come straight from the reference breakdown (detonation F0–F3, expansion F3–F20,
 dissipation F20+). The single most common failure in game blasts is a flash that ends the event; here
@@ -94,9 +94,9 @@ the flash is 1.3% of the effect's life and the smoke column is 90%.
 | Weather | Density | Wetness | Effect |
 |---|---|---|---|
 | Facility interior | 0.14 | 0.00 | Slight scatter on hot cards, full spark lifetimes |
-| Exterior haze | 0.12 | 0.00 | Thin distance haze on tracers |
+| Exterior haze | 0.28 | 0.00 | Distance haze on tracers |
 | Drop storm | 1.00 | 1.00 | Tracer halos widen ~2.4x, distant streaks dim, spark lifetimes cut to 55% |
 
 Why: "a tracer in heavy fog blooms, a spark in rain dies faster" is a rule about the level's own air,
 so the numbers are read from the level's `Environment` (see `VFXAtmosphere`) rather than tuned per
-effect. `tests/vfx_weather_test.tscn` asserts the propagation and the lifetime cut.
+effect. `game/tests/vfx_timing_test.gd` (the weather section) asserts the propagation and the lifetime cut.

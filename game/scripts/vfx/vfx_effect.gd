@@ -21,7 +21,8 @@ signal finished
 
 ## How long the scene stays alive after play(), covering the longest particle lifetime.
 @export var duration := 0.6
-## Cut the whole effect's clock in wet weather (spark bursts). Smoke and light do not.
+## Marks an effect whose sparks the rain quenches. The spark bodies are found by their shader, so
+## this flag only documents intent (and lets a test say so).
 @export var wet_sensitive := false
 
 var _time_left := 0.0
@@ -48,8 +49,9 @@ func _ready() -> void:
 ## Restarts every particle system in the scene and starts the lifetime clock.
 func play() -> void:
 	visible = true
-	var life_scale := VFXAtmosphere.spark_life_scale() if wet_sensitive else 1.0
-	_time_left = duration * life_scale
+	# Only the spark lifetimes are cut by rain (see _is_wet); the effect's own clock is not, or the
+	# dust sheet and the flakes would be hard-cut mid-flight in a storm.
+	_time_left = duration
 	_playing = true
 	for p in _particles:
 		var base: float = _base_lifetime.get(p, p.lifetime)
@@ -101,6 +103,22 @@ func _step(_t: float, _delta: float) -> void:
 
 func _on_play() -> void:
 	pass
+
+
+## Rotates world gravity into this effect's own space and hands it to every spark/debris body.
+##
+## The bodies simulate in local coordinates (so the strike plane stays the surface that was hit), and
+## an impact root is oriented with local +Y along the surface normal. That means plain world gravity
+## (0,-g,0) points INTO a wall and pulls the sparks into it. Call this after setting the transform.
+func apply_world_gravity(world_gravity := Vector3(0, -9.8, 0)) -> void:
+	var local := global_basis.inverse() * world_gravity
+	for p in _particles:
+		var mat := p.process_material as ShaderMaterial
+		if mat == null or mat.shader == null:
+			continue
+		var path := mat.shader.resource_path
+		if path.ends_with("fx_spark_body.gdshader") or path.ends_with("fx_debris_body.gdshader"):
+			mat.set_shader_parameter("gravity", local)
 
 
 ## Runs a light pulse down over exactly `frames` reference frames (60 fps), then off.

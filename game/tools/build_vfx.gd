@@ -84,8 +84,8 @@ func _muzzle(name: String, kind: VFX.Weapon) -> void:
 	# The saturated core: white, clipped well past 1.0, collapsing as it dies.
 	_mesh(root, flash, "FlashCore", _quad(Vector2(core_size * 0.62, core_size * 0.62)),
 			_sm("fx_star.gdshader", {
-				"tint": Color.WHITE, "intensity": 14.0, "spikes": 0.0, "core_radius": 0.52,
-				"reach": 0.62, "hot": 1.0, "corona": 2.2}))
+				"tint": Color.WHITE, "intensity": 10.5, "spikes": 0.0, "core_radius": 0.52,
+				"reach": 0.62, "hot": 1.0, "corona": 1.3}))
 	# The star: the weapon's signal colour, hard edges, held one frame past the core.
 	_mesh(root, flash, "Star", _quad(Vector2(core_size, core_size)),
 			_sm("fx_star.gdshader", {
@@ -301,13 +301,13 @@ func _impact(name: String, surface: VFX.Surface) -> void:
 				"amount": 11, "lifetime": TIMING.frames(TIMING.IMPACT_DEBRIS_FRAMES),
 				"speed_min": 2.2, "speed_max": 6.2, "spread_deg": 58.0,
 				"scale_min": 0.6, "scale_max": 1.5, "spin_min": -700.0, "spin_max": 700.0,
-				"mesh": _box(Vector3(0.04, 0.03, 0.04)),
+				"mesh": _box(Vector3(0.05, 0.036, 0.05)),
 				"material": _std(VFX.CONCRETE, 0.0, 0.86),
 			})
 			_dust(root, root, "Grit", {
 				"amount": 12, "lifetime": TIMING.frames(TIMING.IMPACT_DUST_FRAMES),
-				"size_min": 0.12, "size_max": 0.3, "velocity_min": 1.0, "velocity_max": 2.8,
-				"tint": Color("#C4C0B4"), "alpha": 0.5, "aabb": Vector3(2.0, 2.0, 2.0),
+				"size_min": 0.2, "size_max": 0.46, "velocity_min": 1.2, "velocity_max": 3.2,
+				"tint": Color("#C4C0B4"), "alpha": 0.62, "aabb": Vector3(2.6, 2.6, 2.6),
 			})
 			_flash(root, root, 0.18, Color("#F2EEE2"), 5.0)
 			_light(root, root, Color("#E6E0D2"), 2.2, 3.0)
@@ -320,7 +320,7 @@ func _impact(name: String, surface: VFX.Surface) -> void:
 				"speed_min": 3.0, "speed_max": 8.0, "spread_deg": 48.0,
 				"scale_min": 0.6, "scale_max": 1.6, "spin_min": -1100.0, "spin_max": 1100.0,
 				"restitution": 0.28, "drag": 0.5,
-				"mesh": _box(Vector3(0.03, 0.003, 0.02)),
+				"mesh": _box(Vector3(0.05, 0.004, 0.034)),
 				"material": _std(Color("#CFE9EA"), 0.35, 0.08),
 			})
 			_spark_body(root, root, "Glitter", {
@@ -329,9 +329,9 @@ func _impact(name: String, surface: VFX.Surface) -> void:
 				"scale_min": 0.5, "scale_max": 1.1, "restitution": 0.45,
 				"tint": Color("#DDFBFF"), "hot_colour": Color(1.0, 1.0, 1.0),
 				"cool_fraction": 0.3,
-				"mesh": _quad(Vector2(0.014, 0.014)),
+				"mesh": _quad(Vector2(0.021, 0.021)),
 				"material": _sm("fx_spark.gdshader", {
-					"tint": Color("#E8FBFF"), "intensity": 4.3, "edge_softness": 0.12,
+					"tint": Color("#E8FBFF"), "intensity": 5.2, "edge_softness": 0.12,
 					"core": 0.6}),
 			})
 			_flash(root, root, 0.16, Color("#EAFBFF"), 3.4)
@@ -345,13 +345,13 @@ func _impact(name: String, surface: VFX.Surface) -> void:
 				"speed_min": 2.2, "speed_max": 7.0, "spread_deg": 40.0,
 				"scale_min": 0.6, "scale_max": 1.8, "spin_min": -240.0, "spin_max": 240.0,
 				"restitution": 0.08, "drag": 1.2, "gravity": Vector3(0, -7.0, 0),
-				"mesh": _box(Vector3(0.014, 0.014, 0.022)),
-				"material": _std(Color("#7A0E14"), 0.0, 0.22),
+				"mesh": _box(Vector3(0.022, 0.022, 0.032)),
+				"material": _std(Color("#8E1017"), 0.0, 0.18),
 			})
 			_smoke(root, root, "Mist", {
-				"amount": 7, "lifetime": TIMING.frames(26), "size_min": 0.09, "size_max": 0.26,
-				"velocity_min": 0.5, "velocity_max": 1.6, "tint": Color("#8E1B20"),
-				"alpha": 0.4, "aabb": Vector3(1.2, 1.2, 1.2),
+				"amount": 7, "lifetime": TIMING.frames(26), "size_min": 0.16, "size_max": 0.38,
+				"velocity_min": 0.6, "velocity_max": 1.8, "tint": Color("#A3212A"),
+				"alpha": 0.55, "aabb": Vector3(1.6, 1.6, 1.6),
 			})
 			_flash(root, root, 0.1, Color("#FFD8D2"), 1.6)
 			_light(root, root, Color("#FF6A60"), 0.9, 2.0)
@@ -366,9 +366,9 @@ func _impact(name: String, surface: VFX.Surface) -> void:
 				"material": _std(Color("#8FD8D3"), 0.0, 0.06),
 			})
 			_smoke(root, root, "Mist", {
-				"amount": 8, "lifetime": TIMING.frames(36), "size_min": 0.11, "size_max": 0.3,
-				"velocity_min": 0.7, "velocity_max": 2.0, "tint": Color("#C9E4E2"),
-				"alpha": 0.36, "aabb": Vector3(1.6, 1.6, 1.6),
+				"amount": 8, "lifetime": TIMING.frames(36), "size_min": 0.18, "size_max": 0.42,
+				"velocity_min": 0.9, "velocity_max": 2.4, "tint": Color("#D8EFEC"),
+				"alpha": 0.48, "aabb": Vector3(2.0, 2.0, 2.0),
 			})
 			root.set("duration", TIMING.frames(40))
 		VFX.Surface.FOLIAGE:
@@ -377,7 +377,7 @@ func _impact(name: String, surface: VFX.Surface) -> void:
 				"speed_min": 1.4, "speed_max": 4.4, "spread_deg": 64.0,
 				"scale_min": 0.6, "scale_max": 1.5, "spin_min": -700.0, "spin_max": 700.0,
 				"drag": 1.1, "gravity": Vector3(0, -4.2, 0), "restitution": 0.05,
-				"mesh": _box(Vector3(0.05, 0.006, 0.028)),
+				"mesh": _box(Vector3(0.075, 0.008, 0.042)),
 				"material": _std(VFX.FOLIAGE, 0.0, 0.85),
 			})
 			_dust(root, root, "Sap", {
@@ -432,8 +432,8 @@ func _impact(name: String, surface: VFX.Surface) -> void:
 			})
 			_dust(root, root, "Dust", {
 				"amount": 12, "lifetime": TIMING.frames(TIMING.IMPACT_DUST_FRAMES),
-				"size_min": 0.13, "size_max": 0.34, "velocity_min": 0.8, "velocity_max": 2.2,
-				"tint": Color("#5B5245"), "alpha": 0.52, "aabb": Vector3(2.0, 2.0, 2.0),
+				"size_min": 0.22, "size_max": 0.52, "velocity_min": 1.0, "velocity_max": 2.6,
+				"tint": Color("#6A6154"), "alpha": 0.62, "aabb": Vector3(2.6, 2.6, 2.6),
 			})
 			root.set("duration", TIMING.frames(TIMING.IMPACT_DUST_FRAMES + 4))
 	_save(name, root)

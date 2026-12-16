@@ -49,8 +49,10 @@ const MUZZLE_SMOKE_FRAMES := 45
 ## How long the bright head stays visible. At 60 fps a rifle round crosses 30 m in ~1.5 frames, so
 ## 3 frames is already a generous, readable streak.
 const TRACER_HEAD_FRAMES := 3
-## Tail history behind the head: stretches with velocity up to this.
-const TRACER_TAIL_FRAMES := 5
+## Tail history behind the head, i.e. how much of the round's travel hangs behind it. Two frames is
+## 0.033 s, about 15 m at 460 m/s: long enough to read as a streak, short enough that the tail is not
+## simply the whole muzzle-to-target line.
+const TRACER_TAIL_FRAMES := 2
 ## Energy weapons keep the head a frame longer (they are meant to be seen).
 const TRACER_ENERGY_HEAD_FRAMES := 5
 

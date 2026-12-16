@@ -14,8 +14,14 @@ varying vec4 v_color;
 
 void vertex() {
 	v_color = COLOR;
+	// Billboard, keeping the node's scale: the camera basis is unit length, so a plain
+	// INV_VIEW_MATRIX copy silently throws away any scale the effect script animates (the fireball
+	// swell, the collapsing muzzle core).
+	vec3 billboard_scale = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz),
+			length(MODEL_MATRIX[2].xyz));
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
-			INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+			INV_VIEW_MATRIX[0] * billboard_scale.x, INV_VIEW_MATRIX[1] * billboard_scale.y,
+			INV_VIEW_MATRIX[2] * billboard_scale.z, MODEL_MATRIX[3]);
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 }
 

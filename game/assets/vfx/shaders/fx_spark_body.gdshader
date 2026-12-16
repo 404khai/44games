@@ -43,8 +43,6 @@ float rnd(inout uint s) {
 
 void start() {
 	uint seed = uint(INDEX) * 2654435761u + uint(NUMBER) * 1973u;
-	// Unused, but keeps the RNG stream stable if NUMBER changes between frames.
-	float jitter = rnd(seed);
 	float theta = rnd(seed) * 6.2831853;
 	float cos_spread = cos(radians(clamp(spread_deg, 0.0, 179.0)));
 	float z = mix(cos_spread, 1.0, rnd(seed));
@@ -64,8 +62,6 @@ void start() {
 	TRANSFORM[0].xyz = vec3(s, 0.0, 0.0);
 	TRANSFORM[1].xyz = vec3(0.0, s, 0.0);
 	TRANSFORM[2].xyz = vec3(0.0, 0.0, s);
-	// jitter is consumed so the seed advance above cannot silently shift the emission pattern.
-	jitter = fract(jitter);
 }
 
 void process() {

@@ -55,11 +55,11 @@ void start() {
 	float phi = rnd(seed) * 6.2831853;
 	TRANSFORM[3].xyz = (EMISSION_TRANSFORM * vec4(cos(phi) * radius, 0.004, sin(phi) * radius, 1.0)).xyz;
 	float s = mix(scale_min, scale_max, rnd(seed));
-	// CUSTOM.z = spin angle, CUSTOM.w = normalised size, CUSTOM.x = age, CUSTOM.y = bounces.
-	CUSTOM = vec4(0.0, 0.0, rnd(seed) * 6.2831853, (s - scale_min) / max(scale_max - scale_min, 0.001));
-	CUSTOM.z = 0.0;
+	// CUSTOM.x = age, CUSTOM.y = spin rate, CUSTOM.z = spin angle, CUSTOM.w = normalised size.
+	// Every chunk starts at its own angle, or the whole burst reads as one object turning.
 	float spin = mix(spin_min, spin_max, rnd(seed));
-	CUSTOM.y = spin;
+	float angle = rnd(seed) * 6.2831853;
+	CUSTOM = vec4(0.0, spin, angle, (s - scale_min) / max(scale_max - scale_min, 0.001));
 	COLOR = vec4(1.0);
 }
 
@@ -88,8 +88,10 @@ void process() {
 	float h = float(pcg_hash(uint(INDEX) * 17u + 3u)) / 4294967295.0;
 	vec3 axis = normalize(vec3(sin(h * 11.7) + 0.001, cos(h * 6.3) - 0.5, sin(h * 19.1 + 2.0)));
 	mat3 rot = axis_angle(axis, angle);
-	float s = mix(scale_min, scale_max, CUSTOM.w);
+	// The draw pass is an opaque StandardMaterial3D, so alpha never reaches the screen: the chunk
+	// shrinks out over its last frames instead of popping.
+	float s = mix(scale_min, scale_max, CUSTOM.w) * (1.0 - smoothstep(hold_fraction, 1.0, age));
 	TRANSFORM = mat4(
 		vec4(rot[0] * s, 0.0), vec4(rot[1] * s, 0.0), vec4(rot[2] * s, 0.0), TRANSFORM[3]);
-	COLOR.a = 1.0 - smoothstep(hold_fraction, 1.0, age);
+	COLOR = vec4(1.0);
 }

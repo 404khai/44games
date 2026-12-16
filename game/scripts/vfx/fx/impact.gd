@@ -51,5 +51,8 @@ func _step(t: float, delta: float) -> void:
 	if _glow:
 		var mat := _glow.material_override as ShaderMaterial
 		if mat:
-			var fade := clampf((1.0 - t) / maxf(glow_duration / maxf(duration, 0.001), 0.001), 0.0, 1.0)
+			# t falls 1 -> 0 across the effect's life, so the rim starts at full and is gone after
+			# glow_duration. (The old expression used 1-t and lit the card up instead.)
+			var fade := clampf(t / maxf(glow_duration / maxf(duration, 0.001), 0.001), 0.0, 1.0)
 			mat.set_shader_parameter("intensity", fade * 2.4)
+			_glow.visible = fade > 0.02

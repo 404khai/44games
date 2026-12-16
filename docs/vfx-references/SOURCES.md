@@ -54,9 +54,9 @@ and line weight can be compared against what the cards in `assets/vfx/shaders/` 
   direct streak with distance *and* adds a scattered halo, so heavy fog blooms a tracer instead of
   dimming it.
 - **Own measurements from this project's presets** (`game/environments/*.tres`): interior
-  volumetric fog 0.0065, exterior haze 0.0055 + fog 0.0, drop storm 0.026 + fog 0.009. **Taken:**
-  the 0–1 density normalisation in `VFXAtmosphere` (0.14 / 0.12 / 1.00) and the capture set in
-  `renders/CAPY-56/` that shows the same shot in all three.
+  volumetric fog 0.0065 + fog off, exterior haze 0.0055 + fog 0.0028, drop storm 0.026 + fog 0.009.
+  **Taken:** the 0–1 density normalisation in `VFXAtmosphere` (0.14 / 0.28 / 1.00) and the capture
+  set in `renders/CAPY-56/` that shows the same shot in all three.
 
 ### Impacts, debris and material distinction
 

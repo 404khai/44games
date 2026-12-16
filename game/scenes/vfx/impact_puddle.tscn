@@ -33,7 +33,7 @@ size = Vector3(0.012, 0.012, 0.018)
 resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("3_oodn0")
-shader_parameter/tint = Color(0.7882353, 0.89411765, 0.8862745, 1)
+shader_parameter/tint = Color(0.84705883, 0.9372549, 0.9254902, 1)
 shader_parameter/lit_colour = null
 shader_parameter/intensity = 1.0
 shader_parameter/edge_softness = 0.72
@@ -43,10 +43,11 @@ shader_parameter/near_fade = 0.7
 shader_parameter/lit = 0.0
 shader_parameter/fog_mix = 0.55
 shader_parameter/densify = 0.0
+shader_parameter/soft_distance = null
 
 [sub_resource type="Gradient" id="Gradient_c0ttj"]
 offsets = PackedFloat32Array(0, 0.18, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.36, 1, 1, 1, 0)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.48, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_gmdc3"]
 gradient = SubResource("Gradient_c0ttj")
@@ -58,8 +59,8 @@ emission_sphere_radius = 0.06
 angle_max = 360.0
 direction = Vector3(0, 1, 0)
 spread = 55.0
-initial_velocity_min = 0.7
-initial_velocity_max = 2.0
+initial_velocity_min = 0.9
+initial_velocity_max = 2.4
 angular_velocity_min = -18.0
 angular_velocity_max = 18.0
 gravity = Vector3(0, -0.4, 0)
@@ -73,14 +74,14 @@ turbulence_noise_scale = 2.0
 turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_avp15"]
-size = Vector2(0.11, 0.3)
+size = Vector2(0.18, 0.42)
 
-[node name="impact_puddle" type="Node3D" unique_id=594629412]
+[node name="impact_puddle" type="Node3D" unique_id=294870860]
 script = ExtResource("1_etr6t")
 duration = 0.6666666666666666
 wet_sensitive = true
 
-[node name="Droplets" type="GPUParticles3D" parent="." unique_id=1419763627]
+[node name="Droplets" type="GPUParticles3D" parent="." unique_id=162933562]
 material_override = SubResource("StandardMaterial3D_hrg5b")
 cast_shadow = 0
 emitting = false
@@ -96,7 +97,7 @@ process_material = SubResource("ShaderMaterial_54lt7")
 draw_pass_1 = SubResource("BoxMesh_jt2m2")
 metadata/wet = true
 
-[node name="Mist" type="GPUParticles3D" parent="." unique_id=571697227]
+[node name="Mist" type="GPUParticles3D" parent="." unique_id=1590386783]
 material_override = SubResource("ShaderMaterial_n4f44")
 cast_shadow = 0
 emitting = false
@@ -104,7 +105,7 @@ lifetime = 0.6
 one_shot = true
 explosiveness = 0.9
 randomness = 0.7
-visibility_aabb = AABB(-1.6, -1.6, -1.6, 3.2, 3.2, 3.2)
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
 draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_5csfu")
 draw_pass_1 = SubResource("QuadMesh_avp15")

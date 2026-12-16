@@ -111,6 +111,8 @@ func _build_model() -> void:
 		holder.equip(archetype.weapon.model_scene, archetype.weapon.model_scale)
 	hitboxes = HitboxRig.new()
 	hitboxes.name = "HitboxRig"
+	# WARDENs wear hard-shell plate: rounds spark off them rather than throwing fluid.
+	hitboxes.armoured = true
 	add_child(hitboxes)
 	hitboxes.build(model, health, 1.0)
 
