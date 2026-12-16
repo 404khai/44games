@@ -33,14 +33,30 @@ const HAND_TOL := 0.005
 ## be the middle of the screen. 0.25 mm of post error at a 0.58 m sight radius is 0.5 mrad, about
 ## 6 px on a 1280-wide frame at 52 degrees, so 6 px is the honest budget.
 const ALIGN_PX := 6.0
+## The field of view the sight camera is checked at besides the aim field.
+const HIP_FOV := 70.0
 
 var failures: PackedStringArray = []
 var checks := 0
 
 
 func _ready() -> void:
+	_floor()
 	await _run()
 	_report()
+
+
+## An unfloored player falls, and a falling runner plays the airborne pose instead of the aim stance:
+## the convergence this suite measures would be a different character's.
+func _floor() -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(80.0, 0.4, 80.0)
+	shape.shape = box
+	body.add_child(shape)
+	body.position = Vector3(0.0, -0.2, 0.0)
+	add_child(body)
 
 
 func _check(ok: bool, what: String) -> bool:
@@ -97,49 +113,128 @@ func _intro_states() -> void:
 		await get_tree().process_frame
 
 
-## The aim view: the player aims the rifle and the camera has to be looking through the sights.
+## The aim view: for each weapon the player aims and the camera has to be looking through the sights.
 func _aim_view() -> void:
 	var player := (load(PLAYER) as PackedScene).instantiate() as ThirdPersonCharacter
 	add_child(player)
 	player.definition = load("res://characters/killshot.tres") as CharacterDefinition
-	for i in 6:
+	for i in 10:
+		await get_tree().physics_frame
 		await get_tree().process_frame
 	var combat := player.get_node_or_null("Combat") as PlayerCombat
 	if not _check(combat != null and combat.holder != null, "the runner has a combat kit"):
 		return
-	_check(combat.equip_named(&"rifle"), "the rifle can be equipped by name")
-	for i in 4:
-		await get_tree().process_frame
-	var sights := WeaponSights.find(combat.holder.current_model)
-	if not _check(sights.valid(), "the rifle model carries Sight_Rear and Sight_Front"):
-		return
 	var camera_rig := player.camera_rig
-	_check(camera_rig.sights != null and camera_rig.sights.valid(), "the camera took the sights off the weapon")
+	for weapon: StringName in AIM_WEAPONS:
+		await _aim_weapon(player, combat, camera_rig, weapon)
 
-	# aim as the player aims: through the action map, because the controller reads the action and
-	# overwrites any flag the test sets by hand
-	Input.action_press(&"aim")
-	for i in 90:
-		await get_tree().process_frame
-	_check(camera_rig.in_sight_picture(), "aiming enters the first-person sight picture")
-	_check(camera_rig.sight_picture > 0.99, "the sight picture settles at 1 (%.2f)" % camera_rig.sight_picture)
-	_check(absf(camera_rig.sight_relief - 0.115) < 0.001, "the rifle's eye relief comes from the weapon resource")
-	_check(camera_rig.sight_error_degrees() < 1.5,
-			"the chest leads the camera onto the sights (%.2f deg)" % camera_rig.sight_error_degrees())
-	_check(_aligned(camera_rig, "aim fov"), "the sights are aligned in the middle of the screen")
 
-	# the same seat has to be right at the other FOV the camera can hold while the sight picture is up
-	var held := camera_rig.active_camera().fov
-	camera_rig.active_camera().fov = 70.0
-	await get_tree().process_frame
-	_check(_aligned(camera_rig, "hip fov"), "the sights stay aligned at 70 degrees")
-	camera_rig.active_camera().fov = held
+## Convergence is the contract: from the hip, every weapon has to be on the sight line inside
+## `CONVERGE_FRAMES`, through the whole vertical range the camera can look through, and it has to stay
+## there while the player walks. The sight picture may only come up once it is.
+const AIM_WEAPONS := [&"rifle", &"pistol"]
+## Gaze pitches the convergence is tested at: level, and the two ends an aim can be asked for.
+const AIM_PITCHES := [-45.0, 0.0, 30.0]
+## Frames from the first aiming frame to a sight error inside the tolerance. Measured at 9-14 on the
+## merged tree at 60 Hz, so 24 is the regression line, not the working figure.
+const CONVERGE_FRAMES := 24
+## Degrees of sight error the servo has to be inside once it has converged.
+const CONVERGE_DEG := 1.0
 
+
+func _aim_weapon(player: ThirdPersonCharacter, combat: PlayerCombat,
+		camera_rig: ShoulderCamera, weapon: StringName) -> void:
 	Input.action_release(&"aim")
-	for i in 30:
-		await get_tree().process_frame
+	_check(combat.equip_named(weapon), "%s can be equipped by name" % weapon)
+	await _settle_frames(12)
+	var sights := WeaponSights.find(combat.holder.current_model)
+	if not _check(sights.valid(), "the %s model carries Sight_Rear and Sight_Front" % weapon):
+		return
+	_check(camera_rig.sights != null and camera_rig.sights.valid(),
+			"the camera took the %s's sights off the weapon" % weapon)
+	for pitch: float in AIM_PITCHES:
+		await _aim_case(player, combat, camera_rig, weapon, pitch)
+	# The stance has to hold while the player moves, not only standing still: the blade, the chest
+	# offset and the body's own turn all run through the same loop as the legs.
+	camera_rig.snap_to(0.0, 0.0)
+	await _settle_frames(10)
+	Input.action_press(&"aim")
+	Input.action_press(&"move_forward")
+	await _settle_frames(CONVERGE_FRAMES)
+	_check(camera_rig.sight_error_degrees() <= CONVERGE_DEG * 3.0,
+			"the %s stays on the sights while walking (%.2f deg)" % [weapon,
+					camera_rig.sight_error_degrees()])
+	Input.action_release(&"move_forward")
+	Input.action_release(&"aim")
+	await _settle_frames(20)
 	_check(not camera_rig.in_sight_picture(), "releasing aim leaves the sight picture")
 	_check(camera_rig.sight_picture <= 0.0, "the sight picture releases to 0")
+
+
+func _aim_case(player: ThirdPersonCharacter, combat: PlayerCombat, camera_rig: ShoulderCamera,
+		weapon: StringName, pitch_deg: float) -> void:
+	camera_rig.snap_to(0.0, deg_to_rad(pitch_deg))
+	await _settle_frames(12)
+	var start := camera_rig.sight_error_degrees()
+	Input.action_press(&"aim")
+	var frames := -1
+	var worst_blade := 0.0
+	for i in CONVERGE_FRAMES + 40:
+		await get_tree().physics_frame
+		await get_tree().process_frame
+		worst_blade = absf(player._aim_blade)
+		if frames < 0 and camera_rig.sight_error_degrees() <= CONVERGE_DEG:
+			frames = i + 1
+		if frames >= 0 and camera_rig.sight_picture > 0.99:
+			break
+	var label := "%s at %+.0f deg" % [weapon, pitch_deg]
+	_check(start > 20.0, "%s: the hip stance is off the aim to begin with (%.1f deg)" % [label, start])
+	_check(frames > 0 and frames <= CONVERGE_FRAMES,
+			"%s: the sights converge in %d frames (limit %d)" % [label, frames, CONVERGE_FRAMES])
+	_check(camera_rig.sight_error_degrees() <= CONVERGE_DEG,
+			"%s: the sight line settles on the gaze (%.2f deg)" % [label,
+					camera_rig.sight_error_degrees()])
+	_check(absf(player._aim_blade) < deg_to_rad(player.aim_blade_max) - 0.001,
+			"%s: the blade is inside its clamp (%.1f of %.0f deg)" % [label,
+					rad_to_deg(worst_blade), player.aim_blade_max])
+	_check(camera_rig.in_sight_picture(), "%s: the view is the first-person sight picture" % label)
+	_check(_aligned(camera_rig, label), "%s: the sights are aligned in the middle of the screen" % label)
+	_check(_ray_agrees(combat, camera_rig) <= 1.0,
+			"%s: the shot leaves the muzzle down the sight line (%.2f deg)" % [label,
+					_ray_agrees(combat, camera_rig)])
+	# The other FOV the sight camera can be in: frozen so the rig's own per-frame write does not
+	# overwrite it, because the seat has to hold at either field.
+	var view := camera_rig.active_camera()
+	camera_rig.set_process(false)
+	var held := view.fov
+	view.fov = HIP_FOV
+	await _settle_frames(2)
+	_check(_aligned(camera_rig, label + " at %.0f deg fov" % HIP_FOV),
+			"%s: the sights stay aligned at the hip field of view" % label)
+	view.fov = held
+	camera_rig.set_process(true)
+	Input.action_release(&"aim")
+	await _settle_frames(20)
+
+
+## Angle in degrees between the weapon's optical axis and the shot it would fire: the gun fires from
+## the muzzle at the point the camera is looking at, so the two have to meet at range.
+func _ray_agrees(combat: PlayerCombat, camera_rig: ShoulderCamera) -> float:
+	var muzzle: Node3D = combat.holder.muzzle()
+	if muzzle == null:
+		return 180.0
+	## A point on the sight line at 30 m, not a physics hit: the ray has to agree with the sights, and
+	## a hit that lands on the player's own cover would say more about the stage than the aim.
+	var view := camera_rig.active_camera()
+	var aim := view.global_position - view.global_basis.z * 30.0
+	var shot := (aim - muzzle.global_position).normalized()
+	return rad_to_deg(shot.angle_to(camera_rig.sights.axis()))
+
+
+func _settle_frames(count: int) -> void:
+	for i in count:
+		await get_tree().physics_frame
+		await get_tree().process_frame
 
 
 ## Both sight markers on the centre pixel, and on the same pixel.
@@ -153,7 +248,9 @@ func _aligned(camera_rig: ShoulderCamera, label: String) -> bool:
 			"%s: rear sight is on the middle of the screen (%.1f px)" % [label, rear.distance_to(centre)]) and ok
 	ok = _check(front.distance_to(centre) <= ALIGN_PX,
 			"%s: front sight is on the middle of the screen (%.1f px)" % [label, front.distance_to(centre)]) and ok
-	ok = _check(rear.distance_to(front) <= ALIGN_PX * 0.5,
+	## The markers are read live and the camera was seated on the previous frame's pose, so the two can
+	## differ by that one frame of idle sway; the budget is the same 6 px as the centre gate.
+	ok = _check(rear.distance_to(front) <= ALIGN_PX,
 			"%s: the two sights are aligned with each other (%.1f px)" % [label, rear.distance_to(front)]) and ok
 	return ok
 

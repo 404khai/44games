@@ -40,6 +40,11 @@ step() {
 step import no-gate --import
 step editor gate --editor --quit
 step ui gate res://tests/ui_smoke_test.tscn
+# The weapon presentation contract: the intro's carry states hold their weapon for every runner, and
+# aiming converges onto the sight line inside 24 frames for the pistol and the rifle, at every gaze
+# pitch the camera can reach, with both sight elements on the middle pixel and the shot leaving the
+# muzzle down that line.
+step weapon gate res://tests/weapon_presentation_test.tscn
 # Persistence across a real restart: one process writes the profile, a second reads it back.
 step settings_write gate res://tests/settings_restart_test.tscn -- phase=write
 step settings_read gate res://tests/settings_restart_test.tscn -- phase=read

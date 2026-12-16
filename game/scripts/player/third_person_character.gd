@@ -71,6 +71,10 @@ const DEFAULT_TUNING := preload("res://movement/default_tuning.tres")
 @export var aim_offset_sharpness := 9.0
 ## Largest blade the body will take to line a weapon up, in degrees.
 @export var aim_blade_max := 60.0
+## Fraction of the yaw error the blade takes per second, as a rate: the blade is an integrator on the
+## measured error, because a torso that leans (the pitch offset) swings the bore's azimuth with it and
+## a feed-forward that assumed a fixed stance angle would chase its own tail at the extremes.
+@export var aim_blade_sharpness := 30.0
 @export_group("Animation")
 ## Optional. If empty, the controller looks for a node named "AnimationTree" inside the model.
 @export var animation_tree: AnimationTree
@@ -113,6 +117,7 @@ var last_landing_safe := true
 var last_exit_speed := 0.0
 
 var _aim_blade := 0.0
+var _aim_stance := 0.0
 var _aim_offset: AimOffset
 var _sprint_latched := false
 var _coyote := 0.0
@@ -840,29 +845,62 @@ func _update_facing(delta: float) -> void:
 
 
 ## Line the weapon up with the view. The sights report where they point; the body takes the yaw
-## error into its facing (a bladed stance) and the chest takes the pitch error (an aim offset), so
-## the sight picture closes on the centre of the screen instead of drifting out of it.
+## into its facing (a bladed stance) and the torso takes the pitch (an aim offset), so the sight
+## picture closes on the centre of the screen instead of drifting out of it.
+##
+## Two things make this converge rather than creep. The blade is *fed forward*: an aim clip holds the
+## weapon at its own angle to the body — 32 degrees of blade for the rifle — so the body has to stand
+## that far off the gaze before the sights are anywhere near the middle, and integrating toward that
+## from zero took a second. Cancelling the stance directly leaves only the body's own turn rate in the
+## loop. And the pitch is handed over as the measured residual for the torso offset to *integrate*,
+## because a degree of torso rotation is only `cos(blade)` of a degree of bore elevation and a lookup
+## that assumed one for one overshoots: the offset accumulates the residual at half per frame instead.
 func _update_aim_offset(delta: float) -> void:
 	var sights := camera_rig.sights
 	var sighting := is_aiming and sights != null and sights.valid()
-	if _aim_offset:
-		_aim_offset.weight = camera_rig.sight_picture
 	if not sighting:
 		_aim_blade = lerp_angle(_aim_blade, 0.0, 1.0 - exp(-aim_offset_sharpness * delta))
 		if _aim_offset:
+			_aim_offset.weight = 0.0
 			_aim_offset.pitch = 0.0
 		return
 	var look := -camera_rig.camera.global_basis.z
 	var axis := sights.axis()
 	if look.length() < 0.001 or axis.length() < 0.001:
 		return
-	var look_yaw := atan2(-look.x, -look.z)
 	var look_pitch := asin(clampf(look.y, -1.0, 1.0))
-	var err := wrapf(look_yaw - sights.yaw(), -PI, PI)
-	var gain := clampf(aim_offset_sharpness * delta, 0.0, 1.0)
-	_aim_blade = clampf(_aim_blade + err * gain, deg_to_rad(-aim_blade_max), deg_to_rad(aim_blade_max))
+	## The clip holds the weapon at its own angle to the body, so the body has to stand that far off
+	## the gaze before the bore is on it at all: cancel the stance directly and leave the yaw error
+	## alone as a trim, rather than integrating a 32 degree offset from zero at 9 degrees a second.
+	## The stance is smoothed before it is used: during the blend into the aim clip it swings 12
+	## degrees, and feeding that straight into the blade swings the body past the target before
+	## the clip has finished arriving.
+	var stance := wrapf(sights.yaw() - model_root.rotation.y, -PI, PI)
+	_aim_stance = lerp_angle(_aim_stance, stance, clampf(aim_blade_sharpness * delta, 0.0, 1.0))
+	var err := wrapf(atan2(-look.x, -look.z) - sights.yaw(), -PI, PI)
+	var goal := clampf(-_aim_stance + err * 0.15, deg_to_rad(-aim_blade_max), deg_to_rad(aim_blade_max))
+	_aim_blade = lerp_angle(_aim_blade, goal, clampf(aim_blade_sharpness * delta, 0.0, 1.0))
 	if _aim_offset:
+		_aim_offset.weight = 1.0
+		_aim_offset.axis = _aim_pitch_axis(look)
 		_aim_offset.pitch = look_pitch - sights.pitch()
+
+
+## The axis the torso pitches about: the horizontal normal of the plane the shot is fired in, so a
+## degree of torso pitch is a degree of bore elevation.
+##
+## The alternative — pitch about the body's own right, which is what an aim offset normally does —
+## cannot reach the player's boots on this rig. The aim clip holds the rifle 32 degrees across the
+## body, so the body stands that far off the gaze to point it, and a pitch about the body's right
+## then only buys `cos 32` of elevation per degree: the bore's reachable elevation tops out at
+## `asin(cos 32)` = 58 degrees however far the chest folds, and asking for more drives the blade past
+## its clamp until the stance gives up entirely (measured: 24.3 degrees of sight error at 70 degrees
+## down). Pitching the aim plane instead is the lean a person makes to point a rifle at their feet.
+func _aim_pitch_axis(gaze: Vector3) -> Vector3:
+	var flat := Vector3(gaze.x, 0.0, gaze.z)
+	if flat.length() < 0.05:
+		return model_root.global_basis.x
+	return flat.normalized().cross(Vector3.UP)
 
 
 func _update_state() -> void:
@@ -1016,6 +1054,29 @@ func _apply_definition(d: CharacterDefinition) -> void:
 		parkour.radius = capsule_radius
 
 
+## The sight camera sits 0.115 m behind the rear element — inside the shooter's own head, chest and
+## upper arm, which at that range is the whole frame. A first-person view draws the weapon and the
+## hands and nothing else of the body, so everything but the arms goes on a render layer the sight
+## camera skips: the shoulder camera still draws the whole silhouette, and the character still casts
+## its shadow. Without this the pistol's sight picture is the inside of his own forearm, and the
+## rifle's is the back of his helmet.
+const SIGHT_HIDDEN_LAYER := 2
+const SIGHT_KEEP_PARTS := ["Hand_", "Finger_", "Thumb_", "Wrist_", "Forearm_", "Upper_Arm_"]
+
+
+func _tag_sight_occluders() -> void:
+	if model == null:
+		return
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var keep := false
+		for part in SIGHT_KEEP_PARTS:
+			if String(node.name).begins_with(part):
+				keep = true
+				break
+		if not keep:
+			(node as MeshInstance3D).layers = SIGHT_HIDDEN_LAYER
+
+
 func _load_model() -> void:
 	if model:
 		if is_instance_valid(animation_tree) and model.is_ancestor_of(animation_tree):
@@ -1036,6 +1097,7 @@ func _load_model() -> void:
 			model.rotation_degrees.y = 180.0
 		if model.has_method(&"apply_definition"):
 			model.call(&"apply_definition", definition)
+	_tag_sight_occluders()
 	_aim_offset = AimOffset.new()
 	_aim_offset.name = "AimOffset"
 	var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D

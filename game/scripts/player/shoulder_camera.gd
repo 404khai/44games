@@ -32,8 +32,15 @@ var sights: WeaponSights
 ## How long the view takes to reach the sight picture, in seconds. The weapon's own ADS time.
 @export var sight_time := 0.16
 ## Degrees the weapon's optical axis may sit off the gaze before the view hands over. Under it the
-## sight picture is honest; over it the shoulder camera keeps the shot on the aim line.
+## sight picture is honest; over it the shoulder camera keeps the shot on the aim line. The eyes
+## only get in when the stance is genuinely on the target, so a clip the library cannot resolve
+## never turns into a first-person view down a gun pointing somewhere else.
 @export var sight_align_degrees := 1.5
+## Degrees the servo may drift to and keep the sight picture. Once the eye is behind the sights the
+## view is honest at any angle — the camera is on the optical axis, so the centre pixel is the bore —
+## and a hard 1.5 degree gate would throw the player back to the shoulder rig every time they
+## flicked the view. This is the band it holds through instead.
+@export var sight_hold_degrees := 6.0
 ## Near plane while the eye is inside the receiver: the optic sits ~0.2 m from the lens.
 @export var sight_near := 0.02
 @export_group("Look")
@@ -164,8 +171,9 @@ func _step_sight_picture(delta: float) -> void:
 	# tens of degrees off the gaze; handing the view over then would put the fire ray where the gun
 	# happens to point and every round would miss. Below this angle the shoulder view keeps the ray
 	# on the aim, as it did before the sight camera existed.
+	var gate := sight_hold_degrees if _sight_blend > 0.5 else sight_align_degrees
 	var wanted := aiming and sights != null and sights.valid() \
-			and sight_error_degrees() <= sight_align_degrees
+			and sight_error_degrees() <= gate
 	var step := delta / maxf(sight_time, 0.01)
 	_sight_blend = move_toward(_sight_blend, 1.0 if wanted else 0.0, step)
 	sight_picture = _sight_blend
@@ -187,7 +195,10 @@ func _step_sight_picture(delta: float) -> void:
 	var seat_basis := look_basis
 	var axis := sights.axis()
 	if axis.length() > 0.001:
-		var sight_basis := Basis.looking_at(-axis.normalized(), camera.global_basis.y)
+		## `Basis.looking_at` takes the direction the forward (-Z) axis should point, and the optical
+		## axis points from the rear element to the front one: passing it negated sat the camera on
+		## the muzzle side of the sights, looking back at the shooter.
+		var sight_basis := Basis.looking_at(axis.normalized(), camera.global_basis.y)
 		seat_basis = Basis(look_basis.get_rotation_quaternion().slerp(
 				sight_basis.get_rotation_quaternion(), eased))
 	_sight_camera.global_transform = Transform3D(seat_basis,
@@ -203,7 +214,7 @@ func _build_sight_camera() -> void:
 	_sight_camera.name = "SightCamera"
 	_sight_camera.top_level = true
 	_sight_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_sight_camera.cull_mask = camera.cull_mask
+	_sight_camera.cull_mask = camera.cull_mask & ~ThirdPersonCharacter.SIGHT_HIDDEN_LAYER
 	_sight_camera.far = camera.far
 	_sight_camera.attributes = camera.attributes
 	_sight_camera.fov = camera.fov
@@ -338,13 +349,36 @@ func active_camera() -> Camera3D:
 
 
 ## Point under the screen centre, for aiming weapons from the character.
+## The world point under the crosshair, cast from the shoulder view whatever camera is current: this
+## is what the aim servo lines the bore up on. Parallel to the gaze is not the same thing — the eye
+## sits a shoulder's width inside the view it is judging by, so a bore parallel to the camera's
+## forward lands 0.85 m to the side of the crosshair's point at 6 m, which is what a close target
+## notices.
+func gaze_point(max_range := 200.0) -> Vector3:
+	var from := camera.global_position
+	var to := from - camera.global_basis.z * max_range
+	var query := PhysicsRayQueryParameters3D.create(from, to, aim_collision_mask)
+	query.exclude = _self_rids()
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.position if hit else to
+
+
+## The rig's own body and every hitbox hanging off it, so the crosshair ray leaves the shooter alone.
+func _self_rids() -> Array[RID]:
+	var out: Array[RID] = []
+	if target is CollisionObject3D:
+		out.append((target as CollisionObject3D).get_rid())
+		for node in target.find_children("*", "CollisionObject3D", true, false):
+			out.append((node as CollisionObject3D).get_rid())
+	return out
+
+
 func get_aim_point(max_range := 200.0) -> Vector3:
 	var view := active_camera()
 	var from := view.global_position
 	var to := from - view.global_basis.z * max_range
 	var query := PhysicsRayQueryParameters3D.create(from, to, aim_collision_mask)
-	if target is CollisionObject3D:
-		query.exclude = [target.get_rid()]
+	query.exclude = _self_rids()
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	return hit.position if hit else to
 
