@@ -90,6 +90,25 @@ bone is keyed on every frame, which is what keeps the baked IK and cape simulati
 exporter is configured with `export_animation_mode=ACTIONS`, `export_force_sampling=True`,
 `export_anim_slide_to_zero=True`, `export_yup=True`, 30 fps.
 
+## 4b. The landing, as a standard
+
+A landing is not a jump played backwards. The one thing that must not move is the feet: the boots are
+planted on the frame the runner arrives and they stay there while the pelvis drops and the knees fold
+above them. That is what makes it read as weight arriving rather than as a body falling over.
+
+`game/scripts/cinematic/landing_stance.gd` is the intro's version of that rule, and the clip landings
+follow the same three constraints:
+
+| Constraint | The number | Where it comes from |
+|---|---|---|
+| Pelvis drop scales with impact speed | 0.17 m flared to 0.44 m burst-free (cinematic); 0.145 m soft / 0.27 m hard (clips) | The crouch geometry in [locomotion-breakdown.md](animation-references/locomotion-breakdown.md) §7: knee flexion is twice the thigh angle, so a 0.27 m drop is a 90° knee — the deepest landing that still reads as controlled |
+| Feet planted and apart | 1.3× hip width on a soft landing, 1.7× on a hard one; 9 cm stagger soft, 26 cm hard | The same crouch section's base of support, and the contact poses: a landing has to be wider than the stance it lands out of |
+| Torso forward, head up | spine folds 17° soft / 27° hard, chest takes another 40 % of that, and the neck and head pitch back 0.8× and 0.5× of it so the sight line stays on the ground ahead | The runner has to look where they are going; the sight line is the anchor the whole pose hangs off (§4 of the breakdown) |
+
+The doors out of it are two: **the weapon comes in against the chest** with both hands solved onto it
+(never flung wide, and never let go of), and **the recovery ends on the pose the idle clip stands in**,
+so locomotion continues from the last frame of the landing without a pop.
+
 ## 5. Godot import
 
 The `.glb` is imported by Godot 4.7 as a `PackedScene` with an `AnimationPlayer` whose clips are

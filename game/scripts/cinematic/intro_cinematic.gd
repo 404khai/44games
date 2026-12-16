@@ -35,6 +35,12 @@ const MODELS := {
 }
 ## What each runner brings through the door. The netrunner's deck is part of his body, so he has no
 ## prop: he carries it on his forearm like he does everywhere else.
+## The idle each runner's own clip set stands in, for reading the hold the mission starts from.
+const IDLE_CLIPS := {
+	&"killshot": &"KS_Loco_Idle",
+	&"sentinel": &"Sentinel_Idle",
+	&"neuromancer": &"Neuromancer_Idle",
+}
 const WEAPONS := {
 	&"killshot": &"rifle",
 	&"sentinel": &"sword",
@@ -86,6 +92,10 @@ var cam: Camera3D
 var wind: WindFx
 var pose: ProceduralPose
 var carry: CarryPose
+## The touchdown itself: solved on the rig from the impact speed, not posed from a table.
+var landing: LandingStance
+## The arm rotations the idle clip holds, sampled once when the landing is set up.
+var _ready_arms_cache := {}
 var definition: CharacterDefinition
 var dive := FallSim.new()
 var zone: LandingZone
@@ -202,6 +212,9 @@ func advance(delta: float) -> void:
 	clock += delta
 	beat_time += delta
 	if hold_after_landing and beat == Beat.LANDED:
+		# A held landing still has to play its own recovery: the frame the showcase holds on is the
+		# ready stance, not the absorb caught mid-fall.
+		_step_landed(delta)
 		_showcase_orbit(delta)
 		return
 	match beat:
@@ -387,6 +400,62 @@ func _bind_carry() -> void:
 			weapon = combat.holder.current_model
 	carry = CarryPose.adopt(_model, weapon) if weapon else \
 			CarryPose.attach(_model, _weapon_scene(runner))
+	if pose != null:
+		landing = LandingStance.new(pose, carry)
+		var hold := _ready_hold(runner)
+		if hold != Transform3D.IDENTITY:
+			landing.ready_frame = hold
+			landing.has_ready_frame = true
+			landing.ready_pose = _ready_arms(runner)
+
+
+## The weapon frame the runner's own idle clip holds, read off that clip: the landing recovers into
+## it, so the last frame of the sequence is the first frame of the locomotion that follows.
+func _ready_hold(runner: StringName) -> Transform3D:
+	if carry == null or not carry.ready() or _model == null:
+		return Transform3D.IDENTITY
+	var clip: StringName = IDLE_CLIPS.get(runner, &"")
+	if clip == &"":
+		return Transform3D.IDENTITY
+	var found := _model.find_children("*", "AnimationPlayer", true, false)
+	var player: AnimationPlayer = found[0] as AnimationPlayer if not found.is_empty() else null
+	if player == null or not player.has_animation(clip):
+		return Transform3D.IDENTITY
+	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
+	var skeleton: Skeleton3D = skeletons[0] as Skeleton3D if not skeletons.is_empty() else null
+	if skeleton == null:
+		return Transform3D.IDENTITY
+	player.play(clip)
+	player.seek(0.0, true)
+	skeleton.force_update_all_bone_transforms()
+	var right := skeleton.find_bone("RightHand")
+	var frame := Transform3D.IDENTITY
+	if right >= 0:
+		frame = carry.frame_from_hand(skeleton.get_bone_global_pose(right))
+	_ready_arms_cache = _sample_arms(skeleton)
+	# The clip has done its job: leaving it playing would drive the same skeleton after this node
+	# updates, and the procedural landing would be painted over by an idle every frame.
+	player.stop()
+	return frame
+
+
+## The arms the idle clip holds, sampled off the same clip so the recovery's last frame *is* the
+## idle's frame: the weapon's frame alone is not enough, the off hand rests on the weapon where the
+## idle puts it, not where the landing's own seat puts it.
+func _ready_arms(_runner: StringName) -> Dictionary:
+	return _ready_arms_cache
+
+
+## Every bone the idle turns: the landing hands the whole body over to it, because matching only the
+## arms leaves the hands out by however far the spine differs, and the cape is the clip's own business.
+func _sample_arms(skeleton: Skeleton3D) -> Dictionary:
+	var out := {}
+	for index in skeleton.get_bone_count():
+		var bone := skeleton.get_bone_name(index)
+		if bone.begins_with("Cape"):
+			continue
+		out[bone] = skeleton.get_bone_pose_rotation(index)
+	return out
 
 
 func _weapon_scene(runner: StringName) -> PackedScene:
@@ -712,8 +781,14 @@ func _touch_down() -> void:
 	_place_runner_on_ground()
 	var heavy := clampf((impact_speed - 12.0) / 48.0, 0.0, 1.0)
 	_impact_pose = RunnerPoses.land_absorb() if heavy < 0.45 else RunnerPoses.kneel()
-	_update_pose(_impact_pose, 1.0)
-	_update_carry(&"land")
+	# The landing is solved from the speed the runner arrived at: the pelvis drops by how hard they
+	# hit, both boots are planted, and the weapon comes in against the chest with both hands on it.
+	if landing != null:
+		landing.begin(impact_speed)
+		landing.apply(1.0)
+	else:
+		_update_pose(_impact_pose, 1.0)
+		_update_carry(&"land")
 	hud.set_phase(&"landed")
 	_impact_flash = 0.35 + 0.65 * heavy
 	hud.set_impact(_impact_flash)
@@ -745,10 +820,13 @@ func _step_landed(delta: float) -> void:
 			return
 	if not _handoff_done:
 		return
-	if pose != null and _landing_clock < 1.6:
-		var rise := clampf((_landing_clock - landing_hold) / 0.9, 0.0, 1.0)
-		pose.apply_blend(_impact_pose, RunnerPoses.stand_up(), rise)
-		_update_carry(&"land")
+	if landing != null:
+		# The absorb is held for a beat, then the runner rises out of it into the ready stance and
+		# stays there: the last frame of the sequence is the pose locomotion continues from.
+		if _landing_clock <= LandingStance.ABSORB_SECONDS + LandingStance.RECOVER_SECONDS:
+			landing.step(delta)
+		elif landing.absorb > 0.0:
+			landing.apply(0.0)
 
 
 func _place_runner_on_ground() -> void:
@@ -833,7 +911,13 @@ func _land(skipped: bool) -> void:
 	impact_speed = 14.0
 	_place_runner_on_ground()
 	_impact_pose = RunnerPoses.land_absorb()
-	_update_pose(_impact_pose, 1.0)
+	if landing != null:
+		# A skipped opening is still a landing: solved at a walking-in speed, so the boots are planted
+		# and the pose is the same class as a played one rather than the old rotated-arm table.
+		landing.begin(14.0)
+		landing.apply(1.0)
+	else:
+		_update_pose(_impact_pose, 1.0)
 	_update_carry(&"land")
 	hud.set_phase(&"landed")
 	hud.set_glass(0.0)
