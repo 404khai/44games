@@ -90,6 +90,8 @@ def S(**kw):
         "hrfx": -0.1, "hrfy": 0.25, "hrfz": -1.0,
         "hrpx": 1.0, "hrpy": 0.0, "hrpz": 0.0,
         "hrg": 0.3, "hrt": 0.3,
+        # weapon grip: how hard each hand closes on the hilt, and whether the rear hand is on it
+        "hlgrip": 0.0, "hrgrip": 0.0, "hltwo": 0.0, "hlstation": 0.0,
         "cape_windx": 0.0, "cape_windy": 0.0, "cape_windz": 0.0,
         "cape_stiff": 0.0,
     }
@@ -150,6 +152,10 @@ def state_to_body(st):
         h.grip = st[pre + "g"]
         h.thumb = st[pre + "t"]
         b.hand[side] = h
+    b.hand["R"].grasp = st["hrgrip"]
+    if st["hltwo"] > 0.5:
+        b.hand["L"].grasp = st["hlgrip"]
+        b.hand["L"].station = st["hlstation"]
     b.cape_wind = np.array([st["cape_windx"], st["cape_windy"], st["cape_windz"]])
     b.cape_stiff = st["cape_stiff"]
     return b
@@ -168,6 +174,11 @@ def set_feet(st, side, x, y, pitch=0.0, lift=0.0, yaw=None, toe=0.0):
 
 def set_hand(st, side, pos, fingers, palm, grip=0.3, thumb=0.3):
     pre = "hl" if side == "L" else "hr"
+    if side == "L":
+        # an authored left hand is a free hand: the rear hand only rides the hilt when
+        # `two_hand` put it there
+        st["hltwo"] = 0.0
+        st["hlgrip"] = 0.0
     st[pre + "x"], st[pre + "y"], st[pre + "z"] = pos
     st[pre + "fx"], st[pre + "fy"], st[pre + "fz"] = fingers
     st[pre + "px"], st[pre + "py"], st[pre + "pz"] = palm
@@ -175,28 +186,60 @@ def set_hand(st, side, pos, fingers, palm, grip=0.3, thumb=0.3):
     st[pre + "t"] = thumb
 
 
-def sword_hand(st, grip_point, blade, edge, wrist_off=None):
-    """Pose the right hand so the sword's grip sits at `grip_point` with the blade/edge given."""
-    from sentinel_anim_rig import GRIP_POS, GRIP_ROT
+def sword_hand(st, grip_point, blade, edge, grasp=0.96, thumb=0.75, station=None):
+    """Put the sword's hilt at `grip_point`, blade along `blade`, and close the right hand on it.
 
-    y_s = norm(np.array(blade, float))
-    z_s = np.array(edge, float) - y_s * float(np.dot(edge, y_s))
-    if np.linalg.norm(z_s) < 1e-6:
-        z_s = np.array([0.0, 0.0, 1.0]) - y_s * y_s[2]
-    z_s = norm(z_s)
-    x_s = np.cross(y_s, z_s)
-    sword_rot = np.column_stack([x_s, y_s, z_s])
-    hand_rot = sword_rot @ GRIP_ROT.T
-    wrist = np.array(grip_point, float) - hand_rot @ GRIP_POS
-    set_hand(
-        st,
-        "R",
-        wrist,
-        hand_rot[:, 1],
-        -hand_rot[:, 2],
-        grip=0.92,
-        thumb=0.8,
-    )
+    The hand follows the hilt (not the other way round): the wrist is where the closed fist on
+    that hilt has to be, so the sword cannot drift out of the hand between clips.
+    """
+    from grip_solve import hand_frame_from_hilt, hilt_frame
+
+    hand = hand_frame_from_hilt(hilt_frame(grip_point, blade, edge), "R")
+    set_hand(st, "R", hand[:3, 3], hand[:3, 1], -hand[:3, 2], grip=grasp, thumb=thumb)
+    st["hrgrip"] = grasp
+    st["hltwo"] = 0.0
+    st["hlgrip"] = 0.0
+    if station is not None:
+        two_hand(st, grip_point, blade, edge, station=station,
+                 grasp=float(st.get("hlgrip", 0.0)) or 0.9)
+    return st
+
+
+def two_hand(st, grip_point, blade, edge, spread=0.148, station=None, grasp=0.9, thumb=0.7):
+    """Rear hand on the same hilt, `spread` metres down it toward the pommel.
+
+    The dominant hand's fist centre sits 0.088 m under the guard; the rear hand's sits a fist's
+    width lower, on the `Grip_Support` station (0.148 m), which is the pommel grip the period
+    plates use for the big cuts (sword-grip.md, S2-S6).
+    """
+    from grip_solve import hand_frame_from_hilt, hilt_frame
+
+    if station is None:
+        station = -abs(spread)
+    hilt = hilt_frame(grip_point, blade, edge)
+    hilt = hilt.copy()
+    hilt[:3, 3] = hilt[:3, 3] + hilt[:3, 2] * station
+    hand = hand_frame_from_hilt(hilt, "L")
+    set_hand(st, "L", hand[:3, 3], hand[:3, 1], -hand[:3, 2], grip=grasp, thumb=thumb)
+    st["hltwo"] = 1.0
+    st["hlstation"] = station
+    st["hlgrip"] = grasp
+    return st
+
+
+def half_sword(st, grip_point, blade, edge, station=None, grasp=0.9, thumb=0.7):
+    """Rear hand on the flat of the blade, `Grip_Blade` up from the dominant hand."""
+    from grip_solve import MARKERS
+
+    return two_hand(st, grip_point, blade, edge,
+                    station=(MARKERS["Grip_Blade"] - MARKERS["Grip"]) if station is None else station,
+                    grasp=grasp, thumb=thumb)
+
+
+def one_hand(st):
+    """Rear hand off the weapon."""
+    st["hltwo"] = 0.0
+    st["hlgrip"] = 0.0
     return st
 
 
@@ -323,10 +366,11 @@ class ArmedLocomotion(Locomotion):
 
     def state(self, t):
         st = Locomotion.state(self, t)
-        g = guard_state()
+        g = carry_state()
         for k in ("hlx", "hly", "hlz", "hlfx", "hlfy", "hlfz", "hlpx", "hlpy", "hlpz",
                   "hlg", "hlt", "hrx", "hry", "hrz", "hrfx", "hrfy", "hrfz", "hrpx",
-                  "hrpy", "hrpz", "hrg", "hrt", "neck_pitch", "head_pitch", "head_yaw",
+                  "hrpy", "hrpz", "hrg", "hrt", "hrgrip", "hlgrip", "hltwo", "hlstation",
+                  "neck_pitch", "head_pitch", "head_yaw",
                   "shoulder_l", "shoulder_r", "cape_stiff"):
             st[k] = g[k]
         # the guard rides the chest, so it takes the pelvis bob and the weapon pump with it
@@ -362,16 +406,36 @@ def neutral():
 def guard_state(t=0.0):
     st = S(
         hips_z=-0.055, hips_yaw=-14.0, hips_pitch=2.0, hips_roll=-2.0,
-        spine_pitch=8.0, spine_yaw=13.0, chest_yaw=7.0, chest_pitch=2.0,
+        spine_pitch=8.0, spine_yaw=13.0, chest_yaw=12.0, chest_pitch=2.0,
         head_yaw=-8.0, head_pitch=-3.0, neck_pitch=-3.0,
         shoulder_l=4.0, shoulder_r=-3.0,
         cape_windx=0.0, cape_windy=0.4, cape_windz=0.1, cape_stiff=0.15,
     )
     set_feet(st, "L", 0.205, 0.075, pitch=0.0, yaw=26.0)
     set_feet(st, "R", -0.155, -0.145, pitch=0.0, yaw=-14.0)
-    sword_hand(st, (-0.155, -0.355, 1.095), (-0.30, -1.0, 0.40), (0.0, 0.35, -1.0))
-    set_hand(st, "L", (0.135, -0.285, 1.265), (0.55, -1.0, -0.18), (-1.0, 0.05, 0.2),
-             grip=0.5, thumb=0.5)
+    # Pflug: hilt low and forward of the right hip, point on the sight line, both hands on the
+    # hilt -- the longsword guard the manuals put the weight behind (sword-grip.md, S2-S4).
+    sword_hand(st, (-0.100, -0.300, 1.150), (-0.30, -1.0, 0.40), (0.0, 0.35, -1.0))
+    two_hand(st, (-0.100, -0.300, 1.150), (-0.30, -1.0, 0.40), (0.0, 0.35, -1.0),
+             spread=0.110)
+    return st
+
+
+def carry_state():
+    """The drawn sword while he moves: low, blade raked back, tip clear of the ground and the cape.
+
+    Godinho's 1599 advice for carrying a two-hander in the street is the same shape as a modern
+    runner's: "the montante in the left hand, tilted diagonally, and not on the back" (S21). Here
+    the right hand keeps the sword (it is already there), the blade rides diagonally behind the
+    right hip with the edge away from the leg, and the left arm swings free.
+    """
+    st = S(hips_z=-0.030, spine_pitch=4.0, hips_yaw=-4.0, spine_yaw=-3.0, chest_yaw=2.0,
+           head_yaw=2.0, shoulder_r=-2.0)
+    set_feet(st, "L", 0.140, -0.02, yaw=6.0)
+    set_feet(st, "R", -0.140, 0.02, yaw=-6.0)
+    sword_hand(st, (-0.300, -0.020, 1.012), (-0.52, 0.62, -0.58), (0.56, 0.42, 0.72))
+    set_hand(st, "L", (0.255, -0.045, 1.000), (0.30, 0.42, -0.86), (-1.0, 0.0, 0.2),
+             grip=0.30, thumb=0.30)
     return st
 
 
@@ -384,23 +448,6 @@ def sheathed_state():
              grip=0.3, thumb=0.3)
     set_hand(st, "R", (-0.255, 0.015, 1.005), (-0.12, 0.3, -1.0), (1.0, 0.0, 0.1),
              grip=0.28, thumb=0.25)
-    return st
-
-
-def two_hand(st, grip_point, blade, edge, spread=0.135):
-    """Right hand on the hilt, left hand stacked below it on the pommel."""
-    sword_hand(st, grip_point, blade, edge)
-    b = norm(np.array(blade, float))
-    left_grip = np.array(grip_point, float) - b * spread
-    from sentinel_anim_rig import GRIP_POS, GRIP_ROT
-
-    y_s = b
-    z_s = norm(np.array(edge, float) - y_s * float(np.dot(edge, y_s)))
-    x_s = np.cross(y_s, z_s)
-    sword_rot = np.column_stack([x_s, y_s, z_s])
-    hand_rot = sword_rot @ GRIP_ROT.T
-    wrist = left_grip - hand_rot @ np.array([-GRIP_POS[0], GRIP_POS[1], GRIP_POS[2]])
-    set_hand(st, "L", wrist, hand_rot[:, 1], hand_rot[:, 2], grip=0.95, thumb=0.6)
     return st
 
 
@@ -480,7 +527,7 @@ def crouch_pose(armed=False, drop=None, lean=30.0):
         g = guard_state()
         for k in ("hlx", "hly", "hlz", "hlfx", "hlfy", "hlfz", "hlpx", "hlpy", "hlpz",
                   "hlg", "hlt", "hrx", "hry", "hrz", "hrfx", "hrfy", "hrfz", "hrpx",
-                  "hrpy", "hrpz", "hrg", "hrt"):
+                  "hrpy", "hrpz", "hrg", "hrt", "hrgrip", "hlgrip", "hltwo", "hlstation"):
             st[k] = g[k]
         for pre in ("hl", "hr"):
             st[pre + "z"] -= 0.30
@@ -934,10 +981,10 @@ def combat_clips():
     on_hilt = with_(to_hip, spine_pitch=6.0, neck_pitch=-6.0)
     sword_hand(on_hilt, SHEATH_GRIP, SHEATH_BLADE, SHEATH_EDGE)
     draw_pull = with_(g, hips_yaw=-18.0, spine_yaw=6.0, hips_z=-0.05)
-    sword_hand(draw_pull, (-0.36, 0.10, 1.72), (-0.28, -0.42, 0.86), (0.0, 0.9, 0.2))
+    sword_hand(draw_pull, (-0.30, 0.02, 1.78), (-0.30, -0.60, 0.74), (0.0, 0.8, 0.4))
     set_hand(draw_pull, "L", (0.16, -0.18, 1.28), (0.5, -0.6, -0.3), (-1, 0, 0.2), grip=0.45)
     draw_sweep = with_(g, hips_yaw=-24.0, spine_yaw=22.0)
-    sword_hand(draw_sweep, (-0.30, -0.34, 1.40), (-0.45, -0.75, 0.5), (0.0, 0.5, -1.0))
+    sword_hand(draw_sweep, (-0.24, -0.36, 1.42), (-0.40, -0.86, 0.32), (0.0, 0.32, -0.95))
     set_hand(draw_sweep, "L", (0.16, -0.30, 1.30), (0.5, -0.9, -0.2), (-1, 0, 0.2), grip=0.5)
     out.append(keys_clip("Sentinel_Draw", 34,
                          [(0.0, sh), (0.20, on_hilt, "out"), (0.42, draw_pull, "in"),
@@ -999,7 +1046,7 @@ def combat_clips():
                     hips_z=-0.05, spine_pitch=4.0, hips_roll=4.0)
     set_feet(l2_wind, "L", 0.21, 0.06, yaw=26.0)
     set_feet(l2_wind, "R", -0.15, -0.12, yaw=-10.0)
-    sword_hand(l2_wind, (0.02, -0.26, 1.46), (0.52, -0.42, 0.74), (0.0, 0.8, 0.4))
+    sword_hand(l2_wind, (-0.06, -0.30, 1.40), (0.52, -0.42, 0.74), (0.0, 0.8, 0.4))
     set_hand(l2_wind, "L", (0.26, -0.24, 1.20), (0.5, -0.8, -0.3), (-1, 0, 0.2), grip=0.5)
     l2_hit = with_(g, hips_yaw=-24.0, spine_yaw=-8.0, chest_yaw=-18.0, head_yaw=-26.0,
                    hips_z=-0.12, spine_pitch=16.0, hips_roll=-6.0)
@@ -1079,7 +1126,10 @@ def combat_clips():
     blk = with_(g, hips_z=-0.10, hips_yaw=-6.0, spine_yaw=14.0, spine_pitch=6.0, head_yaw=-4.0)
     set_feet(blk, "L", 0.19, -0.02, yaw=26.0)
     set_feet(blk, "R", -0.17, -0.20, yaw=-14.0)
-    two_hand(blk, (-0.16, -0.34, 1.28), (0.15, -0.30, 0.94), (0.0, 0.94, 0.30), spread=0.10)
+    # half-sword: rear hand on the flat of the blade, point up and out, the answer a longsword
+    # has for a blow at close quarters (sword-grip.md, S13-S17)
+    sword_hand(blk, (-0.16, -0.34, 1.28), (0.15, -0.30, 0.94), (0.0, 0.94, 0.30))
+    half_sword(blk, (-0.16, -0.34, 1.28), (0.15, -0.30, 0.94), (0.0, 0.94, 0.30), station=0.232)
     def block_idle(t):
         st = dict(blk)
         w = math.sin(2.0 * math.pi * t)
@@ -1094,7 +1144,9 @@ def combat_clips():
                    neck_pitch=6.0, head_pitch=8.0)
     set_feet(recoil, "L", 0.19, 0.02, yaw=26.0)
     set_feet(recoil, "R", -0.17, -0.14, yaw=-14.0)
-    two_hand(recoil, (-0.16, -0.24, 1.24), (0.20, -0.22, 0.95), (0.0, 0.95, 0.25), spread=0.10)
+    sword_hand(recoil, (-0.16, -0.24, 1.24), (0.20, -0.22, 0.95), (0.0, 0.95, 0.25))
+    half_sword(recoil, (-0.16, -0.24, 1.24), (0.20, -0.22, 0.95), (0.0, 0.95, 0.25),
+               station=0.232)
     out.append(keys_clip("Sentinel_Block_Impact", 20,
                          [(0.0, blk), (0.18, recoil, "snap"), (0.45, with_(blk, hips_z=-0.12), "out"),
                           (1.0, blk, "smooth")], tag="sword", events=[(3, "block")],
@@ -1139,8 +1191,11 @@ def combat_clips():
                    head_pitch=-10.0 * curl)
         set_feet(st, "L", 0.15, -0.30 * curl, pitch=30.0, lift=0.30 * curl + 0.02, yaw=12.0)
         set_feet(st, "R", -0.14, -0.24 * curl, pitch=30.0, lift=0.26 * curl + 0.02, yaw=-8.0)
-        set_hand(st, "L", (0.22, -0.16, 0.92), (0.4, -0.6, -0.5), (-1, 0, 0.2), grip=0.7)
-        sword_hand(st, (-0.22, -0.12, 0.90), (-0.3, -0.7, -0.6), (0, 0.5, -0.8))
+        # targets are carried with the hips, so the tuck stays reachable while the body turns over
+        hx, hy, hz = st["hips_x"], st["hips_y"], 0.960 + st["hips_z"]
+        set_hand(st, "L", (hx + 0.19, hy - 0.14, hz + 0.06), (0.4, -0.6, -0.5), (-1, 0, 0.2),
+                 grip=0.7)
+        sword_hand(st, (hx - 0.17, hy - 0.16, hz + 0.06), (-0.35, -0.55, -0.76), (0, 0.6, -0.8))
         return st
 
     out.append(keys_clip("Sentinel_Dodge_Roll", 34,
@@ -1210,8 +1265,6 @@ def combat_clips():
 
 def _rise_slash():
     """The rising cut of the light combo's third hit."""
-    from sentinel_anim_rig import GRIP_POS, GRIP_ROT
-
     st = with_(guard_state(), hips_z=-0.02, hips_yaw=16.0, spine_yaw=26.0, chest_yaw=12.0,
                spine_pitch=-6.0, hips_pitch=-4.0, head_yaw=12.0, head_pitch=4.0)
     set_feet(st, "L", 0.21, -0.06, yaw=24.0)
