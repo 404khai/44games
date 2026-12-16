@@ -74,14 +74,14 @@ turbulence_noise_scale = 2.0
 turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_13ux5"]
-size = Vector2(0.22, 0.52)
+size = Vector2(0.52, 0.52)
 
-[node name="impact_dirt" type="Node3D" unique_id=1705414630]
+[node name="impact_dirt" type="Node3D" unique_id=342584510]
 script = ExtResource("1_dlhie")
 duration = 0.8666666666666667
 wet_sensitive = true
 
-[node name="Clods" type="GPUParticles3D" parent="." unique_id=570196387]
+[node name="Clods" type="GPUParticles3D" parent="." unique_id=685741770]
 material_override = SubResource("StandardMaterial3D_5dbjk")
 cast_shadow = 0
 emitting = false
@@ -97,7 +97,7 @@ process_material = SubResource("ShaderMaterial_v6sdd")
 draw_pass_1 = SubResource("BoxMesh_3lp2d")
 metadata/wet = true
 
-[node name="Dust" type="GPUParticles3D" parent="." unique_id=547308834]
+[node name="Dust" type="GPUParticles3D" parent="." unique_id=1238134221]
 material_override = SubResource("ShaderMaterial_2wkyg")
 cast_shadow = 0
 emitting = false

@@ -82,13 +82,13 @@ shader_parameter/fog_response = null
 [sub_resource type="QuadMesh" id="QuadMesh_tfa75"]
 size = Vector2(0.16, 0.16)
 
-[node name="impact_glass" type="Node3D" unique_id=1422471378]
+[node name="impact_glass" type="Node3D" unique_id=717550299]
 script = ExtResource("1_w7ex6")
 light_energy = 1.1
 duration = 0.9
 wet_sensitive = true
 
-[node name="Shards" type="GPUParticles3D" parent="." unique_id=936801917]
+[node name="Shards" type="GPUParticles3D" parent="." unique_id=1557643593]
 material_override = SubResource("StandardMaterial3D_6ra3a")
 cast_shadow = 0
 emitting = false
@@ -104,7 +104,7 @@ process_material = SubResource("ShaderMaterial_quqhd")
 draw_pass_1 = SubResource("BoxMesh_onqfw")
 metadata/wet = true
 
-[node name="Glitter" type="GPUParticles3D" parent="." unique_id=1820521815]
+[node name="Glitter" type="GPUParticles3D" parent="." unique_id=1309009564]
 material_override = SubResource("ShaderMaterial_02mhf")
 cast_shadow = 0
 emitting = false
@@ -120,13 +120,13 @@ process_material = SubResource("ShaderMaterial_yt0w6")
 draw_pass_1 = SubResource("QuadMesh_dqxgo")
 metadata/wet = true
 
-[node name="Flash" type="MeshInstance3D" parent="." unique_id=794840986]
+[node name="Flash" type="MeshInstance3D" parent="." unique_id=734594926]
 visible = false
 material_override = SubResource("ShaderMaterial_1fyrk")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_tfa75")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=704606716]
+[node name="Light" type="OmniLight3D" parent="." unique_id=1383969392]
 visible = false
 light_color = Color(0.8392157, 0.9490196, 0.9647059, 1)
 light_energy = 1.1

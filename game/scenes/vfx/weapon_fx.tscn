@@ -49,7 +49,7 @@ turbulence_noise_scale = 2.0
 turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_g6elr"]
-size = Vector2(0.06, 0.14)
+size = Vector2(0.14, 0.14)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_erf4l"]
 resource_local_to_scene = true
@@ -87,10 +87,10 @@ shader_parameter/alpha = 0.7
 [sub_resource type="QuadMesh" id="QuadMesh_ih30h"]
 size = Vector2(0.3, 0.55)
 
-[node name="WeaponFX" type="Node3D" unique_id=459341628]
+[node name="WeaponFX" type="Node3D" unique_id=675326449]
 script = ExtResource("1_iqqs1")
 
-[node name="Smoke" type="GPUParticles3D" parent="." unique_id=104674349]
+[node name="Smoke" type="GPUParticles3D" parent="." unique_id=1075866846]
 material_override = SubResource("ShaderMaterial_wo7gh")
 cast_shadow = 0
 emitting = false
@@ -103,22 +103,22 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_vfdts")
 draw_pass_1 = SubResource("QuadMesh_g6elr")
 
-[node name="Haze" type="Node3D" parent="." unique_id=2041070028]
+[node name="Haze" type="Node3D" parent="." unique_id=1260880259]
 visible = false
 
-[node name="Haze0" type="MeshInstance3D" parent="Haze" unique_id=2037175276]
+[node name="Haze0" type="MeshInstance3D" parent="Haze" unique_id=1341178290]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
 material_override = SubResource("ShaderMaterial_erf4l")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_yg27h")
 
-[node name="Haze1" type="MeshInstance3D" parent="Haze" unique_id=1323755395]
+[node name="Haze1" type="MeshInstance3D" parent="Haze" unique_id=353419596]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 material_override = SubResource("ShaderMaterial_0wbdp")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_yhyb3")
 
-[node name="Haze2" type="MeshInstance3D" parent="Haze" unique_id=454543199]
+[node name="Haze2" type="MeshInstance3D" parent="Haze" unique_id=859619267]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0)
 material_override = SubResource("ShaderMaterial_77h2p")
 cast_shadow = 0

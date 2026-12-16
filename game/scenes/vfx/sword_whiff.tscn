@@ -48,13 +48,13 @@ turbulence_noise_scale = 2.0
 turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_e84om"]
-size = Vector2(0.22, 0.5)
+size = Vector2(0.5, 0.5)
 
-[node name="Whiff" type="Node3D" unique_id=236974036]
+[node name="Whiff" type="Node3D" unique_id=1274921944]
 script = ExtResource("1_oodh7")
 duration = 0.23333333333333334
 
-[node name="Air" type="GPUParticles3D" parent="." unique_id=2082833076]
+[node name="Air" type="GPUParticles3D" parent="." unique_id=984698829]
 material_override = SubResource("ShaderMaterial_05pgf")
 cast_shadow = 0
 emitting = false

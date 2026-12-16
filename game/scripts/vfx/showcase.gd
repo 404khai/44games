@@ -151,6 +151,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func apply_shot(id: String, rig_name: String) -> void:
 	rig = rig_name
 	_apply_rig()
+	# Clear the pool between shots: smoke from the previous effect drifting through the next one's
+	# frame made the capture set lie about what each effect looks like on its own.
+	if spawner:
+		spawner.clear()
 	_set_shot(id)
 
 

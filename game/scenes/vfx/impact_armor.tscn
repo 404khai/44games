@@ -135,14 +135,14 @@ shader_parameter/hot = null
 [sub_resource type="QuadMesh" id="QuadMesh_383ft"]
 size = Vector2(0.34, 0.34)
 
-[node name="impact_armor" type="Node3D" unique_id=1931126929]
+[node name="impact_armor" type="Node3D" unique_id=499834760]
 script = ExtResource("1_15ouc")
 light_energy = 3.0
 glow_duration = 0.16
 duration = 0.6333333333333333
 wet_sensitive = true
 
-[node name="SparkStreaks" type="GPUParticles3D" parent="." unique_id=1090902478]
+[node name="SparkStreaks" type="GPUParticles3D" parent="." unique_id=291890054]
 material_override = SubResource("ShaderMaterial_rujat")
 cast_shadow = 0
 emitting = false
@@ -158,7 +158,7 @@ process_material = SubResource("ShaderMaterial_3inxm")
 draw_pass_1 = SubResource("QuadMesh_l8p4v")
 metadata/wet = true
 
-[node name="Sparks" type="GPUParticles3D" parent="." unique_id=2074252066]
+[node name="Sparks" type="GPUParticles3D" parent="." unique_id=1772950105]
 material_override = SubResource("ShaderMaterial_g1lj7")
 cast_shadow = 0
 emitting = false
@@ -174,7 +174,7 @@ process_material = SubResource("ShaderMaterial_tggsv")
 draw_pass_1 = SubResource("QuadMesh_gb6mc")
 metadata/wet = true
 
-[node name="Plate" type="GPUParticles3D" parent="." unique_id=285115179]
+[node name="Plate" type="GPUParticles3D" parent="." unique_id=263684532]
 material_override = SubResource("StandardMaterial3D_tcnsi")
 cast_shadow = 0
 emitting = false
@@ -190,19 +190,19 @@ process_material = SubResource("ShaderMaterial_ueeyi")
 draw_pass_1 = SubResource("BoxMesh_uj6p6")
 metadata/wet = true
 
-[node name="Flash" type="MeshInstance3D" parent="." unique_id=1369127384]
+[node name="Flash" type="MeshInstance3D" parent="." unique_id=367379422]
 visible = false
 material_override = SubResource("ShaderMaterial_2b55w")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_lr4mx")
 
-[node name="Glow" type="MeshInstance3D" parent="." unique_id=2048114124]
+[node name="Glow" type="MeshInstance3D" parent="." unique_id=1875725728]
 visible = false
 material_override = SubResource("ShaderMaterial_a4pn1")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_383ft")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=572754997]
+[node name="Light" type="OmniLight3D" parent="." unique_id=159328782]
 visible = false
 light_color = Color(1, 0.16470589, 0.23921569, 1)
 light_energy = 3.0

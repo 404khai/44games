@@ -22,12 +22,12 @@ rings = 1
 height = 0.032
 radius = 0.006
 
-[node name="Shell" type="Node3D" unique_id=449530340]
+[node name="Shell" type="Node3D" unique_id=823756101]
 script = ExtResource("1_bcw35")
 eject_speed = 2.8
 duration = 6.0
 
-[node name="Casing" type="RigidBody3D" parent="." unique_id=227931743]
+[node name="Casing" type="RigidBody3D" parent="." unique_id=1773535363]
 collision_layer = 0
 mass = 0.012
 physics_material_override = SubResource("PhysicsMaterial_ngpd1")
@@ -35,9 +35,9 @@ continuous_cd = true
 linear_damp = 0.6
 angular_damp = 1.2
 
-[node name="Mesh" type="MeshInstance3D" parent="Casing" unique_id=1328862474]
+[node name="Mesh" type="MeshInstance3D" parent="Casing" unique_id=1577974592]
 material_override = SubResource("StandardMaterial3D_bcupx")
 mesh = SubResource("CylinderMesh_6a50n")
 
-[node name="Shape" type="CollisionShape3D" parent="Casing" unique_id=1851402933]
+[node name="Shape" type="CollisionShape3D" parent="Casing" unique_id=28600224]
 shape = SubResource("CylinderShape3D_mgem7")

@@ -1069,7 +1069,7 @@ func _smoke(root: Node, parent: Node, name: String, p: Dictionary) -> GPUParticl
 		"scale_min": float(p.get("scale_min", 0.6)),
 		"scale_max": float(p.get("scale_max", 1.5)),
 		"angle_min": 0.0, "angle_max": 360.0, "angular_min": -18.0, "angular_max": 18.0,
-		"mesh": _quad(Vector2(float(p.get("size_min", 0.12)), float(p.get("size_max", 0.3)))),
+		"mesh": _quad(Vector2(float(p.get("size_max", 0.3)), float(p.get("size_max", 0.3)))),
 		"material": _sm("fx_soft.gdshader", {
 			"tint": p.get("tint", Color("#9AA0A4")),
 			"intensity": float(p.get("intensity", 1.0)),
@@ -1104,7 +1104,7 @@ func _dust(root: Node, parent: Node, name: String, p: Dictionary) -> GPUParticle
 		"scale_min": float(p.get("scale_min", 0.6)),
 		"scale_max": float(p.get("scale_max", 1.4)),
 		"angle_min": 0.0, "angle_max": 360.0, "angular_min": -40.0, "angular_max": 40.0,
-		"mesh": _quad(Vector2(float(p.get("size_min", 0.12)), float(p.get("size_max", 0.32)))),
+		"mesh": _quad(Vector2(float(p.get("size_max", 0.32)), float(p.get("size_max", 0.32)))),
 		"material": _sm("fx_soft.gdshader", {
 			"tint": p.get("tint", Color("#9A958A")),
 			"intensity": 1.0, "edge_softness": 0.7, "near_fade": 0.8,

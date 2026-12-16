@@ -3,11 +3,11 @@
 [ext_resource type="Script" path="res://scripts/vfx/fx/decal.gd" id="1_0v6ay"]
 [ext_resource type="Texture2D" path="res://assets/vfx/textures/decal_glass.png" id="2_ur3fl"]
 
-[node name="GlassDecal" type="Node3D" unique_id=1338071755]
+[node name="GlassDecal" type="Node3D" unique_id=630038101]
 script = ExtResource("1_0v6ay")
 duration = 8.0
 
-[node name="Decal" type="Decal" parent="." unique_id=1983719826]
+[node name="Decal" type="Decal" parent="." unique_id=659646681]
 size = Vector3(0.3, 0.22, 0.3)
 texture_albedo = ExtResource("2_ur3fl")
 albedo_mix = 0.55
