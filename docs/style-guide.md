@@ -113,6 +113,7 @@ Three rules govern the whole chain:
 | `anti_aliasing/quality/use_debanding` | `true` | smooth fog and sky gradients |
 | `lights_and_shadows/directional_shadow/size` | `2048` | crisp sun shadows on large planes. 4096 costs 0.6 ms of a 17 ms frame on an M3 and the difference is invisible at play distance |
 | `.../soft_shadow_filter_quality` | `2` (medium) | one step down from high buys ~0.4 ms; shadow edges soften slightly |
+| `lights_and_shadows/positional_shadow/atlas_size` | `2048` | holds the six maps `ShadowBudget` allows in view (§3.2), and 4× less shadow memory than the 4096 the old 50-caster configuration still could not fit in |
 | `rendering/scaling_3d/scale` | `0.85` bilinear | the shipped PERFORMANCE preset: 60 fps at 1080p on an M3 where native is 49. Settings → Graphics → PRESET = NATIVE restores 1.0 scale and 4× MSAA |
 | `environment/volumetric_fog/volume_size` / `volume_depth` | `128` / `128` | stable shafts |
 | `textures/default_filters/anisotropic_filtering_level` | `4` (16×) | decals and ground at glancing angles |
@@ -155,6 +156,21 @@ Lighting rules:
   flattened into one grey panel. Fog shows where light is, never as a floor of haze. The 22 m reach
   is a hard depth: a practical further than that from the camera shows no cone, so a shaft down the
   works' stairwells or the 30 m lift shaft is a floor-and-wall read, not a beam.
+- **Shadows are budgeted, not authored per fixture.** A shadow-casting light costs a whole extra pass
+  over the world, so the number of casting lights a view can *see* is the frame's triangle multiplier:
+  the works shipped 50 casting lights, and one compound frame submitted 20.4M triangles from a 2.1M
+  triangle scene through it. `ShadowBudget` (`scripts/lighting/shadow_budget.gd`, applied every 0.2 s
+  by the `LightBudget` autoload) keeps the sun, and lets a practical cast only while the camera is
+  within `KEY_RADIUS` (45 m), ranked by cost per painted area — distance over `light_energy ×
+  spot_range` — for at most `MAX_CASTING_IN_VIEW` (6) maps at once. Rank by painted area, not by raw
+  distance, or a 10 m wall lamp two metres away outranks the mast that floods the yard. What a lamp
+  loses is its shadow map, never its light: pools, cones and colour are untouched. Keep a shadow the
+  look depends on (the sodium spill, the vent shaft) by keeping its light big — energy and reach are
+  what buy its slot. `tests/shadow_budget_test.tscn` fails the build if any scene exceeds the budget
+  in any of the report's six views.
+- **The positional shadow atlas is sized off the budget, not the scene.** With six casters in flight,
+  `positional_shadow/atlas_size` is 2048 (17 MB), where the old 50-caster configuration could not fit
+  in 4096 (67 MB) at any headroom.
 - **Interiors get darker paint, not brighter lights.** `InteriorMaterials.for_kit()` scales the
   facility kit's albedo to 0.62 (structure kits: 0.72) and clamps its emissives to 1.9. Rooms are lit
   by fewer, sharper fixtures over darker surfaces.
@@ -269,6 +285,80 @@ bright in the frame — a practical, a specular, the sun's haze) and **essential
   tag=<name>` writes the seven-scene set plus the sky sheet and a `stats.json`. Compare before/after
   pairs against `docs/style-refs/`; the numbers in §3.5 are what the review checks.
 
+### 3.7 The landing: the frame that may not go black
+
+A night drop is allowed to be dark. It is not allowed to be **unreadable**, and the moment control
+comes back after the fall is where that line is easiest to cross: an aerial frame has the sky, the
+weather and the compound in it, and a ground frame two seconds later has a slab, a fence and no
+practical aimed at either.
+
+Rules:
+
+- **The touchdown is lit, not brightened.** The insertion apron outside the north fence carries its
+  own rig (`scripts/level/landing_lights.gd`, installed by `CompoundLayout._insertion_apron()`):
+  three mast floods standing on the plate's own corners, a lamp and a lit hazard bar on the service
+  gate, four bollards along the route between them, and two wall-packs on the **outside** of the
+  works' north face, 8.2 m up, so the compound glows over the 4.3 m fence. The compound's own yard
+  masts and wall lamps all aim *into* the yard and none of them reach the slab outside it — that gap
+  was the defect, and the fix is light where the runner's boots are. Signal colour stays under 5%:
+  one hazard lane and a marked strip on the plate, not a yellow slab.
+- **The fall measures the surface, not the heightfield.** `IntroCinematic._surface_height()` casts a
+  ray down the drop column, because the apron stands 4.5 m above the island terrain on its footings
+  and the heightfield put the touchdown *inside* the platform. The straight dive has to arrive on the
+  poured plate, and `tests/landing_light_test.tscn` flies it headless to prove it.
+- **One air, one altitude.** The fall does not re-tune the preset. `IntroCinematic.fog_profile()`
+  derives every fog value from the preset's own (`cloud_band()` loads only the 30–168 m deck), so at
+  zero altitude the fall is flying in exactly the fog the mission runs in and the handoff cannot
+  change the visibility of the ground. `fog_sky_affect` is never written: §3.2 is not optional in a
+  cinematic.
+- **The runner carries a fallback.** `scripts/player/suit_lamp.gd`: a shadowed 26 m chest cone at
+  2.6 energy and a 3.6 m visor fill, off in the bay and through the dive, on at the flare
+  (`set_on`). It lights the ground between pools and it is why the runner has a contact shadow.
+  It is off by default so the stages that build their own key (§3.2) are untouched.
+- **The objective is on screen or indicated at the frame edge.** During the fall the visor's landing
+  bracket plus its `LZ 0000 M` readout does it; on the ground `scripts/ui/objective_pointer.gd` draws
+  the 2 px acid chevron on the 40 px margin with the caption and range in steel mono, whenever the
+  active marker is behind the camera, out of frame or occluded by geometry.
+- **Exposure is not touched.** There is no auto-exposure in the chain and none is wanted: the grade's
+  exposure is the preset's, and a landing that needed 2× would be a landing without lights.
+
+Measured, storm preset, 960x540, Rec.709 luma (§3.5 method, `game/tools/landing_probe.tscn`, one run
+of each mode on one build):
+
+| Point | Before: mean / peak / darkest 2% | After: mean / peak / darkest 2% |
+|---|---|---|
+| mid-dive | 0.2331 / 0.5725 / 0.0039 | 0.2302 / 0.5608 / 0.0039 |
+| 2 m above the plate | 0.0250 / 0.0392 / 0.0140 | 0.1763 / 0.6392 / 0.0432 |
+| touchdown | 0.0246 / 0.0392 / 0.0139 | 0.1656 / 0.6275 / 0.0448 |
+| +0.5 s | 0.0241 / 0.0392 / 0.0136 | 0.1749 / 0.6157 / 0.0330 |
+| first frame the mission controls | 0.1571 / 0.8902 / 0.0254 | 0.1843 / 0.8902 / 0.0356 |
+| +6 s on the apron | 0.1608 / 0.8902 / 0.0192 | 0.2084 / 0.8902 / 0.0455 |
+
+The landing's darkest 2% sits at 0.033–0.045 against the night cap of ≤ 0.03 in §3.5: the mast floods'
+in-scatter fills the shadows within 30 m, which is exactly what makes the plate read as *lit* rather
+than as a pool floating on black. The frame still measures as night (mean 0.17, median 0.11); the
+alternative — pulling the volumetric scatter out of the shot — takes the fog shafts with it.
+
+A peak of 0.039 is a black screen — nothing in the frame above 4% — and that is what the player saw
+at the moment control returned. The floors the build is held to:
+
+| Measure | Floor |
+|---|---|
+| Mean luminance, every rendered frame of the touchdown and the 6 s after it | **≥ 0.08** |
+| Peak luminance, same window | **≥ 0.45** (something lit: a practical, a lit surface or the marker) |
+| Objective | on screen, or the edge indicator is showing |
+
+The 0.08 is a *failure* line, deliberately below the night band (0.10–0.22): a frame at 0.09 is moody
+but still a place, a frame at 0.025 is a black screen with a hint of fog in it. The band is the
+target; the floor is what the suite refuses to ship.
+
+Guards: `game/tests/landing_light_test.tscn` (headless: the rig and its caps, the gate and bollard
+route, the works over the wall, the plate standing clear of the heightfield, the fog continuity, the
+suit lamp, the chevron maths, and the straight dive landing on the plate) and
+`game/tests/landing_readability.tscn` (a real renderer, run by `game/tests/run_landing_smoke.sh` in
+two windows — the fall's touchdown and the mission's first seconds — measuring every rendered frame
+with the interface hidden and reporting SKIP where no display exists).
+
 ## 4. Material language
 
 There are only a few materials, each clean and tactile: "textures that suggest their real-world equivalents: metals, glass or synthetic fabrics… tactile yet minimalistic." Use Godot `StandardMaterial3D` (or ORM textures exported from Blender) with these targets:
@@ -355,6 +445,10 @@ The source is the Antibody screen graphics, the lobby/shells menus and the in-ga
   runner and his objectives, `safety_orange` for clearance gates, `signal_red` for the ordnance spaces.
   Neuromancer unfolds it on the tablet (cyan ink, a bezel with a chin and scanlines); the other two
   bring it up on the suit's visor (acid ink, corner brackets). Contract: [facility-map.md](facility-map.md).
+- When the active objective is behind the runner, out of frame or occluded, the HUD puts an acid
+  chevron on the 40 px margin pointing at it, with the caption and the range in mono microtext, and
+  no panel behind it (`scripts/ui/objective_pointer.gd`). The frame is never left without either the
+  marker or the chevron: that is the readability floor in §3.7.
 
 ### 6.3 The shell
 
@@ -386,14 +480,24 @@ Rules:
 
 ## 7. VFX look
 
-Sources: references/effects.gif (HUD states), the gameplay reveal trailer (muzzle flashes, tracers, shield bubble, point-cloud deaths, pixel glitch transitions), and the launch trailer.
+Sources: references/effects.gif (HUD states and the glow/glyph language), the gameplay reveal trailer
+(muzzle flashes, tracers, shield bubble, point-cloud deaths, pixel glitch transitions), the launch
+trailer, and — for timing — the reference pass in [vfx-references/](vfx-references/SOURCES.md)
+(high-speed muzzle-flash studies, a 122 mm blast breakdown, AAA tracer technique and the blackbody
+cooling ramp).
+
+**Every phase is counted in frames at 60 fps and lives in one place**: `scripts/vfx/vfx_timing.gd`.
+The table per class is in [vfx-references/frame-studies.md](vfx-references/frame-studies.md), and
+`tests/vfx_timing_test.tscn` fails the build if a flash grows past its frame count.
 
 | Effect | Look | Godot recipe |
 |---|---|---|
-| Muzzle flash | 2–3 frames. White-hot core (`#FFFFFF` ×6) with a hard-edged star of 4–6 spikes in the weapon's signal colour (orange for QDC rifle, acid for pistol). No smoke puff. | `GPUParticles3D` one-shot, `amount 1–3`, lifetime 0.05 s, unshaded billboard quad, additive, emission colour > 1 for bloom; plus an `OmniLight3D` flash of 0.06 s, energy 4, range 4 m |
-| Tracer | Thin straight line, long and fast: yellow `#FFD21F` (ballistic) or cyan (energy). Width 1–2 cm. | stretched `QuadMesh` or a `trail` particle, unshaded, additive, HDR ×3 |
-| Impact | A burst of square sparks (not round) in the surface's paint colour plus white, 6–12 particles, plus a small decal | `GPUParticles3D`, box-shaped particles 2–4 cm, gravity on, lifetime 0.25–0.4 s; `Decal` 10 cm, fades over 8 s |
-| Sword swing | One crisp arc ribbon, white core with an acid edge, 0.12 s. No sparkles. | `MeshInstance3D` arc with an unshaded scrolling-gradient shader, or `GPUParticles3D` trail |
+| Muzzle flash | **2 frames.** A clipped white core (HDR 14, so it blooms), a hard-edged star of 4-6 spikes in the weapon's signal colour held one frame longer than the core, a barrel cone that shrinks over 4, and a 2-frame `OmniLight3D` pulse (energy 16, range 9 m) that tints the weapon, the character and the wall behind. Smoke starts the frame *after* the light is out. | `scenes/vfx/muzzle_flash_{pistol,rifle}.tscn` (`VFXMuzzleFlash`), `fx_star` + `fx_cone` shaders, frame staging in `_frame_cards()`; light driven by `VFXEffect.pulse_light()` |
+| Tracer | A hot head dragging a tail that **stretches with speed**: clipped white cap, tail = 0.033 s of travel, three crossed quads so it never reads edge-on. 3 frames at the head. | `VFXTracer` (`fx/tracer.gd`), `fx_streak` shader; rifle 460 m/s, pistol 300 m/s |
+| Impact | **One frame** of contact flash, then material. Metal: bouncing sparks with a molten rim. Concrete: spall plus a 48-frame dust sheet. Glass: spinning shards and a radial fracture. Flesh: fluid droplets and red mist, no sparks. Armour: signal-red sparks. | one scene per surface (`impact_*.tscn`), `fx_spark_body` / `fx_debris_body` particle shaders (gravity, drag, bounce off the local y=0 plane, blackbody cooling), `fx_soft` for dust |
+| Sword swing | One crisp arc ribbon, white cutting edge over acid, 8 frames of blade history, deeper and whiter with speed. No sparkles. | `VFXSwordTrail` + `fx_sword_trail` shader with a `speed` uniform written each physics frame |
+| Blade clash | The hottest, shortest event in the game: 2-frame white star, 9-energy light, 30 frames of sparks at 70° bouncing off both blades and the floor | `parry_sparks.tscn` |
+| Blast | 2-frame flash and a 30-energy light, a fireball that swells and cools over 10 frames, two shockwave rings accelerating out over 12, 84 tumbling debris chunks, 40 hot shards, 26 embers, and a 150-frame soot column that comes out *lit* by the fireball and goes cold | `explosion.tscn` (`VFXExplosion`), `fx_ring` + `fx_glow` shaders |
 | Death / takedown | The shell disintegrates into a point cloud: cubes or pixels in the runner's colour, drifting up, then cut by a horizontal glitch band | `GPUParticles3D` emitting from mesh surface points, cube particles 1.5 cm, 400–800 count, plus a screen-space glitch pass |
 | Shields / scan | Cyan-to-blue faceted bubble, fresnel rim, slow hex shimmer | spatial shader: fresnel `pow(1-dot(N,V),3)`, additive, `#22E0D6` |
 | Live wire (tendril lash) | Electricity that crawls *along* a cable: kinks, short forks that leave the wire and die, re-rolled 30 times a second while the cable moves. Acid `#C8FF1E` glow with a near-white core, thin enough to read as a wire (≈1 cm) rather than a slab, from the shoulder camera | `ElecStrand` (`scripts/vfx/elec_strand.gd`): two crossed quads swept along a polyline, unshaded, additive, HDR ×3, reswept at `mesh_hz` |
@@ -403,9 +507,16 @@ Sources: references/effects.gif (HUD states), the gameplay reveal trailer (muzzl
 | Screen glitch (damage, state change) | RGB split, block displacement, scanlines, 2–6 frames | full-screen `canvas_item` shader on a `ColorRect` in a CanvasLayer |
 | Freefall | Streaking fog wisps and cloud layers passing the camera, wind lines | large soft `GPUParticles3D` cards in storm teal plus `FogVolume`s |
 
-Shared rules: particles are **geometric** (squares, lines, `+`, arcs), never organic smoke puffs. Shading is unshaded and additive with an HDR colour, so glow does the softening. Lifetimes are short. Colour comes from the signal palette.
+Shared rules: particles are **geometric** (squares, lines, `+`, arcs), never organic smoke puffs.
+Shading is unshaded and additive with an HDR colour, so glow does the softening. Lifetimes are short,
+and the flash is always the shortest thing in the effect. Colour comes from the signal palette.
 
----
+**Light and air.** Every effect that represents a light source carries a real `OmniLight3D`, driven
+down over an exact frame count (`VFXEffect.pulse_light`), so a shot genuinely tints the wall behind
+it for two frames and then stops. Every additive card also reads the level's fog through
+`VFXAtmosphere`: `vfx_atmosphere.gdshaderinc` attenuates it with distance and adds a scattered halo,
+so a tracer blooms in heavy fog and dims at range, while smoke (alpha blended, engine-fogged) sits
+*inside* the haze instead of on top of it. Wet weather cuts spark lifetimes to 55%.
 
 ## 8. Environment and vegetation
 

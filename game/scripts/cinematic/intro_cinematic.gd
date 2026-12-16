@@ -129,6 +129,8 @@ var _departed := false
 var _link_left := 0.0
 var _preset: Node3D
 var _env: Environment
+## The preset's fog as authored; `_update_fog` never writes a value this node does not derive from it.
+var _fog_base: Environment
 var _puff: GPUParticles3D
 var _shake := FastNoiseLite.new()
 var _shake_clock := 0.0
@@ -238,7 +240,7 @@ func trigger_flare() -> void:
 ## Speed the fall would land at from here, with or without a flare. The suite uses this to prove
 ## the flare is what changes the landing.
 func impact_estimate(with_flare: bool) -> float:
-	return dive.predict_impact(_ground_under(dive.position.x, dive.position.z), with_flare)
+	return dive.predict_impact(_surface_height(dive.position.x, dive.position.z), with_flare)
 
 
 func dive_altitude() -> float:
@@ -275,8 +277,11 @@ func _build_world() -> void:
 	landing_point = zone_point
 	zone = LandingZone.new()
 	zone.name = "LandingZone"
+	zone.caption = "LZ 07"
+	zone.add_to_group(&"objective_marker")
 	add_child(zone)
-	zone.place(zone_point, _ground_under(zone_point.x, zone_point.z))
+	# The marker stands on the plate's top face, not on the terrain under the platform.
+	zone.place(zone_point, zone_point.y)
 
 	_build_bay()
 	_build_runner()
@@ -290,16 +295,22 @@ func _merge(part: Dictionary) -> void:
 		_hooks[key] = part[key]
 
 
-## The landing zone: the mission's own drop plate, pushed a stride toward the facility so the
-## runner comes down on the lip of the compound's apron looking straight at it.
+## The landing zone: the mission's own drop plate. The marker stands on the poured slab the hazard
+## ring is painted on, which is also the anchor the campaign spawns the runner at, so the fall, the
+## handoff and the first step of the mission happen on one lit square of ground. (An earlier version
+## pushed the point eleven metres toward the facility "so the runner comes down on the lip of the
+## apron": with the insertion apron outside the north fence that walk carried the touchdown off the
+## slab and onto the fence footing, four metres below the plate, with no light in frame at all.)
 func _choose_landing_point() -> Vector3:
 	var drop: Variant = _hooks.get("drop")
-	var base: Vector3 = drop if drop is Vector3 else Vector3(-96.0, 50.0, -208.0)
-	var toward := Vector3(LevelParts.FACILITY_ORIGIN.x - base.x, 0.0, LevelParts.FACILITY_ORIGIN.z - base.z)
-	toward = toward.normalized()
-	var at := base + toward * 11.0
-	at.y = _ground_under(at.x, at.z)
-	return at
+	if drop is Vector3:
+		# The compound authors its drop anchor on the poured plate, which stands 4.5 m above the
+		# island terrain on its footings. Taking the terrain height here put the touchdown *under*
+		# the slab, inside the platform, which is one of the ways the frame went black.
+		return drop
+	var base := Vector3(-96.0, 50.0, -208.0)
+	base.y = _surface_height(base.x, base.z)
+	return base
 
 
 ## The cinematic runner scenes bake the exporter's half turn into the rig (their toes lead +Z), so
@@ -476,6 +487,10 @@ func _set_preset(index: int) -> void:
 	_env = world_env.environment.duplicate() as Environment if world_env and world_env.environment else null
 	if _env:
 		world_env.environment = _env
+		# The preset's own fog, kept aside: `_update_fog` expresses the air over the island as a
+		# multiple of these numbers, so the last frame of the fall and the first frame of the mission
+		# are the same air.
+		_fog_base = _env.duplicate()
 
 
 ## Swap the lighting preset at runtime (captures pass one in; F2 cycles it live).
@@ -693,7 +708,7 @@ func _touch_down() -> void:
 	Game.intro_progress = int(Beat.LANDED)
 	# The runner lands where they steered to, not on the marker: that is what makes the steering
 	# and the flare mean something. A straight dive from the bay lands inside the plate.
-	landing_point = Vector3(dive.position.x, _ground_under(dive.position.x, dive.position.z), dive.position.z)
+	landing_point = Vector3(dive.position.x, _surface_height(dive.position.x, dive.position.z), dive.position.z)
 	_place_runner_on_ground()
 	var heavy := clampf((impact_speed - 12.0) / 48.0, 0.0, 1.0)
 	_impact_pose = RunnerPoses.land_absorb() if heavy < 0.45 else RunnerPoses.kneel()
@@ -704,6 +719,7 @@ func _touch_down() -> void:
 	hud.set_impact(_impact_flash)
 	hud.set_glass(0.0)
 	wind.set_speed(0.0)
+	_set_suit_lamp(true)
 	_puff_impact(heavy)
 	_place_landed_camera(heavy)
 	touched_down.emit(impact_speed)
@@ -737,7 +753,7 @@ func _step_landed(delta: float) -> void:
 
 func _place_runner_on_ground() -> void:
 	var at := landing_point
-	at.y = _ground_under(at.x, at.z)
+	at.y = _surface_height(at.x, at.z)
 	landing_point = at
 	player.global_position = at
 	player.velocity = Vector3.ZERO
@@ -754,8 +770,11 @@ func _place_landed_camera(heavy: float) -> void:
 	_look_at(landing_point + Vector3(0.0, 1.0, 0.0) - back * 2.0, 0.0)
 	cam.fov = 58.0 + 6.0 * heavy
 	_apply_shake(0.2 + 0.8 * heavy)
-	# The marker has done its job the moment the feet are down.
+	# The marker has done its job: it is standing where the camera lands, and a 4.8 m acid ring a
+	# metre from the lens is the frame. From here the visor carries the LZ readout and the ground
+	# carries its own light.
 	if zone:
+		zone.settle()
 		zone.visible = false
 
 
@@ -764,6 +783,11 @@ func _place_landed_camera(heavy: float) -> void:
 func _handoff(skipped := false) -> void:
 	if _handoff_done:
 		return
+	# The landing marker comes down only when the mission takes over (the handoff without `skipped`
+	# is the level loading behind `_depart`): until then it is the objective, and the chevron has
+	# nothing else to point at. A showcase hold keeps it up.
+	if zone and not skipped and not hold_after_landing:
+		zone.visible = false
 	_handoff_done = true
 	handed_off = true
 	player.input_enabled = true
@@ -1020,29 +1044,75 @@ func _update_ambience(delta: float) -> void:
 
 
 func _update_fog() -> void:
-	if _env == null:
+	if _env == null or _fog_base == null:
 		return
-	# Three bands: clear air above the weather, a dense cloud deck to punch through, then the
-	# marsh haze around the island. This is what makes the island resolve as the runner falls.
 	var height := _altitude
 	if bay != null and (beat == Beat.BAY or beat == Beat.EDGE):
 		height = bay.global_position.y - IslandTerrain.SEA_LEVEL
-	var band := smoothstep(30.0, 88.0, height) * (1.0 - smoothstep(112.0, 168.0, height))
-	_env.fog_density = lerpf(0.0016, 0.0011, smoothstep(30.0, 260.0, height)) + band * 0.02
-	_env.volumetric_fog_density = lerpf(0.008, 0.0035, smoothstep(20.0, 260.0, height)) + band * 0.04
-	_env.fog_height = lerpf(3.0, 1.4, smoothstep(0.0, 260.0, height))
-	_env.fog_aerial_perspective = lerpf(0.24, 0.34, smoothstep(30.0, 260.0, height))
-	_env.fog_sky_affect = lerpf(0.55, 0.45, smoothstep(30.0, 260.0, height))
+	var profile := fog_profile(height, cloud_band(height), _fog_base)
+	for key in profile:
+		_env.set(key, profile[key])
 
 
-func _ground_under(x: float, z: float) -> float:
+## The cloud deck the fall punches through: empty above the weather, full between 88 and 112 m.
+static func cloud_band(height: float) -> float:
+	return smoothstep(30.0, 88.0, height) * (1.0 - smoothstep(112.0, 168.0, height))
+
+
+## The air over the island, derived entirely from the preset's own fog: the marsh haze at ground
+## level, thinner air above 260 m, and the cloud deck loaded on top between. At zero altitude every
+## value is the preset's, so the last frame of the fall and the first frame of the mission are the
+## same air and the handoff cannot change what the ground looks like. Sky affect is never written:
+## §3.2 of the style guide is that fog is for geometry, and washing the sky with the fog colour is
+## what made the old exterior frames a flat panel.
+static func fog_profile(height: float, band: float, base: Environment) -> Dictionary:
+	if base == null:
+		return {}
+	var climb := smoothstep(20.0, 260.0, height)
+	return {
+		"fog_density": lerpf(base.fog_density, base.fog_density * 0.6, climb) + band * 0.02,
+		"volumetric_fog_density": lerpf(base.volumetric_fog_density,
+				base.volumetric_fog_density * 0.35, climb) + band * 0.04,
+		"fog_height": lerpf(base.fog_height, 1.4, smoothstep(0.0, 260.0, height)),
+		"fog_aerial_perspective": lerpf(base.fog_aerial_perspective, 0.34, climb),
+		"fog_sky_affect": base.fog_sky_affect,
+		"volumetric_fog_sky_affect": base.volumetric_fog_sky_affect,
+	}
+
+
+## The surface the runner's feet will meet: the heightfield, or whatever the world has standing on
+## it. The insertion apron is a poured plate four and a half metres above the marsh on its footings,
+## so the heightfield alone put the touchdown *inside the platform* — the runner landed under the
+## slab, the camera followed them in, and the frame was foundation concrete with no light on it.
+## One ray, cast from well above the island down through the drop column, answers it for any level.
+## The runner's own light comes on at the flare: in the bay and through the dive there is nothing it
+## can reach, and a lamp burning from 440 m up is a lantern under a blanket.
+func _set_suit_lamp(on: bool) -> void:
+	if player == null:
+		return
+	var lamp := player.get_node_or_null(^"ModelRoot/SuitLamp") as SuitLamp
+	if lamp:
+		lamp.set_on(on)
+
+
+func _surface_height(x: float, z: float) -> float:
 	if terrain == null:
 		return 0.0
-	return terrain.height_at(x, z)
+	var height := terrain.height_at(x, z)
+	var space := get_world_3d().direct_space_state if is_inside_tree() else null
+	if space == null:
+		return height
+	var query := PhysicsRayQueryParameters3D.create(Vector3(x, height + 150.0, z),
+			Vector3(x, height - 12.0, z), 1)
+	query.collide_with_areas = false
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return height
+	return float((hit["position"] as Vector3).y)
 
 
 func _ground_altitude(at: Vector3) -> float:
-	return maxf(at.y - _ground_under(at.x, at.z), 0.0)
+	return maxf(at.y - _surface_height(at.x, at.z), 0.0)
 
 
 func _facility_dir() -> Vector3:
@@ -1059,7 +1129,10 @@ func _puff_impact(heavy: float) -> void:
 	if _puff == null:
 		_puff = GPUParticles3D.new()
 		_puff.name = "ImpactPuff"
-		_puff.amount = 64
+		# The impact puff is a read, not a curtain: at 64 half-metre quads and 55% alpha it covered
+		# the ground the runner had just landed on, which is the ground the player is trying to see.
+		# Fewer, smaller, thinner: the touchdown frame has to show the slab under the boots.
+		_puff.amount = 48
 		_puff.lifetime = 0.9
 		_puff.one_shot = true
 		_puff.explosiveness = 0.95
@@ -1067,9 +1140,9 @@ func _puff_impact(heavy: float) -> void:
 		_puff.visibility_aabb = AABB(Vector3(-8, -3, -8), Vector3(16, 8, 16))
 		_puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var quad := QuadMesh.new()
-		quad.size = Vector2(0.5, 0.5)
+		quad.size = Vector2(0.38, 0.38)
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.42, 0.40, 0.33, 0.55)
+		mat.albedo_color = Color(0.42, 0.40, 0.33, 0.34)
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED

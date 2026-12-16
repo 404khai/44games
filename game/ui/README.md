@@ -22,6 +22,7 @@ from `scripts/ui/drop_ui.gd` — screens never hard-code a colour or a corner ra
 | `scripts/ui/hud_map.gd` | The facility map: one plan, two presentations (Neuromancer's tablet, the suit's visor). |
 | `scripts/ui/map_reveal.gd` | What has been explored; rides the mission checkpoint. |
 | `scripts/ui/hud_vitals.gd`, `hud_compass.gd`, `hud_belt.gd`, `hud_subtitles.gd`, `hud_cyber.gd` | HUD components. |
+| `scripts/ui/hud_scan.gd` | The visor block (thermal, night vision, the suit cell, the pulse's state) and the scan panel a pulse populates. Fed by `scripts/vision/vision_rig.gd`; see [docs/vision-modes.md](../../docs/vision-modes.md). |
 | `scripts/ui/hud_skin.gd` + `ui/hud/skins/*.tres` | Per-runner HUD skins. |
 | `scripts/ui/character_stage.gd` | The 3D runner stage (turntable, lighting preset, auto-framing). |
 | `scripts/ui/settings_panel.gd` | Settings UI, reused by the settings screen and the pause overlay. |
@@ -65,6 +66,9 @@ signal trace_changed(value: float, state: StringName)                  # clear /
 signal target_changed(target: Dictionary)                              # {name, archetype, affiliation, range, abilities, logged, resist}
 signal prompts_changed(prompts: Array)                                 # {key, label}
 signal network_changed(data: Dictionary)                               # {network, cameras, cameras_max, recording, uplink}
+signal vision_changed(mode: StringName, active: bool, charge: float, capacity: float)  # thermal / night / none
+signal scan_changed(contacts: Array, radius: float, coherence: float)  # {name, archetype, distance, bearing, confidence, band, through_wall, in_cover, concealed}
+signal scan_state_changed(ready: bool, cooldown_left: float, cooldown_max: float, cost: float)
 signal hit_registered(kind: StringName)                                # &"hit" / &"kill"
 signal damage_taken(direction: float, amount: float)
 ```
@@ -86,9 +90,11 @@ the UI scale, and the scale is capped so that canvas never falls below 1280×720
 
 Rules the table keeps, and the suite proves at 1920×1080 and 1280×720 across every UI scale:
 
-- every cluster is inside the frame;
-- no two clusters intersect (the open objective log and the map are deliberate overlays and are
-  checked for being in frame only);
+- every cluster is inside the frame, including the open objective log and Neuromancer's overlay bands
+  (the bandwidth strip, the scan readout, the quickhack column and the keycap prompts), which are in
+  the same table as the rest;
+- no two clusters intersect, with the zone block's measured width swept from 452 to 620 px and nine
+  objectives in the log; only the map, which is a full-sheet overlay, is exempt;
 - the bottom band is two side blocks with a corridor between them, and the centre column — subtitles,
   extraction, product mark — is fitted to that corridor and sits above the vitals, not under them;
 - the compass keeps the screen's centre where the tape fits and moves into the free span between the
@@ -100,6 +106,10 @@ Rules the table keeps, and the suite proves at 1920×1080 and 1280×720 across e
 |---|---|---|
 | `objective_log` (TAB / d-pad right) | `RunnerHud.toggle_objectives()` | Opens the full log in place. Collapsed it is one objective plus a count. |
 | `facility_map` (M / right stick click) | `RunnerHud.toggle_map()` | Opens the facility map. `ESC` closes it before it reaches the pause menu. |
+
+One owner per panel: `MissionLayer`'s `MissionHud` keeps only the checkpoint banner and the toast
+queue, and the runner HUD draws the log, belt, carry banner, extraction hold and interact prompt from
+the same director signals. Before that split the player was looking at two objective lists.
 
 The log numbers objectives with two-digit indices and colours their state as the style guide's state
 palette does (acid active, steel complete or optional, signal red failed). The map's data contract —
@@ -137,7 +147,7 @@ sequence of the map being opened and closed in play.
 
 ## Tests
 
-`godot --headless --path game res://tests/hud_layout_test.tscn` — 3027 checks over the HUD's layout at
+`godot --headless --path game res://tests/hud_layout_test.tscn` — 8687 checks over the HUD's layout at
 both supported resolutions and all five UI scales, plus the objective panel's behaviour and the fact
 that the UI scale setting really drives the sheet.
 

@@ -8,29 +8,44 @@ resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("2_pmsfv")
 shader_parameter/tint = Color(1, 0.9137255, 0.65882355, 1)
-shader_parameter/intensity = 1.5
-shader_parameter/head_falloff = 1.6
-shader_parameter/width_softness = 0.85
+shader_parameter/intensity = 2.4
+shader_parameter/head_falloff = 2.4
+shader_parameter/width_softness = 0.8
 shader_parameter/flicker = null
+shader_parameter/head_cap = 0.22
+shader_parameter/hot_head = 1.0
+shader_parameter/fog_halo = 1.2
+shader_parameter/fog_response = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_pbvtm"]
-size = Vector2(0.012, 1)
+size = Vector2(0.013, 1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_wallb"]
-size = Vector2(0.012, 1)
+size = Vector2(0.013, 1)
 
-[node name="tracer_pistol" type="Node3D" unique_id=70379385]
+[sub_resource type="QuadMesh" id="QuadMesh_0vxto"]
+size = Vector2(0.013, 1)
+
+[node name="tracer_pistol" type="Node3D" unique_id=900428705]
 script = ExtResource("1_x448a")
-width = 0.012
-duration = 0.04
+visual_speed = 300.0
+width = 0.013
+tail_seconds = 0.08333333333333333
+intensity = 2.4
 
-[node name="Quad0" type="MeshInstance3D" parent="." unique_id=522238636]
+[node name="Quad0" type="MeshInstance3D" parent="." unique_id=377532860]
 material_override = SubResource("ShaderMaterial_3qtv3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_pbvtm")
 
-[node name="Quad1" type="MeshInstance3D" parent="." unique_id=1399004762]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 0)
+[node name="Quad1" type="MeshInstance3D" parent="." unique_id=1030233804]
+transform = Transform3D(-0.50000006, 0, 0.8660254, 0, 1, 0, -0.8660254, 0, -0.50000006, 0, 0, 0)
 material_override = SubResource("ShaderMaterial_3qtv3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_wallb")
+
+[node name="Quad2" type="MeshInstance3D" parent="." unique_id=410465788]
+transform = Transform3D(-0.4999999, 0, -0.86602545, 0, 1, 0, 0.86602545, 0, -0.4999999, 0, 0, 0)
+material_override = SubResource("ShaderMaterial_3qtv3")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_0vxto")

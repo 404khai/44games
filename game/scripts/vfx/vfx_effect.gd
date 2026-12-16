@@ -4,6 +4,14 @@
 ## The spawner instantiates a few, calls play() when it needs one, and recycles the node when the
 ## `finished` signal fires, so a firefight never allocates mid-shot.
 ##
+## Two things every effect gets from here for free:
+##  - weather. Emitters marked `wet` (sparks, embers) are given a shorter lifetime in the rain, and
+##    the whole effect's clock is cut the same way, so a spark burst in a storm is visibly briefer
+##    than the same burst indoors.
+##  - frame-counted light pulses. `pulse_light()` drives an OmniLight3D down over an exact number of
+##    reference frames (VFXTiming), so "the wall goes dark again after two frames" is a fact you can
+##    check instead of a decay curve you hoped for.
+##
 ## Scenes that run forever (ambient fields, barrel haze, trails) do not extend this: they are
 ## spawned once and freed by their owner.
 class_name VFXEffect
@@ -13,14 +21,24 @@ signal finished
 
 ## How long the scene stays alive after play(), covering the longest particle lifetime.
 @export var duration := 0.6
+## Cut the whole effect's clock in wet weather (spark bursts). Smoke and light do not.
+@export var wet_sensitive := false
 
 var _time_left := 0.0
 var _playing := false
 var _particles: Array[GPUParticles3D] = []
+var _base_lifetime := {}
+var _light_frames_left := 0.0
+var _light_frames := 0.0
+var _light_target: OmniLight3D
+var _light_peak := 0.0
+var _light_decay := 2.0
 
 
 func _ready() -> void:
 	_particles = _collect_particles(self)
+	for p in _particles:
+		_base_lifetime[p] = p.lifetime
 	if not _playing:
 		visible = false
 		for p in _particles:
@@ -30,9 +48,12 @@ func _ready() -> void:
 ## Restarts every particle system in the scene and starts the lifetime clock.
 func play() -> void:
 	visible = true
-	_time_left = duration
+	var life_scale := VFXAtmosphere.spark_life_scale() if wet_sensitive else 1.0
+	_time_left = duration * life_scale
 	_playing = true
 	for p in _particles:
+		var base: float = _base_lifetime.get(p, p.lifetime)
+		p.lifetime = base * (VFXAtmosphere.spark_life_scale() if _is_wet(p) else 1.0)
 		p.restart()
 		p.emitting = true
 	_on_play()
@@ -42,6 +63,9 @@ func play() -> void:
 func halt() -> void:
 	_playing = false
 	visible = false
+	_light_frames_left = 0.0
+	if _light_target:
+		_light_target.visible = false
 	for p in _particles:
 		p.emitting = false
 
@@ -56,6 +80,7 @@ func time_left() -> float:
 
 
 func _process(delta: float) -> void:
+	_step_light(delta)
 	if not _playing:
 		return
 	_time_left -= delta
@@ -76,6 +101,48 @@ func _step(_t: float, _delta: float) -> void:
 
 func _on_play() -> void:
 	pass
+
+
+## Runs a light pulse down over exactly `frames` reference frames (60 fps), then off.
+## `decay` shapes the falloff inside that window: 1 is linear, 2-3 reads as a flash.
+func pulse_light(light: OmniLight3D, energy: float, frames: float, decay := 2.0) -> void:
+	if light == null:
+		return
+	_light_target = light
+	_light_peak = energy * VFXAtmosphere.light_gain()
+	_light_frames = maxf(frames, 0.5)
+	_light_frames_left = _light_frames
+	_light_decay = decay
+	light.visible = true
+	light.light_energy = _light_peak
+
+
+## Reference frames of light pulse still to run (0 when dark). Read by the timing test.
+func light_frames_left() -> float:
+	return _light_frames_left
+
+
+func _step_light(delta: float) -> void:
+	if _light_target == null or _light_frames_left <= 0.0:
+		return
+	_light_frames_left -= delta * VFXTiming.REFERENCE_FPS
+	if _light_frames_left <= 0.0:
+		_light_frames_left = 0.0
+		_light_target.visible = false
+		_light_target.light_energy = 0.0
+		return
+	# Renormalise so the pulse always peaks at _light_peak and lands at 0 on its last frame.
+	var f := clampf(_light_frames_left / _light_frames, 0.0, 1.0)
+	_light_target.light_energy = _light_peak * pow(f, _light_decay)
+
+
+## Sparks are simulated by fx_spark_body, which is the only body the rain quenches: the scene file
+## cannot carry a flag for us (metadata is not serialised), so the body shader is the flag.
+static func _is_wet(p: GPUParticles3D) -> bool:
+	var mat := p.process_material as ShaderMaterial
+	if mat == null or mat.shader == null:
+		return false
+	return mat.shader.resource_path.ends_with("fx_spark_body.gdshader")
 
 
 static func _collect_particles(node: Node) -> Array[GPUParticles3D]:

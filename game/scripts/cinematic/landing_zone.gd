@@ -10,6 +10,8 @@ const HAZARD := Color("#FFD21F")
 const ORANGE := Color("#E5541C")
 
 var radius := 2.4
+## What the marker calls itself on the HUD chevron and in the landing probe.
+var caption := "LZ 07"
 var _ring: MeshInstance3D
 var _halo: MeshInstance3D
 var _beam: MeshInstance3D
@@ -40,6 +42,19 @@ func tick(delta: float, intensity := 1.0) -> void:
 		_head.rotation.y += delta * 0.6
 	if _label:
 		_label.modulate.a = 0.55 + 0.45 * pulse
+
+
+## The marker sheds its altitude aids the moment the boots are down: the 19 m halo and the 260 m
+## light column exist to be read from four hundred metres up, and from two metres away they are the
+## whole frame. What stays is the ring on the plate, the pip and the label — the part that says
+## "you are standing on LZ 07".
+func settle() -> void:
+	if _halo:
+		_halo.visible = false
+	if _beam:
+		_beam.visible = false
+	if _ring_material:
+		_ring_material.emission_energy_multiplier = 1.6
 
 
 func _build() -> void:

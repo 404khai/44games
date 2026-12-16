@@ -1,0 +1,9 @@
+01_corridor_eye  mean 0.0790  peak 0.9067
+02_corridor_thermal  mean 0.0745  peak 0.9067
+03_corridor_night  mean 0.1110  peak 0.9067
+04_room_eye  mean 0.3615  peak 0.9067
+05_room_thermal  mean 0.1131  peak 0.9067
+06_room_night  mean 0.1761  peak 0.9067
+07_pulse_wave  mean 0.3625  peak 0.9067
+08_pulse_through_wall  mean 0.3747  peak 0.9067
+09_corpse_cooling  mean 0.0819  peak 0.9067

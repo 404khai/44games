@@ -24,6 +24,9 @@ const DECOR := [
 	"NO ENTRY // LIVE RANGE", "TO WORKS", "UP // CORE", "L3  -24", "L3 -24", "DN L3", "DN -32",
 	"DN -40", "SECURE DECK", "SERVICE DECK", "U1 // SERVICE", "U2 // SECURE", "L96",
 	"ORDNANCE STORE // 07", "DROP 01 // manta", "FACILITY EDGE // 04", "SERVICE",
+	# The insertion apron's wayfinding: the gate lamp's board, hung by the landing rig so the route
+	# off the slab has a name in the world (docs/style-guide.md §3.7).
+	"GATE // ENTRY",
 ]
 
 var capture := ErrorCapture.new()

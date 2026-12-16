@@ -348,16 +348,29 @@ func _runner_models() -> void:
 		await _frames(2)
 		var trees := model_scene.find_children("*", "AnimationTree", true, false)
 		_check(trees.size() > 0, "%s has an animation tree" % id)
+		# Whose clips it actually plays. An exported library can be written over another runner's
+		# file, and the shared state machine means a scene wired to the wrong library still resolves
+		# every clip name - the runner just animates as his brother. Two threads have now shipped
+		# that, so the library each scene points at has to be its own runner's, by path.
 		if trees.size() > 0:
 			var tree := trees[0] as AnimationTree
 			var clip_player := tree.get_node_or_null(tree.anim_player) as AnimationPlayer
 			_check(clip_player != null, "%s animation tree is wired to a player" % id)
+			# Whose clips it actually plays. An exported library can be written over another
+			# runner's file, and because the state machine is shared a scene wired to the wrong
+			# library still resolves every clip name - the runner just animates as his brother. Two
+			# threads have shipped that, so the library the tree's own player carries has to belong
+			# to this runner, by path.
+			if clip_player:
+				var own := clip_player.get_animation_library(&"").resource_path
+				_check(own.contains("/characters/%s/" % id) or own.contains("/characters/%s/animations/" % id),
+					"%s plays its own animation library (%s)" % [id, own])
 			var clips: Array[StringName] = []
 			_collect_animations(tree.tree_root, clips)
-			# Killshot's own blend tree legitimately names a stance set (pistol/rifle hold, aim and
-			# loco, ~20 nodes) where the retargeted Sentinel machine named 40+; the invariant that
-			# matters is that every named clip resolves in the library, checked next.
-			_check(clips.size() >= 12, "%s state machine names its clips (%d)" % [id, clips.size()])
+			# A runner on the shared state machine names ninety-odd clips; one with his own graph
+			# names the twenty he actually plays. The floor is here to catch a graph that loaded
+			# empty or lost its blend points, not to insist on the shared machine's shape.
+			_check(clips.size() > 15, "%s animation graph names its clips (%d)" % [id, clips.size()])
 			if clip_player:
 				var missing: Array[String] = []
 				for clip in clips:
@@ -763,6 +776,20 @@ func _hud_signals() -> void:
 	_check(absf(hud.vitals_health() - 0.42) < 0.01, "vitals follow the signal (%.2f)" % hud.vitals_health())
 	_check(hud.ammo_text() == "07", "ammo follows the signal (%s)" % hud.ammo_text())
 	_check(hud.objective_count() == 1, "objective logged from the signal")
+	# The interact prompt is drawn by this HUD and by nothing else (the mission layer used to keep a
+	# hidden second copy, which is how it went missing).
+	hud.set_prompt("SEAL")
+	await _frames(1)
+	_check(hud.cluster_node("interact").visible, "the mission prompt draws in the interact panel")
+	hud.set_prompt("")
+	_check(not hud.cluster_node("interact").visible, "an empty prompt clears the interact panel")
+	hud.set_map_open(true)
+	_check(hud.map_open(), "the map opens on the HUD")
+	hud.toggle_objectives()
+	_check(hud.objectives_expanded(), "the objective log opens on its key")
+	hud.set_map_open(false)
+	hud.toggle_objectives()
+	_check(not hud.map_open() and not hud.objectives_expanded(), "the sheet and the log close again")
 	source.objective_state_changed.emit("01", &"complete")
 	await _frames(1)
 	_check(hud.objective_count() == 1, "objective state updates in place")

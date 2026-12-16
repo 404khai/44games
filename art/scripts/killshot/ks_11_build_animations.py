@@ -20,12 +20,18 @@ exec(compile(open(os.path.join(G, "art/scripts/killshot/ks_check.py")).read(), "
 ex("art/scripts/killshot/ks_poses.py")
 ex("art/scripts/killshot/ks_04_weapons.py")
 
-for part in ("ks_anim_build.py", "ks_anim_build2.py", "ks_anim_build3.py"):
+# Every KS_ action this file does not rebuild has to go before the builders run: an Action kept in the
+# .blend from an older pass exports with the set, so a clip whose code was deleted would still ship -
+# and would ship on whatever pipeline built it last.
+for _a in [a.name for a in bpy.data.actions if a.name.startswith("KS_")]:
+    bpy.data.actions.remove(bpy.data.actions[_a])
+
+for part in ("ks_anim_build.py", "ks_anim_crouch.py", "ks_anim_build2.py", "ks_anim_build3.py"):
     ex("art/scripts/killshot/" + part)
 
 names = sorted(a.name for a in bpy.data.actions if a.name.startswith("KS_"))
 print("actions:", len(names))
-expected = 82
+expected = 95
 if len(names) != expected:
     print("EXPECTED", expected, "ACTIONS, GOT", len(names))
     sys.exit(1)

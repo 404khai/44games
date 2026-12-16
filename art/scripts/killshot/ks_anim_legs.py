@@ -80,15 +80,25 @@ def leg_ik(rig, side, ankle, foot_pitch, toe_deg=0.0, knee_out=0.22):
     ref_s = ref_t
     ref_f = (rig.matrix_world.to_3x3() @ rest_f.col[2]).normalized()
 
+    # Each assignment reads its parent's matrix, and a pose matrix is only re-evaluated when the
+    # depsgraph runs: writing thigh, shin and foot back to back solves the shin off the *old* thigh
+    # and the foot off the old shin, which lands the boot half a metre from its target. Update
+    # between the three or the solve is fiction.
     thigh.matrix = frame(knee - hip, hip, ref_t)
+    bpy.context.view_layer.update()
     shin.matrix = frame(target - knee, knee, ref_s)
+    bpy.context.view_layer.update()
     # the foot points along the sole: its rest Y is the ankle->toe line, pitched by foot_pitch
-    p = math.radians(-foot_pitch)
+    # (positive = toe down). The ankle-height arithmetic above trusts this sign, so getting it
+    # backwards plants the boot through the floor by whatever the roll angle is worth - 29 mm at a
+    # heel strike, 40 mm at a toe-off.
+    p = math.radians(foot_pitch)
     rest_fwd = (rest_f.col[1]).normalized()
     up = (rest_f.col[2]).normalized()
     fwd = (rest_fwd * math.cos(p)) - (up * math.sin(p))
     fwd = (rig.matrix_world.to_3x3() @ fwd).normalized()
     foot.matrix = frame(fwd, target, ref_f)
+    bpy.context.view_layer.update()
     if toes is not None:
         toes.rotation_mode = 'QUATERNION'
         toes.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(toe_deg))
@@ -105,3 +115,23 @@ def sole_height(rig, side):
         p = m @ Vector((0.0, -y, z))
         pts.append(p.z)
     return min(pts)
+
+
+# The sole the standard places feet for is four points on the floor - 7.5 cm behind the ankle, 2 cm
+# behind, 13 cm ahead and 19 cm ahead - measured off the boot in its own rest pose. `sole_floor()`
+# reports the same four points on the live pose, which is what a probe (and the validator, out of the
+# exported .glb) needs to prove a planted boot is actually on the floor.
+SOLE_FORE = (-0.075, -0.02, 0.13, 0.19)
+
+
+def sole_floor(rig, side):
+    """Lowest of the boot's four sole points, in world height above the floor, for the current pose."""
+    foot = rig.pose.bones[_bone(side, "Foot")]
+    rest = foot.bone.matrix_local
+    ankle = rest.translation
+    toes = rig.data.bones.get(_bone(side, "Toes"))
+    tip = toes.head_local if toes is not None else (ankle + Vector((0.0, -0.10, 0.0)))
+    u = Vector((tip.x - ankle.x, tip.y - ankle.y, 0.0))
+    u = u.normalized() if u.length > 1e-6 else Vector((0.0, -1.0, 0.0))
+    posed = rig.matrix_world @ foot.matrix @ rest.inverted()
+    return min((posed @ Vector((ankle.x + u.x * f, ankle.y + u.y * f, 0.0))).z for f in SOLE_FORE)

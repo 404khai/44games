@@ -8,28 +8,44 @@ resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("2_fnhl4")
 shader_parameter/tint = Color(1, 0.8235294, 0.12156863, 1)
-shader_parameter/intensity = 3.0
-shader_parameter/head_falloff = 1.6
-shader_parameter/width_softness = 0.85
+shader_parameter/intensity = 5.0
+shader_parameter/head_falloff = 2.4
+shader_parameter/width_softness = 0.8
 shader_parameter/flicker = null
+shader_parameter/head_cap = 0.22
+shader_parameter/hot_head = 1.0
+shader_parameter/fog_halo = 1.2
+shader_parameter/fog_response = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_vtri4"]
-size = Vector2(0.02, 1)
+size = Vector2(0.024, 1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_kjnu8"]
-size = Vector2(0.02, 1)
+size = Vector2(0.024, 1)
 
-[node name="tracer_rifle" type="Node3D" unique_id=2010759900]
+[sub_resource type="QuadMesh" id="QuadMesh_h3hib"]
+size = Vector2(0.024, 1)
+
+[node name="tracer_rifle" type="Node3D" unique_id=1232374803]
 script = ExtResource("1_fsyqy")
-duration = 0.055
+visual_speed = 460.0
+width = 0.024
+tail_seconds = 0.08333333333333333
+intensity = 5.0
 
-[node name="Quad0" type="MeshInstance3D" parent="." unique_id=2008472352]
+[node name="Quad0" type="MeshInstance3D" parent="." unique_id=403752967]
 material_override = SubResource("ShaderMaterial_p26uo")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_vtri4")
 
-[node name="Quad1" type="MeshInstance3D" parent="." unique_id=628757418]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 0)
+[node name="Quad1" type="MeshInstance3D" parent="." unique_id=995663487]
+transform = Transform3D(-0.50000006, 0, 0.8660254, 0, 1, 0, -0.8660254, 0, -0.50000006, 0, 0, 0)
 material_override = SubResource("ShaderMaterial_p26uo")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_kjnu8")
+
+[node name="Quad2" type="MeshInstance3D" parent="." unique_id=1329939749]
+transform = Transform3D(-0.4999999, 0, -0.86602545, 0, 1, 0, 0.86602545, 0, -0.4999999, 0, 0, 0)
+material_override = SubResource("ShaderMaterial_p26uo")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_h3hib")

@@ -259,6 +259,11 @@ func _spawn_player() -> void:
 	player.global_position = _spawn_position()
 	player.model_root.rotation.y = _spawn_yaw()
 	player.camera_rig.snap_to(_spawn_yaw(), deg_to_rad(-9.0))
+	# The runner's lamp is on for the whole mission: it is what lights the ground between the
+	# apron's pools (style guide §3.7), and it is off in the stages that build their own key.
+	var lamp := player.get_node_or_null(^"ModelRoot/SuitLamp") as SuitLamp
+	if lamp:
+		lamp.set_on(true)
 	player.reset_physics_interpolation()
 
 
@@ -812,6 +817,9 @@ func _wire_mission() -> void:
 	director.belt_changed.connect(_on_belt_changed)
 	director.health_changed.connect(_on_health_changed)
 	director.checkpoint_saved.connect(_on_checkpoint)
+	# The interact prompt ("hold to seal", "take the chip") comes from the mission graph; the runner
+	# HUD owns the prompt panel, so the level forwards it rather than a second HUD drawing its own.
+	director.prompt_changed.connect(_on_prompt)
 	if _pause and _pause.has_signal(&"resumed"):
 		_pause.resumed.connect(_on_resumed)
 	_bind_combat_health()
@@ -850,6 +858,21 @@ func _late_wiring() -> void:
 	# Emitters are built with the level, so the particle budget has to be re-applied once they exist.
 	DropSettings.apply_particle_budget()
 	_bind_combat_health()
+	_build_vision()
+
+
+## The visor is suit technology, so every runner gets it: the thermal rig, the light tube and the
+## scan pulse come with `VisionRig` and report to the HUD. Machinery the heat pass should show warm
+## is tagged here rather than inside the rig, so a level-thread adds a group and nothing else.
+func _build_vision() -> void:
+	if player == null or player.has_node(^"VisionRig"):
+		return
+	var rig := VisionRig.new()
+	rig.name = "VisionRig"
+	player.add_child(rig)
+	for node in [_lift, _door, _vault, _bomb]:
+		if node is Node3D and not node.is_in_group(&"thermal_machinery"):
+			node.add_to_group(&"thermal_machinery")
 
 
 func _bind_combat_health() -> void:
@@ -895,6 +918,11 @@ func _on_message(text: String, tone: StringName) -> void:
 		_hud.push_callout(text, tone)
 	if tone == &"alarm" and _hud:
 		_hud.set_state(&"unleashed")
+
+
+func _on_prompt(text: String) -> void:
+	if _hud:
+		_hud.set_prompt(text)
 
 
 func _on_objective_changed(_id: StringName, state: int) -> void:
@@ -1144,7 +1172,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"pause") and _pause and _pause.has_method(&"open"):
 		_pause.call(&"open")
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"tablet") and _hud and not _is_netrunner():
+	elif _hud and not _is_netrunner() and InputMap.has_action(&"tablet") \
+			and event.is_action_pressed(&"tablet"):
 		# On a pad, the sheet is the tablet: BACK brings it up for the two runners who have no
 		# cyberdeck. Neuromancer's BACK belongs to his rig, so he keeps the keyboard key.
 		_hud.toggle_map()

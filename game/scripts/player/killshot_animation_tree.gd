@@ -37,6 +37,7 @@ func _set(property: StringName, value: Variant) -> bool:
 		_speed = float(value)
 		_set_param("parameters/blend/loco_rifle/blend_position", _speed)
 		_set_param("parameters/blend/loco_pistol/blend_position", _speed)
+		_set_param("parameters/blend/crouch_loco/blend_position", _speed)
 		return true
 	return false
 
@@ -45,6 +46,11 @@ func _apply_all() -> void:
 	_set_blend("crouch", 1.0 if _conditions["crouching"] else 0.0)
 	_set_blend("air", 1.0 if _conditions["airborne"] else 0.0)
 	_set_blend("vault", 1.0 if _conditions["vaulting"] else 0.0)
+	## The aim space runs from the hip carry (0) through the high ready to the aim clip (1): aiming
+	## takes the far end, otherwise the layer never leaves its first pose and the sights never line up.
+	var aim := 1.0 if _conditions["aiming"] else 0.0
+	_set_param("parameters/blend/aim_rifle/blend_position", aim)
+	_set_param("parameters/blend/aim_pistol/blend_position", aim)
 
 func _set_param(path: String, value: Variant) -> void:
 	if get(path) != null:

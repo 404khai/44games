@@ -18,6 +18,7 @@ animators actually use, measured against research saved in
 | Part | What the standard does | Where the number comes from |
 |---|---|---|
 | **Contact and roll** | The foot is driven from its ground contact corner, not from its ankle. Heel at a walk and a jog, ball at a run and a sprint, ball-first for the Neuromancer. The corner is pinned to one point on the ground for its phase and the ankle rolls over it. | The four walk poses (contact, down, passing, up) and the foot-roll table in the breakdown; ankle 0-5° plantarflexed at contact, 10° dorsiflexed at heel-off, 15-20° plantarflexed at toe-off |
+| **Sole depth** | The roll, the pinning and the ankle heights are solved for the boot the character actually stands on: `GaitSpec(sole_depth=...)` takes the rig's own stack under the ankle. Everything but Killshot's 0.192 m boot uses the shared 0.23 m, so their numbers are unchanged. | Measured off each rest skeleton; with the shared constant a short boot is planted correctly only flat and skates by `(0.23 - depth) * sin(pitch)` through every roll |
 | **Stride and cadence** | The step is the longest the leg can actually plant at the contact instant, given the pelvis height, the socket offset and the boot's own lateral gap; the frame count is then derived from the published speed. Nothing is picked by eye. | [movement-tuning.md](movement-tuning.md) for the speeds; the reach is measured off each rig's rest skeleton |
 | **Duty factor** | Stance share of the cycle: 0.60 walk, 0.45 jog, 0.35 run, 0.26 sprint, 0.66 crouch. Measured off the exported Sentinel clips (what the validator reports, including the roll at either end of the stance) that is 466 / 300 / 266 / 200 / 366 ms of ground contact. | Research table; elite sprint ground contact is 80-110 ms and ours measures 200 ms because the sprint is authored at 7.4 m/s with a 16-frame cycle - a 20% longer stance than the band, left as a known gap rather than shortening the cadence past what the leg can plant |
 | **Pelvis path** | Lowest at double support and highest over the stance leg in a walk, **inverted** in a run (lowest at mid-stance, highest in the float). Lateral shift over the stance foot, 5-11° list, 7-11° rotation with the forward leg. | The walk/run bob phase flip and the pelvic determinants |
@@ -71,9 +72,11 @@ scales the shared profile, so two characters on the same walk still read differe
 
 ## Crouch
 
-A crouch is a pose, not a scaled idle. `crouch_stance()` puts the pelvis 0.25 m down and 55 mm back,
-folds the spine 19°, splays the knees so the thighs clear the chest plate, staggers the feet (one
-forward, one back, both weight-bearing) and pitches the head back up to keep the sight line. Over that
+A crouch is a pose, not a scaled idle. `crouch_stance()` puts the pelvis `CROUCH_DROP` (0.50 m, times
+the character's own `drop` personality) down and 55 mm back, folds the spine 62 % of its lean plus the
+chest 30 % over it, splays the knees so the thighs clear the chest plate, staggers the feet (one
+forward, one back, both weight-bearing) and pitches the neck and head back up so the sight line lands
+about 5° below the horizon - Sentinel's and the Neuromancer's crouches both measure there. Over that
 base every character gets, from its own catalogue:
 
 - crouch idle with breathing, weight shift and a head scan;

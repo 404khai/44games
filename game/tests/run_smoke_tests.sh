@@ -50,10 +50,16 @@ step levels gate res://levels/tests/level_smoke.tscn
 step facility gate res://levels/tests/facility_smoke.tscn
 step structures gate res://levels/tests/structures_smoke.tscn
 step lighting gate res://tests/lighting_smoke.tscn
+# The frame's shadow multiplier: how many shadow-casting lights a view is allowed to pay for, over
+# every scene the player renders (the campaign, the opening and the bay showcases).
+step shadow gate res://tests/shadow_budget_test.tscn
 step mission gate res://tests/mission_test.tscn
 # The gunner's ammunition economy: magazine pickups feed the right reserve and the HUD, the pouch cap
 # holds, gunshot kills drop magazines (melee kills do not), and the dry butt-stroke still hurts.
 step ammo gate res://tests/ammo_economy_test.tscn
+# The visor: the heat pass's layers and occlusion, the intensifier's gain model, the pulse's
+# detection through walls and its cooldown/cell gates, and the HUD receiving all three signals.
+step vision gate res://tests/vision_test.tscn
 step flow gate res://tests/flow_test.tscn
 # The release sweep: settings persistence and application, interact spam, the med-kit economy, a dry
 # gun, the charge under fire, death with the charge, the kill floor, pause at any moment, the opening
@@ -62,6 +68,11 @@ step shipping gate res://tests/shipping_test.tscn
 step audio gate res://tests/audio_test.tscn
 step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+# The VFX library: every shader and scene loads and plays clean, the per-effect particle budget holds,
+# and the frame staging is exactly what docs/vfx-references/frame-studies.md promises (a two-frame
+# muzzle flash stays two frames, the blast's shockwave outlives its fireball, wet sparks die sooner).
+step vfx gate res://tests/vfx_smoke.tscn
+step vfx_timing gate res://tests/vfx_timing_test.tscn
 # The interface's own geometry: every HUD cluster at both supported resolutions and all five UI
 # scales, and the facility map against the level it draws (rooms, marker, gates, checkpointed fog).
 step hud_layout gate res://tests/hud_layout_test.tscn
@@ -94,8 +105,10 @@ grep -E "^  FAIL|^checks:|^LEVEL SMOKE" "$LOG_DIR/levels.log"
 grep -E "^  FAIL|^checks:|^FACILITY SMOKE|^works |^Compound|^SubLevels" "$LOG_DIR/facility.log"
 grep -E "^  FAIL|^checks:|^STRUCTURES SMOKE" "$LOG_DIR/structures.log"
 grep -E "^  FAIL|^LIGHTING SMOKE" "$LOG_DIR/lighting.log"
+grep -E "^  FAIL|^checks:|^SHADOW BUDGET" "$LOG_DIR/shadow.log"
 grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 grep -E "^  FAIL|^AMMO ECONOMY" "$LOG_DIR/ammo.log"
+grep -E "^  FAIL|^checks:|^VISION" "$LOG_DIR/vision.log"
 grep -E "^  FAIL|^checks:|^FLOW TESTS" "$LOG_DIR/flow.log"
 grep -E "^  FAIL|^checks:|^SHIPPING TESTS" "$LOG_DIR/shipping.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"
@@ -104,5 +117,13 @@ grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
 grep -E "^  FAIL|^checks:|^TENDRIL SMOKE" "$LOG_DIR/tendril.log"
 grep -E "^  FAIL|^checks:|^HUD LAYOUT" "$LOG_DIR/hud_layout.log"
 grep -E "^  FAIL|^checks:|^FACILITY MAP" "$LOG_DIR/facility_map.log"
+
+# The landing frame itself: mean luminance over the touchdown and the seconds after it, measured off
+# the real renderer. Reported, not gated, when this machine has no display to render into.
+echo "== landing readability"
+tests/run_landing_smoke.sh >"$LOG_DIR/landing_readability.log" 2>&1
+lr=$?
+grep -E "^  FAIL|^landing readability|^LANDING READABILITY|SKIP" "$LOG_DIR/landing_readability.log"
+[ $lr -ne 0 ] && [ $lr -ne 2 ] && status=1
 [ $status -eq 0 ] && echo "ALL GREEN" || echo "FAILED (logs in $LOG_DIR)"
 exit $status

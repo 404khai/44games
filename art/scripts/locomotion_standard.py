@@ -51,6 +51,19 @@ SOLE_HEEL = (0.075, -0.23)
 SOLE_BALL = (-0.19, -0.23)
 ANKLE_REST = 0.23
 
+def sole_for(depth):
+    """The same boot at `depth` metres under the ankle.
+
+    The corners are the shared construction, so the fore-aft positions and the band widths hold; only
+    the stack under the ankle changes. A rig whose boot is not 0.23 m deep passes its own number to
+    `GaitSpec(sole_depth=...)` and the roll, the pinning and the ankle heights all follow: with the
+    shared constant a short boot is planted correctly only flat, and every roll frame skates by
+    `(0.23 - depth) * sin(pitch)`."""
+    # every corner sits on the same sole plane: the shared set's one shallow corner (0.06, -0.20) is a
+    # modelling nicety that the validator does not carry, and on a short boot it makes the solve land
+    # 5 mm under the floor at small contact pitches
+    return tuple((y, -depth) for (y, _z) in SOLE)
+
 DIRECTIONS = {"F": 0.0, "B": 180.0, "L": 90.0, "R": -90.0,
               "FL": 45.0, "FR": -45.0, "BL": 135.0, "BR": -135.0}
 
@@ -113,10 +126,10 @@ def ankle_above(corner, pitch):
     dy, dz = rotate_corner(corner[0], corner[1], pitch)
     return (-dy, -dz)
 
-def ankle_height(pitch):
+def ankle_height(pitch, sole=SOLE):
     """Ankle height that keeps the lowest sole corner on z = 0 (the rigs' own helper)."""
     best = 0.0
-    for y, z in SOLE:
+    for y, z in sole:
         _, dz = rotate_corner(y, z, pitch)
         best = max(best, -dz)
     return best
@@ -201,8 +214,15 @@ class GaitSpec:
 
     def __init__(self, base="Walk", direction="F", speed=None, frames=None, duty=None,
                  side_x=0.132, personality=None, scale=None, crouch=False, stride=None,
-                 crouch_drop=None, leg=0.73, hip=0.96, ankle=0.23, hip_x=0.132, name=""):
+                 crouch_drop=None, leg=0.73, hip=0.96, ankle=0.23, hip_x=0.132, name="",
+                 sole_depth=None):
         self.name = name
+        # the boot this character stands on: his own stack under the ankle, not the shared one
+        self.sole = sole_for(sole_depth) if sole_depth is not None else SOLE
+        self.heel = self.sole[0]
+        self.ball = self.sole[2]
+        self.heel_to_ball = self.heel[0] - self.ball[0]
+        self.depth = -self.ball[1]
         self.base = base
         self.p = dict(GAITS[base])
         if scale:
@@ -294,10 +314,10 @@ class GaitSpec:
     def roll_span(self):
         """How much longer the stance travel is than the ankle's own travel, because the foot rolls
         from heel to ball."""
-        strike = SOLE_HEEL if self.p["contact_pitch"] <= -5.0 else SOLE_BALL
-        o0 = (0.265 if strike is SOLE_HEEL else 0.0) + ankle_above(strike,
-                                                                  self.p["contact_pitch"])[0]
-        o1 = ankle_above(SOLE_BALL, self.p["toe_pitch"])[0]
+        strike = self.heel if self.p["contact_pitch"] <= -5.0 else self.ball
+        o0 = (self.heel_to_ball if strike is self.heel else 0.0) + ankle_above(
+            strike, self.p["contact_pitch"])[0]
+        o1 = ankle_above(self.ball, self.p["toe_pitch"])[0]
         return o0 - o1
 
     def stride_budget(self):
@@ -308,7 +328,7 @@ class GaitSpec:
     def reach_forward(self):
         """The furthest forward of its socket the ankle can go at the contact instant, metres."""
         reach = self.leg * 0.985
-        ankle = self.ankle_rest + (ankle_height(self.p["contact_pitch"]) - ANKLE_REST)
+        ankle = self.ankle_rest + (ankle_height(self.p["contact_pitch"], self.sole) - self.depth)
         hip_h = self.hip + self.hips_z_at_contact()
         vertical = max(0.05, hip_h - ankle)
         lateral = abs(self.side_x * (1.15 if self.crouch else 1.0) - self.hip_x) + 0.01
@@ -327,7 +347,7 @@ class GaitSpec:
         body can actually plant, and the frame count follows from the published speed.
         """
         reach = self.leg * 0.985                     # the IK clamps a shade inside the leg
-        ankle = self.ankle_rest + (ankle_height(self.p["contact_pitch"]) - ANKLE_REST)
+        ankle = self.ankle_rest + (ankle_height(self.p["contact_pitch"], self.sole) - self.depth)
         hip_h = self.hip + self.hips_z_at_contact()
         vertical = max(0.05, hip_h - ankle)
         # the foot tracks under its own hip joint, so the only lateral cost is the small gap
@@ -438,10 +458,11 @@ class Track:
         stance. The foot rolls, so between the heel at contact and the ball at toe-off the ankle
         shifts ~27 cm relative to the contact point; that shift is what makes the stance travel
         longer than the ankle's own travel and it has to be accounted for or the boot floats."""
-        strike = SOLE_HEEL if self.g.p["contact_pitch"] <= -5.0 else SOLE_BALL
-        o0 = (0.265 if strike is SOLE_HEEL else 0.0) + ankle_above(strike,
-                                                                  self.g.p["contact_pitch"])[0]
-        o1 = ankle_above(SOLE_BALL, self.g.p["toe_pitch"])[0]
+        g = self.g
+        strike = g.heel if g.p["contact_pitch"] <= -5.0 else g.ball
+        o0 = (g.heel_to_ball if strike is g.heel else 0.0) + ankle_above(
+            strike, g.p["contact_pitch"])[0]
+        o1 = ankle_above(g.ball, g.p["toe_pitch"])[0]
         return strike, o0, o1
 
     def pelvis_offset(self, t):
@@ -473,7 +494,7 @@ class Track:
         yaw = g.yaw * (1.0 if side == "L" else -1.0)
         fwd = (math.sin(yaw * DEG), -math.cos(yaw * DEG))
         ps = fwd[0] * g.d_dx + fwd[1] * g.d_dy      # the boot's own axis against the travel
-        flat = ankle_above(SOLE_BALL, 0.0)[0]
+        flat = ankle_above(g.ball, 0.0)[0]
         # The pivot ramp travels exactly the stance travel `stride` (that is what makes the contact
         # point move at the speed the body does); the shift centres the ankle inside the leg's
         # reach at both ends of the stance.
@@ -486,12 +507,12 @@ class Track:
             corner = strike
         elif u < 0.62:
             pitch = 0.0
-            corner = SOLE_BALL
+            corner = g.ball
         else:
             pitch = lerp(0.0, g.p["toe_pitch"], smooth((u - 0.62) / 0.38) ** 1.25)
-            corner = SOLE_BALL
+            corner = g.ball
         dy, dz = ankle_above(corner, pitch)
-        back = (0.265 if corner is SOLE_HEEL else 0.0)
+        back = (g.heel_to_ball if corner is g.heel else 0.0)
         ax = g.d_dx * r + fwd[0] * (flat - back - dy)
         ay = g.d_dy * r + fwd[1] * (flat - back - dy)
         return ax, ay, dz, pitch, corner, u
@@ -524,7 +545,8 @@ class Track:
             pitch = lerp(g.p["swing_pitch"], g.p["clear_pitch"], smooth((u - 0.22) / 0.40))
         else:
             pitch = lerp(g.p["clear_pitch"], g.p["contact_pitch"], smooth((u - 0.62) / 0.38))
-        return Foot(base_x + ax, ay, ankle_height(pitch) + lift, pitch, yaw, 0.0, False, 1.0 + u,
+        return Foot(base_x + ax, ay, ankle_height(pitch, g.sole) + lift, pitch, yaw, 0.0, False,
+                    1.0 + u,
                     g.d_dx * ax + g.d_dy * ay)
 
     # -- everything else ------------------------------------------------------

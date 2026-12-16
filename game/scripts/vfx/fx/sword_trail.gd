@@ -13,8 +13,9 @@ var blade: Node3D
 @export var base_offset := 0.18
 ## Length of blade the ribbon covers.
 @export var blade_length := 0.95
-## Longest time a sample stays in the ribbon.
-@export var max_age := 0.13
+## Longest time a sample stays in the ribbon: eight reference frames (VFXTiming), i.e. one crisp
+## arc. Anything longer and the swing reads as a smear instead of a cut.
+@export var max_age := 0.1333
 @export var min_speed := 1.8
 @export var max_speed := 16.0
 @export var max_width := 1.0
@@ -31,6 +32,7 @@ var _has_last := false
 ## Accumulated physics time. Ages are measured against this, not wall time, so a throttled or
 ## fixed-step frame rate never prunes the whole ribbon.
 var _clock := 0.0
+var _mat: ShaderMaterial
 
 
 func _ready() -> void:
@@ -38,10 +40,10 @@ func _ready() -> void:
 	_instance.top_level = true
 	_instance.mesh = _mesh
 	_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://assets/vfx/shaders/fx_sword_trail.gdshader")
-	mat.set_shader_parameter("intensity", intensity)
-	_instance.material_override = mat
+	_mat = ShaderMaterial.new()
+	_mat.shader = preload("res://assets/vfx/shaders/fx_sword_trail.gdshader")
+	_mat.set_shader_parameter("intensity", intensity)
+	_instance.material_override = _mat
 	add_child(_instance)
 	set_physics_process(true)
 
@@ -74,7 +76,11 @@ func _rebuild(now: float) -> void:
 	var strength := swing_strength()
 	if strength <= 0.001 or _samples.size() < 3:
 		return
-	var life := lerpf(0.06, max_age, strength)
+	var life := lerpf(VFXTiming.frames(VFXTiming.SWORD_TRAIL_MIN_FRAMES), max_age, strength)
+	if _mat:
+		# The shader deepens the cutting edge with speed, so a slow swing is a dim wake and a fast
+		# one is a white line.
+		_mat.set_shader_parameter("speed", strength)
 	var verts := PackedVector3Array()
 	var colors := PackedColorArray()
 	var uvs := PackedVector2Array()

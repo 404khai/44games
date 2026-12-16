@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/third_person_character.gd" id="1_ctrl"]
 [ext_resource type="Script" path="res://scripts/player/shoulder_camera.gd" id="2_cam"]
 [ext_resource type="Resource" path="res://characters/killshot.tres" id="3_def"]
 [ext_resource type="Script" path="res://scripts/combat/player_combat.gd" id="4_combat"]
+[ext_resource type="Script" path="res://scripts/player/suit_lamp.gd" id="5_lamp"]
 
 [node name="Player" type="CharacterBody3D" groups=["player"]]
 collision_layer = 2
@@ -14,6 +15,9 @@ definition = ExtResource("3_def")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 
 [node name="ModelRoot" type="Node3D" parent="."]
+
+[node name="SuitLamp" type="Node3D" parent="ModelRoot"]
+script = ExtResource("5_lamp")
 
 [node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("2_cam")

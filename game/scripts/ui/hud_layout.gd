@@ -20,6 +20,7 @@ const TOP := 24.0
 var canvas: Vector2
 var margin := 40.0
 var tight := false
+var cyber := false
 
 var zone: Rect2
 var state: Rect2
@@ -30,9 +31,20 @@ var vitals: Rect2
 var belt: Rect2
 var ammo: Rect2
 var interact: Rect2
+## The visor block and the scan panel (CAPY-47). They are two plates painted by one control, so they
+## are reserved as two rects here and checked for overlap like every other cluster.
+var visor: Rect2
+var scan: Rect2
 var extraction: Rect2
 var subtitles: Rect2
 var product: Rect2
+# Neuromancer's overlay bands. They are in the same table as everything else because they are painted
+# in the same space: the carry banner used to land on the bandwidth bar precisely because the overlay
+# placed itself outside this table.
+var cyber_band: Rect2
+var cyber_scan: Rect2
+var cyber_quick: Rect2
+var cyber_prompt: Rect2
 
 
 ## The scale the sheet is actually drawn at: what the player asked for, capped so the virtual canvas
@@ -56,7 +68,7 @@ func _place(view: Vector2, opts: Dictionary) -> void:
 	canvas = view if view.x > 16.0 else CANVAS
 	tight = canvas.x < 1680.0
 	margin = 28.0 if tight else 40.0
-	var cyber: bool = opts.get("cyber", false)
+	cyber = bool(opts.get("cyber", false))
 	var zone_width: float = opts.get("zone_width", 452.0)
 	var state_w := 300.0 if tight else 324.0
 	var state_h := 112.0 if tight else 118.0
@@ -85,13 +97,20 @@ func _place(view: Vector2, opts: Dictionary) -> void:
 	var top_right := canvas.x - margin - objective_width - 12.0
 	var carry_w := minf(440.0, maxf(top_right - top_left, 120.0))
 	var carry_x := clampf(compass_centre - carry_w * 0.5, top_left, top_right - carry_w)
-	carry = Rect2(carry_x, compass.end.y + 12.0, carry_w, 28.0)
+	var carry_y := compass.end.y + 12.0
+	# The bandwidth bar and the visibility meter own the strip under the compass on Neuromancer, so the
+	# carry banner starts below them.
+	cyber_band = Rect2(centre - 260.0, compass.end.y + 6.0, 440.0, 56.0)
+	if cyber:
+		carry_y = cyber_band.end.y + 10.0
+	carry = Rect2(carry_x, carry_y, carry_w, 28.0)
 
 	var objective_height := HudObjectives.height_for(int(opts.get("objectives", 0)),
 			bool(opts.get("expanded", false)))
 	objectives = Rect2(canvas.x - margin - objective_width, state.end.y + 12.0, objective_width,
 			objective_height)
-
+	# The scan readout sits below the tallest the log can ever be, so opening the log cannot cover it.
+	var log_ceiling := HudObjectives.max_height()
 	# The bottom band: two side blocks, then a corridor between them that the centre column lives in.
 	var vitals_w := 380.0 if tight else 420.0
 	var ammo_h := 146.0 if tight else 154.0
@@ -114,9 +133,30 @@ func _place(view: Vector2, opts: Dictionary) -> void:
 	subtitles = Rect2(centre - minf(380.0, half_corridor), band_top - subtitle_h,
 			minf(760.0, half_corridor * 2.0), subtitle_h)
 
+	# The visor block sits directly above the belt on the left: the suit's readouts belong with the
+	# runner's own, and nothing else claims that column. The scan panel hangs in the right column
+	# between the objective log's tallest state and the weapon, so opening the log cannot cover it and
+	# it never grows down onto the ammo block; on a tight canvas it gives up rows instead.
+	visor = Rect2(margin, belt.position.y - (118.0 if tight else 126.0), 320.0 if tight else 340.0,
+			118.0 if tight else 126.0)
+	var pulse_w := 330.0 if tight else 356.0
+	var pulse_top := objectives.position.y + log_ceiling + 12.0
+	var pulse_h := minf(300.0, ammo.position.y - 12.0 - pulse_top)
+	scan = Rect2(canvas.x - margin - pulse_w, pulse_top, pulse_w, pulse_h)
+
 	# The interact prompt lives between the carry banner and the subtitles, never on either.
 	var interact_y := minf(canvas.y * 0.52, subtitles.position.y - 72.0)
 	interact = Rect2(centre - 220.0, maxf(interact_y, carry.end.y + 24.0), 440.0, 64.0)
+
+	# Neuromancer's three bands, placed last because two of them depend on where the sheet's column
+	# and the centre stack ended up.
+	var scan_w := 360.0 if tight else 396.0
+	var scan_y := objectives.position.y + log_ceiling + 12.0
+	var scan_h := clampf(ammo.position.y - scan_y - 60.0, 80.0, 200.0)
+	cyber_scan = Rect2(canvas.x - margin - scan_w, scan_y, scan_w, scan_h)
+	var quick_h := clampf(subtitles.position.y - 8.0 - cyber_scan.position.y, 60.0, 260.0)
+	cyber_quick = Rect2(margin, cyber_scan.position.y, 340.0 if tight else 372.0, quick_h)
+	cyber_prompt = Rect2(canvas.x - margin - 380.0, cyber_scan.end.y + 8.0, 380.0, 24.0)
 
 
 ## The map's panel on a given canvas. The suit's aperture is wider; the tablet is a slab in the
@@ -133,7 +173,7 @@ static func map_panel(canvas: Vector2, mode: StringName) -> Rect2:
 ## Every cluster the HUD paints, as named rects, in painting order. The layout suite walks this and
 ## the HUD itself uses the same names, so a rename cannot silently drop a cluster from the check.
 func rects() -> Array[Dictionary]:
-	return [
+	var out: Array[Dictionary] = [
 		{"id": "zone", "rect": zone},
 		{"id": "state", "rect": state},
 		{"id": "objectives", "rect": objectives},
@@ -147,3 +187,18 @@ func rects() -> Array[Dictionary]:
 		{"id": "subtitles", "rect": subtitles},
 		{"id": "product", "rect": product},
 	]
+	# The suit's two plates yield to the cyberdeck overlay: its scan list owns the right column and
+	# its quick band owns the left, and a runner with the deck in his face is not reading his visor.
+	if cyber:
+		out.append_array([
+			{"id": "cyber_band", "rect": cyber_band},
+			{"id": "cyber_scan", "rect": cyber_scan},
+			{"id": "cyber_quick", "rect": cyber_quick},
+			{"id": "cyber_prompt", "rect": cyber_prompt},
+		])
+	else:
+		out.append_array([
+			{"id": "visor", "rect": visor},
+			{"id": "scan", "rect": scan},
+		])
+	return out

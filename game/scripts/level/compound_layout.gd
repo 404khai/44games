@@ -328,8 +328,11 @@ func _yard_services() -> void:
 func _insertion_apron() -> void:
 	var plate := Rect2i(4, -8, 5, 3)
 	asm.floor_rect(plate, 0.0)
+	# One hazard lane along the drop line, not the whole plate: the guide spends about 5% of a frame
+	# on signal colour, and a 20 x 12 m slab poured end to end in hazard yellow is a yellow frame
+	# with no dark to be a pool against.
 	for i in range(plate.position.x, plate.end.x):
-		asm.place("floor_4x4_hazard", asm.cell_xform(Vector2i(i, -5), 0.0))
+		asm.place("floor_4x4_hazard", asm.cell_xform(Vector2i(i, -6), 0.0))
 		for row in [-9.0, -4.5]:
 			asm.place("perimeter_footing_4x4",
 					asm.edge_xform(Vector2i(i, plate.position.y), RoomBuilder.Side.NORTH, row), false)
@@ -340,8 +343,8 @@ func _insertion_apron() -> void:
 			asm.place("perimeter_footing_4x4",
 					asm.edge_xform(Vector2i(plate.end.x - 1, j), RoomBuilder.Side.EAST, row), false)
 	var centre := Vector3(26.0, 0.0, -26.0)
-	asm.decal("res://materials/textures/decal_hazard.png", centre + Vector3(0.0, 0.06, 0.0), 0.0,
-			Vector3(10.0, 1.0, 8.0))
+	asm.decal("res://materials/textures/decal_hazard.png", centre + Vector3(0.0, 0.06, -4.6), 0.0,
+			Vector3(14.0, 1.0, 2.2))
 	asm.sign("LZ // 00", centre + Vector3(0.0, 2.6, -5.6), 0.0, 140, Color("C8FF1E"))
 	asm.sign("DROP 01 // manta", centre + Vector3(0.0, 1.4, -5.4), 0.0, 76, Color("FF6A1A"), true)
 	asm.sign("FACILITY EDGE // 04", centre + Vector3(-7.8, 2.2, 0.0), -PI * 0.5, 72,
@@ -351,10 +354,18 @@ func _insertion_apron() -> void:
 	asm.prop("barrel", centre + Vector3(4.6, 0.0, 2.4), 0.0)
 	asm.prop("cover_low", centre + Vector3(2.0, 0.0, 4.4), 0.0)
 	asm.prop("guard_post", centre + Vector3(-6.6, 0.0, 4.6), PI * 0.5)
-	asm.light(centre + Vector3(0.0, 4.4, -1.0), Color("C8FF1E"), 2.4, 12.0, false)
-	asm.light(centre + Vector3(0.0, 4.4, 4.4), Color("E8EEF2"), 2.0, 10.0, true)
-	# Cover at the plate edge: the tall grass and the pines the drop lands in.
-	_growth(Vector3(26.0, 0.0, -30.0), 9, 5.0)
+	asm.light(centre + Vector3(0.0, 4.6, 4.4), Color("E8EEF2"), 1.5, 9.0, true)
+	# The plate had one acid spot four metres over it and nothing else: a green pool on a slab in a
+	# black field. It is a place to land on, so it gets a landing rig of its own (mast floods across
+	# the markings, the gate lit at the end of a bollard path, the works reading over the wall).
+	var gate: Vector3 = hooks.get("compound_gate", asm.grid_origin + Vector3(10.0, 0.0, -17.4))
+	if gate is Vector3:
+		gate = gate - asm.grid_origin
+	hooks.merge(LandingLights.new(asm).install(centre, gate))
+	# Cover around the plate, not on it: the clump stands off the north-west corner, out of the
+	# 4.6 m the landed camera orbits through. Planted on the slab's own line, the pines put a canopy
+	# pad between the camera and the runner for the whole hold after touchdown.
+	_growth(Vector3(17.0, 0.0, -34.0), 8, 3.2)
 	hooks["drop"] = asm.grid_origin + Vector3(26.0, 0.25, -25.0)
 	hooks["insertion"] = asm.grid_origin + Vector3(26.0, 0.25, -25.0)
 

@@ -13,6 +13,9 @@ const QUEUED_H := 22.0
 const ROW_H := 21.0
 const PAD := 10.0
 const HINT_H := 20.0
+## The open log shows at most this many objectives: the sheet's right column has to leave room for
+## Neuromancer's scan readout, and a nine-row log covered it. The rest is counted.
+const MAX_ROWS := 5
 
 var objectives: Array[Dictionary] = []
 var expanded := false:
@@ -43,8 +46,13 @@ static func height_for(count: int, is_open: bool) -> float:
 		return 0.0
 	if not is_open:
 		return PAD + HEADER_H + CURRENT_H + QUEUED_H + PAD
-	var rows := mini(count, 9)
+	var rows := mini(count, MAX_ROWS)
 	return PAD + HEADER_H + rows * ROW_H + HINT_H + PAD
+
+
+## The tallest the open log can ever be, for the layout that has to keep the scan readout clear of it.
+static func max_height() -> float:
+	return height_for(MAX_ROWS + 1, true)
 
 
 func set_objectives(list: Array[Dictionary]) -> void:
@@ -113,9 +121,9 @@ func _draw() -> void:
 		_draw_list()
 		var close := "TAB  //  CLOSE LOG"
 		var close_width := DropUi.FONT_MONO.get_string_size(close, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				DropUi.fs(9)).x
+				DropUi.fs(10)).x
 		_text(Vector2(width - PAD - close_width, size.y - 6.0), close,
-				Color(DropUi.STEEL, 0.8), 9)
+				Color(DropUi.STEEL, 0.8), 10)
 		return
 
 	var subject := current()
@@ -138,7 +146,7 @@ func _draw() -> void:
 	draw_string(DropUi.FONT_DISPLAY_SEMI, Vector2(PAD + 34.0, top + 22.0), title,
 			HORIZONTAL_ALIGNMENT_LEFT, width - PAD * 2.0 - 34.0 - meta_width - 10.0, DropUi.fs(23),
 			DropUi.BONE)
-	_text(Vector2(PAD + 34.0, top + 40.0), _state_word(state), tint, 9)
+	_text(Vector2(PAD + 34.0, top + 40.0), _state_word(state), tint, 10)
 	if meta != "":
 		_text(Vector2(width - PAD - meta_width, top + 40.0), meta, Color(DropUi.BONE, 0.9), 10)
 	# Collapsed remainder.
@@ -147,14 +155,14 @@ func _draw() -> void:
 	var summary := "%02d COMPLETE" % (objectives.size() - pending_count())
 	if more > 0:
 		summary = "+%02d MORE" % more
-	_text(Vector2(PAD, queued_y), summary, Color(DropUi.STEEL, 0.85), 9, false)
+	_text(Vector2(PAD, queued_y), summary, Color(DropUi.STEEL, 0.85), 10, false)
 	draw_line(Vector2(PAD, queued_y - 12.0), Vector2(width - PAD, queued_y - 12.0),
 			Color(DropUi.LINE, 0.9), 1.0)
 
 
 func _draw_list() -> void:
 	var y := PAD + HEADER_H + 6.0
-	var shown := mini(objectives.size(), 9)
+	var shown := mini(objectives.size(), MAX_ROWS)
 	for i in shown:
 		var objective: Dictionary = objectives[i]
 		var state := StringName(objective.get("state", &"active"))
@@ -173,12 +181,12 @@ func _draw_list() -> void:
 		var meta := String(objective.get("meta", "")).to_upper()
 		if meta != "":
 			var meta_width := DropUi.FONT_MONO_BOLD.get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT,
-					-1, DropUi.fs(9)).x
-			_text(Vector2(row.end.x - meta_width - 4.0, y), meta, Color(DropUi.STEEL, 0.9), 9)
+					-1, DropUi.fs(10)).x
+			_text(Vector2(row.end.x - meta_width - 4.0, y), meta, Color(DropUi.STEEL, 0.9), 10)
 		y += ROW_H
 	if objectives.size() > shown:
 		_text(Vector2(PAD + 6.0, y), "+%02d MORE" % (objectives.size() - shown),
-				Color(DropUi.STEEL, 0.85), 9, false)
+				Color(DropUi.STEEL, 0.85), 10, false)
 
 
 func _current_index() -> int:
@@ -190,12 +198,12 @@ func _current_index() -> int:
 
 
 func _draw_key_chip(at: Vector2, key: String, lit: bool) -> void:
-	var width := maxf(22.0, DropUi.FONT_MONO_BOLD.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			DropUi.fs(9)).x + 10.0)
-	var box := Rect2(at, Vector2(width, 14.0))
+	var width := maxf(24.0, DropUi.FONT_MONO_BOLD.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			DropUi.fs(10)).x + 10.0)
+	var box := Rect2(at, Vector2(width, 15.0))
 	draw_rect(box, Color(DropUi.VOID, 0.8))
 	draw_rect(box, Color(accent, 0.75 if lit else 0.4), false, 1.0)
-	_text(box.position + Vector2(5.0, 10.0), key, accent if lit else Color(DropUi.STEEL, 0.9), 9)
+	_text(box.position + Vector2(5.0, 11.0), key, accent if lit else Color(DropUi.STEEL, 0.9), 10)
 
 
 func _state_word(state: StringName) -> String:
