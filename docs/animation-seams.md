@@ -115,9 +115,19 @@ The offsets are applied in `_process_modification()` — the one place a `Skelet
 the mixer has posed the skeleton — while the springs integrate in `_physics_process`, so the offsets
 are on a fixed clock and the pose they add to arrives at whatever rate the game runs.
 
-All three are deltas on the pose the animation produced: they add zero when the body is still and the
-springs are at rest, they never overwrite an authored key, and the pose probe confirms they do not
-disturb hips, feet or hands (the measured series is unchanged with the layer on).
+All three are deltas on the pose the animation produced: they add zero when the body is at rest, and
+they never overwrite an authored key. Two honest limits on that claim:
+
+- **The probe cannot see this layer.** `_process_modification` writes the pose after the mixer, and the
+  probe reads the skeleton from outside that pass, so the numbers below measure the animation alone. A
+  runaway dip or a cloth angle that broke a two-handed grip would pass the gate. The smoke suite is
+  the only thing standing behind the layer: it asserts the modifier is attached, finds the cape
+  chains, and checks the dip it *applied* (not the one it stored) drops the hips and drops to zero
+  when the layer is disabled.
+- **Only Sentinel has chains to trail.** `Cape_L_`, `Cape_R_` and the two outer panels, four bones
+  each: sixteen trailing bones. Neuromancer's look is single-bone red cables along the limbs, and
+  Killshot has no coat, so on those two rigs the layer contributes weapon lag and the landing dip
+  only. The WARDEN archetypes carry no layer at all.
 
 ## 5. Measuring it
 
@@ -149,6 +159,11 @@ difference is the measurement that separates them, so the gate's limits are jerk
 The gate (`tests/transition_smoothness.tscn`) records each seam's worst jerk in
 `tests/data/transition_baseline.json` and fails on a regression past 25 % + 20 mm; it also prints how
 many seams still pop, so a green run cannot be mistaken for "every seam is smooth" — see §6.
+
+The probe samples each seam's static clip gap *after* stepping the seam: `seam_gap` deactivates and
+reactivates the tree, and doing that first moves the series it is meant to describe (by 1.6-5x on
+about seven seams), which is how the published table and the gate's baseline drifted apart once
+already.
 
 The table also reports `seam / own`: the seam's peak against the fastest that joint moves once the
 seam is over. That is "fast", which is information, not a defect.

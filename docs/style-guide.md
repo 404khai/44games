@@ -265,15 +265,77 @@ bright in the frame — a practical, a specular, the sun's haze) and **essential
 | Sky-only frames | exempt from the darkest-2% row: a clear sky has no shadow, and §3.3's star field sets its own floor |
 | Bloom | only pixels above 1.05 bloom; no lit wall does |
 
-**Emissive and light caps** (`tools/audit_lighting.gd`, enforced by `tests/lighting_smoke.tscn`):
+**Emissive and light caps** (`tools/audit_lighting.gd`, enforced by `tests/lighting_smoke.tscn`).
+Each row is in one of two classes, and the class decides the ceiling:
 
-| Kind | Cap |
-|---|---|
-| Emissive surface (walls, strips, screens, deck displays) | `emission_energy_multiplier` ≤ 2.2 |
-| Emissive signal (lamp cores, strobes, markers, hazard) | ≤ 3.0 |
-| Interior kit emissive (after `InteriorMaterials`) | ≤ 1.9 |
-| A light's `light_energy` | ≤ 6.0 |
-| Additive VFX (muzzle flash, tracer, arc ribbon, explosion) | ≤ 9.0 — these are *meant* to reach white at the core (§7) |
+| Class | Kind | Cap |
+|---|---|---|
+| steady | Emissive surface (walls, strips, screens, deck displays) | `emission_energy_multiplier` ≤ 2.2 |
+| steady | Emissive signal (lamp cores, strobes, markers, hazard) | ≤ 3.0 |
+| steady | Interior kit emissive (after `InteriorMaterials`) | ≤ 1.9 |
+| steady | A light's `light_energy` | ≤ 6.0 |
+| transient | A light or emissive inside a one-shot effect, pulsed down over a declared lifetime of ≤ 16 frames | ≤ 28.0 |
+
+**Steady** means the light or emissive persists: architecture, strips, screens, lamp cores, ambient
+glows, a hardware prop's arcing light. **Transient** means it is part of a one-shot effect and the
+asset declares the frame count it is pulsed down over — `light_frames`, `flash_frames` or
+`glow_duration` on the scene root, or the same name as a constant in the script that builds it. The
+audit reads that declaration off the asset, so there is one number in one place:
+
+| Effect | Declared lifetime | `light_energy` |
+|---|---|---|
+| Impact contact flash | 1.5 frames (`light_frames`) | 0.9–4.0 |
+| Muzzle flash | 2 (`light_frames`) | 16 rifle / 10 pistol |
+| Blade clash | 2 (`light_frames`) | 9.0 |
+| Spark prop arc (4 scenes) | 7.2 (`glow_duration` 0.12 s) | 3.4–4.6 |
+| Blast | 10 (`light_frames`) | 26.0 |
+| Bridge fallback flash | 3.6 (`GLOW_DURATION` 0.06 s) | 4.0 emissive |
+
+An effect with no declared lifetime is steady however it is spelled, which is the point: a glow that is
+authored on and left on is a lamp, and it does not become a flash by living in `scenes/vfx/`.
+
+#### Why the transient ceiling is 28.0
+
+It is measured, not chosen. `tools/vfx_frame_audit.gd` sweeps a light pulse's energy in the three proof
+rooms (a dark room, a lit room, a night exterior) at the reference 60 fps and measures every frame of
+it. What breaks first is not white clipping — the grade's knee holds even the brightest pulse at a peak
+of 0.886 — but **readability**: the energy at which the flash stops lighting the wall in front of it
+and starts lifting the whole frame's floor, so the room loses its shadows. That is the darkest-2% row
+of the table above, checked frame by frame instead of per still:
+
+| Energy | Frame mean, dark room | Peak | White-clipped | Darkest 2% |
+|---|---|---|---|---|
+| 6.0 (a practical's cap) | 0.267 | 0.886 | 0.00% | 0.000 |
+| 16.0 (rifle flash) | 0.414 | 0.886 | 0.00% | 0.001 |
+| 24.0 | 0.490 | 0.886 | 0.00% | 0.016 |
+| **28.0** | **0.523** | **0.886** | **0.00%** | **0.028** |
+| 29.0 | 0.531 | 0.886 | 0.00% | 0.033 |
+| 30.0 | 0.539 | 0.886 | 0.00% | 0.038 |
+
+The last energy that keeps the frame's darkest 2% at or under the 0.03 floor is 28.0; 29.0 is the first
+that fails. So a transient light may run to **28.0** and no further, and the wall it is pointed at is
+allowed to go as bright as it likes (the rifle flash takes it to 0.86 for one frame, which is what a
+muzzle flash two metres from a wall does).
+
+Two things that number is not. It is **not a licence to be a lamp**: the pulse has to be counted in
+frames by `VFXTiming`, and anything that holds a light for longer than 16 frames is steady and answers
+to 6.0. And it is **not a ceiling on emissive cards**, which carry their brightness in shader
+`intensity` uniforms the static scan cannot see; those are the measured frames' business below.
+
+#### The rendered check
+
+`tests/run_vfx_frame_smoke.sh` → `tools/vfx_frame_audit.tscn` plays every effect in the library in the
+three rooms and holds **every frame of every shot** to the frame limits above:
+
+| Rule | Limit | Why |
+|---|---|---|
+| White-clipped fraction, any frame | ≤ 0.05% | the strobing/clipping risk: a flash may be the brightest thing in the frame, it may not blow the frame out |
+| Peak, any frame | ≤ 0.99 | the bright top of the frame keeps a gradient instead of a flat white cap |
+| Frame mean above the room's band | reported, not gated | an explosion *is* a 150 ms flood; the number is printed so the transient ceiling above can be re-derived |
+| Darkest 2% lifted | reported, not gated | same: this is the measurement the ceiling came from |
+
+Both proof sides need both halves: the static scan cannot see a shader's `intensity`, and the rendered
+pass cannot see a light that is authored in a `.tres` nobody instantiates.
 
 ### 3.6 Changing the look
 
@@ -281,6 +343,13 @@ bright in the frame — a practical, a specular, the sun's haze) and **essential
   and mirror the table above.
 - Grade: edit `scripts/lighting/colour_script.gd`; there is no other copy.
 - Caps: edit `tools/audit_lighting.gd` and the matching row here, then run the lighting smoke.
+- A new effect light: declare its frame count (`light_frames` / `flash_frames` / `glow_duration`) in
+  the scene it is built into, so the audit classes it instead of guessing. Then
+  `godot --path game --resolution 320x180 --fixed-fps 60 res://tools/vfx_frame_audit.tscn --
+  effect=<name> room=all` and read its frames; `energy=<n>` re-authors the light before it plays,
+  which is how the 28.0 ceiling was measured.
+- Re-deriving the transient ceiling: sweep `energy=` until the shadow column breaks, then move the cap
+  and this table together.
 - Proof: `godot --path game --resolution 1600x900 res://tools/lighting_suite.tscn -- out=<dir>
   tag=<name>` writes the seven-scene set plus the sky sheet and a `stats.json`. Compare before/after
   pairs against `docs/style-refs/`; the numbers in §3.5 are what the review checks.
@@ -497,7 +566,7 @@ The table per class is in [vfx-references/frame-studies.md](vfx-references/frame
 | Impact | **One frame** of contact flash, then material. Metal: bouncing sparks with a molten rim. Concrete: spall plus a 48-frame dust sheet. Glass: spinning shards and a radial fracture. Flesh: fluid droplets and red mist, no sparks. Armour: signal-red sparks. | one scene per surface (`impact_*.tscn`), `fx_spark_body` / `fx_debris_body` particle shaders (gravity, drag, bounce off the local y=0 plane, blackbody cooling), `fx_soft` for dust |
 | Sword swing | One crisp arc ribbon, white cutting edge over acid, 8 frames of blade history, deeper and whiter with speed. No sparkles. | `VFXSwordTrail` + `fx_sword_trail` shader with a `speed` uniform written each physics frame |
 | Blade clash | The hottest, shortest event in the game: 2-frame white star, 9-energy light, 30 frames of sparks at 70° bouncing off both blades and the floor | `parry_sparks.tscn` |
-| Blast | 2-frame flash and a 30-energy light, a fireball that swells and cools over 10 frames, two shockwave rings accelerating out over 12, 84 tumbling debris chunks, 40 hot shards, 26 embers, and a 150-frame soot column that comes out *lit* by the fireball and goes cold | `explosion.tscn` (`VFXExplosion`), `fx_ring` + `fx_glow` shaders |
+| Blast | 2-frame flash and a 26-energy light (the transient ceiling, §3.5), a fireball that swells and cools over 10 frames, two shockwave rings accelerating out over 12, 84 tumbling debris chunks, 40 hot shards, 26 embers, and a 150-frame soot column that comes out *lit* by the fireball and goes cold | `explosion.tscn` (`VFXExplosion`), `fx_ring` + `fx_glow` shaders |
 | Death / takedown | The shell disintegrates into a point cloud: cubes or pixels in the runner's colour, drifting up, then cut by a horizontal glitch band | `GPUParticles3D` emitting from mesh surface points, cube particles 1.5 cm, 400–800 count, plus a screen-space glitch pass |
 | Shields / scan | Cyan-to-blue faceted bubble, fresnel rim, slow hex shimmer | spatial shader: fresnel `pow(1-dot(N,V),3)`, additive, `#22E0D6` |
 | Live wire (tendril lash) | Electricity that crawls *along* a cable: kinks, short forks that leave the wire and die, re-rolled 30 times a second while the cable moves. Acid `#C8FF1E` glow with a near-white core, thin enough to read as a wire (≈1 cm) rather than a slab, from the shoulder camera | `ElecStrand` (`scripts/vfx/elec_strand.gd`): two crossed quads swept along a polyline, unshaded, additive, HDR ×3, reswept at `mesh_hz` |

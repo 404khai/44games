@@ -40,6 +40,11 @@ step() {
 step import no-gate --import
 step editor gate --editor --quit
 step ui gate res://tests/ui_smoke_test.tscn
+# The weapon presentation contract: the intro's carry states hold their weapon for every runner, and
+# aiming converges onto the sight line inside 24 frames for the pistol and the rifle, at every gaze
+# pitch the camera can reach, with both sight elements on the middle pixel and the shot leaving the
+# muzzle down that line.
+step weapon gate res://tests/weapon_presentation_test.tscn
 # Persistence across a real restart: one process writes the profile, a second reads it back.
 step settings_write gate res://tests/settings_restart_test.tscn -- phase=write
 step settings_read gate res://tests/settings_restart_test.tscn -- phase=read
@@ -57,6 +62,11 @@ step mission gate res://tests/mission_test.tscn
 # The gunner's ammunition economy: magazine pickups feed the right reserve and the HUD, the pouch cap
 # holds, gunshot kills drop magazines (melee kills do not), and the dry butt-stroke still hurts.
 step ammo gate res://tests/ammo_economy_test.tscn
+# The damage chain itself: a round is a real ray, the ray lands on a zone box that carries the zone's
+# multiplier and the WARDEN's health, armour absorbs it and breaks, the frame underneath takes the
+# listed amount, a headshot is worth more than a body shot, and the target dies. Every archetype is
+# walked with both guns and the blade, plus the butt-stroke and the takedown.
+step damage gate res://tests/combat_damage_test.tscn
 # The visor: the heat pass's layers and occlusion, the intensifier's gain model, the pulse's
 # detection through walls and its cooldown/cell gates, and the HUD receiving all three signals.
 step vision gate res://tests/vision_test.tscn
@@ -73,6 +83,10 @@ step killshot gate res://tests/killshot_test.tscn
 # discontinuity in that series, not a fast move; the gate fails on a regression against the table
 # published in docs/animation-seams.md.
 step transitions gate res://tests/transition_smoothness.tscn
+# Every clip every runner graph can ask for has to resolve against the library that runner plays: a
+# miss is silently filled with a stand-in and reads as a limb freezing mid-step, so it is swept here
+# rather than sampled from one character.
+step clip_resolution gate --script res://tools/audit_clip_resolution.gd
 
 # The VFX library: every shader and scene loads and plays clean, the per-effect particle budget holds,
 # and the frame staging is exactly what docs/vfx-references/frame-studies.md promises (a two-frame
@@ -81,8 +95,16 @@ step vfx gate res://tests/vfx_smoke.tscn
 step vfx_timing gate res://tests/vfx_timing_test.tscn
 # The interface's own geometry: every HUD cluster at both supported resolutions and all five UI
 # scales, and the facility map against the level it draws (rooms, marker, gates, checkpointed fog).
+step landing_pose gate res://tests/landing_pose_test.tscn
 step hud_layout gate res://tests/hud_layout_test.tscn
 step facility_map gate res://tests/facility_map_test.tscn
+
+# The rendered half of the same contract: every effect played in a dark room, a lit room and a night
+# exterior, every frame of it measured for white clipping, peak, shadow lift and duration. Needs a
+# renderer, so it brings up Xvfb itself and skips (green) on a machine without a display.
+echo "== vfx frame"
+tests/run_vfx_frame_smoke.sh | tee "$LOG_DIR/vfx_frame.log"
+[ "${PIPESTATUS[0]}" -eq 0 ] || status=1
 
 # The locomotion gate: every gait of every character, measured off the exported .glb - stride
 # against the speed the controller plays it at, foot contact time, how far a planted sole corner
@@ -100,6 +122,7 @@ grep -aE "^[a-z]+ +[A-Z]|FAILURES|within the standard" "$LOG_DIR/locomotion.log"
 step tendril gate res://tests/tendril_smoke.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
 grep -E "^  FAIL|^checks:|^SETTINGS RESTART" "$LOG_DIR/settings_write.log" "$LOG_DIR/settings_read.log"
+grep -E "^  FAIL|^COMBAT DAMAGE" "$LOG_DIR/damage.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^movement checks:|^MOVEMENT" "$LOG_DIR/movement.log"
 grep -E "^  FAIL|^checks:|^HACKING SMOKE" "$LOG_DIR/hacking.log"
@@ -117,6 +140,7 @@ grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio
 grep -E "^  FAIL|^checks:|^VEGETATION TESTS|^  buffer:" "$LOG_DIR/vegetation.log"
 grep -E "^  FAIL|^checks:|^SMOKE killshot" "$LOG_DIR/killshot.log"
 grep -E "^  FAIL|^checks:|^TENDRIL SMOKE" "$LOG_DIR/tendril.log"
+grep -E "^  FAIL|^LANDING POSE" "$LOG_DIR/landing_pose.log"
 grep -E "^  FAIL|^checks:|^HUD LAYOUT" "$LOG_DIR/hud_layout.log"
 grep -E "^  FAIL|^checks:|^FACILITY MAP" "$LOG_DIR/facility_map.log"
 

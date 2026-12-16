@@ -26,6 +26,24 @@ func _verify(ok: bool, label: String) -> void:
 		check.call(ok, label)
 
 
+## When a round fails to land, print the whole chain instead of only the health it left behind: where
+## the aim ray went, which collider it struck, and what the damage packet carried. A miss and a
+## resolved-but-absorbed hit look identical in a health number, and they fail differently.
+func _dump_missed_shots(player: ThirdPersonCharacter, agent: EnemyAgent, shots: Array[Dictionary]) -> void:
+	var rig := player.camera_rig
+	print("  shot probe: sights %s, sight error %.2f deg, sight picture %.2f, active camera %s" % [
+			"valid" if rig.sights.valid() else "invalid", rig.sight_error_degrees(),
+			rig.sight_picture, rig.active_camera().name])
+	print("  shot probe: aim point %s, target %s" % [
+			rig.get_aim_point(), agent.global_position + Vector3(0.0, 1.35, 0.0)])
+	print("  shot probe: %d rounds resolved" % shots.size())
+	for result in shots:
+		print("    hit=%s zone=%s bone=%s dealt=%.1f absorbed=%.1f friendly=%s ignored=%s at=%s" % [
+				result.get(&"hit"), result.get(&"zone"), result.get(&"bone"),
+				float(result.get(&"dealt", 0.0)), float(result.get(&"absorbed", 0.0)),
+				result.get(&"friendly"), result.get(&"ignored"), result.get(&"position")])
+
+
 # --- Fixtures ---------------------------------------------------------------------------------
 
 func _arena() -> Node3D:
@@ -109,10 +127,18 @@ func _release(action: StringName) -> void:
 ## Point the camera at `point`. `snap_to` turns the rig, and the camera sits a shoulder's width off the
 ## rig's pivot, so the camera's own ray lands beside the target: the yaw/pitch are solved against where
 ## the camera actually looks, not where the pivot points. Four passes converge to a few millimetres.
+##
+## Aiming down the sights moves the view onto the weapon's optical line, which sits at the eye rather
+## than at the shoulder, so the solve is against the camera the runner is looking through and each
+## pass lets that view settle: a harness that aimed one camera while the player looked through the
+## other would report a miss the player cannot make.
 func _aim_at(player: ThirdPersonCharacter, point: Vector3) -> void:
 	var rig := player.camera_rig
-	for i in 4:
-		var camera := rig.camera
+	## Solved against the camera the shot is fired through: aiming down the sights means the bore owns
+	## the aim, and the sight camera sits a shoulder's width from the chase view, so a solve against the
+	## chase camera sends the shot about 8 degrees past a target six metres away.
+	for i in 6:
+		var camera := rig.active_camera()
 		var to := point - camera.global_position
 		var flat := Vector2(to.x, to.z).length()
 		var error_yaw := wrapf(atan2(-to.x, -to.z) - rig.get_yaw(), -PI, PI)
@@ -120,6 +146,8 @@ func _aim_at(player: ThirdPersonCharacter, point: Vector3) -> void:
 		if absf(error_yaw) < 0.0005 and absf(error_pitch) < 0.0005:
 			break
 		rig.snap_to(rig.get_yaw() + error_yaw, rig.get_pitch() + error_pitch)
+		player._update_aim_offset(1.0 / 60.0)
+		await _frames(1)
 
 
 # --- 1. A gun fires a real round and damages a target ----------------------------------------
@@ -145,7 +173,12 @@ func _weapon_damage() -> void:
 	var start_mag := gun.instance.mag_ammo
 	_verify(agent.hitboxes.hitboxes.size() >= 8, "WARDEN carries %d zone hitboxes" % agent.hitboxes.hitboxes.size())
 	var peak_bloom := 0.0
+	var shots: Array[Dictionary] = []
+	gun.shot_resolved.connect(func(result: Dictionary) -> void: shots.append(result))
 	for i in 24:
+		# Re-solve the aim every round: recoil pitches the view off the targets as the trigger is
+		# held, and a runner who kept tracking the WARDEN is what this check is about.
+		await _aim_at(player, Vector3(0.0, 1.35, 0.0))
 		_tap(&"fire")
 		await _frames(2)
 		peak_bloom = maxf(peak_bloom, gun.instance.bloom)
@@ -155,6 +188,8 @@ func _weapon_damage() -> void:
 	await _frames(4)
 	_verify(gun.instance.mag_ammo < start_mag, "firing spends rounds (%d -> %d)" % [start_mag, gun.instance.mag_ammo])
 	_verify(agent.health.health < start_health, "rounds damage the WARDEN (%.1f -> %.1f)" % [start_health, agent.health.health])
+	if agent.health.health >= start_health:
+		_dump_missed_shots(player, agent, shots)
 	_verify(peak_bloom > 0.0, "shot bloom grows on fire (peak %.2f deg)" % peak_bloom)
 
 	# Reload refills the magazine from the reserve.

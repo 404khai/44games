@@ -57,17 +57,24 @@ static func tuck() -> Array:
 	]
 
 
-## First contact: deep knee bend absorbing the landing, one hand down to the island floor.
+## First contact, as a rotation table: the torso pitched over absorbing knees, head up, both arms
+## tucked in around the carry rather than thrown out for balance.
+##
+## The touchdown the sequence actually plays is solved by `LandingStance` — pelvis drop, planted
+## ankles, and the hands measured onto the weapon — because a table of angles cannot plant a boot or
+## prove that a hand reached its grip. This remains the readable authoring pose the reach tools
+## (`tools/carry_study.gd`, `tools/carry_sheet.gd`) probe the land carry frame against, and it is
+## authored to match the solved stance so those measurements mean something.
 static func land_absorb() -> Array:
 	return [
-		["Hips", X, 4.0],
-		["Spine", X, 22.0], ["Chest", X, 10.0], ["Neck", X, -22.0], ["Head", X, -14.0],
-		["LeftUpperArm", Z, -40.0, X, 42.0], ["RightUpperArm", Z, 44.0, X, -30.0],
-		["LeftLowerArm", Y, -72.0], ["RightLowerArm", Y, 34.0],
-		["LeftUpperLeg", Z, 14.0, X, -52.0], ["RightUpperLeg", Z, -22.0, X, -34.0],
-		["LeftLowerLeg", X, 74.0], ["RightLowerLeg", X, 62.0],
-		["LeftFoot", X, 6.0], ["RightFoot", X, 4.0],
-		["LeftToes", X, -10.0], ["RightToes", X, -8.0],
+		["Hips", X, 10.0],
+		["Spine", X, 22.0], ["Chest", X, 9.0], ["Neck", X, -19.0], ["Head", X, -12.0],
+		["LeftShoulder", Z, -6.0], ["RightShoulder", Z, 6.0],
+		["LeftUpperArm", Z, -58.0, X, 30.0], ["RightUpperArm", Z, 58.0, X, 26.0],
+		["LeftLowerArm", Y, -74.0], ["RightLowerArm", Y, 74.0],
+		["LeftUpperLeg", Z, 12.0, X, -40.0], ["RightUpperLeg", Z, -14.0, X, -30.0],
+		["LeftLowerLeg", X, 62.0], ["RightLowerLeg", X, 50.0],
+		["LeftFoot", X, -10.0], ["RightFoot", X, -6.0],
 	]
 
 
@@ -106,38 +113,53 @@ static func dive(phase := 0.0, buffet := 0.0) -> Array:
 	]
 
 
-## The air-brake flare: everything opens at once — arms wide, legs spread, chest driven up into
-## the airflow so the suit stops like a parachute halfway out.
+## The air-brake flare: the suit opens into the airflow — knees up and apart, chest driven up, the
+## shoulders opened out. The brake reads from the legs and the chest, not from the arms: the hands keep
+## the weapon (the carry solve owns them), and the little the arms do is open the elbows away from the
+## ribcage rather than throw the hands wide, which is what reads as a fall with no one in it.
 static func flare_brake() -> Array:
 	return [
-		["Hips", X, -6.0],
-		["Spine", X, -20.0], ["Chest", X, -10.0], ["Neck", X, -12.0], ["Head", X, 4.0],
-		["LeftShoulder", Z, -14.0], ["RightShoulder", Z, 14.0],
-		["LeftUpperArm", Z, -16.0, X, -10.0], ["RightUpperArm", Z, 16.0, X, -10.0],
-		["LeftLowerArm", Y, -24.0], ["RightLowerArm", Y, 24.0],
-		["LeftUpperLeg", Z, 22.0, X, -16.0], ["RightUpperLeg", Z, -22.0, X, -16.0],
-		["LeftLowerLeg", X, 48.0], ["RightLowerLeg", X, 44.0],
-		["LeftFoot", X, 20.0], ["RightFoot", X, 18.0],
+		["Hips", X, -4.0],
+		["Spine", X, -14.0], ["Chest", X, -8.0], ["Neck", X, -6.0], ["Head", X, 2.0],
+		["LeftShoulder", Z, -8.0], ["RightShoulder", Z, 8.0],
+		["LeftUpperArm", Z, -34.0, X, -16.0], ["RightUpperArm", Z, 34.0, X, -16.0],
+		["LeftLowerArm", Y, -62.0], ["RightLowerArm", Y, 62.0],
+		["LeftHand", Y, -8.0], ["RightHand", Y, 8.0],
+		["LeftUpperLeg", Z, 20.0, X, -24.0], ["RightUpperLeg", Z, -20.0, X, -24.0],
+		["LeftLowerLeg", X, 56.0], ["RightLowerLeg", X, 52.0],
+		["LeftFoot", X, 18.0], ["RightFoot", X, 16.0],
 	]
 
 
-## A hard landing: down on one knee, one hand driven into the ground, head coming up.
+## A hard landing, as the rotation table above it: torso folded over the knees, head up, the carry
+## held in. `LandingStance` solves the version the sequence plays.
 static func kneel() -> Array:
 	return [
-		["Hips", X, 8.0],
-		["Spine", X, 28.0], ["Chest", X, 12.0], ["Neck", X, -26.0], ["Head", X, -14.0],
-		["LeftUpperArm", Z, -34.0, X, 64.0], ["RightUpperArm", Z, 44.0, X, 22.0],
-		["LeftLowerArm", Y, -26.0], ["RightLowerArm", Y, 52.0],
-		["LeftUpperLeg", Z, 10.0, X, -84.0], ["RightUpperLeg", Z, -14.0, X, 26.0],
-		["LeftLowerLeg", X, 98.0], ["RightLowerLeg", X, 74.0],
-		["LeftFoot", X, 14.0], ["RightFoot", X, 2.0],
-		["LeftToes", X, -12.0], ["RightToes", X, -10.0],
+		["Hips", X, 14.0],
+		["Spine", X, 28.0], ["Chest", X, 12.0], ["Neck", X, -24.0], ["Head", X, -15.0],
+		["LeftShoulder", Z, -7.0], ["RightShoulder", Z, 7.0],
+		["LeftUpperArm", Z, -62.0, X, 40.0], ["RightUpperArm", Z, 62.0, X, 34.0],
+		["LeftLowerArm", Y, -80.0], ["RightLowerArm", Y, 80.0],
+		["LeftUpperLeg", Z, 12.0, X, -56.0], ["RightUpperLeg", Z, -16.0, X, -44.0],
+		["LeftLowerLeg", X, 86.0], ["RightLowerLeg", X, 74.0],
+		["LeftFoot", X, -14.0], ["RightFoot", X, -10.0],
+	]
+
+
+## The ready stance the landing recovers into: standing, knees unlocked, the carry where the idle
+## holds it. The legs, the pelvis height and the weapon are `LandingStance`'s at absorb 0; this is
+## the torso half of it, and the frame the mission's own locomotion continues from.
+static func ready() -> Array:
+	return [
+		["Hips", X, 1.0],
+		["Spine", X, 4.0], ["Chest", X, 2.0], ["Neck", X, -4.0], ["Head", X, -2.0],
+		["LeftShoulder", Z, -3.0], ["RightShoulder", Z, 3.0],
 	]
 
 
 ## The run-out after touchdown: still bent, rising, arms opening.
 static func stand_up() -> Array:
-	return _stance(4.0, 3.0, 30.0, 46.0)
+	return ready()
 
 
 ## Where the weapon sits in the runner's hands, per intro state: the weapon root's position (its pistol

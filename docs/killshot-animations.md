@@ -125,6 +125,29 @@ table folds these eighteen clips in under the shared names. `game/tests/killshot
 shared machine resolves every clip from his library with nothing stood in — the alias table this pass
 deleted had thirteen lines in it, and an alias is invisible in the graph.
 
+## 4b. The landings are solved, not posed
+
+`KS_Trav_Land_Soft` and `KS_Trav_Land_Hard` live in `ks_anim_landings.py` and are authored with
+`planted()`: every key pins the sole target and `leg_ik` puts the leg on it, rather than `legs()` FK
+plus a hips offset. The distinction is not stylistic. A landing is the one clip where the **feet do
+not move** and everything else does — the boots stay where the runner arrived while the pelvis drops,
+the knees fold and the torso comes over them. FK legs cannot express that: the hips offset moves the
+whole leg with the pelvis, so the boots went through the plate. His hard landing sank them 12 cm at the
+absorb frame, which `game/tests/landing_pose_test.gd` now measures.
+
+| Clip | Pelvis at the absorb | Boots (planted, both) | What the torso does |
+|---|---|---|---|
+| `KS_Trav_Land_Soft` | −0.145 m | ±0.152 m (0.304 m apart), 9 cm stagger | spine 17°, neck back up |
+| `KS_Trav_Land_Hard` | −0.270 m, 30 mm back | ±0.188 m (0.376 m apart), 26 cm stagger | spine 27°, chest 8°, neck −14° |
+
+Both end on `idle_stand_key()`: the idle clip's own first frame, read off `KS_Loco_Idle` at build time
+rather than authored by hand. The graph hands over to locomotion from exactly that pose, so nothing
+snaps at the end of a landing — a hand-authored "standing" pose is a few degrees away from the idle
+on the shoulders and the support elbow, and that is the pop.
+
+`ks_anim_landings_rebuild.py` rebuilds just these two Actions and re-exports the GLB in about a
+minute, for iterating on the landing without baking every gait.
+
 ## 5. Rebuilding
 
 ```sh
@@ -186,3 +209,52 @@ denoising (20–32 samples is enough for flat-colour hard surfaces).
 three-quarter camera on a single sheet, the two transitions and the creep from the side where the
 pelvis lead, the foot stagger and the roll read, the carry beside the armed crouch, and the standing
 idle beside the crouch so the drop is visible without a tape measure.
+
+## 9. The aim servo and the sight picture
+
+A third-person aim is only true on the horizon unless something moves the body onto the gaze: the
+clips hold the weapon at a fixed angle to the chest, and the camera pitches and yaws on its own axis.
+Three pieces do that, and they converge rather than creep because each one is driven by a measurement
+of where the weapon is actually pointing.
+
+| Piece | File | What it does |
+|---|---|---|
+| **Bore seat** | `game/scripts/combat/weapon_holder.gd` | Mounts the weapon so its `Grip` marker frame — the frame the clips solved the hand onto — sits on the hand socket. Pinning the weapon *root* to the socket instead holds every gun at the grip's own angle to its bore (the rifle's is 28°), which is a muzzle-up carry and a sight line that can never meet the gaze. |
+| **Blade** | `third_person_character._update_aim_offset` | Slew the body's facing by the stance angle (the bore's yaw relative to the body: 32° for the rifle, 0° for the pistol) plus a trim on the residual yaw error, so the bore's azimuth converges instead of integrating from zero over a second. The stance is measured against the facing the body has been *told* to take (`gaze + blade`), not the facing it has reached: the blade is what turns the body, so measuring against the actual yaw folds the blade's own turn back into the stance it exists to cancel, and a lagging turn rate then rings the loop against the clamp. |
+| **Aim offset** | `game/scripts/characters/aim_offset.gd` | Pitch the torso onto the bore's elevation, split down the spine (`UpperChest`, `Chest`, `Spine`, 35° each). The demand is the measured residual, integrated at half per frame — an integrator, because a degree of torso rotation is only `cos(blade)` of a degree of bore elevation and a lookup would oscillate. |
+
+Measured off the live player (`game/tools/aim_servo_probe.tscn`, grid over 8 gaze pitches × 4 yaws ×
+both weapons): the sight error is **0.00°** in every case once settled with the blade inside its clamp,
+and convergence from the hip carry inside **1.5°** takes mean 19, worst 29 frames at 60 Hz — inside
+the stance layer's own authored fade, which the animation tree ramps rather than snapping, against 35+
+frames — or never — before this pass. `game/tests/weapon_presentation_test.gd` holds the build to **24 frames** and **1°** at −45°,
+0° and +30° of gaze pitch, walking included, for the pistol and the rifle.
+
+**Why the pitch runs on the aim-plane axis.** The obvious channel — pitch the torso about the body's
+own right — cannot reach the player's boots on this rig. The aim clip holds the rifle 32° across the
+body, so the body stands 32° off the gaze to point it, and a pitch about the body's right then buys
+only `cos 32` of elevation per degree: the bore's reachable elevation tops out at `asin(cos 32)` = 58°
+however far the chest folds, and asking for more drives the blade past its clamp until the stance gives
+up (measured: 24.3° of residual sight error at 70° down). Pitching about the horizontal normal of the
+shot's own vertical plane gives 1:1 elevation through the camera's whole −70°…+55° range; the torso
+leans where it would otherwise have to fold in half, which is what a person does to point a rifle at
+their feet.
+
+**The sight camera.** It is seated `sight_relief` behind the `Sight_Rear` element and looks down the
+rear→front axis, so both elements land on the middle pixel by construction and the centre pixel is the
+bore. Before this pass it looked the wrong way down that axis (`Basis.looking_at` takes the direction
+the *forward* axis should point, and the axis was passed negated), which seated the eye on the muzzle
+side of the sights and turned the sight picture into the back of the shooter's own helmet. The view
+only takes the handover once the axis has held inside `sight_align_degrees` for `sight_settle_frames`
+frames: the servo crosses the gate on its way through the aim blend and used to hand over for a single
+frame, which reads as a flash. Everything
+but the arms goes on render layer 2, which the sight camera's cull mask drops: at 0.115 m the shooter's
+head, chest and shoulder are the whole frame otherwise, and the pistol's sight picture was the inside
+of his forearm.
+
+**The degradation case.** When the stance cannot reach — a clip the library does not resolve, an arm
+pose that has not arrived yet, or the blend still running — the sight error stays large and the view
+stays on the shoulder camera, where the crosshair is the aim ray and the shot goes where the player is
+looking. The sight camera comes up under 1.5° of error and stays up until 6°, so a flick does not throw
+the player between two views; inside that band the picture is honest because the eye is on the optical
+axis — the centre pixel *is* the bore.

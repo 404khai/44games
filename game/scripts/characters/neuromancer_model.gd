@@ -193,6 +193,11 @@ func _physics_process(_delta: float) -> void:
 		return
 	_consume_triggers()
 	_update_tendril_idle(_delta)
+	# the stowed idle is the device's own state, not a chapter: holding it does not wait for `_busy` to
+	# clear, which is what left the arm standing in `tendril_retract` after a retract
+	if tendril_stowed and not tendriled and _is_still():
+		_travel(&"tendril_idle")
+		return
 	if freefall:
 		if controller != null and "velocity" in controller:
 			freefall_speed = -float(controller.get("velocity").y)
@@ -250,9 +255,6 @@ func _physics_process(_delta: float) -> void:
 	if c != null and c.is_crouching:
 		# crouched with the dagger live has its own guard pose, so it gets its own blend space
 		_travel(&"crouch_dagger" if (_crouch_dagger_ready and dagger_drawn) else &"crouch")
-		return
-	if tendril_stowed and _is_still():
-		_travel(&"tendril_idle")
 		return
 	_travel(&"locomotion")
 
@@ -667,6 +669,11 @@ func end_tendril() -> void:
 	tendriled = false
 	tendril_stowed = false
 	_tendril_idle_left = 0.0
+	# putting the device away releases any claim the recoil still holds. Without this the arm settles
+	# into the stowed idle and then never hands it back, because `_busy` from the retract one-shot
+	# outlives the clip (its `animation_finished` never arrives) and blocks every base state.
+	if _busy == &"tendril_retract":
+		_busy = &""
 
 
 ## The stowed idle is a pose for a runner who is standing: the moment he moves, his legs are the

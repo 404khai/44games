@@ -145,6 +145,10 @@ func _bind_model() -> void:
 	animator.attach(_model)
 	holder.bind(_model)
 	hitboxes.build(_model, health, hurtbox_height_scale * (player.definition.model_scale if player.definition else 1.0))
+	# The runner's own zones are what his rounds must not stop on, and the model swap just rebuilt
+	# them, so both consumers are re-pointed here rather than once at construction.
+	player.camera_rig.aim_ignore = hitboxes.rids()
+	gun.shooter_rig = hitboxes
 	if player.definition:
 		health.team = CombatTeam.Team.RUNNER
 	if _definition:
@@ -186,6 +190,7 @@ func _equip(definition: WeaponDefinition) -> void:
 		butt.configure(definition, player, animator)
 		gun.configure(definition, holder, player, inventory, animator, 11)
 		gun.aim_camera = player.camera_rig
+		gun.shooter_rig = hitboxes
 		if inventory.is_swapping():
 			gun.begin_swap(inventory.swap_timer)
 		animator.weapon_kind = WeaponDefinition.Kind.GUN
