@@ -31,6 +31,9 @@ var sights: WeaponSights
 @export var sight_relief := 0.12
 ## How long the view takes to reach the sight picture, in seconds. The weapon's own ADS time.
 @export var sight_time := 0.16
+## Degrees the weapon's optical axis may sit off the gaze before the view hands over. Under it the
+## sight picture is honest; over it the shoulder camera keeps the shot on the aim line.
+@export var sight_align_degrees := 1.5
 ## Near plane while the eye is inside the receiver: the optic sits ~0.2 m from the lens.
 @export var sight_near := 0.02
 @export_group("Look")
@@ -53,6 +56,10 @@ var aiming := false
 var sprinting := false
 var crouch_drop := 0.0
 var input_enabled := true
+## Zone boxes the aim ray must skip — the shoulder's own runner. The ray is cast from the eye, which
+## sits inside his model, so without this it can stop on his own chest and hand the gun an aim point
+## a hand's width away, pointing backwards.
+var aim_ignore: Array[RID] = []
 ## 0 at the shoulder, 1 with the eye on the sights. The HUD reads it to drop the hip-fire crosshair:
 ## the sights are the aiming point in the sight picture.
 var sight_picture := 0.0
@@ -156,7 +163,13 @@ func _process(delta: float) -> void:
 ## what makes the handover invisible: at blend 0 the sight camera sits exactly on the shoulder
 ## camera, and at blend 1 it sits on the sights.
 func _step_sight_picture(delta: float) -> void:
-	var wanted := aiming and sights != null and sights.valid()
+	# The sight picture is only the sight picture when the weapon is on the aim line. A stance that
+	# has not led the chest round yet (or a clip the library cannot resolve) leaves the optical axis
+	# tens of degrees off the gaze; handing the view over then would put the fire ray where the gun
+	# happens to point and every round would miss. Below this angle the shoulder view keeps the ray
+	# on the aim, as it did before the sight camera existed.
+	var wanted := aiming and sights != null and sights.valid() \
+			and sight_error_degrees() <= sight_align_degrees
 	var step := delta / maxf(sight_time, 0.01)
 	_sight_blend = move_toward(_sight_blend, 1.0 if wanted else 0.0, step)
 	sight_picture = _sight_blend
@@ -178,7 +191,10 @@ func _step_sight_picture(delta: float) -> void:
 	var seat_basis := look_basis
 	var axis := sights.axis()
 	if axis.length() > 0.001:
-		var sight_basis := Basis.looking_at(-axis.normalized(), camera.global_basis.y)
+		# `looking_at` aims -Z along the direction it is handed, and the camera looks down -Z: the
+		# optical axis (rear element through front) is that direction, so passing its negation seats
+		# the eye facing back down the barrel.
+		var sight_basis := Basis.looking_at(axis.normalized(), camera.global_basis.y)
 		seat_basis = Basis(look_basis.get_rotation_quaternion().slerp(
 				sight_basis.get_rotation_quaternion(), eased))
 	_sight_camera.global_transform = Transform3D(seat_basis,
@@ -334,8 +350,10 @@ func get_aim_point(max_range := 200.0) -> Vector3:
 	var from := view.global_position
 	var to := from - view.global_basis.z * max_range
 	var query := PhysicsRayQueryParameters3D.create(from, to, aim_collision_mask)
+	var exclude := aim_ignore.duplicate()
 	if target is CollisionObject3D:
-		query.exclude = [target.get_rid()]
+		exclude.append(target.get_rid())
+	query.exclude = exclude
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	return hit.position if hit else to
 

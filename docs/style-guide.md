@@ -113,6 +113,7 @@ Three rules govern the whole chain:
 | `anti_aliasing/quality/use_debanding` | `true` | smooth fog and sky gradients |
 | `lights_and_shadows/directional_shadow/size` | `2048` | crisp sun shadows on large planes. 4096 costs 0.6 ms of a 17 ms frame on an M3 and the difference is invisible at play distance |
 | `.../soft_shadow_filter_quality` | `2` (medium) | one step down from high buys ~0.4 ms; shadow edges soften slightly |
+| `lights_and_shadows/positional_shadow/atlas_size` | `2048` | holds the six maps `ShadowBudget` allows in view (§3.2), and 4× less shadow memory than the 4096 the old 50-caster configuration still could not fit in |
 | `rendering/scaling_3d/scale` | `0.85` bilinear | the shipped PERFORMANCE preset: 60 fps at 1080p on an M3 where native is 49. Settings → Graphics → PRESET = NATIVE restores 1.0 scale and 4× MSAA |
 | `environment/volumetric_fog/volume_size` / `volume_depth` | `128` / `128` | stable shafts |
 | `textures/default_filters/anisotropic_filtering_level` | `4` (16×) | decals and ground at glancing angles |
@@ -155,6 +156,21 @@ Lighting rules:
   flattened into one grey panel. Fog shows where light is, never as a floor of haze. The 22 m reach
   is a hard depth: a practical further than that from the camera shows no cone, so a shaft down the
   works' stairwells or the 30 m lift shaft is a floor-and-wall read, not a beam.
+- **Shadows are budgeted, not authored per fixture.** A shadow-casting light costs a whole extra pass
+  over the world, so the number of casting lights a view can *see* is the frame's triangle multiplier:
+  the works shipped 50 casting lights, and one compound frame submitted 20.4M triangles from a 2.1M
+  triangle scene through it. `ShadowBudget` (`scripts/lighting/shadow_budget.gd`, applied every 0.2 s
+  by the `LightBudget` autoload) keeps the sun, and lets a practical cast only while the camera is
+  within `KEY_RADIUS` (45 m), ranked by cost per painted area — distance over `light_energy ×
+  spot_range` — for at most `MAX_CASTING_IN_VIEW` (6) maps at once. Rank by painted area, not by raw
+  distance, or a 10 m wall lamp two metres away outranks the mast that floods the yard. What a lamp
+  loses is its shadow map, never its light: pools, cones and colour are untouched. Keep a shadow the
+  look depends on (the sodium spill, the vent shaft) by keeping its light big — energy and reach are
+  what buy its slot. `tests/shadow_budget_test.tscn` fails the build if any scene exceeds the budget
+  in any of the report's six views.
+- **The positional shadow atlas is sized off the budget, not the scene.** With six casters in flight,
+  `positional_shadow/atlas_size` is 2048 (17 MB), where the old 50-caster configuration could not fit
+  in 4096 (67 MB) at any headroom.
 - **Interiors get darker paint, not brighter lights.** `InteriorMaterials.for_kit()` scales the
   facility kit's albedo to 0.62 (structure kits: 0.72) and clamps its emissives to 1.9. Rooms are lit
   by fewer, sharper fixtures over darker surfaces.
@@ -249,15 +265,77 @@ bright in the frame — a practical, a specular, the sun's haze) and **essential
 | Sky-only frames | exempt from the darkest-2% row: a clear sky has no shadow, and §3.3's star field sets its own floor |
 | Bloom | only pixels above 1.05 bloom; no lit wall does |
 
-**Emissive and light caps** (`tools/audit_lighting.gd`, enforced by `tests/lighting_smoke.tscn`):
+**Emissive and light caps** (`tools/audit_lighting.gd`, enforced by `tests/lighting_smoke.tscn`).
+Each row is in one of two classes, and the class decides the ceiling:
 
-| Kind | Cap |
-|---|---|
-| Emissive surface (walls, strips, screens, deck displays) | `emission_energy_multiplier` ≤ 2.2 |
-| Emissive signal (lamp cores, strobes, markers, hazard) | ≤ 3.0 |
-| Interior kit emissive (after `InteriorMaterials`) | ≤ 1.9 |
-| A light's `light_energy` | ≤ 6.0 |
-| Additive VFX (muzzle flash, tracer, arc ribbon, explosion) | ≤ 9.0 — these are *meant* to reach white at the core (§7) |
+| Class | Kind | Cap |
+|---|---|---|
+| steady | Emissive surface (walls, strips, screens, deck displays) | `emission_energy_multiplier` ≤ 2.2 |
+| steady | Emissive signal (lamp cores, strobes, markers, hazard) | ≤ 3.0 |
+| steady | Interior kit emissive (after `InteriorMaterials`) | ≤ 1.9 |
+| steady | A light's `light_energy` | ≤ 6.0 |
+| transient | A light or emissive inside a one-shot effect, pulsed down over a declared lifetime of ≤ 16 frames | ≤ 28.0 |
+
+**Steady** means the light or emissive persists: architecture, strips, screens, lamp cores, ambient
+glows, a hardware prop's arcing light. **Transient** means it is part of a one-shot effect and the
+asset declares the frame count it is pulsed down over — `light_frames`, `flash_frames` or
+`glow_duration` on the scene root, or the same name as a constant in the script that builds it. The
+audit reads that declaration off the asset, so there is one number in one place:
+
+| Effect | Declared lifetime | `light_energy` |
+|---|---|---|
+| Impact contact flash | 1.5 frames (`light_frames`) | 0.9–4.0 |
+| Muzzle flash | 2 (`light_frames`) | 16 rifle / 10 pistol |
+| Blade clash | 2 (`light_frames`) | 9.0 |
+| Spark prop arc (4 scenes) | 7.2 (`glow_duration` 0.12 s) | 3.4–4.6 |
+| Blast | 10 (`light_frames`) | 26.0 |
+| Bridge fallback flash | 3.6 (`GLOW_DURATION` 0.06 s) | 4.0 emissive |
+
+An effect with no declared lifetime is steady however it is spelled, which is the point: a glow that is
+authored on and left on is a lamp, and it does not become a flash by living in `scenes/vfx/`.
+
+#### Why the transient ceiling is 28.0
+
+It is measured, not chosen. `tools/vfx_frame_audit.gd` sweeps a light pulse's energy in the three proof
+rooms (a dark room, a lit room, a night exterior) at the reference 60 fps and measures every frame of
+it. What breaks first is not white clipping — the grade's knee holds even the brightest pulse at a peak
+of 0.886 — but **readability**: the energy at which the flash stops lighting the wall in front of it
+and starts lifting the whole frame's floor, so the room loses its shadows. That is the darkest-2% row
+of the table above, checked frame by frame instead of per still:
+
+| Energy | Frame mean, dark room | Peak | White-clipped | Darkest 2% |
+|---|---|---|---|---|
+| 6.0 (a practical's cap) | 0.267 | 0.886 | 0.00% | 0.000 |
+| 16.0 (rifle flash) | 0.414 | 0.886 | 0.00% | 0.001 |
+| 24.0 | 0.490 | 0.886 | 0.00% | 0.016 |
+| **28.0** | **0.523** | **0.886** | **0.00%** | **0.028** |
+| 29.0 | 0.531 | 0.886 | 0.00% | 0.033 |
+| 30.0 | 0.539 | 0.886 | 0.00% | 0.038 |
+
+The last energy that keeps the frame's darkest 2% at or under the 0.03 floor is 28.0; 29.0 is the first
+that fails. So a transient light may run to **28.0** and no further, and the wall it is pointed at is
+allowed to go as bright as it likes (the rifle flash takes it to 0.86 for one frame, which is what a
+muzzle flash two metres from a wall does).
+
+Two things that number is not. It is **not a licence to be a lamp**: the pulse has to be counted in
+frames by `VFXTiming`, and anything that holds a light for longer than 16 frames is steady and answers
+to 6.0. And it is **not a ceiling on emissive cards**, which carry their brightness in shader
+`intensity` uniforms the static scan cannot see; those are the measured frames' business below.
+
+#### The rendered check
+
+`tests/run_vfx_frame_smoke.sh` → `tools/vfx_frame_audit.tscn` plays every effect in the library in the
+three rooms and holds **every frame of every shot** to the frame limits above:
+
+| Rule | Limit | Why |
+|---|---|---|
+| White-clipped fraction, any frame | ≤ 0.05% | the strobing/clipping risk: a flash may be the brightest thing in the frame, it may not blow the frame out |
+| Peak, any frame | ≤ 0.99 | the bright top of the frame keeps a gradient instead of a flat white cap |
+| Frame mean above the room's band | reported, not gated | an explosion *is* a 150 ms flood; the number is printed so the transient ceiling above can be re-derived |
+| Darkest 2% lifted | reported, not gated | same: this is the measurement the ceiling came from |
+
+Both proof sides need both halves: the static scan cannot see a shader's `intensity`, and the rendered
+pass cannot see a light that is authored in a `.tres` nobody instantiates.
 
 ### 3.6 Changing the look
 
@@ -265,6 +343,13 @@ bright in the frame — a practical, a specular, the sun's haze) and **essential
   and mirror the table above.
 - Grade: edit `scripts/lighting/colour_script.gd`; there is no other copy.
 - Caps: edit `tools/audit_lighting.gd` and the matching row here, then run the lighting smoke.
+- A new effect light: declare its frame count (`light_frames` / `flash_frames` / `glow_duration`) in
+  the scene it is built into, so the audit classes it instead of guessing. Then
+  `godot --path game --resolution 320x180 --fixed-fps 60 res://tools/vfx_frame_audit.tscn --
+  effect=<name> room=all` and read its frames; `energy=<n>` re-authors the light before it plays,
+  which is how the 28.0 ceiling was measured.
+- Re-deriving the transient ceiling: sweep `energy=` until the shadow column breaks, then move the cap
+  and this table together.
 - Proof: `godot --path game --resolution 1600x900 res://tools/lighting_suite.tscn -- out=<dir>
   tag=<name>` writes the seven-scene set plus the sky sheet and a `stats.json`. Compare before/after
   pairs against `docs/style-refs/`; the numbers in §3.5 are what the review checks.
@@ -464,14 +549,24 @@ Rules:
 
 ## 7. VFX look
 
-Sources: references/effects.gif (HUD states), the gameplay reveal trailer (muzzle flashes, tracers, shield bubble, point-cloud deaths, pixel glitch transitions), and the launch trailer.
+Sources: references/effects.gif (HUD states and the glow/glyph language), the gameplay reveal trailer
+(muzzle flashes, tracers, shield bubble, point-cloud deaths, pixel glitch transitions), the launch
+trailer, and — for timing — the reference pass in [vfx-references/](vfx-references/SOURCES.md)
+(high-speed muzzle-flash studies, a 122 mm blast breakdown, AAA tracer technique and the blackbody
+cooling ramp).
+
+**Every phase is counted in frames at 60 fps and lives in one place**: `scripts/vfx/vfx_timing.gd`.
+The table per class is in [vfx-references/frame-studies.md](vfx-references/frame-studies.md), and
+`tests/vfx_timing_test.tscn` fails the build if a flash grows past its frame count.
 
 | Effect | Look | Godot recipe |
 |---|---|---|
-| Muzzle flash | 2–3 frames. White-hot core (`#FFFFFF` ×6) with a hard-edged star of 4–6 spikes in the weapon's signal colour (orange for QDC rifle, acid for pistol). No smoke puff. | `GPUParticles3D` one-shot, `amount 1–3`, lifetime 0.05 s, unshaded billboard quad, additive, emission colour > 1 for bloom; plus an `OmniLight3D` flash of 0.06 s, energy 4, range 4 m |
-| Tracer | Thin straight line, long and fast: yellow `#FFD21F` (ballistic) or cyan (energy). Width 1–2 cm. | stretched `QuadMesh` or a `trail` particle, unshaded, additive, HDR ×3 |
-| Impact | A burst of square sparks (not round) in the surface's paint colour plus white, 6–12 particles, plus a small decal | `GPUParticles3D`, box-shaped particles 2–4 cm, gravity on, lifetime 0.25–0.4 s; `Decal` 10 cm, fades over 8 s |
-| Sword swing | One crisp arc ribbon, white core with an acid edge, 0.12 s. No sparkles. | `MeshInstance3D` arc with an unshaded scrolling-gradient shader, or `GPUParticles3D` trail |
+| Muzzle flash | **2 frames.** A clipped white core (HDR 14, so it blooms), a hard-edged star of 4-6 spikes in the weapon's signal colour held one frame longer than the core, a barrel cone that shrinks over 4, and a 2-frame `OmniLight3D` pulse (energy 16, range 9 m) that tints the weapon, the character and the wall behind. Smoke starts the frame *after* the light is out. | `scenes/vfx/muzzle_flash_{pistol,rifle}.tscn` (`VFXMuzzleFlash`), `fx_star` + `fx_cone` shaders, frame staging in `_frame_cards()`; light driven by `VFXEffect.pulse_light()` |
+| Tracer | A hot head dragging a tail that **stretches with speed**: clipped white cap, tail = 0.033 s of travel, three crossed quads so it never reads edge-on. 3 frames at the head. | `VFXTracer` (`fx/tracer.gd`), `fx_streak` shader; rifle 460 m/s, pistol 300 m/s |
+| Impact | **One frame** of contact flash, then material. Metal: bouncing sparks with a molten rim. Concrete: spall plus a 48-frame dust sheet. Glass: spinning shards and a radial fracture. Flesh: fluid droplets and red mist, no sparks. Armour: signal-red sparks. | one scene per surface (`impact_*.tscn`), `fx_spark_body` / `fx_debris_body` particle shaders (gravity, drag, bounce off the local y=0 plane, blackbody cooling), `fx_soft` for dust |
+| Sword swing | One crisp arc ribbon, white cutting edge over acid, 8 frames of blade history, deeper and whiter with speed. No sparkles. | `VFXSwordTrail` + `fx_sword_trail` shader with a `speed` uniform written each physics frame |
+| Blade clash | The hottest, shortest event in the game: 2-frame white star, 9-energy light, 30 frames of sparks at 70° bouncing off both blades and the floor | `parry_sparks.tscn` |
+| Blast | 2-frame flash and a 26-energy light (the transient ceiling, §3.5), a fireball that swells and cools over 10 frames, two shockwave rings accelerating out over 12, 84 tumbling debris chunks, 40 hot shards, 26 embers, and a 150-frame soot column that comes out *lit* by the fireball and goes cold | `explosion.tscn` (`VFXExplosion`), `fx_ring` + `fx_glow` shaders |
 | Death / takedown | The shell disintegrates into a point cloud: cubes or pixels in the runner's colour, drifting up, then cut by a horizontal glitch band | `GPUParticles3D` emitting from mesh surface points, cube particles 1.5 cm, 400–800 count, plus a screen-space glitch pass |
 | Shields / scan | Cyan-to-blue faceted bubble, fresnel rim, slow hex shimmer | spatial shader: fresnel `pow(1-dot(N,V),3)`, additive, `#22E0D6` |
 | Live wire (tendril lash) | Electricity that crawls *along* a cable: kinks, short forks that leave the wire and die, re-rolled 30 times a second while the cable moves. Acid `#C8FF1E` glow with a near-white core, thin enough to read as a wire (≈1 cm) rather than a slab, from the shoulder camera | `ElecStrand` (`scripts/vfx/elec_strand.gd`): two crossed quads swept along a polyline, unshaded, additive, HDR ×3, reswept at `mesh_hz` |
@@ -481,9 +576,16 @@ Sources: references/effects.gif (HUD states), the gameplay reveal trailer (muzzl
 | Screen glitch (damage, state change) | RGB split, block displacement, scanlines, 2–6 frames | full-screen `canvas_item` shader on a `ColorRect` in a CanvasLayer |
 | Freefall | Streaking fog wisps and cloud layers passing the camera, wind lines | large soft `GPUParticles3D` cards in storm teal plus `FogVolume`s |
 
-Shared rules: particles are **geometric** (squares, lines, `+`, arcs), never organic smoke puffs. Shading is unshaded and additive with an HDR colour, so glow does the softening. Lifetimes are short. Colour comes from the signal palette.
+Shared rules: particles are **geometric** (squares, lines, `+`, arcs), never organic smoke puffs.
+Shading is unshaded and additive with an HDR colour, so glow does the softening. Lifetimes are short,
+and the flash is always the shortest thing in the effect. Colour comes from the signal palette.
 
----
+**Light and air.** Every effect that represents a light source carries a real `OmniLight3D`, driven
+down over an exact frame count (`VFXEffect.pulse_light`), so a shot genuinely tints the wall behind
+it for two frames and then stops. Every additive card also reads the level's fog through
+`VFXAtmosphere`: `vfx_atmosphere.gdshaderinc` attenuates it with distance and adds a scattered halo,
+so a tracer blooms in heavy fog and dims at range, while smoke (alpha blended, engine-fogged) sits
+*inside* the haze instead of on top of it. Wet weather cuts spark lifetimes to 55%.
 
 ## 8. Environment and vegetation
 

@@ -50,6 +50,7 @@ func _run() -> void:
 	await _death_with_the_charge()
 	await _fall_with_a_checkpoint()
 	await _pause_always()
+	await _stance_landing_regressions()
 	await _session_soak()
 	await _teardown()
 	await _quit_mid_cinematic()
@@ -488,6 +489,74 @@ func _pause_always() -> void:
 	await _frames(3)
 	_check(not get_tree().paused, "pause closes while the runner is down")
 	await _physics(30)
+
+
+# --- 9b. Regressions from the weapon-stance / clip land ----------------------
+
+## Three defects landed with the Killshot stance work: the sight camera handed the view over while the
+## weapon was still tens of degrees off the aim (so every round missed), the blend tree named stance
+## clips the player could not resolve, and the level polled a hacking action it never registered.
+func _stance_landing_regressions() -> void:
+	var rig: ShoulderCamera = level.player.camera_rig
+	if _check(rig != null, "the runner has a shoulder rig"):
+		# The sight picture may only own the view when the weapon is on the aim line; the fire ray
+		# follows whichever camera is active, so a view that is off the aim is a shot that misses.
+		level.player.input_enabled = true
+		level.player.action_triggered.emit(&"aim")
+		await _physics(30)
+		if rig.sights != null and rig.sights.valid():
+			var error := rig.sight_error_degrees()
+			_check(not rig.in_sight_picture() or error <= rig.sight_align_degrees + 0.01,
+					"the sight picture only takes the view when it is on the aim (%.2f deg, limit %.2f)"
+					% [error, rig.sight_align_degrees])
+		level.player.action_triggered.emit(&"aim")
+		await _physics(4)
+	# Every clip the runner's blend tree names has to resolve in its player, or the stance silently
+	# does not play.
+	var model: Node = level.player.model
+	var trees: Array = model.find_children("*", "AnimationTree", true, false) if model else []
+	if _check(not trees.is_empty(), "the runner model carries an animation tree"):
+		var tree := trees[0] as AnimationTree
+		var player := tree.get_node_or_null(tree.anim_player) as AnimationPlayer
+		var named: Array[StringName] = []
+		_collect_clips(tree.tree_root, named)
+		var missing: Array[String] = []
+		if player:
+			for clip in named:
+				if not player.has_animation(clip):
+					missing.append(String(clip))
+		_check(not named.is_empty() and missing.is_empty(),
+				"every clip the blend tree names resolves (%d named, missing %s)" % [named.size(), missing])
+	# A gunner's run polls the tablet key on every unhandled input, so the level has to register the
+	# hacking actions even when the runner carries no deck.
+	_check(InputMap.has_action(&"tablet") and InputMap.has_action(&"cyber_sight"),
+			"the level registers the hacking actions for every runner")
+
+
+func _collect_clips(node: AnimationNode, out: Array[StringName]) -> void:
+	if node == null:
+		return
+	if node is AnimationNodeAnimation:
+		var animation := node as AnimationNodeAnimation
+		if animation.animation != &"":
+			out.append(animation.animation)
+	elif node is AnimationNodeStateMachine:
+		var machine := node as AnimationNodeStateMachine
+		for name in machine.get_node_list():
+			_collect_clips(machine.get_node(name), out)
+	elif node is AnimationNodeBlendSpace1D:
+		var space1 := node as AnimationNodeBlendSpace1D
+		for i in space1.get_blend_point_count():
+			_collect_clips(space1.get_blend_point_node(i), out)
+	elif node is AnimationNodeBlendSpace2D:
+		var space2 := node as AnimationNodeBlendSpace2D
+		for i in space2.get_blend_point_count():
+			_collect_clips(space2.get_blend_point_node(i), out)
+	elif node is AnimationNodeBlendTree:
+		var blend := node as AnimationNodeBlendTree
+		for name in blend.get_node_list():
+			if name != &"output":
+				_collect_clips(blend.get_node(name), out)
 
 
 # --- 10. A soak: no console noise over a played session ----------------------

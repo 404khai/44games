@@ -25,10 +25,10 @@ active = true
 bone_name = "RightHand"
 
 [node name="Sword" parent="Model/Sentinel_Armature/Skeleton3D/SwordHand" instance=ExtResource("3_sword")]
-transform = Transform3D(-0.373455, -0.743811, -0.554326, -0.091503, -0.565108, 0.819928, -0.923125, 0.356928, 0.142982, -0.330668, -0.202602, -0.067677)
+transform = Transform3D(0.34202, 0.939693, 0, -0.939693, 0.34202, 0, 0, 0, 1, 0.028191, 0.044739, -0.038)
 
 [node name="SwordHip" type="BoneAttachment3D" parent="Model/Sentinel_Armature/Skeleton3D"]
 bone_name = "Hips"
 
 [node name="Sword" parent="Model/Sentinel_Armature/Skeleton3D/SwordHip" instance=ExtResource("3_sword")]
-transform = Transform3D(-0.026153, 0.5212, -0.853034, 0.04275, -0.851962, -0.521856, -0.998743, -0.050115, 0.0, -0.17, 0.656, -0.3)
+transform = Transform3D(-0.853434, -0.520301, -0.030606, 0, 0.058722, -0.998274, 0.5212, -0.851962, -0.050115, -0.185424, 0.630295, -0.144343)

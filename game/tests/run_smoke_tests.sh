@@ -50,10 +50,18 @@ step levels gate res://levels/tests/level_smoke.tscn
 step facility gate res://levels/tests/facility_smoke.tscn
 step structures gate res://levels/tests/structures_smoke.tscn
 step lighting gate res://tests/lighting_smoke.tscn
+# The frame's shadow multiplier: how many shadow-casting lights a view is allowed to pay for, over
+# every scene the player renders (the campaign, the opening and the bay showcases).
+step shadow gate res://tests/shadow_budget_test.tscn
 step mission gate res://tests/mission_test.tscn
 # The gunner's ammunition economy: magazine pickups feed the right reserve and the HUD, the pouch cap
 # holds, gunshot kills drop magazines (melee kills do not), and the dry butt-stroke still hurts.
 step ammo gate res://tests/ammo_economy_test.tscn
+# The damage chain itself: a round is a real ray, the ray lands on a zone box that carries the zone's
+# multiplier and the WARDEN's health, armour absorbs it and breaks, the frame underneath takes the
+# listed amount, a headshot is worth more than a body shot, and the target dies. Every archetype is
+# walked with both guns and the blade, plus the butt-stroke and the takedown.
+step damage gate res://tests/combat_damage_test.tscn
 # The visor: the heat pass's layers and occlusion, the intensifier's gain model, the pulse's
 # detection through walls and its cooldown/cell gates, and the HUD receiving all three signals.
 step vision gate res://tests/vision_test.tscn
@@ -65,11 +73,33 @@ step shipping gate res://tests/shipping_test.tscn
 step audio gate res://tests/audio_test.tscn
 step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+# The seams: every animation transition in the four graphs is stepped through and each joint's travel
+# per frame compared with the recorded baseline (tests/data/transition_baseline.json). A pop is a
+# discontinuity in that series, not a fast move; the gate fails on a regression against the table
+# published in docs/animation-seams.md.
+step transitions gate res://tests/transition_smoothness.tscn
+# Every clip every runner graph can ask for has to resolve against the library that runner plays: a
+# miss is silently filled with a stand-in and reads as a limb freezing mid-step, so it is swept here
+# rather than sampled from one character.
+step clip_resolution gate --script res://tools/audit_clip_resolution.gd
+
+# The VFX library: every shader and scene loads and plays clean, the per-effect particle budget holds,
+# and the frame staging is exactly what docs/vfx-references/frame-studies.md promises (a two-frame
+# muzzle flash stays two frames, the blast's shockwave outlives its fireball, wet sparks die sooner).
+step vfx gate res://tests/vfx_smoke.tscn
+step vfx_timing gate res://tests/vfx_timing_test.tscn
 # The interface's own geometry: every HUD cluster at both supported resolutions and all five UI
 # scales, and the facility map against the level it draws (rooms, marker, gates, checkpointed fog).
 step landing_pose gate res://tests/landing_pose_test.tscn
 step hud_layout gate res://tests/hud_layout_test.tscn
 step facility_map gate res://tests/facility_map_test.tscn
+
+# The rendered half of the same contract: every effect played in a dark room, a lit room and a night
+# exterior, every frame of it measured for white clipping, peak, shadow lift and duration. Needs a
+# renderer, so it brings up Xvfb itself and skips (green) on a machine without a display.
+echo "== vfx frame"
+tests/run_vfx_frame_smoke.sh | tee "$LOG_DIR/vfx_frame.log"
+[ "${PIPESTATUS[0]}" -eq 0 ] || status=1
 
 # The locomotion gate: every gait of every character, measured off the exported .glb - stride
 # against the speed the controller plays it at, foot contact time, how far a planted sole corner
@@ -91,6 +121,7 @@ grep -aE "^[a-z]+ +[A-Z]|FAILURES|within the standard" "$LOG_DIR/locomotion.log"
 step tendril gate res://tests/tendril_smoke.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
 grep -E "^  FAIL|^checks:|^SETTINGS RESTART" "$LOG_DIR/settings_write.log" "$LOG_DIR/settings_read.log"
+grep -E "^  FAIL|^COMBAT DAMAGE" "$LOG_DIR/damage.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^movement checks:|^MOVEMENT" "$LOG_DIR/movement.log"
 grep -E "^  FAIL|^checks:|^HACKING SMOKE" "$LOG_DIR/hacking.log"
@@ -98,6 +129,7 @@ grep -E "^  FAIL|^checks:|^LEVEL SMOKE" "$LOG_DIR/levels.log"
 grep -E "^  FAIL|^checks:|^FACILITY SMOKE|^works |^Compound|^SubLevels" "$LOG_DIR/facility.log"
 grep -E "^  FAIL|^checks:|^STRUCTURES SMOKE" "$LOG_DIR/structures.log"
 grep -E "^  FAIL|^LIGHTING SMOKE" "$LOG_DIR/lighting.log"
+grep -E "^  FAIL|^checks:|^SHADOW BUDGET" "$LOG_DIR/shadow.log"
 grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 grep -E "^  FAIL|^AMMO ECONOMY" "$LOG_DIR/ammo.log"
 grep -E "^  FAIL|^checks:|^VISION" "$LOG_DIR/vision.log"

@@ -33,6 +33,14 @@ func _initialize() -> void:
 		if String(name).begins_with("KS_"):
 			library.add_animation(name, _rebased(player.get_animation(name)))
 			kept += 1
+	# A stale import makes the rebuild read no clips and the save then truncates the shipped library
+	# to a stub — which is exactly how one run of this tool wiped a real one. Refuse instead.
+	if ResourceLoader.exists(CLIP_LIBRARY):
+		var shipped := ResourceLoader.load(CLIP_LIBRARY) as AnimationLibrary
+		if shipped != null and shipped.get_animation_list().size() > library.get_animation_list().size():
+			printerr("%s holds %d clips and this rebuild found %d; refusing to overwrite it (reimport the glb first)"
+					% [CLIP_LIBRARY, shipped.get_animation_list().size(), library.get_animation_list().size()])
+			return
 	var err := ResourceSaver.save(library, CLIP_LIBRARY)
 	print("clips: %d of %d saved to %s (err %d)" % [kept, player.get_animation_list().size(), CLIP_LIBRARY, err])
 	var tree := _build_tree()

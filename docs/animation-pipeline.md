@@ -171,29 +171,72 @@ state on `animation_finished`.
 `sword_hit(phase)` and `sword_event(event)` are what gameplay code listens to for hits, sword trails
 and sparks (style guide §7: a 0.12 s arc ribbon, no sparkles).
 
-## 8. Sword attachment
+## 8. Sword attachment and the grip contract
+
+A hand is not a hook. The sword is held because four fingers wrap its cross-section and a thumb
+opposes them, so the rig solves the fingers onto the hilt instead of bolting the weapon to a fist.
+`art/scripts/grip_solve.py` owns that contract, and the animation, the render bridge and the engine
+all read the same numbers:
+
+| Quantity | Where |
+|---|---|
+| The hilt frame in the hand (X across the palm, Y the knuckle-bow side, Z up the hilt) | `grip_solve.hilt_in_hand()` |
+| Grip stations on the weapon (`Grip`, `Grip_Support`, `Grip_Blade`, `Sheathe`, `Tip`) | `grip_solve.MARKERS`, and the empties in `sword.glb` |
+| The finger wrap | `grip_solve.grasp()` |
+| The section a hand at a given station closes on (hilt, or the blade past the ricasso) | `grip_solve.section_at_station()` |
+| The weapon's collision volume (hilt, guard disc, bow, wing, hilt block, blade) | `grip_solve.weapon_depth()` |
+| The sword root in hand-bone space, for Godot | `grip_solve.sword_in_hand()` |
+
+A clip authors the **hilt** — where it sits, which way the blade points, which way the edge faces —
+and the hand follows it, so the sword cannot drift out of the fist between keys. A two-handed key
+places the hilt in the dominant hand *and* then puts the rear hand on it (`two_hand()`); placing only
+the rear hand leaves the sword where the previous key left it.
+
+The rear hand closes on whatever section its station gives it. On the pommel that is the 22 × 25 mm
+hilt; at the half-sword station (`Grip_Blade`, 0.520 m from the `Grip`) it is the 19 × 47 mm blade,
+so the fist opens to the flats and the thumb presses on one. That section, and the blade itself in
+the collision volume, are what keep a half-sword grip from being solved as if the blade were a hilt. The grip contract's
+reasoning and sources are in `docs/animation-references/sword-grip.md`.
 
 The sword is instanced twice under `sentinel.tscn`; exactly one is visible:
 
 | Attachment | Bone | Sword child transform (bone space) |
 |---|---|---|
-| `Model/Sentinel_Armature/Skeleton3D/SwordHand/Sword` | `RightHand` | `Basis(-0.373,-0.744,-0.554, -0.092,-0.565,0.820, -0.923,0.357,0.143)`, origin `(-0.331, -0.203, -0.068)` |
-| `Model/Sentinel_Armature/Skeleton3D/SwordHip/Sword` | `Hips` | `Basis(-0.026,0.521,-0.853, 0.043,-0.852,-0.522, -0.999,-0.050,0)`, origin `(-0.17, 0.656, -0.30)` |
+| `Model/Sentinel_Armature/Skeleton3D/SwordHand/Sword` | `RightHand` | `Basis(0.34202,0.939693,0, -0.939693,0.34202,0, 0,0,1)`, origin `(0.028191, 0.044739, -0.038)` |
+| `Model/Sentinel_Armature/Skeleton3D/SwordHip/Sword` | `Hips` | `Basis(-0.853434,-0.520301,-0.030606, 0,0.058722,-0.998274, 0.5212,-0.851962,-0.050115)`, origin `(-0.185424, 0.630295, -0.144343)` |
 
 The transform goes on the **sword child**, not on the `BoneAttachment3D`: an attachment without
 `override_pose` copies the bone pose into its own transform every frame, so anything authored on it
-is discarded (the sword then stands straight up out of the hips and crosses the fist
-perpendicular to the blade). The attachment stays at identity and only names its bone.
+is discarded (the sword then stands straight up out of the hips and crosses the fist perpendicular
+to the blade). The attachment stays at identity and only names its bone.
 
-The hand transform is the **Grip**: sword `+Y` (blade) along the fist's index side, sword `+X`
-(thickness) along the palm normal, origin in the palm. The hip transform is the **Sheath**: hilt
-above the right shoulder, blade down across the back outside the cape. The draw clip reaches the hip
-transform exactly on its `sword_hand` frame, so the swap is invisible. `SentinelModel.active_sword()`
-returns the live sword for trail attachment. To recompute both transforms after a rig change, use
-`sentinel_anim_rig.grip_transform()` and the `SHEATH_*` constants, then convert to Godot with
-`P * inv(bone_rest) * M` where `P` is the -90 deg X turn between Blender's Z-up and Godot's Y-up
-export frame. The sword mesh itself is authored blade along local `+Z`; the renders bridge that to
-the `+Y` grip convention with `sentinel_anim_rig.SWORD_AXIS_FIX`.
+Both numbers are `grip_solve.sword_in_hand("R")` and `inv(rest Hips) @ sheathed_frame()` printed with
+`art/scripts/print_sword_attachments.py` — never hand-typed. The hip mount is the back sling (hilt
+above the right shoulder, blade raked down across the mantle and outside it); a blade longer than the
+arm cannot be drawn from a closed back scabbard, which is why the draw is authored as an
+over-the-shoulder pull and why the corpus records the hip alternative it cannot use without a
+scabbard mesh.
+
+`SentinelModel.active_sword()` returns the live sword for trail attachment. The sword mesh itself is
+authored blade along local `+Z`; the renders bridge that to the `+Y` grip convention with
+`sentinel_anim_rig.SWORD_AXIS_FIX`.
+
+### The weapon gate
+
+`art/scripts/validate_sentinel_animations.py` fails the clip if, on any frame:
+
+- either hand is more than **2 mm** off the marker it is holding — for the dominant hand that is the
+  authored grip pose, not the hilt the hand itself derives (comparing those two is an identity), so
+  an arm that cannot reach shows up instead of silently dragging the weapon with it,
+- any finger bone is more than **1 mm** inside the weapon's collision volume,
+- the guard disc, wing web or hilt block is inside the wrist or forearm,
+- the blade comes within **2 mm** of the body capsules or the cape — carried or sheathed.
+
+Known open item (16 Dec): the drawn-sword carry's hilt sits at the edge of the right arm's reach, so
+the fist lands 3–15 mm short of its grip pose on a handful of frames of the `Combat_Walk_*` cycles.
+
+The cape is simulated with the sword as a collider (`CapeSim.sword_capsules`), so the mantle lies over
+the blade instead of through it; the check would be meaningless otherwise.
 
 ## 9. Cape
 

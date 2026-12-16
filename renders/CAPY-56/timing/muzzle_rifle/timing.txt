@@ -1,0 +1,25 @@
+VFX TIMING muzzle_rifle: lit frames 2, strong wall frames 1, peak hot pixels 53, base wall 0.0135
+  f000  mean 0.0365  wall 0.0327  LIT  env 0.0208  hot 53
+  f001  mean 0.0128  wall 0.0153  LIT  env 0.0088  hot 14
+  f002  mean 0.0116  wall 0.0146  env 0.0083  hot 13
+  f003  mean 0.0084  wall 0.0137  env 0.0076  hot 0
+  f004  mean 0.0085  wall 0.0135  env 0.0076  hot 0
+  f005  mean 0.0086  wall 0.0137  env 0.0076  hot 1
+  f006  mean 0.0086  wall 0.0136  env 0.0076  hot 0
+  f007  mean 0.0085  wall 0.0137  env 0.0076  hot 0
+  f008  mean 0.0087  wall 0.0137  env 0.0077  hot 0
+  f009  mean 0.0086  wall 0.0136  env 0.0076  hot 0
+  f010  mean 0.0087  wall 0.0136  env 0.0076  hot 0
+  f011  mean 0.0086  wall 0.0134  env 0.0076  hot 0
+  f012  mean 0.0087  wall 0.0136  env 0.0076  hot 0
+  f013  mean 0.0087  wall 0.0135  env 0.0076  hot 0
+  f014  mean 0.0086  wall 0.0135  env 0.0076  hot 0
+  f015  mean 0.0086  wall 0.0136  env 0.0076  hot 0
+  f016  mean 0.0086  wall 0.0135  env 0.0076  hot 0
+  f017  mean 0.0086  wall 0.0134  env 0.0076  hot 0
+  f018  mean 0.0086  wall 0.0136  env 0.0076  hot 0
+  f019  mean 0.0086  wall 0.0135  env 0.0076  hot 0
+  f020  mean 0.0086  wall 0.0136  env 0.0076  hot 0
+  f021  mean 0.0086  wall 0.0134  env 0.0076  hot 0
+  f022  mean 0.0086  wall 0.0135  env 0.0076  hot 0
+  f023  mean 0.0086  wall 0.0135  env 0.0076  hot 0

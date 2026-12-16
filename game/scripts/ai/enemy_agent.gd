@@ -111,6 +111,8 @@ func _build_model() -> void:
 		holder.equip(archetype.weapon.model_scene, archetype.weapon.model_scale)
 	hitboxes = HitboxRig.new()
 	hitboxes.name = "HitboxRig"
+	# WARDENs wear hard-shell plate: rounds spark off them rather than throwing fluid.
+	hitboxes.armoured = true
 	add_child(hitboxes)
 	hitboxes.build(model, health, 1.0)
 
@@ -140,6 +142,8 @@ func _build_weapon() -> void:
 		gun.configure(archetype.weapon, holder, self, null, animator, rng.randi())
 		gun.team = CombatTeam.Team.WARDEN
 		gun.infinite_reserve = true
+		# His own plating is between his carbine and the runner: his rounds must not stop on it.
+		gun.shooter_rig = hitboxes
 
 
 func _build_perception() -> void:

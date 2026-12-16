@@ -8,11 +8,16 @@ resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("2_t0i6y")
 shader_parameter/tint = Color(0.6627451, 0.76862746, 0.827451, 1)
+shader_parameter/lit_colour = null
 shader_parameter/intensity = 1.0
 shader_parameter/edge_softness = 0.6
 shader_parameter/inner_line = 0.0
 shader_parameter/fade_power = null
 shader_parameter/near_fade = 1.6
+shader_parameter/lit = null
+shader_parameter/fog_mix = null
+shader_parameter/densify = null
+shader_parameter/soft_distance = null
 
 [sub_resource type="Gradient" id="Gradient_q1n4d"]
 offsets = PackedFloat32Array(0, 0.2, 1)
@@ -25,6 +30,7 @@ width = 128
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ifob8"]
 emission_shape = 3
 emission_box_extents = Vector3(14, 5, 14)
+angle_max = 360.0
 direction = Vector3(0, 1, 0)
 spread = 180.0
 initial_velocity_min = 0.04
@@ -39,13 +45,13 @@ turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 [sub_resource type="QuadMesh" id="QuadMesh_f8h5o"]
 size = Vector2(0.04, 0.1)
 
-[node name="AmbientField" type="Node3D" unique_id=368900013]
+[node name="AmbientField" type="Node3D" unique_id=2088715588]
 script = ExtResource("1_icf3s")
 box = Vector3(14, 5, 14)
 snap = 2.0
 follow_offset = Vector3(0, 2.5, 0)
 
-[node name="Field" type="GPUParticles3D" parent="." unique_id=1006162927]
+[node name="Field" type="GPUParticles3D" parent="." unique_id=758679874]
 material_override = SubResource("ShaderMaterial_d2e1l")
 cast_shadow = 0
 amount = 90

@@ -52,11 +52,11 @@ shader_parameter/amount = null
 shader_parameter/progress = null
 shader_parameter/pulse_speed = null
 
-[node name="ScreenFX" type="CanvasLayer" unique_id=554441502]
+[node name="ScreenFX" type="CanvasLayer" unique_id=856668458]
 layer = 5
 script = ExtResource("1_f5138")
 
-[node name="Damage" type="ColorRect" parent="." unique_id=1585276393]
+[node name="Damage" type="ColorRect" parent="." unique_id=1244931476]
 visible = false
 material = SubResource("ShaderMaterial_sgeuy")
 anchors_preset = 15
@@ -64,11 +64,11 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="CopyAds" type="BackBufferCopy" parent="." unique_id=1095146450]
+[node name="CopyAds" type="BackBufferCopy" parent="." unique_id=812375905]
 copy_mode = 0
 rect = Rect2(0, 0, 1920, 1080)
 
-[node name="Ads" type="ColorRect" parent="." unique_id=354674399]
+[node name="Ads" type="ColorRect" parent="." unique_id=433216302]
 visible = false
 material = SubResource("ShaderMaterial_qwk37")
 anchors_preset = 15
@@ -76,11 +76,11 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="CopySlow" type="BackBufferCopy" parent="." unique_id=641661869]
+[node name="CopySlow" type="BackBufferCopy" parent="." unique_id=743997303]
 copy_mode = 0
 rect = Rect2(0, 0, 1920, 1080)
 
-[node name="Timeslow" type="ColorRect" parent="." unique_id=2054667353]
+[node name="Timeslow" type="ColorRect" parent="." unique_id=1515699767]
 visible = false
 material = SubResource("ShaderMaterial_xh53n")
 anchors_preset = 15
@@ -88,11 +88,11 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="CopyGlitch" type="BackBufferCopy" parent="." unique_id=1318214646]
+[node name="CopyGlitch" type="BackBufferCopy" parent="." unique_id=521221081]
 copy_mode = 0
 rect = Rect2(0, 0, 1920, 1080)
 
-[node name="Glitch" type="ColorRect" parent="." unique_id=2024181938]
+[node name="Glitch" type="ColorRect" parent="." unique_id=1232114583]
 visible = false
 material = SubResource("ShaderMaterial_va8mm")
 anchors_preset = 15
@@ -100,7 +100,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="LowHealth" type="ColorRect" parent="." unique_id=888346538]
+[node name="LowHealth" type="ColorRect" parent="." unique_id=1781108044]
 visible = false
 material = SubResource("ShaderMaterial_jpau3")
 anchors_preset = 15
@@ -108,7 +108,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Extract" type="ColorRect" parent="." unique_id=76179273]
+[node name="Extract" type="ColorRect" parent="." unique_id=1234730390]
 visible = false
 material = SubResource("ShaderMaterial_s86xk")
 anchors_preset = 15

@@ -83,16 +83,55 @@ func run(check: Callable) -> void:
 			check.call(strafe != null and strafe.get_blend_point_count() == 4,
 					"combat walk space carries its four directions")
 
+	# an entry clip advances on its own, but only onto its own destination: with every outgoing
+	# transition AUTO, Godot resolved the tie by order and the clip handed over to crouch_combat
+	if machine != null:
+		for pair: Array in [[&"air_entry", "air"], [&"slide_entry", "slide"]]:
+			var autos: Array[String] = []
+			for i in machine.get_transition_count():
+				if machine.get_transition_from(i) != String(pair[0]):
+					continue
+				if machine.get_transition(i).advance_mode \
+						== AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO:
+					autos.append(machine.get_transition_to(i))
+			check.call(autos == [pair[1]],
+					"%s hands over by itself onto %s (auto: %s)" % [pair[0], pair[1], autos])
+
+	# the settle layer has to be attached and doing something, or it is dead code with a doc page
+	var settle := model.find_child("SecondaryMotion", true, false) as SecondaryMotion
+	check.call(settle != null, "settle layer is attached to the rig")
+	if settle != null:
+		check.call(settle.chain_count() >= 4, "settle layer finds the cape chains (has %d)" % settle.chain_count())
+		# `applied_dip` is the dip the modifier actually wrote into the pose, so this fails if the
+		# layer is disabled, unattached or never called — unlike `current_dip`, which only proves a
+		# float was stored
+		settle.land(9.0)
+		await tree.physics_frame
+		await tree.process_frame
+		var dipped := settle.applied_dip()
+		check.call(dipped < -0.03, "a landing dips the hips (applied %.3f m)" % dipped)
+		settle.land(0.0)
+		settle.enabled = false
+		await tree.physics_frame
+		await tree.process_frame
+		check.call(is_zero_approx(settle.applied_dip()),
+				"the dip is applied by the modifier, not stored (disabled reads %.3f m)"
+						% settle.applied_dip())
+		settle.enabled = true
+
 	# reach every state
 	var states := model.all_states()
 	check.call(states.size() >= 25, "state machine exposes %d states" % states.size())
 	for state: StringName in states:
+		var chain := _chain_target(machine, state)
 		model.review(state)
 		for i in 3:
 			await tree.process_frame
 		await tree.physics_frame
-		if not check.call(model.current_state() == state,
-				"tree reaches state %s (got %s)" % [state, model.current_state()]):
+		var landed: StringName = chain if chain != &"" else state
+		if not check.call(model.current_state() == landed,
+				("tree hands %s over to %s (got %s)" if chain != &"" else "tree reaches state %s (got %s)")
+						% ([state, landed, model.current_state()] if chain != &"" else [state, model.current_state()])):
 			break
 
 	# a blade attack fires its hit frame and swaps the sword into the hand
@@ -123,4 +162,23 @@ func _manifest() -> Array:
 	if data is Dictionary:
 		for group: String in data:
 			out.append_array(data[group])
+	return out
+
+## The state a chained state hands over to: a state whose outgoing transitions all advance on their
+## own (ADVANCE_MODE_AUTO) is a chapter, not a pose — `air_entry` plays its clip and goes to `air`.
+## The suite asserts those land where they chain instead of expecting them to stay put, which is a
+## stronger check than "the machine can be put in it".
+func _chain_target(sm: AnimationNodeStateMachine, state: StringName) -> StringName:
+	var out: StringName = &""
+	for i in sm.get_transition_count():
+		if sm.get_transition_from(i) != String(state):
+			continue
+		var t := sm.get_transition(i)
+		# a conditioned transition is a *choice* the graph makes when the condition says so, not a
+		# chapter end: `air` has several of those and still stays in `air`
+		if t.advance_mode != AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO:
+			continue
+		if String(t.advance_condition) != "":
+			continue
+		out = StringName(sm.get_transition_to(i))
 	return out

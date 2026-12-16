@@ -64,6 +64,14 @@ func _build(name: String) -> bool:
 	if library == null:
 		return false
 	var lib_path: String = (ANIM_DIR % arch) + "/%s_animation_library.tres" % arch
+	# A stale import makes the rebuild read no clips and the save then truncates the shipped library
+	# to a stub — which is exactly how one run of this tool wiped a real one. Refuse instead.
+	if ResourceLoader.exists(lib_path):
+		var shipped := ResourceLoader.load(lib_path) as AnimationLibrary
+		if shipped != null and shipped.get_animation_list().size() > library.get_animation_list().size():
+			printerr("%s holds %d clips and this rebuild found %d; refusing to overwrite it (reimport the glb first)"
+					% [lib_path, shipped.get_animation_list().size(), library.get_animation_list().size()])
+			return false
 	var err := ResourceSaver.save(library, lib_path)
 	if err != OK:
 		printerr("could not save %s: %s" % [lib_path, error_string(err)])
@@ -173,6 +181,7 @@ func _dump_tree(node: AnimationNode, label: String) -> void:
 
 func _direction_space(style: String) -> AnimationNodeBlendSpace2D:
 	var space := AnimationNodeBlendSpace2D.new()
+	space.sync = true
 	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
 	space.x_label = "left / right"
 	space.y_label = "forward / back"
@@ -186,6 +195,7 @@ func _direction_space(style: String) -> AnimationNodeBlendSpace2D:
 func _locomotion_tree(idle_clip: StringName) -> AnimationNodeBlendTree:
 	var tree := AnimationNodeBlendTree.new()
 	var speed := AnimationNodeBlendSpace1D.new()
+	speed.sync = true
 	speed.blend_mode = AnimationNodeBlendSpace1D.BLEND_MODE_INTERPOLATED
 	tree.add_node("speed", speed, Vector2(380, 0))
 	tree.connect_node("output", 0, "speed")
@@ -204,6 +214,7 @@ func _locomotion_tree(idle_clip: StringName) -> AnimationNodeBlendTree:
 func _crouch_tree() -> AnimationNodeBlendTree:
 	var tree := AnimationNodeBlendTree.new()
 	var space := AnimationNodeBlendSpace2D.new()
+	space.sync = true
 	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
 	space.x_label = "left / right"
 	space.y_label = "forward / back"
@@ -268,35 +279,33 @@ func _build_tree() -> AnimationNodeStateMachine:
 	for a in core:
 		for b in core:
 			if a != b:
-				_add_transition(sm, a, b, 0.18)
+				_add_transition(sm, a, b)
 	for pair: Array in states:
 		var state: StringName = StringName(pair[0])
 		for base in core:
-			_add_transition(sm, base, state, 0.10)
-			_add_transition(sm, state, base, 0.16)
+			_add_transition(sm, base, state)
+			_add_transition(sm, state, base)
 	for a: StringName in [&"fire", &"fire_burst"]:
 		if sm.has_node(String(a)):
-			_add_transition(sm, a, &"aim", 0.06)
-			_add_transition(sm, &"aim", a, 0.05)
+			_add_transition(sm, a, &"aim")
+			_add_transition(sm, &"aim", a)
 	if sm.has_node("knockdown") and sm.has_node("get_up"):
-		_add_transition(sm, &"knockdown", &"get_up", 0.12)
-		_add_transition(sm, &"get_up", &"aim", 0.18)
-		_add_transition(sm, &"stagger", &"get_up", 0.10)
+		_add_transition(sm, &"knockdown", &"get_up")
+		_add_transition(sm, &"get_up", &"aim")
+		_add_transition(sm, &"stagger", &"get_up")
 	for death: StringName in [&"death_collapse", &"death_blown_back"]:
 		if sm.has_node(String(death)):
-			_add_transition(sm, &"stagger", death, 0.12)
-			_add_transition(sm, &"hit_front", death, 0.12)
+			_add_transition(sm, &"stagger", death)
+			_add_transition(sm, &"hit_front", death)
 	return sm
 
 
-func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName,
-		fade: float) -> void:
+func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName) -> void:
 	if not sm.has_node(String(from)) or not sm.has_node(String(to)) or from == to:
 		return
 	for i in sm.get_transition_count():
 		if sm.get_transition_from(i) == String(from) and sm.get_transition_to(i) == String(to):
 			return
 	var t := AnimationNodeStateMachineTransition.new()
-	t.xfade_time = fade
-	t.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
+	AnimTransitionPlan.apply(t, from, to)
 	sm.add_transition(String(from), String(to), t)
