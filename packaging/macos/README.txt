@@ -42,5 +42,6 @@ WHAT IS IN THE BUNDLE
 
 BUILD
   Built from commit @COMMIT@ (@DATE@) by scripts/build_macos_cloud.sh on Linux with
-  the Godot 4.7.2 export templates; see docs/build.md. The headless suite
-  (game/tests/run_smoke_tests.sh) is green on that commit.
+  the Godot 4.7.2 export templates; see docs/build.md. Before signing, the pack
+  was booted for 240 frames out of this bundle under the Linux engine with no
+  errors, which is what the build host can prove about the data.
