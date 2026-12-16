@@ -37,6 +37,8 @@ var _publish_left := 0.0
 ## the arc hookup is retried for a couple of seconds.
 var _arcs_bound := false
 var _arc_retry := 2.0
+## The lash the arcs are already hooked to, so a retried bind cannot connect a signal twice.
+var _arc_lash: Node
 
 
 func _ready() -> void:
@@ -188,23 +190,37 @@ func _publish() -> void:
 ## The Neuromancer's electricity is the hottest thing on the field for about a second. The tendril
 ## lash publishes where its arcs land, so the heat picture can flare there — the brief's "electric
 ## arcs glow hotter", without the vision layer needing to know how the lash works.
+##
+## The lash fires these signals during its own teardown as well as in play, so every arc goes through
+## `_arc`: a flare for an imager that is not in the tree has nowhere to land, and asking for one used
+## to log an engine error on every ground hit.
 func _bind_arcs() -> void:
+	if not is_inside_tree() or thermal == null or not is_instance_valid(thermal):
+		return
 	if player == null or not is_instance_valid(player):
 		return
 	var lash: Node = player.find_child("TendrilLash", true, false)
-	if lash == null:
+	if lash == null or lash == _arc_lash:
 		return
+	_arc_lash = lash
 	if lash.has_signal(&"latched"):
 		lash.connect(&"latched", func(_target: Node3D, point: Vector3, _result: Dictionary) -> void:
-			thermal.flash_arc(point, 1.0))
+			_arc(point, 1.0))
 	if lash.has_signal(&"chained"):
 		lash.connect(&"chained", func(target: Node3D, _damage: float) -> void:
 			if target != null and is_instance_valid(target):
-				thermal.flash_arc(target.global_position + Vector3.UP * 1.1, 0.7))
+				_arc(target.global_position + Vector3.UP * 1.1, 0.7))
 	if lash.has_signal(&"grounded"):
 		lash.connect(&"grounded", func(point: Vector3) -> void:
-			thermal.flash_arc(point, 0.8))
+			_arc(point, 0.8))
 	_arcs_bound = true
+
+
+## The only path to the heat layer's arc flare: the imager has to be alive and in the tree for it.
+func _arc(at: Vector3, intensity: float) -> void:
+	if thermal == null or not is_instance_valid(thermal) or not thermal.is_inside_tree():
+		return
+	thermal.flash_arc(at, intensity)
 
 
 # --- HUD wiring ----------------------------------------------------------------------

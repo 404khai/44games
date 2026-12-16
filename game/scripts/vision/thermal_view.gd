@@ -292,7 +292,13 @@ func _clear_line(from: Vector3, to: Vector3) -> bool:
 ## An electric arc is hot for about a second: the Neuromancer's discharge leaves a flare in the
 ## picture where it lands. The flare is a small sphere on the heat layer alone (the eye camera does
 ## not render that layer), so the player sees nothing of it in normal view.
+##
+## A flare is only worth drawing on a live imager: called on a node outside the tree (a rig being
+## torn down, or a level that never attached one) there is no heat pass to feed, and a flare built
+## there has no world to be placed in — so it declines instead of raising an engine error.
 func flash_arc(at: Vector3, intensity := 1.0) -> void:
+	if not is_inside_tree():
+		return
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.30 * intensity
 	sphere.height = 0.60 * intensity
@@ -302,8 +308,9 @@ func flash_arc(at: Vector3, intensity := 1.0) -> void:
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	mesh.layers = 1 << HEAT_LAYER
-	mesh.global_position = at
+	# In the tree before its world position is set: a detached node has no global transform to write.
 	add_child(mesh)
+	mesh.global_position = at
 	var source := ThermalSource.new()
 	source.kind = VisionTypes.Source.WEAPON
 	source.cooling_tau = 1.2

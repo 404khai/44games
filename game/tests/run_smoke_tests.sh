@@ -70,6 +70,10 @@ step damage gate res://tests/combat_damage_test.tscn
 # The visor: the heat pass's layers and occlusion, the intensifier's gain model, the pulse's
 # detection through walls and its cooldown/cell gates, and the HUD receiving all three signals.
 step vision gate res://tests/vision_test.tscn
+# The path a capture rig or a tester drives the game through: a scripted press has to reach the visor
+# and the facility sheet in the real level (a held action alone must not), and the action map has to
+# carry the actions the HUD prints.
+step input_reach gate res://tests/input_reach_test.tscn
 step flow gate res://tests/flow_test.tscn
 # The release sweep: settings persistence and application, interact spam, the med-kit economy, a dry
 # gun, the charge under fire, death with the charge, the kill floor, pause at any moment, the opening
@@ -134,6 +138,7 @@ grep -E "^  FAIL|^checks:|^SHADOW BUDGET" "$LOG_DIR/shadow.log"
 grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 grep -E "^  FAIL|^AMMO ECONOMY" "$LOG_DIR/ammo.log"
 grep -E "^  FAIL|^checks:|^VISION" "$LOG_DIR/vision.log"
+grep -E "^  FAIL|^checks:|^INPUT REACH" "$LOG_DIR/input_reach.log"
 grep -E "^  FAIL|^checks:|^FLOW TESTS" "$LOG_DIR/flow.log"
 grep -E "^  FAIL|^checks:|^SHIPPING TESTS" "$LOG_DIR/shipping.log"
 grep -E "^  FAIL|^checks:|^AUDIO TESTS|audio on disk|catalogue:" "$LOG_DIR/audio.log"

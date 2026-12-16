@@ -108,9 +108,17 @@ const BIND_GROUPS: Array[Dictionary] = [
 	]},
 	{"name": "SYSTEM", "actions": [
 		{"action": "interact", "label": "INTERACT"},
+		{"action": "drop_item", "label": "DROP CHARGE"},
 		{"action": "pause", "label": "PAUSE"},
 		{"action": "facility_map", "label": "FACILITY MAP"},
 		{"action": "objective_log", "label": "OBJECTIVE LOG"},
+	]},
+	# The visor is keyboard-first on 4 / 5 / 6 (docs/vision-modes.md): the HUD prints those keycaps,
+	# so the tab has to own the keys a player might want to move off them.
+	{"name": "VISOR", "actions": [
+		{"action": "vision_thermal", "label": "THERMAL"},
+		{"action": "vision_night", "label": "NIGHT VISION"},
+		{"action": "scan_pulse", "label": "SCAN PULSE"},
 	]},
 ]
 

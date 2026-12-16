@@ -11,6 +11,12 @@
 ##
 ## `segments=intro` records only the bay-to-landing take, `segments=level` only the compound, and
 ## `segments=all` (the default) records both in one process.
+##
+## Stills: `at=x,y,z yaw=deg pitch=deg pose=<held actions> press=<one-shot actions> save=/abs/out.png`
+## poses the runner on its own camera and writes the viewport — the vision modes and the facility
+## sheet live on `press=`, because they read a press edge (see `tools/scripted_input.gd`). For a
+## composed hero frame, `cam_at=x,y,z cam_look=x,y,z` places a camera instead; a vision mode needs the
+## player's own camera, since the heat pass rides the shoulder rig.
 extends Node
 
 const INTRO := "res://scenes/cinematic/intro_cinematic.tscn"
@@ -143,30 +149,26 @@ func _level_take() -> void:
 		await _still(level)
 		return
 
-	var spot := String(opts.get("at", ""))
-	if spot != "":
-		var p := String(spot).split_floats(",")
-		player.global_position = Vector3(p[0], p[1], p[2])
-	var yaw := deg_to_rad(float(opts.get("yaw", "0")))
-	var pitch := deg_to_rad(float(opts.get("pitch", "-6")))
-	player.model_root.rotation.y = yaw
-	player.camera_rig.snap_to(yaw, pitch)
-	player.reset_physics_interpolation()
+	_place_runner()
 	await _frames(3)
 
-	if opts.has("pose"):
+	if opts.has("pose") or opts.has("press"):
 		# A posed still on the player's own camera: the runner stands where it is put, the named
-		# actions are held, and the frames are the shot.
-		for action in String(opts["pose"]).split(",", false):
-			var name := StringName(action)
-			held[name] = true
-			# A pose covers both kinds of binding: the modes that read a press edge (a vision
-			# layer toggles on `just_pressed`) and the ones that read a held button (aim, the deck).
-			_tap(name)
+		# actions are armed, and the frames are the shot. `press` is the same rig for a sequence of
+		# one-shot presses — the visor's modes and the facility sheet are all edge reads.
+		#
+		# The level's own spawn wins the first frames (the mission drops the runner at the insertion
+		# point), so the pose is placed again once it has settled: `settle=` is how long to wait.
+		if opts.has("at"):
+			await _frames(int(opts.get("settle", "30")))
+			_place_runner()
+			await _frames(6)
+		await _pose_actions()
 		await _frames(int(opts.get("frames", "10")))
 		held.clear()
 		_release_all()
 		print("[pose] %s at %s" % [runner, str(player.global_position)])
+		await _maybe_save()
 		get_tree().quit(0)
 		return
 
@@ -176,6 +178,21 @@ func _level_take() -> void:
 		return
 	await _run_beat()
 	await _combat_beat()
+
+
+## Puts the runner down at `at=` facing `yaw=` / `pitch=` degrees, on the shoulder camera a player
+## would be looking through. The level's spawn sets the same thing on its own timetable, so this runs
+## once before the beats and again after a posed still has settled.
+func _place_runner() -> void:
+	var spot := String(opts.get("at", ""))
+	if spot != "":
+		var p := String(spot).split_floats(",")
+		player.global_position = Vector3(p[0], p[1], p[2])
+	var yaw := deg_to_rad(float(opts.get("yaw", "0")))
+	var pitch := deg_to_rad(float(opts.get("pitch", "-6")))
+	player.model_root.rotation.y = yaw
+	player.camera_rig.snap_to(yaw, pitch)
+	player.reset_physics_interpolation()
 
 
 ## Sprint across the yard toward whatever the take is aimed at.
@@ -298,16 +315,47 @@ func _still(level_node: Node) -> void:
 	cam.fov = float(opts.get("fov", "74"))
 	cam.far = 4000.0
 	cam.current = true
-	var actions := String(opts.get("actions", ""))
-	if actions != "":
-		for item in actions.split(";", false):
-			var parts := item.split(":")
-			held[StringName(parts[2])] = true
+	await _pose_actions()
 	await _frames(int(opts.get("frames", "8")))
 	held.clear()
 	_release_all()
 	print("[still] eye %s look %s fov %.0f" % [str(eye), str(look), cam.fov])
+	await _maybe_save()
 	get_tree().quit(0)
+
+
+## Arms the actions a still asks for, in the one way that reaches every reader in the game.
+##
+## `pose=` is a held posture (aim, the deck) and is both held and tapped: a layer that toggles on a
+## press edge never sees a held state alone. `press=` is a one-shot press with no hold — the visor's
+## modes, the scan pulse and the facility sheet are all edge reads, and driving them with
+## `Input.action_press` alone left the still staged rather than played.
+func _pose_actions() -> void:
+	for action in String(opts.get("pose", "")).split(",", false):
+		if action == "":
+			continue
+		var name := StringName(action)
+		held[name] = true
+		_tap(name)
+	for action in String(opts.get("press", "")).split(",", false):
+		if action == "":
+			continue
+		_tap(StringName(action))
+		await _frames(2)
+
+
+## Writes the frame this run produced when `save=` names a file, so a still is the game's own
+## viewport (UI layers included) rather than whatever the movie writer would have sized it to.
+func _maybe_save() -> void:
+	if not opts.has("save"):
+		return
+	var path := String(opts["save"])
+	if path.get_base_dir() != "":
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	image.save_png(path)
+	print("[still] saved %s (%dx%d)" % [path, image.get_width(), image.get_height()])
 
 
 func _vector(key: String, fallback: Vector3) -> Vector3:
@@ -359,14 +407,7 @@ func _release_all() -> void:
 
 
 func _tap(action: StringName) -> void:
-	var press := InputEventAction.new()
-	press.action = action
-	press.pressed = true
-	Input.parse_input_event(press)
-	var release := InputEventAction.new()
-	release.action = action
-	release.pressed = false
-	Input.parse_input_event(release)
+	ScriptedInput.tap(action)
 
 
 ## Turn the runner and the shoulder rig onto a point, without touching pitch beyond the rig's own.

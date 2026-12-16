@@ -36,12 +36,17 @@ static func ensure() -> void:
 	for action in ACTIONS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, 0.2)
-		for key in ACTIONS[action]:
-			if _key_taken(action, key):
-				continue
-			var event := InputEventKey.new()
-			event.physical_keycode = key
-			InputMap.action_add_event(action, event)
+		# A binding the player has moved wins: re-adding the default alongside it would leave the
+		# action on two keys, and the settings tab could never take the visor off 4 / 5 / 6.
+		if not _bound_to(action, false):
+			for key in ACTIONS[action]:
+				if _key_taken(action, key):
+					continue
+				var event := InputEventKey.new()
+				event.physical_keycode = key
+				InputMap.action_add_event(action, event)
+		if _bound_to(action, true):
+			continue
 		for button in PAD_ACTIONS.get(action, []):
 			if _pad_taken(action, button):
 				continue
@@ -49,6 +54,15 @@ static func ensure() -> void:
 			pad.button_index = button
 			InputMap.action_add_event(action, pad)
 			break
+
+
+## Whether the action already carries a binding from one device: `pad` picks the joypad events, and
+## anything else means the keyboard and mouse ones.
+static func _bound_to(action: StringName, pad: bool) -> bool:
+	for event in InputMap.action_get_events(action):
+		if (event is InputEventJoypadButton) == pad:
+			return true
+	return false
 
 
 static func _key_taken(action: StringName, key: int) -> bool:

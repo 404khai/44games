@@ -43,6 +43,7 @@ func _run() -> void:
 	await _reach_checks()
 	await _animation_checks()
 	await _regression_checks()
+	await _arc_checks()
 	lab.queue_free()
 	await get_tree().process_frame
 	await get_tree().create_timer(0.3).timeout
@@ -404,6 +405,58 @@ func _regression_checks() -> void:
 			% [near.stun_left(), lash.stun_seconds])
 	var tip := bundle.tip_of(0)
 	_check(tip.distance_to(bundle.muzzle_position()) < 0.2, "the strands collapse into the drum")
+
+
+# --- the heat layer's arc flare ----------------------------------------------------------------
+
+## Every way a lash can land leaves a flare in the thermal picture, and none of them may log.
+##
+## On the shipped tree a ground hit called the imager on a node outside the tree and raised
+## `Condition "!is_inside_tree()" is true` once per hit — the campaign logged it whenever the
+## Neuromancer's wire met the deck. A live visor is attached here so the three strikes go through the
+## path the campaign takes, and the console is compared before and after.
+func _arc_checks() -> void:
+	if lash == null or player == null:
+		return
+	var visor := VisionRig.new()
+	visor.name = "VisionRig"
+	player.add_child(visor)
+	await _physics(6)
+	_check(visor.thermal != null and visor.thermal.is_inside_tree(),
+			"the lab runner carries a visor, live in the tree")
+	visor.set_mode(VisionTypes.Mode.THERMAL)
+	await _physics(4)
+	var before := capture.snapshot()
+	# On the deck: a wire that meets the floor.
+	var flares := visor.thermal.sources.size()
+	_ready_lash()
+	_check(lab.call("attack_point", Vector3(0.0, 0.0, -6.0)), "a strike on the ground fires")
+	await _settle_lash()
+	_check(visor.thermal.sources.size() > flares, "the ground strike leaves a flare on the heat layer")
+	# On a wall: the cover block, which is geometry and not a body.
+	_ready_lash()
+	_check(lab.call("attack_point", Vector3(6.6, 1.2, -2.2)), "a strike on a wall fires")
+	await _settle_lash()
+	# On an enemy: the near station's WARDEN.
+	_ready_lash()
+	_check(lab.call("attack", &"near"), "a strike on an enemy fires")
+	await _settle_lash()
+	var after := capture.snapshot()
+	_check(after.x == before.x,
+			"a ground, wall and enemy strike raise no engine errors (%d new)" % (after.x - before.x))
+	_check(after.y == before.y,
+			"a ground, wall and enemy strike raise no engine warnings (%d new)" % (after.y - before.y))
+	# The callee's own guard: an imager that was never attached declines a flare instead of building
+	# one with no world to place it in.
+	var detached := ThermalView.new()
+	detached.flash_arc(Vector3.ZERO, 1.0)
+	_check(detached.get_child_count() == 0, "a detached imager declines a flare")
+	detached.free()
+	var guarded := capture.snapshot()
+	_check(guarded.x == before.x and guarded.y == before.y,
+			"the detached flare raises nothing either (%d/%d)" % [guarded.x - before.x, guarded.y - before.y])
+	visor.set_mode(VisionTypes.Mode.NONE)
+	await _physics(2)
 
 
 # --- helpers ----------------------------------------------------------------------------------
