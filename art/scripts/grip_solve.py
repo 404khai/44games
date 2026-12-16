@@ -169,20 +169,20 @@ def _spiral(poser, rig, names, start, lengths, hilt, zc, phi0, sign, stop_radius
     sin_in = min(drop / total, math.sin(32.0 * math.pi / 180.0)) if total > 1e-9 else 0.0
     cos_in = math.sqrt(max(1.0 - sin_in * sin_in, 1e-6))
     phi = phi0
-    for name, length in zip(names, lengths):
+    for i, (name, length) in enumerate(zip(names, lengths)):
         dphi = length / (max(rho, 1e-4) * cos_in)
         phi += sign * dphi
         rho = max(rho - length * sin_in, stop_radius)
-        target = _wrap_point(hilt, zc, phi, 0.0) if False else (
-            hilt[:3, 3] + hilt[:3, 2] * zc
-            + (hilt[:3, 0] * math.cos(phi) + hilt[:3, 1] * math.sin(phi)) * rho)
+
+        target = hilt[:3, 3] + hilt[:3, 2] * zc + (
+            hilt[:3, 0] * math.cos(phi) + hilt[:3, 1] * math.sin(phi)) * rho
         if wrap < 1.0:
             free = poser.head(name) + norm(poser.world(name)[:3, 1]) * rig.length.get(name, 0.0)
             target = free + (target - free) * wrap
         _aim(poser, name, target, hilt[:3, 2])
 
 
-def grasp(poser, rig, side, hilt_world, wrap=1.0, thumb_wrap=1.0):
+def grasp(poser, rig, side, hilt_world, wrap=1.0, thumb_wrap=1.0, section=None):
     """Close the hand on the hilt in `hilt_world` (armature space).
 
     Each finger wraps the hilt's cross-section at its own station along the hilt: the proximal
@@ -220,7 +220,10 @@ def grasp(poser, rig, side, hilt_world, wrap=1.0, thumb_wrap=1.0):
         zc = float(np.dot(base - hilt[:3, 3], axis))
         phi0 = _radial_angle(hilt, base)
         pad = FINGER_R.get(finger, 0.0136)
-        stop = pad + HILT_B + 0.0012
+        # a blade's flats are wider than the hilt, and a fist opened to them can still sit a
+        # millimetre into the steel under the sampling, so the off-blade wrap keeps more room
+        clear = 0.0022 if section is None or max(section) <= HILT_B else 0.0038
+        stop = pad + (max(section) if section is not None else HILT_B) + clear
         _spiral(poser, rig, names, base, lengths, hilt, zc, phi0, s, stop, wrap)
 
     # thumb: opposes the fingers, lying across them on the near side and into the guard side
@@ -230,7 +233,8 @@ def grasp(poser, rig, side, hilt_world, wrap=1.0, thumb_wrap=1.0):
         base = poser.head(thumb[0])
         zc = float(np.dot(base - hilt[:3, 3], axis)) + 0.010
         phi0 = _radial_angle(hilt, base)
-        stop = THUMB_R[2] + FINGER_R["Index"] + HILT_B + 0.0012
+        stop = (THUMB_R[2] + FINGER_R["Index"]
+                + (max(section) if section is not None else HILT_B) + 0.0022)
         _spiral(poser, rig, thumb, base, lengths, hilt, zc, phi0, -s * thumb_wrap, stop, wrap)
 
 
@@ -275,6 +279,29 @@ def _ellipse_radius(radial):
     return 1.0 / math.sqrt((ux / HILT_A) ** 2 + (uz / HILT_B) ** 2)
 
 
+def _blade_halves(axial):
+    """The blade's half-thickness and half-width at `axial` metres up the hilt axis."""
+    def interp(table):
+        for (ya, va), (yb, vb) in zip(table, table[1:]):
+            if ya <= axial <= yb:
+                return va + (vb - va) * (axial - ya) / max(yb - ya, 1e-9)
+        return table[0][1] if axial < table[0][0] else table[-1][1]
+    return interp(BLADE_HALF_X), interp(BLADE_HALF_Z)
+
+
+def section_at_station(station):
+    """(half-thickness, half-width) of what a hand at `station` is closing on.
+
+    Past the ricasso the hand is on the blade, not on the hilt: 47 mm across the flats and 19 mm
+    through them, tapering to the point, so a half-sword fist has to open to that section.
+    """
+    axial = MARKERS["Grip"] + float(station or 0.0)
+    if axial >= BLADE_Y[0]:
+        hx, hz = _blade_halves(axial)
+        return hx, hz
+    return HILT_A, HILT_B
+
+
 def weapon_depth(sword, point, radius):
     """Sphere-vs-weapon penetration in metres: the hilt, the guard disc, the bow, the wing plate.
 
@@ -306,6 +333,12 @@ def weapon_depth(sword, point, radius):
         dmin = min(_seg_dist(p, spine[i][:3], spine[i + 1][:3]) for i in range(len(spine) - 1))
         depth = max(depth, radius - (dmin - BOW_R))
     # wing guard and hilt block: plates in the bow's plane
+    # the blade: a tapered box from the ricasso to the point
+    if BLADE_Y[0] <= axial <= BLADE_Y[1]:
+        bx, bz = _blade_halves(axial)
+        bl = (np.linalg.inv(sword) @ np.array([p[0], p[1], p[2], 1.0]))[:3]
+        gap = math.hypot(max(abs(bl[0]) - bx, 0.0), max(abs(bl[2]) - bz, 0.0))
+        depth = max(depth, radius - gap)
     local = (np.linalg.inv(sword) @ np.array([p[0], p[1], p[2], 1.0]))[:3]
     for plate in (WING, HLT_BLOCK):
         if plate["y"][0] <= local[1] <= plate["y"][1] and plate["z"][0] <= local[2] <= plate["z"][1]:

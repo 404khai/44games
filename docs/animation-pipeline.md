@@ -164,11 +164,19 @@ all read the same numbers:
 | The hilt frame in the hand (X across the palm, Y the knuckle-bow side, Z up the hilt) | `grip_solve.hilt_in_hand()` |
 | Grip stations on the weapon (`Grip`, `Grip_Support`, `Grip_Blade`, `Sheathe`, `Tip`) | `grip_solve.MARKERS`, and the empties in `sword.glb` |
 | The finger wrap | `grip_solve.grasp()` |
-| The weapon's collision volume (hilt, guard disc, bow, wing, hilt block) | `grip_solve.weapon_depth()` |
+| The section a hand at a given station closes on (hilt, or the blade past the ricasso) | `grip_solve.section_at_station()` |
+| The weapon's collision volume (hilt, guard disc, bow, wing, hilt block, blade) | `grip_solve.weapon_depth()` |
 | The sword root in hand-bone space, for Godot | `grip_solve.sword_in_hand()` |
 
 A clip authors the **hilt** — where it sits, which way the blade points, which way the edge faces —
-and the hand follows it, so the sword cannot drift out of the fist between keys. The grip contract's
+and the hand follows it, so the sword cannot drift out of the fist between keys. A two-handed key
+places the hilt in the dominant hand *and* then puts the rear hand on it (`two_hand()`); placing only
+the rear hand leaves the sword where the previous key left it.
+
+The rear hand closes on whatever section its station gives it. On the pommel that is the 22 × 25 mm
+hilt; at the half-sword station (`Grip_Blade`, 0.520 m from the `Grip`) it is the 19 × 47 mm blade,
+so the fist opens to the flats and the thumb presses on one. That section, and the blade itself in
+the collision volume, are what keep a half-sword grip from being solved as if the blade were a hilt. The grip contract's
 reasoning and sources are in `docs/animation-references/sword-grip.md`.
 
 The sword is instanced twice under `sentinel.tscn`; exactly one is visible:
@@ -198,10 +206,15 @@ authored blade along local `+Z`; the renders bridge that to the `+Y` grip conven
 
 `art/scripts/validate_sentinel_animations.py` fails the clip if, on any frame:
 
-- either hand is more than **2 mm** off the marker it is holding,
+- either hand is more than **2 mm** off the marker it is holding — for the dominant hand that is the
+  authored grip pose, not the hilt the hand itself derives (comparing those two is an identity), so
+  an arm that cannot reach shows up instead of silently dragging the weapon with it,
 - any finger bone is more than **1 mm** inside the weapon's collision volume,
 - the guard disc, wing web or hilt block is inside the wrist or forearm,
 - the blade comes within **2 mm** of the body capsules or the cape — carried or sheathed.
+
+Known open item (16 Dec): the drawn-sword carry's hilt sits at the edge of the right arm's reach, so
+the fist lands 3–15 mm short of its grip pose on a handful of frames of the `Combat_Walk_*` cycles.
 
 The cape is simulated with the sword as a collider (`CapeSim.sword_capsules`), so the mantle lies over
 the blade instead of through it; the check would be meaningless otherwise.
