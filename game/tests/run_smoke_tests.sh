@@ -68,6 +68,12 @@ step shipping gate res://tests/shipping_test.tscn
 step audio gate res://tests/audio_test.tscn
 step vegetation gate res://tests/vegetation_test.tscn
 step killshot gate res://tests/killshot_test.tscn
+# The seams: every animation transition in the four graphs is stepped through and each joint's travel
+# per frame compared with the recorded baseline (tests/data/transition_baseline.json). A pop is a
+# discontinuity in that series, not a fast move; the gate fails on a regression against the table
+# published in docs/animation-seams.md.
+step transitions gate res://tests/transition_smoothness.tscn
+
 # The VFX library: every shader and scene loads and plays clean, the per-effect particle budget holds,
 # and the frame staging is exactly what docs/vfx-references/frame-studies.md promises (a two-frame
 # muzzle flash stays two frames, the blast's shockwave outlives its fireball, wet sparks die sooner).
