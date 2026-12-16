@@ -980,6 +980,11 @@ def combat_clips():
 
     on_hilt = with_(to_hip, spine_pitch=6.0, neck_pitch=-6.0)
     sword_hand(on_hilt, SHEATH_GRIP, SHEATH_BLADE, SHEATH_EDGE)
+    # the blade has to leave the back without shearing the mantle: the hilt goes up and OUT to
+    # the right first, then the sweep happens in front of the body
+    draw_clear = with_(to_hip, hips_yaw=-10.0, spine_yaw=8.0, hips_z=-0.02, spine_pitch=2.0,
+                       neck_pitch=-4.0)
+    sword_hand(draw_clear, (-0.405, 0.185, 1.700), (-0.62, -0.10, 0.78), (0.0, 0.78, 0.62))
     draw_pull = with_(g, hips_yaw=-18.0, spine_yaw=6.0, hips_z=-0.05)
     sword_hand(draw_pull, (-0.30, 0.02, 1.78), (-0.30, -0.60, 0.74), (0.0, 0.8, 0.4))
     set_hand(draw_pull, "L", (0.16, -0.18, 1.28), (0.5, -0.6, -0.3), (-1, 0, 0.2), grip=0.45)
@@ -987,7 +992,8 @@ def combat_clips():
     sword_hand(draw_sweep, (-0.24, -0.36, 1.42), (-0.40, -0.86, 0.32), (0.0, 0.32, -0.95))
     set_hand(draw_sweep, "L", (0.16, -0.30, 1.30), (0.5, -0.9, -0.2), (-1, 0, 0.2), grip=0.5)
     out.append(keys_clip("Sentinel_Draw", 34,
-                         [(0.0, sh), (0.20, on_hilt, "out"), (0.42, draw_pull, "in"),
+                         [(0.0, sh), (0.16, on_hilt, "out"), (0.28, draw_clear, "out"),
+                          (0.46, draw_pull, "in"),
                           (0.68, draw_sweep, "out"), (1.0, g, "smooth")], tag="sword",
                          events=[(7, "sword_hand")], cape={"wind": (0.0, 0.4, 0.2)}))
     sheathe_up = with_(g, hips_yaw=-20.0, spine_yaw=16.0, hips_z=-0.04)
