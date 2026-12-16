@@ -1,58 +1,54 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/vfx/fx/impact.gd" id="1_fn43l"]
-[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_spark.gdshader" id="2_hqhym"]
-[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_glow.gdshader" id="3_h2d8j"]
-[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_star.gdshader" id="4_vqtfx"]
+[ext_resource type="Script" path="res://scripts/vfx/fx/impact.gd" id="1_hqhym"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_debris_body.gdshader" id="2_h2d8j"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_soft.gdshader" id="3_vqtfx"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_star.gdshader" id="4_3rcxq"]
+[ext_resource type="Shader" path="res://assets/vfx/shaders/fx_glow.gdshader" id="5_t80l0"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_3rcxq"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4py7p"]
+albedo_color = Color(0.47843137, 0.05490196, 0.078431375, 1)
+roughness = 0.2
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_aa1n7"]
 resource_local_to_scene = true
-render_priority = 0
-shader = ExtResource("2_hqhym")
-shader_parameter/tint = Color(1, 0.16470589, 0.23921569, 1)
-shader_parameter/intensity = 4.5
-shader_parameter/edge_softness = 0.25
-shader_parameter/core = 0.5
+shader = ExtResource("2_h2d8j")
+shader_parameter/gravity = Vector3(0, -7.5, 0)
+shader_parameter/drag = 1.1
+shader_parameter/ground = null
+shader_parameter/restitution = 0.08
+shader_parameter/floor_friction = null
+shader_parameter/speed_min = 3.0
+shader_parameter/speed_max = 8.0
+shader_parameter/spread_deg = 44.0
+shader_parameter/emission_radius = null
+shader_parameter/scale_min = 0.6
+shader_parameter/scale_max = 1.9
+shader_parameter/spin_min = -260.0
+shader_parameter/spin_max = 260.0
+shader_parameter/hold_fraction = null
 
-[sub_resource type="Gradient" id="Gradient_t80l0"]
-offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.9, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_4py7p"]
-gradient = SubResource("Gradient_t80l0")
-width = 128
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_aa1n7"]
-emission_shape = 1
-emission_sphere_radius = 0.03
-direction = Vector3(0, 1, 0)
-spread = 52.0
-initial_velocity_min = 5.0
-initial_velocity_max = 12.0
-damping_min = 1.0
-damping_max = 2.5
-scale_min = 0.6
-scale_max = 1.4
-color_ramp = SubResource("GradientTexture1D_4py7p")
-turbulence_noise_strength = 0.0
-turbulence_noise_scale = 2.0
-turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
-
-[sub_resource type="QuadMesh" id="QuadMesh_x4q5k"]
-size = Vector2(0.026, 0.026)
+[sub_resource type="BoxMesh" id="BoxMesh_x4q5k"]
+size = Vector3(0.016, 0.016, 0.024)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_rt2b5"]
 resource_local_to_scene = true
 render_priority = 0
-shader = ExtResource("2_hqhym")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/intensity = 4.5
-shader_parameter/edge_softness = 0.25
-shader_parameter/core = 0.5
+shader = ExtResource("3_vqtfx")
+shader_parameter/tint = Color(0.5568628, 0.105882354, 0.1254902, 1)
+shader_parameter/lit_colour = null
+shader_parameter/intensity = 1.0
+shader_parameter/edge_softness = 0.72
+shader_parameter/inner_line = null
+shader_parameter/fade_power = null
+shader_parameter/near_fade = 0.7
+shader_parameter/lit = 0.0
+shader_parameter/fog_mix = 0.55
+shader_parameter/densify = 0.0
 
 [sub_resource type="Gradient" id="Gradient_jahw2"]
-offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.9, 1, 1, 1, 0)
+offsets = PackedFloat32Array(0, 0.18, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.34, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_u56ou"]
 gradient = SubResource("Gradient_jahw2")
@@ -60,97 +56,112 @@ width = 128
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_36rc2"]
 emission_shape = 1
-emission_sphere_radius = 0.03
+emission_sphere_radius = 0.06
+angle_max = 360.0
 direction = Vector3(0, 1, 0)
-spread = 52.0
-initial_velocity_min = 4.0
-initial_velocity_max = 9.0
+spread = 55.0
+initial_velocity_min = 0.6
+initial_velocity_max = 1.8
+angular_velocity_min = -18.0
+angular_velocity_max = 18.0
+gravity = Vector3(0, -0.4, 0)
 damping_min = 1.0
-damping_max = 2.5
+damping_max = 2.0
 scale_min = 0.6
-scale_max = 1.4
+scale_max = 1.5
 color_ramp = SubResource("GradientTexture1D_u56ou")
 turbulence_noise_strength = 0.0
 turbulence_noise_scale = 2.0
 turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_ydyok"]
-size = Vector2(0.02, 0.02)
+size = Vector2(0.1, 0.28)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_i0868"]
 resource_local_to_scene = true
 render_priority = 0
-shader = ExtResource("3_h2d8j")
+shader = ExtResource("4_3rcxq")
+shader_parameter/tint = Color(1, 0.9411765, 0.9254902, 1)
+shader_parameter/intensity = 6.0
+shader_parameter/spikes = 4.0
+shader_parameter/spike_sharpness = 6.0
+shader_parameter/core_radius = 0.3
+shader_parameter/reach = 1.0
+shader_parameter/stretch = null
+shader_parameter/hot = 1.0
+shader_parameter/corona = 0.9
+shader_parameter/fog_response = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_o7v3p"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sg6jf"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("5_t80l0")
 shader_parameter/tint = Color(1, 0.16470589, 0.23921569, 1)
 shader_parameter/intensity = 0.0
 shader_parameter/falloff = 2.4
 shader_parameter/pulse_speed = null
 shader_parameter/pulse_depth = null
-
-[sub_resource type="QuadMesh" id="QuadMesh_o7v3p"]
-size = Vector2(0.28, 0.28)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_sg6jf"]
-resource_local_to_scene = true
-render_priority = 0
-shader = ExtResource("4_vqtfx")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/intensity = 3.2
-shader_parameter/spikes = 4.0
-shader_parameter/spike_sharpness = null
-shader_parameter/core_radius = 0.35
-shader_parameter/reach = null
-shader_parameter/stretch = null
+shader_parameter/fog_response = null
+shader_parameter/hot = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_cfbti"]
-size = Vector2(0.4, 0.4)
+size = Vector2(0.26, 0.26)
 
-[node name="HeavyHit" type="Node3D" unique_id=1215766624]
-script = ExtResource("1_fn43l")
-light_energy = 3.0
+[node name="HeavyHit" type="Node3D" unique_id=496592943]
+script = ExtResource("1_hqhym")
+light_energy = 2.4
+light_frames = 2.0
 glow_duration = 0.14
-duration = 0.45
+flash_frames = 2.0
+duration = 0.6666666666666666
 
-[node name="Sparks" type="GPUParticles3D" parent="." unique_id=687552687]
-material_override = SubResource("ShaderMaterial_3rcxq")
+[node name="Fluid" type="GPUParticles3D" parent="." unique_id=816863482]
+material_override = SubResource("StandardMaterial3D_4py7p")
 cast_shadow = 0
 emitting = false
-amount = 18
-lifetime = 0.36
+amount = 16
+lifetime = 0.5666666666666667
 one_shot = true
 explosiveness = 1.0
-randomness = 0.6
-visibility_aabb = AABB(-8, -8, -8, 16, 16, 16)
+randomness = 0.3
+fixed_fps = 60
+local_coords = true
 draw_order = 3
-process_material = SubResource("ParticleProcessMaterial_aa1n7")
-draw_pass_1 = SubResource("QuadMesh_x4q5k")
+process_material = SubResource("ShaderMaterial_aa1n7")
+draw_pass_1 = SubResource("BoxMesh_x4q5k")
+metadata/wet = true
 
-[node name="@GPUParticles3D@3" type="GPUParticles3D" parent="." unique_id=339109121]
+[node name="Mist" type="GPUParticles3D" parent="." unique_id=139043195]
 material_override = SubResource("ShaderMaterial_rt2b5")
 cast_shadow = 0
 emitting = false
-lifetime = 0.25
+amount = 6
+lifetime = 0.4
 one_shot = true
-explosiveness = 1.0
-randomness = 0.6
-visibility_aabb = AABB(-8, -8, -8, 16, 16, 16)
+explosiveness = 0.9
+randomness = 0.7
+visibility_aabb = AABB(-1.2, -1.2, -1.2, 2.4, 2.4, 2.4)
 draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_36rc2")
 draw_pass_1 = SubResource("QuadMesh_ydyok")
 
-[node name="Glow" type="MeshInstance3D" parent="." unique_id=1751482815]
+[node name="Flash" type="MeshInstance3D" parent="." unique_id=322682045]
 visible = false
 material_override = SubResource("ShaderMaterial_i0868")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_o7v3p")
 
-[node name="Flash" type="MeshInstance3D" parent="." unique_id=1239789251]
+[node name="Glow" type="MeshInstance3D" parent="." unique_id=714701571]
+visible = false
 material_override = SubResource("ShaderMaterial_sg6jf")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_cfbti")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=859997461]
+[node name="Light" type="OmniLight3D" parent="." unique_id=244162751]
 visible = false
 light_color = Color(1, 0.16470589, 0.23921569, 1)
-light_energy = 3.0
-omni_range = 3.4
+light_energy = 2.4
+omni_range = 3.0

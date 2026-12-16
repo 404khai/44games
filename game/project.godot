@@ -224,3 +224,10 @@ anti_aliasing/quality/msaa_3d=1
 anti_aliasing/quality/use_debanding=true
 environment/volumetric_fog/volume_size=128
 environment/volumetric_fog/volume_depth=128
+
+[shader_globals]
+
+vfx_atmo={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
