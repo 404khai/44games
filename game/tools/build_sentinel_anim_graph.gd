@@ -44,6 +44,7 @@ func run() -> int:
 	var library := _build_library()
 	if library == null:
 		return 1
+	_add_entry_clips(library)
 	var err := ResourceSaver.save(library, LIBRARY)
 	if err != OK:
 		printerr("could not save library: %s" % error_string(err))
@@ -160,6 +161,8 @@ func _build_library() -> AnimationLibrary:
 func _directory_space(prefix: String) -> AnimationNodeBlendSpace2D:
 	var space := AnimationNodeBlendSpace2D.new()
 	space.blend_mode = AnimationNodeBlendSpace2D.BLEND_MODE_INTERPOLATED
+	# the eight directions of one gait are the same cycle turned: keep them on one clock
+	space.sync = true
 	space.x_label = "left / right"
 	space.y_label = "forward / back"
 	var style := String(prefix)
@@ -175,6 +178,10 @@ func _locomotion_tree(style_prefixes: Array, idle_clip: StringName) -> Animation
 	var tree := AnimationNodeBlendTree.new()
 	# the blend tree already owns its "output" node: connect into it instead of adding one
 	var speed := AnimationNodeBlendSpace1D.new()
+	# walk, jog, run and sprint are one stride at four cadences. Sync makes the blend hand the cycle
+	# over at the phase it is at instead of restarting each neighbour at frame 0, which is what a
+	# walk-to-run blend looks like when a foot skips.
+	speed.sync = true
 	tree.add_node("speed", speed, Vector2(380, 0))
 	tree.connect_node("output", 0, "speed")
 	speed.add_blend_point(_clip(idle_clip), 0.0, -1, "idle")
@@ -242,6 +249,25 @@ func _air_space() -> AnimationNodeBlendSpace1D:
 	return space
 
 
+## The handovers a crossfade cannot hide, authored from the shipped clips (see
+## tools/anim_transition_clips.gd). Each is added to the library under its own name and given a state.
+func _add_entry_clips(library: AnimationLibrary) -> void:
+	var made := {
+		&"Sentinel_Air_Entry": AnimTransitionClips.build(library, &"Sentinel_Run_F",
+				&"Sentinel_Airborne", 7, 5.0 / 30.0, 0.0, AnimTransitionClips.AIR_ENTRY_ARC, &"ease_out"),
+		&"Sentinel_Slide_Entry": AnimTransitionClips.build(library, &"Sentinel_Crouch_F",
+				&"Sentinel_Sprint_Slide", 8, 0.0, 0.15, AnimTransitionClips.SLIDE_ENTRY_ARC, &"ease_in_out"),
+	}
+	for clip: StringName in made:
+		var anim: Animation = made[clip]
+		if anim == null:
+			printerr("could not author %s" % clip)
+			continue
+		library.add_animation(clip, anim)
+		animations[clip] = anim
+		print("  authored %s (%d tracks, %.2f s)" % [clip, anim.get_track_count(), anim.length])
+
+
 func _build_tree() -> AnimationNodeStateMachine:
 	var sm := AnimationNodeStateMachine.new()
 	sm.add_node("locomotion", _locomotion_tree(["Walk", "Jog", "Run", "Sprint"], &"Sentinel_Idle"), Vector2(0, 0))
@@ -282,6 +308,8 @@ func _build_tree() -> AnimationNodeStateMachine:
 		&"stagger": &"Sentinel_Stagger",
 		&"knockdown": &"Sentinel_Knockdown",
 		&"get_up": &"Sentinel_Get_Up",
+		&"air_entry": &"Sentinel_Air_Entry",
+		&"slide_entry": &"Sentinel_Slide_Entry",
 		&"stand_to_crouch": &"Sentinel_Stand_To_Crouch",
 		&"crouch_to_stand": &"Sentinel_Crouch_To_Stand",
 		&"crouch_turn_l": &"Sentinel_Crouch_Turn_L",
@@ -296,36 +324,44 @@ func _build_tree() -> AnimationNodeStateMachine:
 		sm.add_node(state, _clip(clip_name), Vector2(680, y))
 		y += 90.0
 
-	# crossfades: a short fade in and out of every core state, longer between stances
+	# crossfades: every pair's length and curve comes from `AnimTransitionPlan` (scripts/characters/
+	# anim_transition_plan.gd), so a gait step, a stance change, a landing and a death are not all
+	# given the same 160 ms. The graph no longer decides how long a seam is; the plan does.
 	var core: Array[StringName] = [&"locomotion", &"crouch", &"air", &"combat_move"]
 	if sm.has_node("crouch_combat"):
 		core.append(&"crouch_combat")
 	for a in core:
 		for b in core:
 			if a != b:
-				_add_transition(sm, a, b, 0.16)
+				_add_transition(sm, a, b)
 	for state: StringName in singles:
 		for base in core:
-			_add_transition(sm, base, state, 0.08)
-			_add_transition(sm, state, base, 0.18)
+			_add_transition(sm, base, state)
+			_add_transition(sm, state, base)
 	for a: StringName in [&"attack_l1", &"attack_l2", &"attack_l3"]:
 		for b: StringName in [&"attack_l1", &"attack_l2", &"attack_l3"]:
 			if a != b:
-				_add_transition(sm, a, b, 0.06)
-	_add_transition(sm, &"jump", &"air", 0.10)
-	_add_transition(sm, &"air", &"land_soft", 0.05)
-	_add_transition(sm, &"air", &"land_hard", 0.05)
-	_add_transition(sm, &"hang", &"climb", 0.1)
-	_add_transition(sm, &"climb", &"locomotion", 0.18)
-	_add_transition(sm, &"knockdown", &"get_up", 0.12)
-	_add_transition(sm, &"get_up", &"combat_move", 0.18)
-	_add_transition(sm, &"draw", &"combat_move", 0.18)
-	_add_transition(sm, &"sheathe", &"locomotion", 0.18)
-	_add_transition(sm, &"freefall", &"air", 0.2)
+				_add_transition(sm, a, b)
+	for chain: Array in [
+		[&"slide_entry", &"slide"], [&"air_entry", &"air"],
+		[&"jump", &"air"], [&"air", &"land_soft"], [&"air", &"land_hard"],
+		[&"hang", &"climb"], [&"climb", &"locomotion"], [&"knockdown", &"get_up"],
+		[&"get_up", &"combat_move"], [&"draw", &"combat_move"], [&"sheathe", &"locomotion"],
+		[&"freefall", &"air"],
+	]:
+		_add_transition(sm, chain[0], chain[1])
+	# an entry clip is a one-shot chapter: it hands over on its own last frame, whatever the model is
+	# doing, so a model that re-asserts its base state every frame cannot wedge it
+	for entry: StringName in [&"air_entry", &"slide_entry"]:
+		if not sm.has_node(String(entry)):
+			continue
+		for i in sm.get_transition_count():
+			if sm.get_transition_from(i) == String(entry):
+				sm.get_transition(i).advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	return sm
 
 
-func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName, fade: float) -> void:
+func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName) -> void:
 	if not sm.has_node(String(from)) or not sm.has_node(String(to)):
 		return
 	if from == to:
@@ -334,6 +370,5 @@ func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: String
 		if sm.get_transition_from(i) == String(from) and sm.get_transition_to(i) == String(to):
 			return
 	var t := AnimationNodeStateMachineTransition.new()
-	t.xfade_time = fade
-	t.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
+	AnimTransitionPlan.apply(t, from, to)
 	sm.add_transition(String(from), String(to), t)

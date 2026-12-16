@@ -94,6 +94,7 @@ var tablet_out := false
 var sight_on := false
 var cloaked := false
 var dagger_drawn := false
+var _airborne := false
 var _crouch_dagger_ready := false
 ## Held guard: the blade is up and waiting, which is a state rather than a swing.
 var blocking := false
@@ -208,8 +209,13 @@ func _physics_process(_delta: float) -> void:
 			return
 		if not c.is_on_floor():
 			_set_param(AIR_BLEND_PATH, clampf(c.velocity.y / maxf(c.jump_velocity, 0.1), 0.0, 1.0))
+			# the authored handover, once per airtime (see the catalogue note on Air_Entry)
+			if not _airborne and c.get_horizontal_speed() > 1.2 and _state_exists(&"air_entry"):
+				play(&"air_entry")
+			_airborne = true
 			_travel(&"air")
 			return
+		_airborne = false
 		_update_direction(c)
 	elif _busy != &"":
 		return
@@ -392,6 +398,8 @@ func _base_state() -> StringName:
 		return &"hang"
 	if controller and not controller.is_on_floor():
 		return &"air"
+	if controller and controller.is_sliding:
+		return &"slide"
 	if decked:
 		return &"deck"
 	if tablet_out:
@@ -422,7 +430,7 @@ func _on_locomotion_state(state: StringName) -> void:
 		&"mantle":
 			play(&"mantle")
 		&"slide":
-			play(&"slide")
+			play(&"slide_entry" if _state_exists(&"slide_entry") else &"slide")
 
 
 func _on_landed(fall_speed: float) -> void:

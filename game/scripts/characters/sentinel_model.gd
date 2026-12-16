@@ -78,6 +78,9 @@ var _tree_named: Dictionary = {}
 # the attachments hang off the skeleton inside the instanced model
 @onready var hand_attachment: BoneAttachment3D = find_child("SwordHand", true, false) as BoneAttachment3D
 var _crouch_combat_ready := false
+## True while the runner is off the floor, so an air entry is authored once per airtime rather than
+## replayed every frame the model re-asserts its base state.
+var _airborne := false
 @onready var hip_attachment: BoneAttachment3D = find_child("SwordHip", true, false) as BoneAttachment3D
 @onready var sword_hand: Node3D = hand_attachment.get_node_or_null("Sword") if hand_attachment else null
 @onready var sword_hip: Node3D = hip_attachment.get_node_or_null("Sword") if hip_attachment else null
@@ -165,8 +168,15 @@ func _physics_process(_delta: float) -> void:
 		return
 	if not c.is_on_floor():
 		_set_param(&"air", clampf(c.velocity.y / maxf(c.jump_velocity, 0.1), 0.0, 1.0))
+		# leaving the ground with speed is an authored handover (Sentinel_Air_Entry, built from the
+		# run's own push-off frame): a 60 ms fade from a contact pose to the airborne pose teleports
+		# the hands half a metre, the clip does it in the time a body takes
+		if not _airborne and c.get_horizontal_speed() > 1.2 and _state_exists(&"air_entry"):
+			play(&"air_entry")
+		_airborne = true
 		_travel(&"air")
 		return
+	_airborne = false
 	_update_direction(c)
 	if c.is_crouching:
 		# crouched with the sword up has its own blend space: the guard owns the hands, so it cannot
@@ -301,6 +311,8 @@ func _base_state() -> StringName:
 		return &"hang"
 	if controller and not controller.is_on_floor():
 		return &"air"
+	if controller and controller.is_sliding:
+		return &"slide"
 	if controller and controller.is_crouching:
 		return &"crouch"
 	return &"combat_move" if combat else &"locomotion"
@@ -309,6 +321,8 @@ func _base_state() -> StringName:
 func _on_locomotion_state(state: StringName) -> void:
 	if state == &"land":
 		play(&"land_hard")
+	elif state == &"slide":
+		play(&"slide_entry" if _state_exists(&"slide_entry") else &"slide")
 	if state == &"vault":
 		play(&"vault")
 	elif state == &"mantle":

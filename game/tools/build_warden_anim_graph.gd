@@ -268,35 +268,33 @@ func _build_tree() -> AnimationNodeStateMachine:
 	for a in core:
 		for b in core:
 			if a != b:
-				_add_transition(sm, a, b, 0.18)
+				_add_transition(sm, a, b)
 	for pair: Array in states:
 		var state: StringName = StringName(pair[0])
 		for base in core:
-			_add_transition(sm, base, state, 0.10)
-			_add_transition(sm, state, base, 0.16)
+			_add_transition(sm, base, state)
+			_add_transition(sm, state, base)
 	for a: StringName in [&"fire", &"fire_burst"]:
 		if sm.has_node(String(a)):
-			_add_transition(sm, a, &"aim", 0.06)
-			_add_transition(sm, &"aim", a, 0.05)
+			_add_transition(sm, a, &"aim")
+			_add_transition(sm, &"aim", a)
 	if sm.has_node("knockdown") and sm.has_node("get_up"):
-		_add_transition(sm, &"knockdown", &"get_up", 0.12)
-		_add_transition(sm, &"get_up", &"aim", 0.18)
-		_add_transition(sm, &"stagger", &"get_up", 0.10)
+		_add_transition(sm, &"knockdown", &"get_up")
+		_add_transition(sm, &"get_up", &"aim")
+		_add_transition(sm, &"stagger", &"get_up")
 	for death: StringName in [&"death_collapse", &"death_blown_back"]:
 		if sm.has_node(String(death)):
-			_add_transition(sm, &"stagger", death, 0.12)
-			_add_transition(sm, &"hit_front", death, 0.12)
+			_add_transition(sm, &"stagger", death)
+			_add_transition(sm, &"hit_front", death)
 	return sm
 
 
-func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName,
-		fade: float) -> void:
+func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName) -> void:
 	if not sm.has_node(String(from)) or not sm.has_node(String(to)) or from == to:
 		return
 	for i in sm.get_transition_count():
 		if sm.get_transition_from(i) == String(from) and sm.get_transition_to(i) == String(to):
 			return
 	var t := AnimationNodeStateMachineTransition.new()
-	t.xfade_time = fade
-	t.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
+	AnimTransitionPlan.apply(t, from, to)
 	sm.add_transition(String(from), String(to), t)
