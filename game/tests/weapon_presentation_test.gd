@@ -115,8 +115,21 @@ func _intro_states() -> void:
 
 ## The aim view: for each weapon the player aims and the camera has to be looking through the sights.
 func _aim_view() -> void:
+	# Ground under the runner: an unfloored body falls, and the sight markers run 0.2 m a frame past
+	# the seat the camera took, so the alignment check would measure gravity rather than the seat.
+	var floor_body := StaticBody3D.new()
+	floor_body.collision_layer = CombatTeam.LAYER_WORLD
+	floor_body.collision_mask = 0
+	var floor_shape := CollisionShape3D.new()
+	var floor_box := BoxShape3D.new()
+	floor_box.size = Vector3(60.0, 1.0, 60.0)
+	floor_shape.shape = floor_box
+	floor_shape.position = Vector3(0.0, -0.5, 0.0)
+	floor_body.add_child(floor_shape)
+	add_child(floor_body)
 	var player := (load(PLAYER) as PackedScene).instantiate() as ThirdPersonCharacter
 	add_child(player)
+	player.reset_physics_interpolation()
 	player.definition = load("res://characters/killshot.tres") as CharacterDefinition
 	for i in 10:
 		await get_tree().physics_frame
@@ -169,6 +182,7 @@ func _aim_weapon(player: ThirdPersonCharacter, combat: PlayerCombat,
 	await _settle_frames(20)
 	_check(not camera_rig.in_sight_picture(), "releasing aim leaves the sight picture")
 	_check(camera_rig.sight_picture <= 0.0, "the sight picture releases to 0")
+	floor_body.queue_free()
 
 
 func _aim_case(player: ThirdPersonCharacter, combat: PlayerCombat, camera_rig: ShoulderCamera,

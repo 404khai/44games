@@ -120,6 +120,17 @@ func clear() -> void:
 	hitboxes.clear()
 
 
+## Physics RIDs of every zone. A ray fired from inside the body it belongs to — a muzzle a hand's
+## width from the chest, an aim ray seated on the sights — has to skip them, or it stops on its own
+## owner and the round is spent as friendly fire that deals nothing.
+func rids() -> Array[RID]:
+	var out: Array[RID] = []
+	for box in hitboxes:
+		if is_instance_valid(box):
+			out.append(box.get_rid())
+	return out
+
+
 func hitbox_for_bone(bone: StringName) -> Hitbox:
 	for box in hitboxes:
 		if box.bone == bone:

@@ -34,6 +34,9 @@ var holder: WeaponHolder
 var animator: CombatAnimation
 var shooter: Node3D
 var aim_camera: ShoulderCamera
+## The shooter's own zone boxes. A round is traced from the muzzle, which sits beside his chest, so
+## they have to be skipped or a shot aimed across his own body is spent on it.
+var shooter_rig: HitboxRig
 var team := CombatTeam.Team.RUNNER
 
 var trigger_held := false
@@ -294,10 +297,10 @@ func _fire_round() -> void:
 	var world := get_world_3d()
 	if definition.projectile_speed > 0.0:
 		var host: Node = get_tree().current_scene if get_tree().current_scene else get_tree().root
-		Ballistics.spawn_projectile(host, origin, direction, definition.projectile_speed, info, _exclude)
+		Ballistics.spawn_projectile(host, origin, direction, definition.projectile_speed, info, _exclusions())
 		result = {&"hit": false, &"position": origin + direction * definition.range_m, &"projectile": true}
 	else:
-		var hit := Ballistics.ray(origin, origin + direction * definition.range_m, CombatTeam.BULLET_MASK, world, _exclude)
+		var hit := Ballistics.ray(origin, origin + direction * definition.range_m, CombatTeam.BULLET_MASK, world, _exclusions())
 		if hit.is_empty():
 			VfxBridge.tracer(origin, origin + direction * definition.range_m,
 					VfxBridge.TRACER_COLOR, _vfx_kind())
@@ -331,6 +334,14 @@ func _fire_round() -> void:
 ## rifle's wider and orange; the weapon definition's id is the only place that distinction lives.
 func _vfx_kind() -> VFX.Weapon:
 	return VFX.Weapon.PISTOL if String(definition.id).contains("pistol") else VFX.Weapon.RIFLE
+
+
+## Everything a round must not stop on: the shooter's movement body and his own zone boxes.
+func _exclusions() -> Array[RID]:
+	var out := _exclude.duplicate()
+	if shooter_rig and is_instance_valid(shooter_rig):
+		out.append_array(shooter_rig.rids())
+	return out
 
 
 func _resolve_aim_point() -> Vector3:

@@ -69,6 +69,10 @@ var aiming := false
 var sprinting := false
 var crouch_drop := 0.0
 var input_enabled := true
+## Zone boxes the aim ray must skip — the shoulder's own runner. The ray is cast from the eye, which
+## sits inside his model, so without this it can stop on his own chest and hand the gun an aim point
+## a hand's width away, pointing backwards.
+var aim_ignore: Array[RID] = []
 ## 0 at the shoulder, 1 with the eye on the sights. The HUD reads it to drop the hip-fire crosshair:
 ## the sights are the aiming point in the sight picture.
 var sight_picture := 0.0
@@ -388,7 +392,16 @@ func get_aim_point(max_range := 200.0) -> Vector3:
 	var from := view.global_position
 	var to := from - view.global_basis.z * max_range
 	var query := PhysicsRayQueryParameters3D.create(from, to, aim_collision_mask)
-	query.exclude = _self_rids()
+	## The shooter is inside the sight camera's own volume, so his hitboxes come out of the ray too,
+	## not only the rids callers added to `aim_ignore` (a shot has to be able to hit the enemy it was
+	## aimed at, and never its owner).
+	var exclude := _self_rids()
+	for rid: RID in aim_ignore:
+		if not exclude.has(rid):
+			exclude.append(rid)
+	if target is CollisionObject3D and not exclude.has(target.get_rid()):
+		exclude.append(target.get_rid())
+	query.exclude = exclude
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	return hit.position if hit else to
 
