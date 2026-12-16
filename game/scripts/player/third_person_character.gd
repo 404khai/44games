@@ -113,6 +113,10 @@ var last_landing_safe := true
 var last_exit_speed := 0.0
 
 var _aim_blade := 0.0
+## 0..1 aim stance blend, separate from the camera's view blend: it drives the chest aim offset.
+var _aim_stance := 0.0
+## Radians the chest has carried to put the weapon on the aim line. Integrated, not assigned.
+var _aim_pitch := 0.0
 var _aim_offset: AimOffset
 var _sprint_latched := false
 var _coyote := 0.0
@@ -842,15 +846,25 @@ func _update_facing(delta: float) -> void:
 ## Line the weapon up with the view. The sights report where they point; the body takes the yaw
 ## error into its facing (a bladed stance) and the chest takes the pitch error (an aim offset), so
 ## the sight picture closes on the centre of the screen instead of drifting out of it.
+##
+## The chest correction is weighted by the stance, never by the sight picture. Weighting it by the
+## view closes a loop that can never open: the sight picture only hands the view over once the
+## weapon is on the aim (`sight_align_degrees`), so a stance weighted by it would never move the
+## chest, and the off-axis weapon it was meant to correct would keep the view away for good.
 func _update_aim_offset(delta: float) -> void:
 	var sights := camera_rig.sights
 	var sighting := is_aiming and sights != null and sights.valid()
+	var blend := 1.0 - exp(-aim_offset_sharpness * delta)
+	_aim_stance = lerpf(_aim_stance, 1.0 if sighting else 0.0, blend)
 	if _aim_offset:
-		_aim_offset.weight = camera_rig.sight_picture
+		_aim_offset.weight = _aim_stance
+	if _aim_offset:
+		_aim_offset.pitch = _aim_pitch
 	if not sighting:
-		_aim_blade = lerp_angle(_aim_blade, 0.0, 1.0 - exp(-aim_offset_sharpness * delta))
+		_aim_blade = lerp_angle(_aim_blade, 0.0, blend)
+		_aim_pitch = lerpf(_aim_pitch, 0.0, blend)
 		if _aim_offset:
-			_aim_offset.pitch = 0.0
+			_aim_offset.pitch = _aim_pitch
 		return
 	var look := -camera_rig.camera.global_basis.z
 	var axis := sights.axis()
@@ -861,8 +875,14 @@ func _update_aim_offset(delta: float) -> void:
 	var err := wrapf(look_yaw - sights.yaw(), -PI, PI)
 	var gain := clampf(aim_offset_sharpness * delta, 0.0, 1.0)
 	_aim_blade = clampf(_aim_blade + err * gain, deg_to_rad(-aim_blade_max), deg_to_rad(aim_blade_max))
+	# The chest integrates its pitch the way the body integrates its blade: the sight pitch is read
+	# back through the animation and the skinning pass, so what a degree of chest rotation does to
+	# the aim is the rig's business, not this servo's. Chasing the residual instead of measuring it
+	# once is what drives it to zero on any rig.
+	var limit := deg_to_rad(45.0)
+	_aim_pitch = clampf(_aim_pitch + (look_pitch - sights.pitch()) * gain, -limit, limit)
 	if _aim_offset:
-		_aim_offset.pitch = look_pitch - sights.pitch()
+		_aim_offset.pitch = _aim_pitch
 
 
 func _update_state() -> void:

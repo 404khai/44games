@@ -57,6 +57,11 @@ step mission gate res://tests/mission_test.tscn
 # The gunner's ammunition economy: magazine pickups feed the right reserve and the HUD, the pouch cap
 # holds, gunshot kills drop magazines (melee kills do not), and the dry butt-stroke still hurts.
 step ammo gate res://tests/ammo_economy_test.tscn
+# The damage chain itself: a round is a real ray, the ray lands on a zone box that carries the zone's
+# multiplier and the WARDEN's health, armour absorbs it and breaks, the frame underneath takes the
+# listed amount, a headshot is worth more than a body shot, and the target dies. Every archetype is
+# walked with both guns and the blade, plus the butt-stroke and the takedown.
+step damage gate res://tests/combat_damage_test.tscn
 # The visor: the heat pass's layers and occlusion, the intensifier's gain model, the pulse's
 # detection through walls and its cooldown/cell gates, and the HUD receiving all three signals.
 step vision gate res://tests/vision_test.tscn
@@ -98,6 +103,7 @@ grep -aE "^[a-z]+ +[A-Z]|FAILURES|within the standard" "$LOG_DIR/locomotion.log"
 step tendril gate res://tests/tendril_smoke.tscn
 grep -E "^  FAIL|^checks:|^UI SMOKE" "$LOG_DIR/ui.log"
 grep -E "^  FAIL|^checks:|^SETTINGS RESTART" "$LOG_DIR/settings_write.log" "$LOG_DIR/settings_read.log"
+grep -E "^  FAIL|^COMBAT DAMAGE" "$LOG_DIR/damage.log"
 grep -E "^  (pass|FAIL)|^checks:|^SMOKE" "$LOG_DIR/smoke.log"
 grep -E "^  FAIL|^movement checks:|^MOVEMENT" "$LOG_DIR/movement.log"
 grep -E "^  FAIL|^checks:|^HACKING SMOKE" "$LOG_DIR/hacking.log"

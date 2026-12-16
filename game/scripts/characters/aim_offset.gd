@@ -50,7 +50,19 @@ func _process_modification() -> void:
 	var degrees := clampf(rad_to_deg(pitch) * weight, -max_degrees, max_degrees)
 	if absf(degrees) < 0.01:
 		return
-	# the same world-axis-in-bone-space convention the procedural poses use, so it does not care
-	# what roll a rig gives its spine bones
-	var local := Quaternion(_rest.inverse() * Basis(Vector3.RIGHT, deg_to_rad(degrees)) * _rest)
-	sk.set_bone_pose_rotation(_index, sk.get_bone_pose_rotation(_index) * local)
+	# A world-axis rotation carried into the bone's own space. Bone poses are relative to the parent
+	# bone, so the delta is conjugated by the parent's pose, not by this bone's: rotating about the
+	# bone's own frame only turns part of the requested angle into chest pitch (it moved 10 degrees
+	# of aim by 5 before), and the parent is the frame the pose is written in.
+	#
+	# The axis crosses the skeleton's own yaw first: poses live in skeleton space and every shipped
+	# rig is yawed 180 degrees to face the controller's forward, so a world RIGHT taken straight to
+	# the bones points the other way along the rig and the chest pitches away from the aim.
+	var to_skeleton := sk.global_transform.basis.orthonormalized().inverse()
+	var axis := (to_skeleton * Vector3.RIGHT).normalized()
+	var parent := sk.get_bone_parent(_index)
+	var frame := Basis()
+	if parent >= 0:
+		frame = sk.get_bone_global_pose(parent).basis.orthonormalized()
+	var delta := Quaternion(frame.inverse() * Basis(axis, deg_to_rad(degrees)) * frame)
+	sk.set_bone_pose_rotation(_index, delta * sk.get_bone_pose_rotation(_index))
