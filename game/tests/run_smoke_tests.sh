@@ -50,6 +50,9 @@ step levels gate res://levels/tests/level_smoke.tscn
 step facility gate res://levels/tests/facility_smoke.tscn
 step structures gate res://levels/tests/structures_smoke.tscn
 step lighting gate res://tests/lighting_smoke.tscn
+# The frame's shadow multiplier: how many shadow-casting lights a view is allowed to pay for, over
+# every scene the player renders (the campaign, the opening and the bay showcases).
+step shadow gate res://tests/shadow_budget_test.tscn
 step mission gate res://tests/mission_test.tscn
 # The gunner's ammunition economy: magazine pickups feed the right reserve and the HUD, the pouch cap
 # holds, gunshot kills drop magazines (melee kills do not), and the dry butt-stroke still hurts.
@@ -97,6 +100,7 @@ grep -E "^  FAIL|^checks:|^LEVEL SMOKE" "$LOG_DIR/levels.log"
 grep -E "^  FAIL|^checks:|^FACILITY SMOKE|^works |^Compound|^SubLevels" "$LOG_DIR/facility.log"
 grep -E "^  FAIL|^checks:|^STRUCTURES SMOKE" "$LOG_DIR/structures.log"
 grep -E "^  FAIL|^LIGHTING SMOKE" "$LOG_DIR/lighting.log"
+grep -E "^  FAIL|^checks:|^SHADOW BUDGET" "$LOG_DIR/shadow.log"
 grep -E "^  (pass|FAIL)|^checks:|^MISSION" "$LOG_DIR/mission.log"
 grep -E "^  FAIL|^AMMO ECONOMY" "$LOG_DIR/ammo.log"
 grep -E "^  FAIL|^checks:|^VISION" "$LOG_DIR/vision.log"

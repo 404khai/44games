@@ -113,6 +113,7 @@ Three rules govern the whole chain:
 | `anti_aliasing/quality/use_debanding` | `true` | smooth fog and sky gradients |
 | `lights_and_shadows/directional_shadow/size` | `2048` | crisp sun shadows on large planes. 4096 costs 0.6 ms of a 17 ms frame on an M3 and the difference is invisible at play distance |
 | `.../soft_shadow_filter_quality` | `2` (medium) | one step down from high buys ~0.4 ms; shadow edges soften slightly |
+| `lights_and_shadows/positional_shadow/atlas_size` | `2048` | holds the six maps `ShadowBudget` allows in view (§3.2), and 4× less shadow memory than the 4096 the old 50-caster configuration still could not fit in |
 | `rendering/scaling_3d/scale` | `0.85` bilinear | the shipped PERFORMANCE preset: 60 fps at 1080p on an M3 where native is 49. Settings → Graphics → PRESET = NATIVE restores 1.0 scale and 4× MSAA |
 | `environment/volumetric_fog/volume_size` / `volume_depth` | `128` / `128` | stable shafts |
 | `textures/default_filters/anisotropic_filtering_level` | `4` (16×) | decals and ground at glancing angles |
@@ -155,6 +156,21 @@ Lighting rules:
   flattened into one grey panel. Fog shows where light is, never as a floor of haze. The 22 m reach
   is a hard depth: a practical further than that from the camera shows no cone, so a shaft down the
   works' stairwells or the 30 m lift shaft is a floor-and-wall read, not a beam.
+- **Shadows are budgeted, not authored per fixture.** A shadow-casting light costs a whole extra pass
+  over the world, so the number of casting lights a view can *see* is the frame's triangle multiplier:
+  the works shipped 50 casting lights, and one compound frame submitted 20.4M triangles from a 2.1M
+  triangle scene through it. `ShadowBudget` (`scripts/lighting/shadow_budget.gd`, applied every 0.2 s
+  by the `LightBudget` autoload) keeps the sun, and lets a practical cast only while the camera is
+  within `KEY_RADIUS` (45 m), ranked by cost per painted area — distance over `light_energy ×
+  spot_range` — for at most `MAX_CASTING_IN_VIEW` (6) maps at once. Rank by painted area, not by raw
+  distance, or a 10 m wall lamp two metres away outranks the mast that floods the yard. What a lamp
+  loses is its shadow map, never its light: pools, cones and colour are untouched. Keep a shadow the
+  look depends on (the sodium spill, the vent shaft) by keeping its light big — energy and reach are
+  what buy its slot. `tests/shadow_budget_test.tscn` fails the build if any scene exceeds the budget
+  in any of the report's six views.
+- **The positional shadow atlas is sized off the budget, not the scene.** With six casters in flight,
+  `positional_shadow/atlas_size` is 2048 (17 MB), where the old 50-caster configuration could not fit
+  in 4096 (67 MB) at any headroom.
 - **Interiors get darker paint, not brighter lights.** `InteriorMaterials.for_kit()` scales the
   facility kit's albedo to 0.62 (structure kits: 0.72) and clamps its emissives to 1.9. Rooms are lit
   by fewer, sharper fixtures over darker surfaces.

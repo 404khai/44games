@@ -27,6 +27,7 @@ Audio="*res://audio/audio_manager.gd"
 AudioBridge="*res://audio/audio_bridge.gd"
 DropUI="*res://scripts/ui/drop_ui_boot.gd"
 Vegetation="*res://scripts/vegetation/vegetation_field.gd"
+LightBudget="*res://scripts/lighting/shadow_budget_runner.gd"
 
 [display]
 
@@ -212,6 +213,11 @@ scaling_3d/scale=0.85
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
+; The positional shadow atlas only has to hold the lights the shadow budget allows to cast
+; (ShadowBudget.MAX_CASTING_IN_VIEW): at 6, a 2048 atlas gives the nearest two lamps 1024 px maps and
+; the rest 512, where the old 50-caster configuration could not fit in 4096 at any headroom. It is 4x
+; less shadow memory (17 MB against 67 MB) and, because the slots are far less contended, sharper.
+lights_and_shadows/positional_shadow/atlas_size=2048
 textures/default_filters/anisotropic_filtering_level=4
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1
