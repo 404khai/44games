@@ -78,6 +78,10 @@ step killshot gate res://tests/killshot_test.tscn
 # discontinuity in that series, not a fast move; the gate fails on a regression against the table
 # published in docs/animation-seams.md.
 step transitions gate res://tests/transition_smoothness.tscn
+# Every clip every runner graph can ask for has to resolve against the library that runner plays: a
+# miss is silently filled with a stand-in and reads as a limb freezing mid-step, so it is swept here
+# rather than sampled from one character.
+step clip_resolution gate --script res://tools/audit_clip_resolution.gd
 
 # The VFX library: every shader and scene loads and plays clean, the per-effect particle budget holds,
 # and the frame staging is exactly what docs/vfx-references/frame-studies.md promises (a two-frame

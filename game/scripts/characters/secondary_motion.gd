@@ -54,6 +54,8 @@ var _accel := Vector3.ZERO
 var _prev := Vector3.ZERO
 var _armed := false
 var _dip := 0.0
+var _applied_dip := 0.0
+var _trail_axis := Vector3.RIGHT
 var _dip_velocity := 0.0
 var _weapon := {}
 
@@ -64,6 +66,7 @@ var _weapon := {}
 ## added to arrives at whatever rate the game runs.
 func _process_modification() -> void:
 	if not enabled or not _ensure():
+		_applied_dip = 0.0
 		return
 	_apply()
 
@@ -72,10 +75,12 @@ func _process_modification() -> void:
 func _apply() -> void:
 	var sk := get_skeleton()
 	var hips: int = _idx.get(hips_bone, -1)
+	_applied_dip = 0.0
 	if hips >= 0 and not is_zero_approx(_dip):
 		var pose := sk.get_bone_pose(hips)
 		pose.origin.y += _dip
 		sk.set_bone_pose(hips, pose)
+		_applied_dip = _dip
 	for chain: Dictionary in _chains:
 		_apply_chain(chain)
 	if not weapon_hands.is_empty():
@@ -193,9 +198,11 @@ func _apply_chain(chain: Dictionary) -> void:
 		motion.z = _velocity.z
 	if trail_axes & 2:
 		motion.x = _velocity.x
-	if motion.length_squared() < 0.000001:
-		return
-	var axis := Vector3.UP.cross(motion).normalized()
+	# holding still must not drop the cloth: the spring is still displaced, and it has to be *seen*
+	# settling. Keep the last axis and let the angles decay through `_integrate`.
+	if motion.length_squared() > 0.000001:
+		_trail_axis = Vector3.UP.cross(motion).normalized()
+	var axis := _trail_axis
 	for i in bones.size():
 		var angle := float(angles[i])
 		if angle < 0.0005:
@@ -244,3 +251,9 @@ func chain_count() -> int:
 
 func current_dip() -> float:
 	return _dip
+
+
+## The dip that was actually written into the hips pose on the last modification pass — 0 when the
+## layer is disabled or the pass never ran, which is what makes a smoke check able to fail.
+func applied_dip() -> float:
+	return _applied_dip

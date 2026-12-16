@@ -447,12 +447,22 @@ func _build_tree() -> AnimationNodeStateMachine:
 	]
 	for link: Array in chains:
 		_add_transition(sm, link[0], link[1])
+
+	# an entry clip hands over on its own last frame, but only onto its own destination: marking every
+	# outgoing transition AUTO left five equal-priority candidates for Godot to pick a winner from
 	for entry: StringName in [&"air_entry", &"slide_entry"]:
+		var onto: String = "air" if entry == &"air_entry" else "slide"
 		if not sm.has_node(String(entry)):
 			continue
 		for i in sm.get_transition_count():
-			if sm.get_transition_from(i) == String(entry):
-				sm.get_transition(i).advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
+			if sm.get_transition_from(i) != String(entry):
+				continue
+			var t := sm.get_transition(i)
+			if sm.get_transition_to(i) == onto:
+				t.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
+				t.priority = 2
+			elif t.advance_mode == AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO:
+				t.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
 	_add_triggers(sm, core)
 	return sm
 
@@ -512,6 +522,9 @@ func _find_transition(sm: AnimationNodeStateMachine, from: StringName, to: Strin
 	return null
 
 
+## A chapter that ends in a held base state hands over on its own last frame. Without this the graph
+## only settles if the model happens to travel on the very next frame, which is why
+## `tendril_retract` could sit there after a retract instead of reaching `tendril_idle`.
 func _add_transition(sm: AnimationNodeStateMachine, from: StringName, to: StringName) -> AnimationNodeStateMachineTransition:
 	if not sm.has_node(String(from)) or not sm.has_node(String(to)) or from == to:
 		return null
