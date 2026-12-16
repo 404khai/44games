@@ -153,7 +153,7 @@ def state_to_body(st):
         h.thumb = st[pre + "t"]
         b.hand[side] = h
     b.hand["R"].grasp = st["hrgrip"]
-    if st["hltwo"] > 0.5:
+    if st["hltwo"] > 0.9:
         b.hand["L"].grasp = st["hlgrip"]
         b.hand["L"].station = st["hlstation"]
     b.cape_wind = np.array([st["cape_windx"], st["cape_windy"], st["cape_windz"]])
@@ -214,6 +214,9 @@ def two_hand(st, grip_point, blade, edge, spread=0.148, station=None, grasp=0.9,
     """
     from grip_solve import hand_frame_from_hilt, hilt_frame
 
+    # the hilt has to be in the dominant hand too, or the rear hand rides an old guard while the
+    # sword stays where the previous key left it
+    sword_hand(st, grip_point, blade, edge, grasp=grasp, thumb=thumb)
     if station is None:
         station = -abs(spread)
     hilt = hilt_frame(grip_point, blade, edge)
@@ -376,9 +379,11 @@ class ArmedLocomotion(Locomotion):
         # the guard rides the chest, so it takes the pelvis bob and the weapon pump with it
         smp = self.track.sample(t)
         drop = st["hips_z"] - smp.hips_z
+        # the weapon pump is damped: at full pelvis bob the drawn hilt went past the arm's reach by
+        # up to 16 mm on the walk cycles (weapon gate, 16 Dec)
         for pre in ("hl", "hr"):
-            st[pre + "z"] += drop * 0.85 + smp.weapon_dz
-            st[pre + "y"] += smp.weapon_dy
+            st[pre + "z"] += drop * 0.60 + smp.weapon_dz * 0.65
+            st[pre + "y"] += smp.weapon_dy * 0.65
         st["spine_yaw"] = g["spine_yaw"] * 0.62 + smp.spine_yaw * 0.62
         st["hips_yaw"] = g["hips_yaw"] * 0.30 + smp.hips_yaw * 0.72
         st["chest_yaw"] = g["chest_yaw"] + smp.chest_yaw * 0.8
@@ -433,7 +438,9 @@ def carry_state():
            head_yaw=2.0, shoulder_r=-2.0)
     set_feet(st, "L", 0.140, -0.02, yaw=6.0)
     set_feet(st, "R", -0.140, 0.02, yaw=-6.0)
-    sword_hand(st, (-0.300, -0.020, 1.012), (-0.52, 0.62, -0.58), (0.56, 0.42, 0.72))
+    # the hilt sits a hand in from where it was: at the old reach the fist came up to 18 mm short
+    # of its grip pose on the walk cycles, dragging the sword with it (weapon gate, 16 Dec)
+    sword_hand(st, (-0.244, 0.006, 1.020), (-0.60, 0.74, -0.30), (0.56, 0.34, 0.76))
     set_hand(st, "L", (0.255, -0.045, 1.000), (0.30, 0.42, -0.86), (-1.0, 0.0, 0.2),
              grip=0.30, thumb=0.30)
     return st
@@ -1093,20 +1100,51 @@ def combat_clips():
                     head_pitch=10.0, hips_yaw=-10.0, spine_yaw=4.0)
     set_feet(oh_wind, "L", 0.20, 0.10, yaw=26.0)
     set_feet(oh_wind, "R", -0.16, -0.20, pitch=6.0, yaw=-12.0)
-    two_hand(oh_wind, (-0.10, 0.12, 1.68), (0.05, 0.52, 0.85), (0.0, 0.85, -0.5))
+    two_hand(oh_wind, (-0.10, 0.12, 1.68), (0.05, 0.52, 0.85), (0.0, 0.85, -0.5), spread=0.100)
+    # the rear hand comes off for the lift out of the low guard -- an arm cannot reach across the
+    # body to follow the hilt there -- and takes the pommel again overhead (Fiore's own reset)
+    oh_free = with_(g, hips_z=-0.06, hips_yaw=-18.0, spine_yaw=-4.0, spine_pitch=2.0)
+    set_feet(oh_free, "L", 0.20, 0.08, yaw=26.0)
+    set_feet(oh_free, "R", -0.16, -0.20, pitch=4.0, yaw=-12.0)
+    two_hand(oh_free, (-0.06, -0.34, 1.22), (0.02, 0.32, 0.95), (0.0, 0.95, -0.32), spread=0.055)
+    one_hand(oh_free)
+    set_hand(oh_free, "L", (0.10, -0.30, 1.24), (0.0, -1.0, 0.1), (0.0, 0.1, 1.0),
+             grip=0.35, thumb=0.4)
+    # the wind travels up the centre line, not round the right hip, so the rear hand never has to
+    # reach across the body to stay on the hilt
+    oh_raise = with_(g, hips_z=-0.08, hips_pitch=-2.0, spine_pitch=-4.0, neck_pitch=4.0)
+    set_feet(oh_raise, "L", 0.20, 0.06, yaw=26.0)
+    set_feet(oh_raise, "R", -0.16, -0.20, pitch=4.0, yaw=-12.0)
+    two_hand(oh_raise, (-0.02, -0.26, 1.34), (0.02, 0.10, 0.99), (0.0, 0.99, -0.10), spread=0.055)
+    # the cut comes down the centre line as well: one mid key keeps the rear hand inside its reach
+    oh_mid = with_(oh_wind, hips_z=-0.10, hips_pitch=6.0, spine_pitch=8.0, neck_pitch=-4.0)
+    set_feet(oh_mid, "L", 0.20, -0.10, yaw=24.0)
+    set_feet(oh_mid, "R", -0.17, -0.06, pitch=10.0, yaw=-12.0)
+    two_hand(oh_mid, (-0.04, -0.12, 1.40), (0.02, -0.10, -0.99), (0.0, 0.99, -0.10), spread=0.100)
     oh_hit = with_(g, hips_z=-0.24, hips_pitch=24.0, spine_pitch=34.0, chest_pitch=8.0,
                    neck_pitch=-14.0, head_pitch=-6.0, hips_yaw=4.0)
     set_feet(oh_hit, "L", 0.20, -0.26, yaw=22.0)
     set_feet(oh_hit, "R", -0.18, 0.08, pitch=18.0, lift=0.02, yaw=-12.0)
-    two_hand(oh_hit, (-0.10, -0.44, 1.14), (0.0, -0.22, -0.97), (0.0, 0.97, -0.22))
+    two_hand(oh_hit, (-0.10, -0.44, 1.14), (0.0, -0.22, -0.97), (0.0, 0.97, -0.22), spread=0.100)
     oh_follow = with_(oh_hit, hips_z=-0.30, spine_pitch=42.0, hips_pitch=30.0)
     set_feet(oh_follow, "L", 0.20, -0.28, yaw=22.0)
     set_feet(oh_follow, "R", -0.18, 0.06, pitch=20.0, yaw=-12.0)
-    two_hand(oh_follow, (-0.08, -0.50, 0.96), (0.0, -0.30, -0.95), (0.0, 0.95, -0.30))
+    two_hand(oh_follow, (-0.08, -0.50, 0.96), (0.0, -0.30, -0.95), (0.0, 0.95, -0.30), spread=0.100)
+    # the rear hand comes off again for the pull back out of the follow-through
+    oh_recover = with_(oh_follow, hips_z=-0.22, spine_pitch=26.0, hips_pitch=14.0)
+    set_feet(oh_recover, "L", 0.20, -0.16, yaw=24.0)
+    set_feet(oh_recover, "R", -0.18, 0.02, pitch=12.0, yaw=-12.0)
+    two_hand(oh_recover, (-0.10, -0.40, 1.14), (0.0, 0.30, -0.95), (0.0, 0.95, 0.30), spread=0.055)
+    one_hand(oh_recover)
+    set_hand(oh_recover, "L", (0.12, -0.28, 1.20), (0.0, -1.0, 0.1), (0.0, 0.1, 1.0),
+             grip=0.35, thumb=0.4)
     out.append(keys_clip("Sentinel_Attack_Heavy_Overhead", 44,
-                         [(0.0, g), (0.26, oh_wind, "out"),
+                         [(0.0, g), (0.06, oh_free, "out"), (0.16, oh_raise, "out"),
+                          (0.26, oh_wind, "out"),
                           (0.44, with_(oh_wind, hips_z=0.02), "smooth"),
+                          (0.47, oh_mid, "smooth"), (0.52, with_(oh_mid, hips_z=-0.16, spine_pitch=16.0), "smooth"),
                           (0.58, oh_hit, "snap"), (0.70, oh_follow, "out"),
+                          (0.78, oh_recover, "smooth"),
                           (0.86, with_(g, spine_pitch=14.0, hips_z=-0.10), "smooth"),
                           (1.0, g, "smooth")], tag="sword", events=[(25, "hit")],
                          cape={"wind": (0.0, -0.8, 0.4)}))
@@ -1115,12 +1153,14 @@ def combat_clips():
                     head_yaw=-24.0, hips_roll=-4.0)
     set_feet(th_coil, "L", 0.19, 0.12, yaw=22.0)
     set_feet(th_coil, "R", -0.20, -0.20, yaw=-8.0)
-    two_hand(th_coil, (-0.30, -0.10, 1.10), (-0.10, -0.95, 0.28), (0.0, 0.28, -0.95))
+    # the coil's hilt sits near the centre line: from the far right hip the rear hand cannot
+    # reach the pommel and the thrust came apart mid-blend (weapon gate)
+    two_hand(th_coil, (-0.16, -0.18, 1.18), (-0.10, -0.95, 0.28), (0.0, 0.28, -0.95))
     th_lunge = with_(g, hips_z=-0.18, hips_yaw=-6.0, spine_yaw=12.0, spine_pitch=18.0,
                      head_yaw=0.0, hips_pitch=8.0)
     set_feet(th_lunge, "L", 0.20, -0.34, yaw=20.0)
     set_feet(th_lunge, "R", -0.16, 0.30, pitch=26.0, lift=0.05, yaw=-10.0)
-    two_hand(th_lunge, (-0.14, -0.70, 1.26), (-0.04, -0.99, 0.10), (0.0, 0.10, -0.99))
+    two_hand(th_lunge, (-0.14, -0.70, 1.26), (-0.04, -0.99, 0.10), (0.0, 0.10, -0.99), spread=0.100)
     out.append(keys_clip("Sentinel_Attack_Heavy_Thrust", 38,
                          [(0.0, g), (0.28, th_coil, "out"),
                           (0.46, with_(th_coil, hips_z=-0.18), "smooth"),
@@ -1134,8 +1174,10 @@ def combat_clips():
     set_feet(blk, "R", -0.17, -0.20, yaw=-14.0)
     # half-sword: rear hand on the flat of the blade, point up and out, the answer a longsword
     # has for a blow at close quarters (sword-grip.md, S13-S17)
-    sword_hand(blk, (-0.16, -0.34, 1.28), (0.15, -0.30, 0.94), (0.0, 0.94, 0.30))
-    half_sword(blk, (-0.16, -0.34, 1.28), (0.15, -0.30, 0.94), (0.0, 0.94, 0.30), station=0.232)
+    # the hilt comes in to the sternum so the rear hand reaches the middle of the blade: at the
+    # half-sword station the arm is 60 mm short of the plates' grip (weapon gate, 16 Dec)
+    sword_hand(blk, (-0.12, -0.18, 1.30), (0.15, -0.30, 0.94), (0.0, 0.94, 0.30))
+    half_sword(blk, (-0.12, -0.18, 1.30), (0.15, -0.30, 0.94), (0.0, 0.94, 0.30))
     def block_idle(t):
         st = dict(blk)
         w = math.sin(2.0 * math.pi * t)
@@ -1150,9 +1192,8 @@ def combat_clips():
                    neck_pitch=6.0, head_pitch=8.0)
     set_feet(recoil, "L", 0.19, 0.02, yaw=26.0)
     set_feet(recoil, "R", -0.17, -0.14, yaw=-14.0)
-    sword_hand(recoil, (-0.16, -0.24, 1.24), (0.20, -0.22, 0.95), (0.0, 0.95, 0.25))
-    half_sword(recoil, (-0.16, -0.24, 1.24), (0.20, -0.22, 0.95), (0.0, 0.95, 0.25),
-               station=0.232)
+    sword_hand(recoil, (-0.12, -0.10, 1.26), (0.20, -0.22, 0.95), (0.0, 0.95, 0.25))
+    half_sword(recoil, (-0.12, -0.10, 1.26), (0.20, -0.22, 0.95), (0.0, 0.95, 0.25))
     out.append(keys_clip("Sentinel_Block_Impact", 20,
                          [(0.0, blk), (0.18, recoil, "snap"), (0.45, with_(blk, hips_z=-0.12), "out"),
                           (1.0, blk, "smooth")], tag="sword", events=[(3, "block")],

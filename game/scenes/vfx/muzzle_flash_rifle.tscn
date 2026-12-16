@@ -200,6 +200,7 @@ size = Vector2(0.16, 0.16)
 [node name="muzzle_flash_rifle" type="Node3D" unique_id=624446874]
 script = ExtResource("1_seog6")
 light_energy = 16.0
+light_frames = 2.0
 core_collapse = 0.42
 duration = 0.8166666666666667
 

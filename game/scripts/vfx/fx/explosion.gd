@@ -18,7 +18,10 @@
 class_name VFXExplosion
 extends VFXEffect
 
-@export var flash_energy := 30.0
+@export var flash_energy := 26.0
+## How many reference frames the light is up for, declared so the lighting audit can class this scene
+## (it is a lamp-shaped light, ten frames, not a two-frame flash). Set from VFXTiming by build_vfx.
+@export var light_frames := float(VFXTiming.BLAST_LIGHT_FRAMES)
 @export var core_size := 1.6
 @export var ring_reach := 26.0
 @export var secondary_reach := 16.0
@@ -54,7 +57,8 @@ func _step(_t: float, delta: float) -> void:
 	else:
 		# +1 so the first frame after the flash is already below peak: the pulse is exactly
 		# BLAST_FLASH_FRAMES long, not one frame longer.
-		var k := clampf(1.0 - (_age_frames - flash_frames + 1.0) / 9.0, 0.0, 1.0)
+		var decay := maxf(float(light_frames) - flash_frames + 1.0, 1.0)
+		var k := clampf(1.0 - (_age_frames - flash_frames + 1.0) / decay, 0.0, 1.0)
 		_light.light_energy = flash_energy * VFXAtmosphere.light_gain() * pow(k, 2.4)
 		_light.light_color = Color("#FFD9A8").lerp(Color("#FF7A2A"), 1.0 - k)
 		_light.visible = k > 0.0

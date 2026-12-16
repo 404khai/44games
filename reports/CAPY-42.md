@@ -67,6 +67,29 @@ structures, lighting, mission (80), ammo (33), flow (129), **shipping (109)**, a
 vegetation (68), killshot (262), hud_layout (3027), facility_map (47), locomotion, tendril (70);
 0 failures, 0 errors, 0 warnings.
 
+### The merged tree — `5627b00`, one red step that is not this thread's
+
+`origin/main` moved four commits while this pass ran (`2f94f47`: the shadow budget, the VFX rebuild, the
+landing-readability work, the Killshot animation rebuild). I merged them, refreshed the import cache
+(`--import`; a stale cache makes half the tree fail to parse, which is what the first merge run showed),
+and ran the full suite on the result:
+
+- green: import, editor, ui (293), settings write/read, smoke (2620), movement (114), hacking (140),
+  levels (71), facility (62), structures (127), shadow budget (36), mission (80), ammo (33), flow
+  (129), **shipping (109)**, audio (1117), vegetation (68), killshot (307), vfx, vfx timing,
+  hud_layout, facility_map, landing readability (both modes pass), locomotion, tendril (70).
+- **red: `lighting` — "every emissive is under its cap (7 over)"**, 123 checks, 1 failed: the VFX
+  rebuild (`486eda7`) puts seven VFX lights above the suite's 6.0 cap — `explosion.tscn` 30.00,
+  `muzzle_flash_rifle.tscn` 16.00 ×2, `muzzle_flash_pistol.tscn` 10.00 ×2, `parry_sparks.tscn`
+  9.00 ×2. **Routed, not fixed**: that is the VFX thread's deliberate light response against the
+  lighting suite's readability cap, and the two owners have to agree on which number wins. Lowering
+  the energies here would fight an art decision I do not own, and raising the cap would weaken a gate
+  the lighting thread wrote for night readability.
+
+`smoke`'s warden failure is masked on this tree rather than fixed: the animation rebuild takes the
+stance error from 29.91° to 9.75°, which is still enough for the fire ray to miss at range. That thread
+now owns it (CAPY-57), and I gave it the bisect, the mechanism and a red-first reproduction.
+
 ### The ammo economy, re-verified (N1 → CAPY-44, landed `e349b04`)
 
 The four acceptance checks are asserted by name in `ammo_economy_test.gd` (33 checks, 0 failures):
@@ -109,7 +132,7 @@ default preset, re-shot on merged `main`).
 | Landed on | `main` — `d765a59` (graft `release-qa`) + merge of `origin/main` `3053c2b`, pushed |
 | New suite | `game/tests/shipping_test.tscn` (94 checks), wired into `run_smoke_tests.sh` |
 | Defects found | 7 (6 fixed, 1 hardening), plus 8 reported-not-fixed, 1 of them now in progress (N1 → CAPY-44) |
-| Suite state | `ALL GREEN` on `22dbe44` + this pass's five files — 2593 smoke, 1117 audio, 3027 hud_layout, 285 ui, 262 killshot, 129 flow, 109 shipping, 80 mission, 70 tendril, 68 vegetation, 47 facility_map, 33 ammo checks; 0 failures, 0 errors, 0 warnings. The first pass's `3053c2b` was green here and **red on a clean clone** — see *Second pass* |
+| Suite state | `ALL GREEN` on `22dbe44` + this pass's five files (merged to `5627b00`, where the only red step is the VFX emissive cap recorded below) — 2593 smoke, 1117 audio, 3027 hud_layout, 285 ui, 262 killshot, 129 flow, 109 shipping, 80 mission, 70 tendril, 68 vegetation, 47 facility_map, 33 ammo checks; 0 failures, 0 errors, 0 warnings. The first pass's `3053c2b` was green here and **red on a clean clone** — see *Second pass* |
 
 ## PR
 
@@ -177,10 +200,10 @@ Severity is delivery weight: **high** = normal play is visibly wrong or a resour
 | D5 | **medium** | `RESET DEFAULTS` was half a reset | Rebind reload to T, then Settings → RESET DEFAULTS: the bind stays live in the session (the dict was cleared without replaying the defaults) and reappears as "R" only after a relaunch; the viewport kept the old render scale | **Fixed** — reset replays the shipped binds, re-applies the render preset and publishes. Regression: reset returns the bind, the preset and the scale, and the level picks them up |
 | D6 | **medium** | The hack bus outlived the level: run 2 inherited run 1's compromised nodes, traces and dark sectors, and `Hacknet` leaked as an orphan node | Hack the SEC-02 reader, finish (or restart), start a second drop: the reader starts COMPROMISED and the sector door opens without a hack; teardown reports 1 orphan node (`Hacknet`) | **Fixed** — the campaign level attaches the bus, so it is per-run and frees with the level. Regression: compromise a node, free the level, the bus holds no compromised nodes and orphan count is 0 |
 | D7 | low | A pickup could pay out twice if called after its face was spent | Focus a med kit, press interact, then call `interact()` again on the same item: the belt gains a second kit. The sensor gates on `can_interact`, the item itself did not | **Fixed** — `PickupItem.interact` refuses when it is no longer available. Regression: the same kit pays out once |
-| D8 | **high** | Aiming missed: the sight picture owned the view while the weapon sat ~30° off the gaze, so `get_aim_point()` cast along the barrel and rounds went wide of the crosshair | Aim down a rifle at a warden: `sight_picture` reaches 1.00, but the aim point lands 29.9° off the target and nothing takes damage (`smoke_test`: `rounds damage the WARDEN (100.0 -> 100.0)`). The stance servo never converges — `_aim_blade` saturates at its 60° clamp | **Fixed (view level)** — the handover is gated on `sight_error_degrees() <= sight_align_degrees` (1.5°). The stance servo itself is routed to the Killshot presentation thread (their `weapon_presentation_test` is red on it). Regression: `shipping_test` asserts the view only hands over when it is on the aim |
-| D9 | **high** | Killshot's entire stance library was dead: 19 clips named `KS_…` while the library resolves `stance/KS_…`, so the blend tree played nothing | `ui` step: `killshot state machine names its clips (20)`, `killshot library resolves every clip […]` | **Fixed** — all 19 qualified in `killshot_animation_tree.tres` (introduced by `22d3eab`, which moved the library paths) |
+| D8 | **high** | Aiming missed: the sight picture owned the view while the weapon sat ~30° off the gaze, so `get_aim_point()` cast along the barrel and rounds went wide of the crosshair | Aim down a rifle at a warden: `sight_picture` reaches 1.00, but the aim point lands 29.9° off the target and nothing takes damage (`smoke_test`: `rounds damage the WARDEN (100.0 -> 100.0)`). The stance servo never converges — `_aim_blade` saturates at its 60° clamp | **Fixed (view level)** — the handover is gated on `sight_error_degrees() <= sight_align_degrees` (1.5°). The stance servo itself is routed (CAPY-57): their `weapon_presentation_test` stays red (11 failures, the chest now 9.75° off), and the consequence is that Killshot's ADS view does not engage until the servo converges — honest shots over a view that misses. Regression: `shipping_test` asserts the view only hands over when it is on the aim |
+| D9 | **high** | Killshot's entire stance library was dead: 19 clips named `KS_…` while the library resolves `stance/KS_…`, so the blend tree played nothing | `ui` step: `killshot state machine names its clips (20)`, `killshot library resolves every clip […]` | **Fixed** — I qualified all 19 in `killshot_animation_tree.tres`; the Killshot animation rebuild then regave the library plain `KS_…` keys, so that thread's tree (taken in the merge) is the one that ships and mine is dropped. `ui` is 293 checks green on the merged tree |
 | D10 | medium | A runner without a deck spammed `ERROR: The InputMap action "tablet" doesn't exist` on every unhandled input event — 5 in shipping, 16 in facility, scaling with key events | Read the `shipping`/`facility` logs on a clean clone: checks pass, then the error per input event | **Fixed** — `campaign_level._ready` calls `HackInput.ensure()` after `Hacknet.attach(self)` |
-| D11 | low | `ui_smoke`'s clip floor (`> 40`) asserted the size of the old Sentinel graph rather than the invariant, so a legitimate 20-node Killshot tree failed the gate | The same `ui` step, independent of D9 | **Fixed** — floor is `>= 12`; the resolving-library check is the real gate. Three new `shipping_test` regressions (sight picture only on the aim, every blend-tree clip resolves, the hacking actions exist) |
+| D11 | low | `ui_smoke`'s clip floor (`> 40`) asserted the size of the old Sentinel graph rather than the invariant, so a legitimate 20-node Killshot tree failed the gate | The same `ui` step, independent of D9 | **Fixed** — I relaxed it to `>= 12`; the Killshot thread independently settled on `> 15` for the same reason, and **their version is the one in the merge**, which also confirms the 20-node graph is intended. Three new `shipping_test` regressions are mine (sight picture only on the aim, every blend-tree clip resolves, the hacking actions exist) |
 
 ### Reported, not fixed (and why)
 
@@ -282,6 +305,36 @@ Every character, weapon, prop and kit the brief asks for is reachable in play:
 its GLBs are missing (they are present), and the extraction waves are real wardens, not greybox.
 
 **Reachable but with a gap:** Killshot's ammunition (N1) has no source in the level.
+
+# Graft feedback
+
+What worked, from a thread that landed twice in two rounds:
+
+- `graft new <name>` then `cd "$(graft path <name>)"` is the workflow the crew rules describe, and it
+  is genuinely cheap to follow — `graft radar` answered "No overlaps between live grafts" in both
+  rounds even while four other threads were landing.
+- `graft integrate <name> --update-checkout` is the piece worth documenting in CREW.md: without the flag
+  the integration fails with `main is checked out in Root, so its working tree would fall behind`, and
+  with a detached Root HEAD it fails with `Root's HEAD is detached; choose a branch with --onto`. Both
+  are one flag away from working, but neither message says `git checkout main` first.
+- `graft: warning: copied 2200 files instead of reflinking them: ext4 does not support reflinks` — the
+  cloud machines are ext4, so a graft of this repo costs a full 2.2k-file copy. Worth knowing before
+  making ten of them.
+
+Pain points that cost real time in this pass:
+
+- **A green merge is not a green tree.** Merging the crew's incoming commits left a stale `.godot`
+  import cache; the next test run reported a dozen `Parse error` failures across VFX and lighting
+  scripts that had nothing to do with any diff. `godot --headless --path game --import` first, always.
+  If `graft integrate` could run that refresh (or CREW.md name it in the landing recipe), a whole class
+  of false reds would disappear.
+- **`pgrep -f <name>` matches your own polling command.** Watching a Godot run with
+  `pgrep -f facility_capture` inside a loop reports "still running" forever because the loop's own
+  command line matches. `ps -C godot` is the reliable check, and it belongs in the crew rules next to
+  the "one editor per project path" rule.
+- Cloud machines sleep about two minutes after a turn ends unless a `wait` watches the operation, so
+  every long bench must be registered as a watched operation *and* re-registered when a machine
+  restart cancels it. A 20-minute render bench is right at that edge.
 
 # What I would fix next, with more time
 

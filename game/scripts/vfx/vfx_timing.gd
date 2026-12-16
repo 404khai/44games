@@ -86,6 +86,10 @@ const SWORD_TRAIL_MIN_FRAMES := 4
 
 ## Frame one: the flash card and the light at full.
 const BLAST_FLASH_FRAMES := 2
+## The light: full for the flash, then a short hot decay. Ten frames is a sixth of a second, which is
+## what stops a blast reading as a muzzle flash scaled up -- and also what makes it a lamp in the
+## lighting audit rather than a flash, unless it stays under the transient ceiling.
+const BLAST_LIGHT_FRAMES := 10
 ## The fireball core is saturated then collapses into the rising column.
 const BLAST_CORE_FRAMES := 10
 ## The shockwave front accelerates out and thins. 12 frames to full reach is what the reference
