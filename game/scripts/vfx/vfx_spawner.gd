@@ -68,7 +68,7 @@ const POOL_LIMIT := {
 	&"shell": 20,
 	&"tracer_rifle": 12,
 	&"tracer_pistol": 10,
-	&"impact_metal": 14,
+	&"impact_metal": 13,
 	&"impact_concrete": 12,
 	&"impact_puddle": 10,
 	&"impact_foliage": 10,
@@ -78,12 +78,12 @@ const POOL_LIMIT := {
 	&"impact_flesh": 10,
 	&"decal": 48,
 	&"decal_glass": 24,
-	&"whiff": 3,
-	&"parry": 6,
-	&"heavy_hit": 4,
+	&"whiff": 2,
+	&"parry": 5,
+	&"heavy_hit": 3,
 	&"ground_slam": 3,
-	&"dust": 12,
-	&"splash": 8,
+	&"dust": 10,
+	&"splash": 6,
 	&"explosion": 3,
 	&"tendril_discharge": 4,
 }
@@ -239,6 +239,8 @@ func spawn_impact(surface: VFX.Surface, position: Vector3, normal: Vector3, inco
 	if fx:
 		fx.global_transform = Transform3D(_impact_basis(normal, incoming), position)
 		fx.scale = Vector3.ONE * (0.9 if surface == VFX.Surface.DIRT else 1.0)
+		# The impact is rotated so local +Y is the surface normal; gravity has to follow it round.
+		fx.apply_world_gravity()
 		fx.play()
 	if VFX.SURFACE_DECAL[surface]:
 		spawn_decal(surface, position, normal)
@@ -291,6 +293,7 @@ func spawn_parry(position: Vector3, normal: Vector3, incoming := Vector3.DOWN) -
 	if fx == null:
 		return
 	fx.global_transform = Transform3D(_impact_basis(normal, incoming), position)
+	fx.apply_world_gravity()
 	fx.play()
 
 
@@ -313,6 +316,7 @@ func spawn_heavy_hit(position: Vector3, direction: Vector3) -> void:
 	if fx == null:
 		return
 	fx.global_transform = Transform3D(_basis_with_y(direction.normalized()), position)
+	fx.apply_world_gravity()
 	fx.play()
 
 
@@ -323,6 +327,7 @@ func spawn_swing_whiff(position: Vector3, direction: Vector3) -> void:
 	if fx == null:
 		return
 	fx.global_transform = Transform3D(_basis_with_y(direction.normalized()), position)
+	fx.apply_world_gravity()
 	fx.play()
 
 
@@ -332,6 +337,7 @@ func spawn_ground_slam(position: Vector3) -> void:
 	if fx == null:
 		return
 	fx.global_position = position
+	fx.apply_world_gravity()
 	fx.play()
 
 
@@ -355,6 +361,7 @@ func spawn_explosion(position: Vector3) -> VFXEffect:
 	if fx == null:
 		return null
 	fx.global_position = position
+	fx.apply_world_gravity()
 	fx.play()
 	return fx
 

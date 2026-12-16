@@ -23,13 +23,23 @@ uniform float lit = 0.0;
 uniform float fog_mix = 0.55;
 // Higher builds a denser column toward the bottom of the card.
 uniform float densify = 0.0;
+// Soft particles: fade a card out as it approaches the geometry behind it instead of slicing it
+// with a hard edge, which is the most obvious non-AAA tell a smoke card can have.
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform float soft_distance = 0.7;
 
 varying vec4 v_color;
 
 void vertex() {
 	v_color = COLOR;
+	// Billboard, keeping the node's scale: the camera basis is unit length, so a plain
+	// INV_VIEW_MATRIX copy silently throws away any scale the effect script animates (the fireball
+	// swell, the collapsing muzzle core).
+	vec3 billboard_scale = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz),
+			length(MODEL_MATRIX[2].xyz));
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
-			INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+			INV_VIEW_MATRIX[0] * billboard_scale.x, INV_VIEW_MATRIX[1] * billboard_scale.y,
+			INV_VIEW_MATRIX[2] * billboard_scale.z, MODEL_MATRIX[3]);
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 }
 
@@ -48,6 +58,12 @@ void fragment() {
 	vec3 col = tint.rgb * v_color.rgb * intensity + vec3(line);
 	col += lit_colour.rgb * clamp(lit, 0.0, 1.0) * mask * 1.6;
 	col = vfx_fog_tint(col, fog_mix);
+	float scene_depth = texture(depth_tex, SCREEN_UV).r;
+	vec4 view_pos = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
+	view_pos.xyz /= max(view_pos.w, 0.0001);
+	float behind = -view_pos.z;
+	float card = -VERTEX.z;
+	float soft = clamp((behind - card) / max(soft_distance, 0.01), 0.0, 1.0);
 	ALBEDO = col;
-	ALPHA = clamp(mask * v_color.a, 0.0, 1.0);
+	ALPHA = clamp(mask * v_color.a * soft, 0.0, 1.0);
 }

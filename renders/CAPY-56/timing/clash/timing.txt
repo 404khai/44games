@@ -1,0 +1,25 @@
+VFX TIMING clash: lit frames 1, strong wall frames 0, peak hot pixels 7, base wall 0.0135
+  f000  mean 0.0093  wall 0.0138  env 0.0077  hot 7
+  f001  mean 0.0091  wall 0.0137  env 0.0077  hot 2
+  f002  mean 0.0095  wall 0.0137  env 0.0077  hot 5
+  f003  mean 0.0095  wall 0.0137  env 0.0077  hot 2
+  f004  mean 0.0099  wall 0.0136  env 0.0077  hot 2
+  f005  mean 0.0097  wall 0.0153  LIT  env 0.0080  hot 6
+  f006  mean 0.0091  wall 0.0147  env 0.0079  hot 6
+  f007  mean 0.0092  wall 0.0139  env 0.0081  hot 4
+  f008  mean 0.0091  wall 0.0137  env 0.0082  hot 3
+  f009  mean 0.0093  wall 0.0137  env 0.0085  hot 2
+  f010  mean 0.0091  wall 0.0148  env 0.0085  hot 3
+  f011  mean 0.0088  wall 0.0142  env 0.0082  hot 0
+  f012  mean 0.0091  wall 0.0138  env 0.0085  hot 0
+  f013  mean 0.0094  wall 0.0136  env 0.0089  hot 0
+  f014  mean 0.0090  wall 0.0136  env 0.0084  hot 0
+  f015  mean 0.0089  wall 0.0137  env 0.0083  hot 0
+  f016  mean 0.0085  wall 0.0135  env 0.0079  hot 0
+  f017  mean 0.0083  wall 0.0134  env 0.0077  hot 1
+  f018  mean 0.0082  wall 0.0136  env 0.0076  hot 0
+  f019  mean 0.0082  wall 0.0135  env 0.0075  hot 0
+  f020  mean 0.0082  wall 0.0136  env 0.0075  hot 0
+  f021  mean 0.0083  wall 0.0135  env 0.0077  hot 0
+  f022  mean 0.0082  wall 0.0135  env 0.0076  hot 0
+  f023  mean 0.0083  wall 0.0135  env 0.0077  hot 0

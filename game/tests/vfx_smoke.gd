@@ -25,6 +25,7 @@ const PARTICLE_BUDGET := {
 	"impact_armor": 28,
 	"impact_dirt": 21,
 	"parry_sparks": 32,
+	"tendril_discharge": 38,
 	"heavy_hit": 22,
 	"sword_whiff": 5,
 	"whiff": 5,
@@ -41,6 +42,28 @@ const PARTICLE_BUDGET := {
 	"ambient_spray": 240,
 	"airship_wash": 124,
 	"freefall": 170,
+}
+
+## Pool keys that are not the scene's file name. Everything else maps 1:1, and a key missing from
+## PARTICLE_BUDGET used to collapse to zero and quietly shrink the worst case by ~700 particles.
+const POOL_SCENE := {
+	&"muzzle_pistol": "muzzle_flash_pistol",
+	&"muzzle_rifle": "muzzle_flash_rifle",
+	&"parry": "parry_sparks",
+	&"dust": "dust_puff",
+	&"splash": "water_splash",
+	&"whiff": "sword_whiff",
+	&"tracer_rifle": "",
+	&"tracer_pistol": "",
+	&"shell": "",
+	&"decal": "",
+	&"decal_glass": "",
+}
+
+## Per-scene particles for effects whose pool key differs from their scene name, so the totals below
+## cannot silently miss one.
+const EXTRA_PARTICLES := {
+	"tendril_discharge": 38,
 }
 
 ## The whole library's worst case, in particles: every pooled effect at its pool cap at once. The
@@ -111,10 +134,19 @@ func _budget_suite() -> void:
 	var per_effect := {}
 	for name in VFXSpawner.POOL_LIMIT:
 		var count := int(VFXSpawner.POOL_LIMIT[name])
-		var particles := int(PARTICLE_BUDGET.get(String(name), 0))
+		var scene_key: String = POOL_SCENE.get(name, String(name))
+		var particles := int(PARTICLE_BUDGET.get(scene_key, EXTRA_PARTICLES.get(scene_key, 0)))
 		if particles > 0:
 			per_effect[name] = count * particles
 			total += count * particles
+	# Every pooled effect must be accounted for: a pool key with no particle count is a hole in the
+	# budget, not a free effect.
+	for name in VFXSpawner.POOL_LIMIT:
+		var scene_key: String = POOL_SCENE.get(name, String(name))
+		if scene_key.is_empty():
+			continue
+		_check(PARTICLE_BUDGET.has(scene_key) or EXTRA_PARTICLES.has(scene_key),
+				"pool %s has a particle count" % name)
 	_check(total <= TOTAL_BUDGET, "worst-case particles %d <= %d" % [total, TOTAL_BUDGET])
 	var worst_name := &""
 	var worst := 0

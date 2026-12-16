@@ -6,8 +6,8 @@
 [ext_resource type="Shader" path="res://assets/vfx/shaders/fx_star.gdshader" id="4_2sq58"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2gqqm"]
-albedo_color = Color(0.47843137, 0.05490196, 0.078431375, 1)
-roughness = 0.22
+albedo_color = Color(0.5568628, 0.0627451, 0.09019608, 1)
+roughness = 0.18
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_xg51j"]
 resource_local_to_scene = true
@@ -28,13 +28,13 @@ shader_parameter/spin_max = 240.0
 shader_parameter/hold_fraction = null
 
 [sub_resource type="BoxMesh" id="BoxMesh_dbgxr"]
-size = Vector3(0.014, 0.014, 0.022)
+size = Vector3(0.022, 0.022, 0.032)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_37orw"]
 resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("3_4ce4w")
-shader_parameter/tint = Color(0.5568628, 0.105882354, 0.1254902, 1)
+shader_parameter/tint = Color(0.6392157, 0.12941177, 0.16470589, 1)
 shader_parameter/lit_colour = null
 shader_parameter/intensity = 1.0
 shader_parameter/edge_softness = 0.72
@@ -44,10 +44,11 @@ shader_parameter/near_fade = 0.7
 shader_parameter/lit = 0.0
 shader_parameter/fog_mix = 0.55
 shader_parameter/densify = 0.0
+shader_parameter/soft_distance = null
 
 [sub_resource type="Gradient" id="Gradient_y1ud1"]
 offsets = PackedFloat32Array(0, 0.18, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.4, 1, 1, 1, 0)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.55, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_i0jjl"]
 gradient = SubResource("Gradient_y1ud1")
@@ -59,8 +60,8 @@ emission_sphere_radius = 0.06
 angle_max = 360.0
 direction = Vector3(0, 1, 0)
 spread = 55.0
-initial_velocity_min = 0.5
-initial_velocity_max = 1.6
+initial_velocity_min = 0.6
+initial_velocity_max = 1.8
 angular_velocity_min = -18.0
 angular_velocity_max = 18.0
 gravity = Vector3(0, -0.4, 0)
@@ -74,7 +75,7 @@ turbulence_noise_scale = 2.0
 turbulence_noise_speed = Vector3(0.1, 0.05, 0.1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_bqy12"]
-size = Vector2(0.09, 0.26)
+size = Vector2(0.16, 0.38)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_1smvs"]
 resource_local_to_scene = true
@@ -94,13 +95,13 @@ shader_parameter/fog_response = null
 [sub_resource type="QuadMesh" id="QuadMesh_dvply"]
 size = Vector2(0.1, 0.1)
 
-[node name="impact_flesh" type="Node3D" unique_id=887662308]
+[node name="impact_flesh" type="Node3D" unique_id=844526741]
 script = ExtResource("1_w5iv0")
 light_energy = 0.9
 duration = 0.6333333333333333
 wet_sensitive = true
 
-[node name="Fluid" type="GPUParticles3D" parent="." unique_id=113960600]
+[node name="Fluid" type="GPUParticles3D" parent="." unique_id=1440016761]
 material_override = SubResource("StandardMaterial3D_2gqqm")
 cast_shadow = 0
 emitting = false
@@ -116,7 +117,7 @@ process_material = SubResource("ShaderMaterial_xg51j")
 draw_pass_1 = SubResource("BoxMesh_dbgxr")
 metadata/wet = true
 
-[node name="Mist" type="GPUParticles3D" parent="." unique_id=1879444429]
+[node name="Mist" type="GPUParticles3D" parent="." unique_id=1968875973]
 material_override = SubResource("ShaderMaterial_37orw")
 cast_shadow = 0
 emitting = false
@@ -125,18 +126,18 @@ lifetime = 0.43333333333333335
 one_shot = true
 explosiveness = 0.9
 randomness = 0.7
-visibility_aabb = AABB(-1.2, -1.2, -1.2, 2.4, 2.4, 2.4)
+visibility_aabb = AABB(-1.6, -1.6, -1.6, 3.2, 3.2, 3.2)
 draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_opqyc")
 draw_pass_1 = SubResource("QuadMesh_bqy12")
 
-[node name="Flash" type="MeshInstance3D" parent="." unique_id=519397508]
+[node name="Flash" type="MeshInstance3D" parent="." unique_id=156181390]
 visible = false
 material_override = SubResource("ShaderMaterial_1smvs")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_dvply")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=1848586257]
+[node name="Light" type="OmniLight3D" parent="." unique_id=74932269]
 visible = false
 light_color = Color(1, 0.41568628, 0.3764706, 1)
 light_energy = 0.9

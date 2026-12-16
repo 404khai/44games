@@ -26,8 +26,10 @@ void vertex() {
 }
 
 void fragment() {
+	// v_uv.y is 0 at the cutting edge and 1 at the inner spine, so depth counts the other way: the
+	// core is white at the edge and the wake behind it is acid.
 	float across = clamp(v_uv.y, 0.0, 1.0);
-	float depth = smoothstep(0.0, 0.75, across);
+	float depth = 1.0 - smoothstep(0.0, 0.75, across);
 	vec3 body = mix(edge_tint.rgb, core_tint.rgb, depth);
 	// The cutting edge: a thin white line whose weight and reach both grow with swing speed.
 	float edge = 1.0 - smoothstep(edge_width * (0.35 + 0.65 * speed), edge_width * 2.0, across);

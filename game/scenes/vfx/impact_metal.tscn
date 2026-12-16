@@ -117,6 +117,7 @@ shader_parameter/near_fade = 0.7
 shader_parameter/lit = 0.0
 shader_parameter/fog_mix = 0.55
 shader_parameter/densify = 0.0
+shader_parameter/soft_distance = null
 
 [sub_resource type="Gradient" id="Gradient_g6hy1"]
 offsets = PackedFloat32Array(0, 0.18, 1)
@@ -182,14 +183,14 @@ shader_parameter/hot = null
 [sub_resource type="QuadMesh" id="QuadMesh_n5rfv"]
 size = Vector2(0.3, 0.3)
 
-[node name="impact_metal" type="Node3D" unique_id=197573195]
+[node name="impact_metal" type="Node3D" unique_id=1244665387]
 script = ExtResource("1_tk85g")
 light_energy = 4.0
 glow_duration = 0.12
 duration = 0.6666666666666666
 wet_sensitive = true
 
-[node name="SparkStreaks" type="GPUParticles3D" parent="." unique_id=672506647]
+[node name="SparkStreaks" type="GPUParticles3D" parent="." unique_id=133908731]
 material_override = SubResource("ShaderMaterial_4kl44")
 cast_shadow = 0
 emitting = false
@@ -205,7 +206,7 @@ process_material = SubResource("ShaderMaterial_f5rhq")
 draw_pass_1 = SubResource("QuadMesh_ryfpg")
 metadata/wet = true
 
-[node name="Sparks" type="GPUParticles3D" parent="." unique_id=552658953]
+[node name="Sparks" type="GPUParticles3D" parent="." unique_id=1066087112]
 material_override = SubResource("ShaderMaterial_ojkl0")
 cast_shadow = 0
 emitting = false
@@ -221,7 +222,7 @@ process_material = SubResource("ShaderMaterial_23s1f")
 draw_pass_1 = SubResource("QuadMesh_olvqo")
 metadata/wet = true
 
-[node name="Flakes" type="GPUParticles3D" parent="." unique_id=1343958796]
+[node name="Flakes" type="GPUParticles3D" parent="." unique_id=1428015451]
 material_override = SubResource("StandardMaterial3D_fjobl")
 cast_shadow = 0
 emitting = false
@@ -237,7 +238,7 @@ process_material = SubResource("ShaderMaterial_b02r1")
 draw_pass_1 = SubResource("BoxMesh_tm047")
 metadata/wet = true
 
-[node name="Puff" type="GPUParticles3D" parent="." unique_id=206777343]
+[node name="Puff" type="GPUParticles3D" parent="." unique_id=1572583347]
 material_override = SubResource("ShaderMaterial_3dw2e")
 cast_shadow = 0
 emitting = false
@@ -251,19 +252,19 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_ofo0n")
 draw_pass_1 = SubResource("QuadMesh_31610")
 
-[node name="Flash" type="MeshInstance3D" parent="." unique_id=1945074150]
+[node name="Flash" type="MeshInstance3D" parent="." unique_id=1453651029]
 visible = false
 material_override = SubResource("ShaderMaterial_jjtw8")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_8dpig")
 
-[node name="Glow" type="MeshInstance3D" parent="." unique_id=1228333355]
+[node name="Glow" type="MeshInstance3D" parent="." unique_id=1477919222]
 visible = false
 material_override = SubResource("ShaderMaterial_d6jew")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_n5rfv")
 
-[node name="Light" type="OmniLight3D" parent="." unique_id=106762512]
+[node name="Light" type="OmniLight3D" parent="." unique_id=924656161]
 visible = false
 light_color = Color(1, 0.8509804, 0.65882355, 1)
 light_energy = 4.0

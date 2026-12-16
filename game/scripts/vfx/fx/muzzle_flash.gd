@@ -18,7 +18,6 @@ extends VFXEffect
 
 ## Peak light energy at the muzzle. High enough to paint a wall two metres away.
 @export var light_energy := 14.0
-@export var spin := true
 ## Set by build_vfx: how far the core collapses at the end of its two frames.
 @export var core_collapse := 0.45
 
@@ -33,8 +32,9 @@ var _smoke_started := false
 
 func _on_play() -> void:
 	_age_frames = 0.0
-	if spin:
-		_flash.rotation.z = randf() * TAU
+	# No random spin: the barrel cone is a child of Flash, so rotating the group tips the flame off
+	# the barrel axis, and the star cards are billboards that ignore node rotation anyway. Variation
+	# comes from the star card's own size instead.
 	_flash.scale = Vector3.ONE * randf_range(0.88, 1.15)
 	var core := _flash.get_node_or_null(^"FlashCore") as MeshInstance3D
 	if core:

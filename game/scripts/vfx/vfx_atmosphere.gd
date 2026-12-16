@@ -12,7 +12,7 @@
 ## for their lifetime scale, so particles cool and die in the same weather the shaders draw.
 ##
 ##	Density, measured on this project's presets:
-##	  interior_facility 0.14 · exterior_haze 0.12 · drop_storm 1.00
+##	  interior_facility 0.14 · exterior_haze 0.28 · drop_storm 1.00
 ##
 ## Levels that are wet for reasons the fog does not explain (a rain squall over dry ground) call
 ## set_wetness() once; the spawner re-publishes every half second.

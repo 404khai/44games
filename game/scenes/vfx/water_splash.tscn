@@ -44,6 +44,7 @@ shader_parameter/near_fade = 0.7
 shader_parameter/lit = 0.0
 shader_parameter/fog_mix = 0.55
 shader_parameter/densify = 0.0
+shader_parameter/soft_distance = null
 
 [sub_resource type="Gradient" id="Gradient_1f4kj"]
 offsets = PackedFloat32Array(0, 0.18, 1)
@@ -93,12 +94,12 @@ shader_parameter/fog_response = 0.3
 size = Vector2(0.9, 0.9)
 orientation = 1
 
-[node name="WaterSplash" type="Node3D" unique_id=660973644]
+[node name="WaterSplash" type="Node3D" unique_id=1415410960]
 script = ExtResource("1_krykt")
 ring_reach = 2.6
 duration = 0.8
 
-[node name="Droplets" type="GPUParticles3D" parent="." unique_id=1128687419]
+[node name="Droplets" type="GPUParticles3D" parent="." unique_id=581976915]
 material_override = SubResource("StandardMaterial3D_rf6ef")
 cast_shadow = 0
 emitting = false
@@ -114,7 +115,7 @@ process_material = SubResource("ShaderMaterial_m7rha")
 draw_pass_1 = SubResource("BoxMesh_65b2v")
 metadata/wet = true
 
-[node name="Mist" type="GPUParticles3D" parent="." unique_id=1037337843]
+[node name="Mist" type="GPUParticles3D" parent="." unique_id=1419159543]
 material_override = SubResource("ShaderMaterial_xpx1t")
 cast_shadow = 0
 emitting = false
@@ -127,7 +128,7 @@ draw_order = 3
 process_material = SubResource("ParticleProcessMaterial_ad4cc")
 draw_pass_1 = SubResource("QuadMesh_p65qq")
 
-[node name="Ring" type="MeshInstance3D" parent="." unique_id=1176726581]
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=1631952269]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 material_override = SubResource("ShaderMaterial_ocxbq")
 cast_shadow = 0
